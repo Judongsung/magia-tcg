@@ -1,26 +1,19 @@
 import { useRef } from 'react'
 import type { GameText } from '../../locales/types.ts'
+import { TitleMenu, type TitleMenuItem } from './TitleMenu.tsx'
 import './title.css'
 
-const menuItems = ['start', 'help', 'settings'] as const
-type MenuItem = typeof menuItems[number]
+const menuItems: readonly TitleMenuItem[] = ['start', 'help', 'settings']
 
 export function TitleScreen({ text }: { text: GameText['title'] }) {
-  const panels = useRef<Partial<Record<MenuItem, HTMLDialogElement | null>>>({})
+  const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
 
   return (
     <main className="title-screen">
       <section className="title-content" aria-labelledby="game-title">
         <span className="card-mark" aria-hidden="true" />
         <h1 id="game-title">{text.name}</h1>
-        <div className="title-menu">
-          {menuItems.map(item => (
-            <button key={item} type="button" className="menu-button" aria-haspopup="dialog"
-              onClick={() => panels.current[item]?.showModal()}>
-              {text[item]}
-            </button>
-          ))}
-        </div>
+        <TitleMenu items={menuItems} labels={text} onSelect={item => panels.current[item]?.showModal()} />
       </section>
       {menuItems.map(item => (
         <dialog key={item} className="title-panel" aria-labelledby={`heading-${item}`}
