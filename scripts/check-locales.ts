@@ -43,6 +43,11 @@ function checkAbility(owner: AbilityText, effects: CardEffect[], path: string) {
 assert.ok(availableLocales.includes(baseLocale), `Missing base locale: ${baseLocale}`)
 for (const language of availableLocales) {
   const text = getGameText(language)
+  assert.ok(text.keywords && Object.keys(text.keywords).length, `Missing keyword glossary: ${language}`)
+  for (const [id, keyword] of Object.entries(text.keywords)) {
+    checkString(keyword?.name, `${language}.keywords.${id}.name`)
+    checkString(keyword?.text, `${language}.keywords.${id}.text`)
+  }
   for (const card of cards) {
     const entry = text.cards[card.id]
     checkAbility(entry, card.effects, `${language}.cards.${card.id}`)
