@@ -16,6 +16,9 @@ export interface GameText {
   title: {
     name: string
     start: string
+    roguelike: string
+    freeBattle: string
+    previous: string
     help: string
     settings: string
     startNotice: string

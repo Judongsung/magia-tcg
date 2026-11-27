@@ -1,6 +1,9 @@
 {
   "name": "마기의 나라 TCG",
   "start": "게임 시작",
+  "roguelike": "로그라이크",
+  "freeBattle": "자유 전투",
+  "previous": "이전으로",
   "help": "도움말",
   "settings": "설정",
   "startNotice": "대전 화면을 준비하고 있습니다.",
