@@ -1,0 +1,45 @@
+{
+  "id": "emp-haran-hellscape",
+  "name": "지옥도",
+  "faction": "empire",
+  "type": "project",
+  "cost": 1,
+  "text": "이 카드를 사용한 이후, 이번 대전에서 내 전장에는 하수인이 동시에 둘 이상 존재할 수 없으며 내 하수인은 도발을 얻는다. 착수 후 검객 하란을 소환하면 완료: 붉은 꽃밭 1장을 손에 생성한다.",
+  "project": {
+    "stat": "unitsSummoned",
+    "goal": 1,
+    "progressLabel": "검객 하란 소환",
+    "cardId": "emp-haran",
+    "boardUnitLimit": 1,
+    "grantTagsToFriendlyUnits": [
+      "taunt"
+    ]
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "createCard",
+      "cardId": "emp-red-flower-field",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "empire",
+    "haran",
+    "duelist",
+    "solitude",
+    "restriction",
+    "set-v0783"
+  ],
+  "artUrl": "assets/cards/emp-haran-hellscape.webp",
+  "artCrop": {
+    "x": 0,
+    "y": 0.413,
+    "zoom": 1.08
+  }
+}

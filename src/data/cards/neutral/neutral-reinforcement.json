@@ -1,0 +1,38 @@
+{
+  "id": "neutral-reinforcement",
+  "name": "전투 고양",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 아군 하수인에게 공격력 +2. 그 하수인에게 장비가 장착되어 있다면 보호막도 부여한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "reinforcementTarget",
+      "attack": 2,
+      "health": 0
+    },
+    {
+      "trigger": "onPlay",
+      "type": "grantTag",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "reinforcementTarget",
+      "tag": "shield",
+      "onlyIfEquipped": true
+    }
+  ],
+  "tags": [
+    "basic",
+    "buff",
+    "equipment",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-reinforcement.webp",
+  "artCrop": {
+    "x": 0.491,
+    "y": 0.023,
+    "zoom": 1.05
+  }
+}

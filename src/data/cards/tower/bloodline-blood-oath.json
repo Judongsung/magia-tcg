@@ -1,0 +1,27 @@
+{
+  "id": "bloodline-blood-oath",
+  "name": "피의 서약",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 영웅에게 3 피해를 주고 카드 2장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 3
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "bloodline",
+    "draw",
+    "self-damage"
+  ],
+  "artUrl": "assets/cards/bloodline-blood-oath.webp"
+}

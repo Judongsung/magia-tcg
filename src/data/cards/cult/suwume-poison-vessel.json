@@ -1,0 +1,37 @@
+{
+  "id": "suwume-poison-vessel",
+  "name": "독을 품은 제물",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 2,
+  "attack": 3,
+  "health": 3,
+  "text": "출전: 자신에게 중독을 부여한다. 죽음: 카드 1장을 뽑는다.",
+  "tags": [
+    "suwume",
+    "self-poison",
+    "draw",
+    "branch-self-poison"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "self",
+      "status": "poison",
+      "stacks": 1,
+      "duration": 2
+    },
+    {
+      "trigger": "onDeath",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/suwume-poison-vessel.webp",
+  "artCrop": {
+    "x": 0.489,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

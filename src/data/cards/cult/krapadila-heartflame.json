@@ -1,0 +1,41 @@
+{
+  "id": "krapadila-heartflame",
+  "name": "용신의 심화",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 4,
+  "text": "모든 적 하수인과 상대 영웅에게 2 피해를 주고 꺼지지 않는 불씨 1장을 손에 생성한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "enemyHero",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "krapadila-undying-ember",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "krapadila",
+    "eternal-flame",
+    "generated",
+    "area-removal",
+    "finisher",
+    "set-v054"
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/krapadila-heartflame.webp"
+}

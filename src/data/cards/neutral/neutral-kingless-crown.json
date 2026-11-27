@@ -1,0 +1,36 @@
+{
+  "id": "neutral-kingless-crown",
+  "name": "왕 없는 왕관",
+  "faction": "neutral",
+  "type": "equipment",
+  "cost": 5,
+  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 +3/+3. 장착할 때 그 하수인에게 보호막을 부여한다.",
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host",
+    "attack": 3,
+    "health": 3
+  },
+  "effects": [
+    {
+      "trigger": "onEquip",
+      "type": "grantTag",
+      "target": "equippedHost",
+      "tag": "shield"
+    }
+  ],
+  "tags": [
+    "unique",
+    "neutral",
+    "high-value",
+    "keystone",
+    "equipment",
+    "value"
+  ],
+  "artUrl": "assets/cards/neutral-kingless-crown.webp",
+  "artCrop": {
+    "x": 0.674,
+    "y": 0.445,
+    "zoom": 1.14
+  }
+}

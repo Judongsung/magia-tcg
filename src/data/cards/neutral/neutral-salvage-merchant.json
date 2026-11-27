@@ -1,0 +1,32 @@
+{
+  "id": "neutral-salvage-merchant",
+  "name": "고철상인",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 3,
+  "text": "출전: 표준 규격 부품 1장을 손에 생성한다.",
+  "tags": [
+    "neutral",
+    "value",
+    "part",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "principia-spare-part",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/neutral-salvage-merchant.webp",
+  "artCrop": {
+    "x": 0.51,
+    "y": 0,
+    "zoom": 1.05
+  }
+}

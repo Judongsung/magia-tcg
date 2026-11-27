@@ -1,0 +1,30 @@
+{
+  "id": "principia-clockwork-doll",
+  "name": "표준 자동인형",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 1,
+  "attack": 2,
+  "health": 2,
+  "text": "죽음: 표준 규격 부품 1장을 손에 생성한다.",
+  "tags": [
+    "principia",
+    "machine",
+    "automaton",
+    "generated",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onDeath",
+      "type": "createCard",
+      "cardId": "principia-spare-part",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/principia-clockwork-doll.webp"
+}

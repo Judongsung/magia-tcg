@@ -1,0 +1,39 @@
+{
+  "id": "hanna-lockpick-familiar",
+  "name": "자물쇠 따는 사역마",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 3,
+  "text": "등장: 내 유폐 공간의 하수인 하나를 손으로 가져올 수 있다. 그 카드는 다음에 사용할 때 비용이 2 감소한다. 최소 1. 파괴되면 유폐된다.",
+  "tags": [
+    "hanna",
+    "exile",
+    "recovery",
+    "cost-reduction",
+    "set-v077"
+  ],
+  "effects": [
+    {
+      "trigger": "onEnter",
+      "type": "moveCard",
+      "target": "chosenFriendlyExileCard",
+      "to": "hand",
+      "filter": {
+        "type": "unit"
+      },
+      "allowExileRecovery": true,
+      "nextUseCostReduction": 2,
+      "nextUseMinimumCost": 1,
+      "optionalTarget": true
+    }
+  ],
+  "deathReplacement": "exile",
+  "artUrl": "assets/cards/hanna-lockpick-familiar.webp",
+  "artCrop": {
+    "x": 0.504,
+    "y": 0,
+    "zoom": 1.08
+  }
+}

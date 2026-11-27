@@ -1,0 +1,34 @@
+{
+  "id": "bloodline-kastunova-elder",
+  "name": "카스투노바의 장로",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 6,
+  "attack": 5,
+  "health": 7,
+  "text": "도발. 출전: 이번 게임에서 내 영웅을 합계 5 이상 회복했다면 +2/+2.",
+  "tags": [
+    "taunt",
+    "bloodline",
+    "midrange",
+    "healing-payoff"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 2,
+      "health": 2,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroHealingDone",
+          "min": 5
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/bloodline-kastunova-elder.webp"
+}

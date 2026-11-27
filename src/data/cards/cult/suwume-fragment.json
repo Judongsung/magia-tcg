@@ -1,0 +1,52 @@
+{
+  "id": "suwume-fragment",
+  "name": "극소신 스우메의 분신",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 1,
+  "text": "뽑을 때 자동으로 소환되고 카드를 1장 더 뽑는다. 등장: 소환자 전장의 모든 하수인에게 중독과 흡혈 중독을 부여한다. 이 중독 피해만큼 분신을 섞은 상대 영웅이 회복한다.",
+  "tags": [
+    "suwume",
+    "generated"
+  ],
+  "effects": [
+    {
+      "trigger": "onDraw",
+      "type": "moveCard",
+      "target": "selfCard",
+      "to": "board"
+    },
+    {
+      "trigger": "onDraw",
+      "type": "draw",
+      "amount": 1
+    },
+    {
+      "trigger": "onEnter",
+      "type": "applyStatus",
+      "target": "allFriendlyUnits",
+      "status": "lifestealPoison",
+      "stacks": 1,
+      "applierSide": "enemy"
+    },
+    {
+      "trigger": "onEnter",
+      "type": "applyStatus",
+      "target": "allFriendlyUnits",
+      "status": "poison",
+      "stacks": 1,
+      "duration": 2,
+      "applierSide": "enemy"
+    }
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/suwume-fragment.webp",
+  "artCrop": {
+    "x": 0.494,
+    "y": 0.523,
+    "zoom": 1.22
+  }
+}

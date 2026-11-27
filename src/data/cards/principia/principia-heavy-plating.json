@@ -1,0 +1,29 @@
+{
+  "id": "principia-heavy-plating",
+  "name": "중장갑 외피",
+  "faction": "principia",
+  "type": "equipment",
+  "cost": 2,
+  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 생명력 +3.",
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host",
+    "attack": 0,
+    "health": 3
+  },
+  "effects": [],
+  "tags": [
+    "principia",
+    "siege",
+    "machine",
+    "equipment",
+    "defense",
+    "set-v056"
+  ],
+  "artUrl": "assets/cards/principia-heavy-plating.webp",
+  "artCrop": {
+    "x": 0.171,
+    "y": 0.395,
+    "zoom": 1.14
+  }
+}

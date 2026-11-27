@@ -1,0 +1,27 @@
+{
+  "id": "seria-unravel",
+  "name": "포획실 조이기",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 1,
+  "text": "선택한 연결된 적 하수인에게 2 피해를 준다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenConnectedEnemyUnit",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "seria",
+    "connect",
+    "removal"
+  ],
+  "artUrl": "assets/cards/seria-unravel.webp",
+  "artCrop": {
+    "x": 0.615,
+    "y": 0.443,
+    "zoom": 1.05
+  }
+}

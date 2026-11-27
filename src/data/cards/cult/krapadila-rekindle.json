@@ -1,0 +1,46 @@
+{
+  "id": "krapadila-rekindle",
+  "name": "불씨 되살리기",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 2,
+  "text": "카드 1장을 뽑는다. 내 패에 꺼지지 않는 불씨가 없다면 1장을 생성한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "krapadila-undying-ember",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "handCard",
+          "side": "friendly",
+          "min": 1,
+          "filter": {
+            "cardId": "krapadila-undying-ember"
+          },
+          "not": true
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "krapadila",
+    "eternal-flame",
+    "draw",
+    "set-v054"
+  ],
+  "artUrl": "assets/cards/krapadila-rekindle.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.415,
+    "zoom": 1.05
+  }
+}

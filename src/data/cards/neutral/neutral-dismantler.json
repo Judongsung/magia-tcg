@@ -1,0 +1,29 @@
+{
+  "id": "neutral-dismantler",
+  "name": "이드니움 심문관",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 3,
+  "text": "출전: 적 장비 하나를 파괴할 수 있다.",
+  "tags": [
+    "basic",
+    "equipment-hate",
+    "neutral"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "destroyEquipment",
+      "target": "chosenEnemyEquipment",
+      "optionalTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/neutral-dismantler.webp",
+  "artCrop": {
+    "x": 0.492,
+    "y": 0.133,
+    "zoom": 1.22
+  }
+}

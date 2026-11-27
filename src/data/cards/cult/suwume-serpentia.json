@@ -1,0 +1,45 @@
+{
+  "id": "suwume-serpentia",
+  "name": "극소신의 사도, 세르펜티아",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 5,
+  "attack": 4,
+  "health": 6,
+  "text": "출전: 모든 적 하수인에게 중독을 부여하고 1 피해를 준다. 내 턴 시작: 모든 적 하수인에게 중독을 부여한다.",
+  "tags": [
+    "unique",
+    "lead",
+    "suwume"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "allEnemyUnits",
+      "status": "poison",
+      "stacks": 1,
+      "duration": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 1
+    },
+    {
+      "trigger": "turnStart",
+      "type": "applyStatus",
+      "target": "allEnemyUnits",
+      "status": "poison",
+      "stacks": 1,
+      "duration": 2
+    }
+  ],
+  "artUrl": "assets/cards/suwume-serpentia.webp",
+  "artCrop": {
+    "x": 0.571,
+    "y": 0.085,
+    "zoom": 1.22
+  }
+}

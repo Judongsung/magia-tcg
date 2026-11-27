@@ -1,0 +1,49 @@
+{
+  "id": "emp-needle-adept",
+  "name": "침도 수련자",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 2,
+  "attack": 2,
+  "health": 3,
+  "text": "출전: 선택한 적 하수인에게 1 피해를 줄 수 있다. 연계: 같은 대상에게 1 피해를 추가로 준다.",
+  "tags": [
+    "empire",
+    "martial",
+    "combo",
+    "removal",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "targetKey": "needleTarget",
+      "amount": 1,
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "targetKey": "needleTarget",
+      "amount": 1,
+      "optionalTarget": true,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "attacksThisTurn",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-needle-adept.webp",
+  "artCrop": {
+    "x": 0.551,
+    "y": 0.078,
+    "zoom": 1.22
+  }
+}

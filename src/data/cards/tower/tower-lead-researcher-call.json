@@ -1,0 +1,35 @@
+{
+  "id": "tower-lead-researcher-call",
+  "name": "연구 책임자 호출",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 덱에서 버질 니히트, 미리암 아인슈타인, 모제스 아인슈타인 중 무작위 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardIds": [
+        "tower-virgil",
+        "tower-miriam",
+        "tower-moses"
+      ],
+      "fromZones": [
+        "deck"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "tower",
+    "search",
+    "core"
+  ],
+  "artUrl": "assets/cards/tower-lead-researcher-call.webp",
+  "artCrop": {
+    "x": 0.487,
+    "y": 0.072,
+    "zoom": 1.05
+  }
+}

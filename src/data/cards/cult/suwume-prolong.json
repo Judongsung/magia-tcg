@@ -1,0 +1,31 @@
+{
+  "id": "suwume-prolong",
+  "name": "독성의 연명",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 중독된 적 하수인의 중독 지속 시간을 1턴 연장하고 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "extendStatus",
+      "target": "chosenPoisonedEnemyUnit",
+      "status": "poison",
+      "duration": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "suwume"
+  ],
+  "artUrl": "assets/cards/suwume-prolong.webp",
+  "artCrop": {
+    "x": 0.509,
+    "y": 0,
+    "zoom": 1.34
+  }
+}

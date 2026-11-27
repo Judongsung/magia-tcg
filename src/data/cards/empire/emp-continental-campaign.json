@@ -1,0 +1,28 @@
+{
+  "id": "emp-continental-campaign",
+  "name": "대륙 원정 계획",
+  "faction": "empire",
+  "type": "project",
+  "cost": 2,
+  "text": "착수 후 아군 하수인이 5회 공격하면 완료: 카드 2장을 뽑는다.",
+  "project": {
+    "stat": "attacksMade",
+    "goal": 5,
+    "progressLabel": "아군 공격"
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "draw",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "empire",
+    "draw"
+  ],
+  "artUrl": "assets/cards/emp-continental-campaign.webp"
+}

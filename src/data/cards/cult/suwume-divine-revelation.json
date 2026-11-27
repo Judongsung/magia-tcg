@@ -1,0 +1,32 @@
+{
+  "id": "suwume-divine-revelation",
+  "name": "극소신의 계시",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 덱 또는 무덤에서 극소신 스우메를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "suwume-god",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "suwume",
+    "search",
+    "core"
+  ],
+  "artUrl": "assets/cards/suwume-divine-revelation.webp",
+  "artCrop": {
+    "x": 0.434,
+    "y": 0.113,
+    "zoom": 1.05
+  }
+}

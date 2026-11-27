@@ -1,0 +1,26 @@
+{
+  "id": "neutral-iron-talisman",
+  "name": "머리카락 부적",
+  "faction": "neutral",
+  "type": "equipment",
+  "cost": 2,
+  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 생명력 +3.",
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host",
+    "attack": 0,
+    "health": 3
+  },
+  "effects": [],
+  "tags": [
+    "basic",
+    "defense",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-iron-talisman.webp",
+  "artCrop": {
+    "x": 0.48,
+    "y": 0.381,
+    "zoom": 1.14
+  }
+}

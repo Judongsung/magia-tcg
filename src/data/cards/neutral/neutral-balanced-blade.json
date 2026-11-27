@@ -1,0 +1,21 @@
+{
+  "id": "neutral-balanced-blade",
+  "name": "균형의 검",
+  "faction": "neutral",
+  "type": "equipment",
+  "cost": 2,
+  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 +1/+2.",
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host",
+    "attack": 1,
+    "health": 2
+  },
+  "effects": [],
+  "tags": [
+    "basic",
+    "equipment",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-balanced-blade.webp"
+}

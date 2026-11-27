@@ -1,0 +1,49 @@
+{
+  "id": "emp-martial-instructor",
+  "name": "제국 무인회 교두",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "text": "다른 아군 무인은 공격력 +1. 연계: 카드 1장을 뽑는다.",
+  "tags": [
+    "empire",
+    "martial",
+    "engine",
+    "combo",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "attacksThisTurn",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "auras": [
+    {
+      "type": "stat",
+      "target": "allOtherFriendlyUnits",
+      "attack": 1,
+      "health": 0,
+      "filter": {
+        "tag": "martial"
+      }
+    }
+  ],
+  "artUrl": "assets/cards/emp-martial-instructor.webp",
+  "artCrop": {
+    "x": 0.429,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

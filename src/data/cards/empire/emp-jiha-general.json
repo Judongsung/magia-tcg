@@ -1,0 +1,42 @@
+{
+  "id": "emp-jiha-general",
+  "name": "지하여장군",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 5,
+  "attack": 3,
+  "health": 8,
+  "text": "도발. 천하대장군과 함께 전장에 있는 동안 공격력 +1, 생명력 +3.",
+  "tags": [
+    "taunt",
+    "empire",
+    "defense",
+    "finisher",
+    "branch-defense"
+  ],
+  "effects": [],
+  "auras": [
+    {
+      "type": "stat",
+      "target": "self",
+      "attack": 1,
+      "health": 3,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "filter": {
+            "cardId": "emp-cheonha-general"
+          }
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-jiha-general.webp",
+  "artCrop": {
+    "x": 0.49,
+    "y": 0.198,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "id": "association-general-assembly",
+  "name": "협회 총회",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 9,
+  "text": "현장 파견 마법사와 협회 전투원을 입회 조건을 무시하고 하나씩 소환한다. 이번 게임에서 협회 카드를 5장 이상 사용했다면 현장 파견 인원 하나를 추가로 소환하고, 이 효과로 소환된 하수인들은 +1/+1을 얻는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-field-agent",
+      "amount": 1,
+      "bypassAdmission": true,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor",
+      "optionalTarget": true,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "associationCardsPlayed",
+          "min": 5,
+          "not": true
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-specialist",
+      "amount": 1,
+      "bypassAdmission": true,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor",
+      "optionalTarget": true,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "associationCardsPlayed",
+          "min": 5,
+          "not": true
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-field-agent",
+      "amount": 1,
+      "bypassAdmission": true,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor",
+      "optionalTarget": true,
+      "summonTransform": {
+        "baseAttack": 4,
+        "baseHealth": 5
+      },
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "associationCardsPlayed",
+          "min": 5
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-specialist",
+      "amount": 1,
+      "bypassAdmission": true,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor",
+      "optionalTarget": true,
+      "summonTransform": {
+        "baseAttack": 4,
+        "baseHealth": 5
+      },
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "associationCardsPlayed",
+          "min": 5
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-field-staff-token",
+      "amount": 1,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor",
+      "optionalTarget": true,
+      "summonTransform": {
+        "baseAttack": 2,
+        "baseHealth": 2
+      },
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "associationCardsPlayed",
+          "min": 5
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "association",
+    "high-value",
+    "summon"
+  ],
+  "artUrl": "assets/cards/association-general-assembly.webp",
+  "artCrop": {
+    "x": 0.072,
+    "y": 0.466,
+    "zoom": 1.05
+  }
+}

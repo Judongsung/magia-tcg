@@ -1,0 +1,37 @@
+{
+  "id": "krapadila-wildfire",
+  "name": "식지 않는 화재",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 4,
+  "text": "모든 적 하수인에게 2 피해를 준다. 이번 게임에서 불씨를 3회 이상 사용했다면 1 피해를 추가로 준다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "eternalFlamesCast",
+          "min": 3
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "krapadila",
+    "area-removal",
+    "eternal-flame",
+    "set-v054"
+  ],
+  "artUrl": "assets/cards/krapadila-wildfire.webp"
+}

@@ -1,0 +1,45 @@
+{
+  "id": "principia-siege-operation",
+  "name": "중장기계 공성 계획",
+  "faction": "principia",
+  "type": "project",
+  "cost": 2,
+  "text": "착수 후 총 3 수복을 수행하면 완료: 공성 절차 개시 1장을 손에 생성하고 카드 1장을 뽑는다.",
+  "project": {
+    "stat": "repairsPerformed",
+    "goal": 3,
+    "progressLabel": "누적 수복량"
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "createCard",
+      "cardId": "principia-siege-protocol",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "principia",
+    "siege",
+    "machine",
+    "repair",
+    "draw",
+    "set-v056"
+  ],
+  "artUrl": "assets/cards/principia-siege-operation.webp",
+  "artCrop": {
+    "x": 0.319,
+    "y": 0.367,
+    "zoom": 1.08
+  }
+}

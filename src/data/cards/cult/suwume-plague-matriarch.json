@@ -1,0 +1,38 @@
+{
+  "id": "suwume-plague-matriarch",
+  "name": "만독의 모체",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 8,
+  "attack": 4,
+  "health": 7,
+  "text": "도발. 출전: 모든 적 하수인에게 중독을 부여하고 1 피해를 준다.",
+  "tags": [
+    "taunt",
+    "suwume",
+    "high-value",
+    "control"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "allEnemyUnits",
+      "status": "poison",
+      "stacks": 1,
+      "duration": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/suwume-plague-matriarch.webp",
+  "artCrop": {
+    "x": 0.495,
+    "y": 0.018,
+    "zoom": 1.22
+  }
+}

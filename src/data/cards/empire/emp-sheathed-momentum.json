@@ -1,0 +1,45 @@
+{
+  "id": "emp-sheathed-momentum",
+  "name": "납검의 기세",
+  "faction": "empire",
+  "type": "equipment",
+  "cost": 2,
+  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 +1/+2. 내 전장에 그 하수인 외의 다른 아군 하수인이 없다면 추가로 +1/+1.",
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host",
+    "attack": 1,
+    "health": 2
+  },
+  "effects": [
+    {
+      "trigger": "onEquip",
+      "type": "buff",
+      "target": "equippedHost",
+      "attack": 1,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "empire",
+    "haran",
+    "duelist",
+    "solitude",
+    "equipment",
+    "set-v056"
+  ],
+  "artUrl": "assets/cards/emp-sheathed-momentum.webp",
+  "artCrop": {
+    "x": 0.496,
+    "y": 0.357,
+    "zoom": 1.14
+  }
+}

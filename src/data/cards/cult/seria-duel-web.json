@@ -1,0 +1,27 @@
+{
+  "id": "seria-duel-web",
+  "name": "결투의 거미줄",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 아군 하수인과 적 하수인을 연결한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "connect",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "ally",
+      "secondaryTarget": "chosenEnemyUnit",
+      "secondaryTargetKey": "enemy"
+    }
+  ],
+  "tags": [
+    "seria"
+  ],
+  "artUrl": "assets/cards/seria-duel-web.webp",
+  "artCrop": {
+    "x": 0.568,
+    "y": 0,
+    "zoom": 1.05
+  }
+}

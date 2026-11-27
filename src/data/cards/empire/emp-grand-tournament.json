@@ -1,0 +1,38 @@
+{
+  "id": "emp-grand-tournament",
+  "name": "천하 무인대회",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 6,
+  "text": "무인회 수련생 둘을 소환하고 모든 아군 무인에게 +1/+1.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "emp-martial-disciple",
+      "amount": 2,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "tournamentAnchor",
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 1,
+      "health": 1,
+      "filter": {
+        "tag": "martial"
+      }
+    }
+  ],
+  "tags": [
+    "empire",
+    "martial",
+    "summon",
+    "high-value",
+    "finisher",
+    "set-v053"
+  ],
+  "artUrl": "assets/cards/emp-grand-tournament.webp"
+}

@@ -1,0 +1,35 @@
+{
+  "id": "bloodline-hunt-muster",
+  "name": "혈월의 사냥 소집",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 덱에서 밤의 후계자 또는 혈월의 집행자 중 무작위 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardIds": [
+        "bloodline-night-heir",
+        "bloodline-bloodmoon-executor"
+      ],
+      "fromZones": [
+        "deck"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "bloodline",
+    "search",
+    "midrange",
+    "branch-lifesteal"
+  ],
+  "artUrl": "assets/cards/bloodline-hunt-muster.webp",
+  "artCrop": {
+    "x": 0.522,
+    "y": 0.089,
+    "zoom": 1.05
+  }
+}

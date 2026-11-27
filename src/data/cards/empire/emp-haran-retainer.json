@@ -1,0 +1,58 @@
+{
+  "id": "emp-haran-retainer",
+  "name": "비바람의 도전자",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 5,
+  "text": "속공. 출전: 내 전장에 다른 아군 하수인이 없다면 +2/+1. 적 전장에도 하수인이 정확히 하나 있다면 추가로 +1/+1.",
+  "tags": [
+    "rush",
+    "empire",
+    "haran",
+    "duelist",
+    "solitude",
+    "removal",
+    "set-v056"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 2,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "unitCount",
+          "side": "enemy",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-haran-retainer.webp"
+}

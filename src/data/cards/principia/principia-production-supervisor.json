@@ -1,0 +1,35 @@
+{
+  "id": "principia-production-supervisor",
+  "name": "생산 감독관",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 5,
+  "text": "다른 아군 자동인형은 +1/+1.",
+  "tags": [
+    "principia",
+    "engineer",
+    "automaton",
+    "engine",
+    "set-v053"
+  ],
+  "effects": [],
+  "auras": [
+    {
+      "type": "stat",
+      "target": "allOtherFriendlyUnits",
+      "attack": 1,
+      "health": 1,
+      "filter": {
+        "tag": "automaton"
+      }
+    }
+  ],
+  "artUrl": "assets/cards/principia-production-supervisor.webp",
+  "artCrop": {
+    "x": 0.471,
+    "y": 0.128,
+    "zoom": 1.06
+  }
+}

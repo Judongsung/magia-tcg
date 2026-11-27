@@ -1,0 +1,25 @@
+{
+  "id": "emp-following-disciple",
+  "name": "앞장서지 않는 수련생",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 1,
+  "attack": 2,
+  "health": 1,
+  "text": "이 하수인이 공격할 때, 이번 턴에 다른 아군 하수인이 먼저 공격했다면 이번 전투 동안 공격력 +1.",
+  "tags": [
+    "empire",
+    "martial",
+    "combo",
+    "tempo",
+    "set-v0798"
+  ],
+  "effects": [],
+  "comboAttackBonus": 1,
+  "artUrl": "assets/cards/emp-following-disciple.webp",
+  "artCrop": {
+    "x": 0.01,
+    "y": 0.181,
+    "zoom": 1.43
+  }
+}

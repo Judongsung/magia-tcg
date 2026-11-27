@@ -1,0 +1,50 @@
+{
+  "id": "neutral-purifier",
+  "name": "화공기업 말단법사",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 4,
+  "text": "출전: 아군 하수인 하나의 중독 계열 상태를 제거하고 2 회복할 수 있다.",
+  "tags": [
+    "basic",
+    "cleanse",
+    "neutral"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "removeStatus",
+      "target": "chosenRecoverableFriendlyUnit",
+      "targetKey": "cleanse",
+      "status": "poison",
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "removeStatus",
+      "target": "chosenRecoverableFriendlyUnit",
+      "targetKey": "cleanse",
+      "status": "explosivePoison",
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "removeStatus",
+      "target": "chosenRecoverableFriendlyUnit",
+      "targetKey": "cleanse",
+      "status": "lifestealPoison",
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "chosenRecoverableFriendlyUnit",
+      "targetKey": "cleanse",
+      "amount": 2,
+      "optionalTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/neutral-purifier.webp"
+}

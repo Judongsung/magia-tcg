@@ -1,0 +1,23 @@
+{
+  "id": "seria-matron",
+  "name": "모신의 직조관",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 6,
+  "text": "도발. 출전: 선택한 아군 하수인과 연결한다.",
+  "tags": [
+    "taunt",
+    "seria"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "connect",
+      "target": "self",
+      "secondaryTarget": "chosenFriendlyUnit"
+    }
+  ],
+  "artUrl": "assets/cards/seria-matron.webp"
+}

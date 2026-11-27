@@ -1,0 +1,47 @@
+{
+  "id": "emp-incheok-fist",
+  "name": "인척의 권각",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 아군 하수인에게 공격력 +2. 연계: +1/+1을 추가로 부여한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "martialTarget",
+      "attack": 2,
+      "health": 0
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "martialTarget",
+      "attack": 1,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "attacksThisTurn",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "empire",
+    "martial",
+    "combo",
+    "buff",
+    "set-v053"
+  ],
+  "artUrl": "assets/cards/emp-incheok-fist.webp",
+  "artCrop": {
+    "x": 0.513,
+    "y": 0.219,
+    "zoom": 1.05
+  }
+}

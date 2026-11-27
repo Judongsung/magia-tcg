@@ -1,0 +1,20 @@
+{
+  "id": "association-recommendation",
+  "name": "입회 추천서",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "text": "카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "association",
+    "draw"
+  ],
+  "artUrl": "assets/cards/association-recommendation.webp"
+}

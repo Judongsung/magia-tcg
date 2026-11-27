@@ -1,0 +1,25 @@
+{
+  "id": "tower-forget-me-not",
+  "name": "망각초의 기록",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 1,
+  "text": "선택한 아군 하수인에게 +1/+1.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenFriendlyUnit",
+      "attack": 1,
+      "health": 1
+    }
+  ],
+  "tags": [
+    "tower",
+    "generated",
+    "buff"
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/tower-forget-me-not.webp"
+}

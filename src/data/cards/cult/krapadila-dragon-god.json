@@ -1,0 +1,49 @@
+{
+  "id": "krapadila-dragon-god",
+  "name": "용신 크라파딜라",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 9,
+  "attack": 7,
+  "health": 9,
+  "text": "도발. 출전: 용신의 심화 1장을 손에 생성한다. 죽거나 유폐될 때 꺼지지 않는 화신을 소환한다.",
+  "tags": [
+    "unique",
+    "lead",
+    "taunt",
+    "krapadila",
+    "dragon",
+    "eternal-flame",
+    "high-value",
+    "finisher",
+    "set-v054"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "krapadila-heartflame",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    },
+    {
+      "trigger": "onDeath",
+      "type": "summon",
+      "cardId": "krapadila-rekindled-avatar",
+      "amount": 1
+    },
+    {
+      "trigger": "onExile",
+      "type": "summon",
+      "cardId": "krapadila-rekindled-avatar",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/krapadila-dragon-god.webp",
+  "artCrop": {
+    "x": 0.712,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

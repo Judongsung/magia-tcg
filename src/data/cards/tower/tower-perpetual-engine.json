@@ -1,0 +1,41 @@
+{
+  "id": "tower-perpetual-engine",
+  "name": "마탑의 유능한 일꾼",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 8,
+  "attack": 5,
+  "health": 8,
+  "text": "도발. 보호막. 출전: 카드 1장을 뽑는다. 이번 게임에서 주문을 5회 이상 사용했다면 연구 메모 1장을 생성한다.",
+  "tags": [
+    "taunt",
+    "shield",
+    "tower",
+    "high-value",
+    "value"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "tower-research-note",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "spellsPlayed",
+          "min": 5
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/tower-perpetual-engine.webp"
+}

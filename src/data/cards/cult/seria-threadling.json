@@ -1,0 +1,23 @@
+{
+  "id": "seria-threadling",
+  "name": "실잣는 새끼거미",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 3,
+  "text": "출전: 다른 하수인이 있다면 하나와 연결한다.",
+  "tags": [
+    "seria"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "connect",
+      "target": "self",
+      "secondaryTarget": "chosenOtherUnit",
+      "optionalSecondaryTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/seria-threadling.webp"
+}

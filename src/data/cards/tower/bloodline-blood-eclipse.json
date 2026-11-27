@@ -1,0 +1,79 @@
+{
+  "id": "bloodline-blood-eclipse",
+  "name": "핏빛 월식",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 9,
+  "text": "모든 적 하수인에게 4 피해를 준다. 이번 게임에서 내 영웅을 합계 10 이상 회복했다면 빈 전장 칸을 핏빛 장미의 권속으로 채운다. 15 이상 회복했다면 모든 아군 혈족에게 +1/+1과 돌진을 부여한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 4
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "bloodline-rose-familiar",
+      "amount": 6,
+      "optionalTarget": true,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroHealingDone",
+          "min": 10
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 1,
+      "health": 1,
+      "filter": {
+        "tag": "bloodline"
+      },
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroHealingDone",
+          "min": 15
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "grantTag",
+      "target": "allFriendlyUnits",
+      "tag": "charge",
+      "filter": {
+        "tag": "bloodline"
+      },
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroHealingDone",
+          "min": 15
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "bloodline",
+    "high-value",
+    "area-removal",
+    "summon",
+    "healing-payoff"
+  ],
+  "artUrl": "assets/cards/bloodline-blood-eclipse.webp",
+  "artCrop": {
+    "x": 0.482,
+    "y": 0.342,
+    "zoom": 1.05
+  }
+}

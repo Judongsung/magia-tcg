@@ -1,0 +1,30 @@
+{
+  "id": "neutral-dawn-pilgrim",
+  "name": "그림달의 여주교",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 6,
+  "attack": 3,
+  "health": 3,
+  "text": "출전: 적 하수인 하나를 선택하여 그 하수인으로 변신한다.",
+  "tags": [
+    "unique",
+    "cult",
+    "high-value",
+    "transform",
+    "control"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "transformSelfIntoTarget",
+      "target": "chosenEnemyUnit"
+    }
+  ],
+  "artUrl": "assets/cards/neutral-dawn-pilgrim.webp",
+  "artCrop": {
+    "x": 0.51,
+    "y": 0,
+    "zoom": 1.08
+  }
+}

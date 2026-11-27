@@ -1,0 +1,26 @@
+{
+  "id": "tower-imperfect-familiar",
+  "name": "불안정한 마나 구조체",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 1,
+  "text": "",
+  "tags": [
+    "tower",
+    "secret-society",
+    "forbidden-support",
+    "generated",
+    "token"
+  ],
+  "effects": [],
+  "collectible": false,
+  "token": true,
+  "artUrl": "assets/cards/tower-imperfect-familiar.webp",
+  "artCrop": {
+    "x": 0.498,
+    "y": 0.289,
+    "zoom": 1.22
+  }
+}

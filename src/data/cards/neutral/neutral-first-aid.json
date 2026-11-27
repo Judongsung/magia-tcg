@@ -1,0 +1,27 @@
+{
+  "id": "neutral-first-aid",
+  "name": "응급 치료",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 영웅을 4 회복한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "heal",
+      "target": "friendlyHero",
+      "amount": 4
+    }
+  ],
+  "tags": [
+    "basic",
+    "healing",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-first-aid.webp",
+  "artCrop": {
+    "x": 0.274,
+    "y": 0.439,
+    "zoom": 1.05
+  }
+}

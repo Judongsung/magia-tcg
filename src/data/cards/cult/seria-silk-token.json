@@ -1,0 +1,23 @@
+{
+  "id": "seria-silk-token",
+  "name": "실거미",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 1,
+  "text": "",
+  "tags": [
+    "seria",
+    "generated"
+  ],
+  "effects": [],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/seria-silk-token.webp",
+  "artCrop": {
+    "x": 0.809,
+    "y": 0.251,
+    "zoom": 1.22
+  }
+}

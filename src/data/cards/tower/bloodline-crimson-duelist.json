@@ -1,0 +1,30 @@
+{
+  "id": "bloodline-crimson-duelist",
+  "name": "진홍 결투사",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 4,
+  "attack": 5,
+  "health": 6,
+  "text": "속공. 출전: 내 영웅에게 5 피해를 준다.",
+  "tags": [
+    "rush",
+    "bloodline",
+    "removal",
+    "self-damage"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 5
+    }
+  ],
+  "artUrl": "assets/cards/bloodline-crimson-duelist.webp",
+  "artCrop": {
+    "x": 0.494,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

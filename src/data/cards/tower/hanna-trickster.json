@@ -1,0 +1,45 @@
+{
+  "id": "hanna-trickster",
+  "name": "트릭스터 한나",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 6,
+  "attack": 6,
+  "health": 3,
+  "text": "은신. 등장: 비용이 4 이하인 서로 다른 적 하수인을 최대 둘까지 임시 유폐한다. 파괴되면 유폐된다.",
+  "tags": [
+    "unique",
+    "lead",
+    "stealth",
+    "hanna",
+    "exile",
+    "temporary-exile",
+    "engine",
+    "finisher",
+    "set-v077"
+  ],
+  "effects": [
+    {
+      "trigger": "onEnter",
+      "type": "exile",
+      "target": "chosenEnemyUnit",
+      "targetKey": "hannaFirstVictim",
+      "optionalTarget": true,
+      "secondaryTarget": "chosenEnemyUnit",
+      "secondaryTargetKey": "hannaSecondVictim",
+      "optionalSecondaryTarget": true,
+      "distinctSecondaryTarget": true,
+      "filter": {
+        "maxCost": 4
+      },
+      "temporaryExile": true
+    }
+  ],
+  "deathReplacement": "exile",
+  "artUrl": "assets/cards/hanna-trickster.webp",
+  "artCrop": {
+    "x": 0.53,
+    "y": 0.151,
+    "zoom": 1.22
+  }
+}

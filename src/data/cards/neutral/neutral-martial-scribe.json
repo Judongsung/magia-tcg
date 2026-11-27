@@ -1,0 +1,39 @@
+{
+  "id": "neutral-martial-scribe",
+  "name": "어금니 사부님",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 3,
+  "text": "출전: 이번 턴에 아군이 공격했다면 자신에게 +2/+1.",
+  "tags": [
+    "neutral",
+    "martial",
+    "combo",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 2,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "attacksThisTurn",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/neutral-martial-scribe.webp",
+  "artCrop": {
+    "x": 0.482,
+    "y": 0.147,
+    "zoom": 1.22
+  }
+}

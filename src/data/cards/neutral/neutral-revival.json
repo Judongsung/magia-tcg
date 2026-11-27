@@ -1,0 +1,27 @@
+{
+  "id": "neutral-revival",
+  "name": "속삭임의 권능",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 4,
+  "text": "내 무덤의 하수인 하나를 선택해 부활시킨다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "chosenFriendlyGraveyardUnit",
+      "to": "board"
+    }
+  ],
+  "tags": [
+    "basic",
+    "graveyard",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-revival.webp",
+  "artCrop": {
+    "x": 0.533,
+    "y": 0.214,
+    "zoom": 1.32
+  }
+}

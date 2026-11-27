@@ -1,0 +1,47 @@
+{
+  "id": "principia-prototype-drone",
+  "name": "조립식 정찰기",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 2,
+  "text": "시제품. 출전: 기술 단계가 1 이상이면 공격력 +1. 그 후 기술 단계를 1 올린다.",
+  "tags": [
+    "principia",
+    "machine",
+    "prototype",
+    "progress"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 0,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "friendlyHero",
+      "status": "technologyProgress",
+      "stacks": 1,
+      "duration": null
+    }
+  ],
+  "artUrl": "assets/cards/principia-prototype-drone.webp",
+  "artCrop": {
+    "x": 0.109,
+    "y": 0.331,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "emp-haran",
+  "name": "검객 하란",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 5,
+  "attack": 1,
+  "health": 1,
+  "text": "속공. 내 전장에 다른 아군 하수인이 없는 동안 8/8과 도발이 된다. 적 전장에 하수인이 정확히 하나 있다면 그 하수인의 공격력만큼 공격력과 생명력을 추가로 얻는다.",
+  "tags": [
+    "unique",
+    "lead",
+    "rush",
+    "empire",
+    "haran",
+    "duelist",
+    "solitude",
+    "core",
+    "high-value",
+    "finisher",
+    "set-v056"
+  ],
+  "effects": [],
+  "auras": [
+    {
+      "type": "stat",
+      "target": "self",
+      "attack": 7,
+      "health": 7,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "type": "grantTag",
+      "target": "self",
+      "tag": "taunt",
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "type": "statFromSoleEnemyAttack",
+      "target": "self",
+      "attackScale": 1,
+      "healthScale": 1,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "enemy",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-haran.webp",
+  "artCrop": {
+    "x": 0.535,
+    "y": 0.051,
+    "zoom": 1.22
+  }
+}

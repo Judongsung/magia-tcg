@@ -1,0 +1,41 @@
+{
+  "id": "krapadila-flame-eater",
+  "name": "불꽃을 삼킨 용아병",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 5,
+  "attack": 4,
+  "health": 5,
+  "text": "돌진. 출전: 이번 게임에서 불씨를 3회 이상 사용했다면 공격력 +1.",
+  "tags": [
+    "charge",
+    "krapadila",
+    "dragon",
+    "eternal-flame",
+    "finisher",
+    "set-v054"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 0,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "eternalFlamesCast",
+          "min": 3
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/krapadila-flame-eater.webp",
+  "artCrop": {
+    "x": 0.462,
+    "y": 0.331,
+    "zoom": 1.22
+  }
+}

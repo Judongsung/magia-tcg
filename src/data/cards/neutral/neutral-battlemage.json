@@ -1,0 +1,30 @@
+{
+  "id": "neutral-battlemage",
+  "name": "전투 마도사",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 3,
+  "text": "출전: 선택한 적 하수인에게 2 피해를 준다. 대상이 없어도 소환할 수 있다.",
+  "tags": [
+    "basic",
+    "removal",
+    "neutral"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "amount": 2,
+      "optionalTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/neutral-battlemage.webp",
+  "artCrop": {
+    "x": 0.597,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

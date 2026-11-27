@@ -1,0 +1,45 @@
+{
+  "id": "association-sanction",
+  "name": "회원 자격 박탈",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 4,
+  "text": "선택한 적 하수인을 무덤으로 보낸다. 이번 게임에서 적 하수인을 둘 이상 파괴했다면 대신 유폐한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "chosenEnemyUnit",
+      "targetKey": "sanctionTarget",
+      "to": "graveyard",
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "unitsDestroyed",
+          "min": 2,
+          "not": true
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "exile",
+      "target": "chosenEnemyUnit",
+      "targetKey": "sanctionTarget",
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "unitsDestroyed",
+          "min": 2
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "association",
+    "removal"
+  ],
+  "artUrl": "assets/cards/association-sanction.webp"
+}

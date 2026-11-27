@@ -1,0 +1,38 @@
+{
+  "id": "tower-forbidden-black-flame",
+  "name": "최고위마법: 흑염",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 9,
+  "text": "모든 적 하수인에게 4 피해를 주고 상대 영웅에게 8 피해를 준다. 내 영웅에게 4 피해를 준다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 4
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "enemyHero",
+      "amount": 8
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 4
+    }
+  ],
+  "tags": [
+    "tower",
+    "secret-society",
+    "forbidden-magic",
+    "area-removal",
+    "finisher",
+    "self-damage",
+    "high-value"
+  ],
+  "artUrl": "assets/cards/tower-forbidden-black-flame.webp"
+}

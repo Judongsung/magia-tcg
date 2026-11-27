@@ -1,0 +1,35 @@
+{
+  "id": "neutral-tail-suspect",
+  "name": "용의자 미행",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 3,
+  "text": "선택한 적 하수인에게 2 피해를 준다. 그 하수인이 생존했다면 단서 기록 1장을 생성한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "targetKey": "suspectTarget",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCardIfTargetSurvives",
+      "target": "chosenEnemyUnit",
+      "targetKey": "suspectTarget",
+      "cardId": "neutral-clue-record",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "neutral",
+    "detective",
+    "clue",
+    "removal",
+    "set-v056"
+  ],
+  "artUrl": "assets/cards/neutral-tail-suspect.webp"
+}

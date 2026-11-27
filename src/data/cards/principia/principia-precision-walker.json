@@ -1,0 +1,40 @@
+{
+  "id": "principia-precision-walker",
+  "name": "정밀 보행병기",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "text": "속공. 출전: 기술 단계가 2 이상이면 공격력 +1.",
+  "tags": [
+    "rush",
+    "principia",
+    "machine",
+    "tempo",
+    "payoff"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 0,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 2
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/principia-precision-walker.webp",
+  "artCrop": {
+    "x": 0.367,
+    "y": 0.506,
+    "zoom": 1.22
+  }
+}

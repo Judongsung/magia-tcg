@@ -1,0 +1,24 @@
+{
+  "id": "bloodline-herald",
+  "name": "카스투노바의 전령",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 2,
+  "attack": 3,
+  "health": 4,
+  "text": "출전: 내 영웅에게 3 피해를 준다.",
+  "tags": [
+    "bloodline",
+    "self-damage",
+    "tempo"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 3
+    }
+  ],
+  "artUrl": "assets/cards/bloodline-herald.webp"
+}

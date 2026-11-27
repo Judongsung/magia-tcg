@@ -1,0 +1,26 @@
+{
+  "id": "principia-engineer-heart-spark",
+  "name": "엔지니어 하트 스파크",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 2,
+  "attack": 3,
+  "health": 2,
+  "text": "2번 칸에 있는 동안 공격력 +1과 속공을 얻는다. 공격 후 생존했다면 보호막을 얻는다.",
+  "tags": [
+    "principia",
+    "engineer-heart",
+    "position",
+    "rush",
+    "tempo",
+    "set-v085"
+  ],
+  "effects": [],
+  "engineerHeartSlot": 2,
+  "artUrl": "assets/cards/principia-engineer-heart-spark.webp",
+  "artCrop": {
+    "x": 0.466,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

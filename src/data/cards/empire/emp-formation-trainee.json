@@ -1,0 +1,19 @@
+{
+  "id": "emp-formation-trainee",
+  "name": "방진 수습병",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 2,
+  "text": "도발.",
+  "tags": [
+    "taunt",
+    "empire",
+    "frontline",
+    "defense",
+    "set-v0798"
+  ],
+  "effects": [],
+  "artUrl": "assets/cards/emp-formation-trainee.webp"
+}

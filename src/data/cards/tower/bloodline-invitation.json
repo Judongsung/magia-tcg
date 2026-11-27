@@ -1,0 +1,32 @@
+{
+  "id": "bloodline-invitation",
+  "name": "검은 장미의 초대장",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 1,
+  "text": "내 덱 또는 무덤에서 나탈리아 카스투노바를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "bloodline-natalia",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "bloodline",
+    "search",
+    "natalia"
+  ],
+  "artUrl": "assets/cards/bloodline-invitation.webp",
+  "artCrop": {
+    "x": 0.562,
+    "y": 0.117,
+    "zoom": 1.05
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "emp-flowing-step-swordswoman",
+  "name": "유보검 보법가",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 3,
+  "text": "돌진. 연계: +1/+1.",
+  "tags": [
+    "charge",
+    "empire",
+    "martial",
+    "tempo",
+    "combo",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "attacksThisTurn",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-flowing-step-swordswoman.webp",
+  "artCrop": {
+    "x": 0.471,
+    "y": 0.151,
+    "zoom": 1.22
+  }
+}

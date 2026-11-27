@@ -1,0 +1,43 @@
+{
+  "format": "magia-tcg-webp-optimization-report",
+  "version": 1,
+  "startedAt": "2026-07-27T11:48:00.459Z",
+  "completedAt": "2026-07-27T11:48:00.998Z",
+  "cancelled": false,
+  "settings": {
+    "quality": {
+      "cards": 86,
+      "heroes": 88,
+      "backgrounds": 84,
+      "ui": 90,
+      "other": 86
+    },
+    "include": {
+      "cards": true,
+      "heroes": true,
+      "backgrounds": true,
+      "ui": true,
+      "other": true
+    },
+    "minSavingsPercent": 10
+  },
+  "progress": {
+    "total": 0,
+    "processed": 0,
+    "converted": 0,
+    "skipped": 0,
+    "failed": 0,
+    "originalBytes": 0,
+    "outputBytes": 0,
+    "savedBytes": 0,
+    "currentPath": ""
+  },
+  "acceptedMappings": {},
+  "referenceMigration": {
+    "changedFiles": 0,
+    "replacements": 0,
+    "files": [],
+    "failures": []
+  },
+  "results": []
+}

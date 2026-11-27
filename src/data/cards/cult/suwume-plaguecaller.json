@@ -1,0 +1,43 @@
+{
+  "id": "suwume-plaguecaller",
+  "name": "역병을 부르는 자",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "text": "출전: 중독된 적 하수인이 있었다면 카드 1장을 뽑고, 모든 중독된 적 하수인에게 중독 중첩만큼 피해를 준다.",
+  "tags": [
+    "suwume"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "enemy",
+          "min": 1,
+          "filter": {
+            "status": "poison"
+          }
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damageFromStatus",
+      "target": "allEnemyUnits",
+      "status": "poison",
+      "multiplier": 1
+    }
+  ],
+  "artUrl": "assets/cards/suwume-plaguecaller.webp",
+  "artCrop": {
+    "x": 0.559,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

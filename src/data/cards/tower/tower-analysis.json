@@ -1,0 +1,33 @@
+{
+  "id": "tower-analysis",
+  "name": "저주흔 분석",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 2,
+  "text": "카드 1장을 뽑는다. 이 카드 외의 주문을 이번 게임에서 2회 이상 사용했다면 1장을 더 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "spellsPlayed",
+          "min": 3
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "tower",
+    "draw"
+  ],
+  "artUrl": "assets/cards/tower-analysis.webp"
+}

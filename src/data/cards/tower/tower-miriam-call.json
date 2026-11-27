@@ -1,0 +1,30 @@
+{
+  "id": "tower-miriam-call",
+  "name": "미리암의 비밀 서신",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 덱에서 금단마도 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "filter": {
+        "tag": "forbidden-magic"
+      },
+      "fromZones": [
+        "deck"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "tower",
+    "secret-society",
+    "forbidden-support",
+    "search",
+    "core"
+  ],
+  "artUrl": "assets/cards/tower-miriam-call.webp"
+}

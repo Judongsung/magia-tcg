@@ -1,0 +1,35 @@
+{
+  "id": "neutral-cleansing-breath",
+  "name": "정화의 숨결",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "text": "아군 하수인 하나에게 적용된 모든 부정적 상태를 제거하고 2 회복한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "removeNegativeStatuses",
+      "target": "chosenRecoverableFriendlyUnit",
+      "targetKey": "cleanse"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "chosenRecoverableFriendlyUnit",
+      "targetKey": "cleanse",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "basic",
+    "cleanse",
+    "healing",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-cleansing-breath.webp",
+  "artCrop": {
+    "x": 0.491,
+    "y": 0.308,
+    "zoom": 1.05
+  }
+}

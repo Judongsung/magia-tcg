@@ -1,0 +1,28 @@
+{
+  "id": "suwume-alchemist",
+  "name": "독액 연금술사",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 4,
+  "text": "출전: 중독된 적 하수인이 있다면 하나에게 2 피해를 준다.",
+  "tags": [
+    "suwume"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenPoisonedEnemyUnit",
+      "amount": 2,
+      "optionalTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/suwume-alchemist.webp",
+  "artCrop": {
+    "x": 0.513,
+    "y": 0.053,
+    "zoom": 1.22
+  }
+}

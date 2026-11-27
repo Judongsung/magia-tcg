@@ -1,0 +1,45 @@
+{
+  "id": "suwume-venom-transfer",
+  "name": "독성 전이",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 3,
+  "text": "선택한 아군 하수인의 중독을 제거하고 2 회복한다. 그 후 선택한 적에게 중독을 부여한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "removeStatus",
+      "target": "chosenPoisonedFriendlyUnit",
+      "targetKey": "donor",
+      "status": "poison"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "chosenPoisonedFriendlyUnit",
+      "targetKey": "donor",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "chosenEnemy",
+      "status": "poison",
+      "stacks": 1,
+      "duration": 2
+    }
+  ],
+  "tags": [
+    "suwume",
+    "cleanse",
+    "healing",
+    "poison",
+    "branch-self-poison"
+  ],
+  "artUrl": "assets/cards/suwume-venom-transfer.webp",
+  "artCrop": {
+    "x": 0.473,
+    "y": 0.326,
+    "zoom": 1.05
+  }
+}

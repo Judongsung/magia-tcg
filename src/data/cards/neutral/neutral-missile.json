@@ -1,0 +1,22 @@
+{
+  "id": "neutral-missile",
+  "name": "응용마법: 화살",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "text": "선택한 적 하수인에게 2 피해를 준다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "basic",
+    "removal",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-missile.webp"
+}

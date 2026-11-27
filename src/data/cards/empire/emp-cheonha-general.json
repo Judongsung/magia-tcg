@@ -1,0 +1,55 @@
+{
+  "id": "emp-cheonha-general",
+  "name": "천하대장군",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 5,
+  "attack": 5,
+  "health": 5,
+  "text": "속공. 출전: 장비가 장착된 아군 하수인이 있다면 자신에게 공격력 +1. 지하여장군과 함께 전장에 있는 동안 공격력 +3, 생명력 +1.",
+  "tags": [
+    "rush",
+    "empire",
+    "equipment",
+    "finisher",
+    "branch-equipment"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 0,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "filter": {
+            "equipped": true
+          }
+        }
+      ]
+    }
+  ],
+  "auras": [
+    {
+      "type": "stat",
+      "target": "self",
+      "attack": 3,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "filter": {
+            "cardId": "emp-jiha-general"
+          }
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-cheonha-general.webp"
+}

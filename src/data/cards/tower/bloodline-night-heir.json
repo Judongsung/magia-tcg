@@ -1,0 +1,23 @@
+{
+  "id": "bloodline-night-heir",
+  "name": "밤의 후계자",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 4,
+  "attack": 5,
+  "health": 5,
+  "text": "흡혈.",
+  "tags": [
+    "lifesteal",
+    "bloodline",
+    "midrange",
+    "branch-lifesteal"
+  ],
+  "effects": [],
+  "artUrl": "assets/cards/bloodline-night-heir.webp",
+  "artCrop": {
+    "x": 0.51,
+    "y": 0,
+    "zoom": 1.06
+  }
+}

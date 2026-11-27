@@ -1,0 +1,30 @@
+{
+  "id": "bloodline-tax-collector",
+  "name": "혈세 징수관",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 3,
+  "attack": 4,
+  "health": 4,
+  "text": "출전: 내 영웅에게 4 피해를 주고 카드 1장을 뽑는다.",
+  "tags": [
+    "bloodline",
+    "draw",
+    "self-damage",
+    "branch-self-damage"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 4
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/bloodline-tax-collector.webp"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "neutral-salvager",
+  "name": "해리의 뱃사공",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 4,
+  "text": "출전: 내 무덤의 하수인 하나를 손으로 가져올 수 있다.",
+  "tags": [
+    "basic",
+    "graveyard",
+    "neutral"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "chosenFriendlyGraveyardUnit",
+      "to": "hand",
+      "optionalTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/neutral-salvager.webp"
+}

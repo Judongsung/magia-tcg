@@ -1,0 +1,36 @@
+{
+  "id": "tower-layered-barrier-golem",
+  "name": "심해의 문지기",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 4,
+  "attack": 2,
+  "health": 7,
+  "text": "도발. 출전: 이번 게임에서 주문을 3회 이상 사용했다면 생명력 +2.",
+  "tags": [
+    "taunt",
+    "tower",
+    "secret-society",
+    "forbidden-support",
+    "summon",
+    "branch-defense"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 0,
+      "health": 2,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "spellsPlayed",
+          "min": 3
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/tower-layered-barrier-golem.webp"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "suwume-toxic-ecosystem",
+  "name": "만독 생태계 조성",
+  "faction": "cult",
+  "type": "project",
+  "cost": 2,
+  "text": "착수 후 적에게 중독을 합계 6중첩 부여하면 완료: 미세한 독방울 1장을 손에 생성하고 카드 1장을 뽑는다.",
+  "project": {
+    "stat": "poisonApplied",
+    "goal": 6,
+    "progressLabel": "부여한 중독"
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "createCard",
+      "cardId": "suwume-drop",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "suwume",
+    "poison",
+    "value"
+  ],
+  "artUrl": "assets/cards/suwume-toxic-ecosystem.webp"
+}

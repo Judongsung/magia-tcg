@@ -1,0 +1,2 @@
+예: emp-guard.webp
+그 다음 프로젝트 최상단의 UPDATE_ART.bat를 실행하세요.

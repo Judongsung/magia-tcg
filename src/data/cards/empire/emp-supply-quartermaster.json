@@ -1,0 +1,32 @@
+{
+  "id": "emp-supply-quartermaster",
+  "name": "황실 병참장교",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 4,
+  "text": "출전: 수월검 1장을 손에 생성한다.",
+  "tags": [
+    "empire",
+    "equipment",
+    "value",
+    "branch-equipment"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "emp-blade",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/emp-supply-quartermaster.webp",
+  "artCrop": {
+    "x": 0.673,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

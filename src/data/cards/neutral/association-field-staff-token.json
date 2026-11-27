@@ -1,0 +1,23 @@
+{
+  "id": "association-field-staff-token",
+  "name": "현장 파견 인원",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 1,
+  "text": "",
+  "tags": [
+    "association",
+    "generated"
+  ],
+  "effects": [],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/association-field-staff-token.webp",
+  "artCrop": {
+    "x": 0.38,
+    "y": 0,
+    "zoom": 1.15
+  }
+}

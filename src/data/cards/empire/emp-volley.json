@@ -1,0 +1,20 @@
+{
+  "id": "emp-volley",
+  "name": "제국식 일제사격",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 4,
+  "text": "모든 적 하수인에게 3 피해를 준다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 3
+    }
+  ],
+  "tags": [
+    "empire"
+  ],
+  "artUrl": "assets/cards/emp-volley.webp"
+}

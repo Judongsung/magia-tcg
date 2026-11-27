@@ -1,0 +1,32 @@
+{
+  "id": "seria-mother-hatching",
+  "name": "모신의 부화",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 4,
+  "text": "실거미 둘을 소환하고 상처 입은 모든 아군 하수인을 1 봉합한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "seria-silk-token",
+      "amount": 2,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "allDamagedFriendlyUnits",
+      "amount": 1,
+      "optionalTarget": true
+    }
+  ],
+  "tags": [
+    "seria",
+    "summon",
+    "repair",
+    "branch-token"
+  ],
+  "artUrl": "assets/cards/seria-mother-hatching.webp"
+}

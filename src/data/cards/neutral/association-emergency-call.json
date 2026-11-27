@@ -1,0 +1,28 @@
+{
+  "id": "association-emergency-call",
+  "name": "협회 긴급 소집",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "text": "빈 아군 전장 칸을 선택한다. 그 칸에 협회 말단 직원 K 하나를 소환한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-examiner",
+      "amount": 1,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor"
+    }
+  ],
+  "tags": [
+    "association",
+    "summon"
+  ],
+  "artUrl": "assets/cards/association-emergency-call.webp",
+  "artCrop": {
+    "x": 0.334,
+    "y": 0.129,
+    "zoom": 1.19
+  }
+}

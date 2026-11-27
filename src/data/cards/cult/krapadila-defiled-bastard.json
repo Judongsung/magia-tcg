@@ -1,0 +1,87 @@
+{
+  "id": "krapadila-defiled-bastard",
+  "name": "범해진 신의 사생아",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 4,
+  "text": "속공. 출전: 내 패의 꺼지지 않는 불씨 1장을 소모할 수 있다. 그렇게 했다면 +2/+2. 죽음: 꺼지지 않는 불씨 1장을 손에 생성한다.",
+  "tags": [
+    "rush",
+    "krapadila",
+    "dragon",
+    "generated",
+    "ember-consumer",
+    "set-v079"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "krapadila-defiled-bastard",
+      "prompt": "범해진 신의 사생아에게 불씨를 먹일까요?",
+      "options": [
+        {
+          "id": "feed-ember",
+          "label": "불씨를 먹인다",
+          "description": "꺼지지 않는 불씨 1장을 소모하고 이 하수인에게 +2/+2.",
+          "aiScore": 6,
+          "conditions": [
+            {
+              "type": "handCard",
+              "side": "friendly",
+              "min": 1,
+              "filter": {
+                "cardId": "krapadila-undying-ember"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "consumeHandCard",
+              "cardId": "krapadila-undying-ember",
+              "amount": 1
+            },
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 2,
+              "health": 2
+            }
+          ]
+        },
+        {
+          "id": "keep-ember",
+          "label": "그대로 소환한다",
+          "description": "불씨를 소모하지 않습니다.",
+          "aiScore": 0.8,
+          "effects": [
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 0,
+              "health": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trigger": "onDeath",
+      "type": "createCard",
+      "cardId": "krapadila-undying-ember",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/krapadila-defiled-bastard.webp",
+  "artCrop": {
+    "x": 0.456,
+    "y": 0.153,
+    "zoom": 1.22
+  }
+}

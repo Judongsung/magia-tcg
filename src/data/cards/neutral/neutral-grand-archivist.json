@@ -1,0 +1,32 @@
+{
+  "id": "neutral-grand-archivist",
+  "name": "천년서고의 관장",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 8,
+  "attack": 3,
+  "health": 5,
+  "text": "도발. 출전: 카드 1장을 뽑는다. 죽음: 카드 1장을 뽑는다.",
+  "tags": [
+    "unique",
+    "taunt",
+    "neutral",
+    "high-value",
+    "keystone",
+    "draw",
+    "value"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    },
+    {
+      "trigger": "onDeath",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/neutral-grand-archivist.webp"
+}

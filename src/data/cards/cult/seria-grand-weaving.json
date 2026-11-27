@@ -1,0 +1,46 @@
+{
+  "id": "seria-grand-weaving",
+  "name": "모신의 대직조",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 8,
+  "text": "실거미 둘을 소환하고 모든 아군 하수인에게 +1/+2를 부여한다. 상처 입은 모든 아군 하수인을 2 봉합하고 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "seria-silk-token",
+      "amount": 2,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor",
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 1,
+      "health": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "allDamagedFriendlyUnits",
+      "amount": 2,
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "seria",
+    "high-value",
+    "summon",
+    "repair",
+    "buff"
+  ],
+  "artUrl": "assets/cards/seria-grand-weaving.webp"
+}

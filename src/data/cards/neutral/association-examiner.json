@@ -1,0 +1,37 @@
+{
+  "id": "association-examiner",
+  "name": "협회 말단 직원 K",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 2,
+  "attack": 2,
+  "health": 3,
+  "text": "등장: 이번 게임에서 영웅 능력을 사용했다면 자신에게 공격력 +1.",
+  "tags": [
+    "association",
+    "tempo"
+  ],
+  "effects": [
+    {
+      "trigger": "onEnter",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 0,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroPowerUses",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/association-examiner.webp",
+  "artCrop": {
+    "x": 0.492,
+    "y": 0.206,
+    "zoom": 1.22
+  }
+}

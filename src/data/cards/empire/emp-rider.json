@@ -1,0 +1,21 @@
+{
+  "id": "emp-rider",
+  "name": "평원 기마병",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 2,
+  "text": "돌진.",
+  "tags": [
+    "charge",
+    "empire"
+  ],
+  "effects": [],
+  "artUrl": "assets/cards/emp-rider.webp",
+  "artCrop": {
+    "x": 0.433,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

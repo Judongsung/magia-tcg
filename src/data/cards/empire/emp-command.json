@@ -1,0 +1,21 @@
+{
+  "id": "emp-command",
+  "name": "진군 명령",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 3,
+  "text": "모든 아군 하수인에게 +1/+1.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 1,
+      "health": 1
+    }
+  ],
+  "tags": [
+    "empire"
+  ],
+  "artUrl": "assets/cards/emp-command.webp"
+}

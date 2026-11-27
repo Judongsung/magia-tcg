@@ -1,0 +1,39 @@
+{
+  "id": "association-task-supervisor",
+  "name": "업무 감독관",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 4,
+  "text": "출전: 이번 게임에서 영웅 능력을 1회 이상 사용했다면 현장 파견 인원 하나를 소환한다.",
+  "tags": [
+    "association",
+    "hero-power",
+    "value",
+    "summon",
+    "branch-hero-power"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-field-staff-token",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroPowerUses",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/association-task-supervisor.webp",
+  "artCrop": {
+    "x": 0.473,
+    "y": 0,
+    "zoom": 1.27
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "principia-missionary-joshua",
+  "name": "선교사 조슈아",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 7,
+  "attack": 1,
+  "health": 1,
+  "text": "출전: 이 하수인의 조종자 기준 바로 왼쪽 아군에게 공격력 +4와 보호막, 바로 오른쪽 아군에게 생명력 +6과 도발을 부여하고, 마주 보는 적 하수인에게 냉각을 부여한다.",
+  "tags": [
+    "unique",
+    "principia",
+    "missionary",
+    "position",
+    "support",
+    "high-value",
+    "set-v084"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "directionalBlessing",
+      "leftAttack": 4,
+      "rightHealth": 6,
+      "coolingDuration": 2
+    }
+  ],
+  "artUrl": "assets/cards/principia-missionary-joshua.webp",
+  "artCrop": {
+    "x": 0.59,
+    "y": 0,
+    "zoom": 1.1
+  }
+}

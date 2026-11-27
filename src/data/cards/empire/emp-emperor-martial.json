@@ -1,0 +1,33 @@
+{
+  "id": "emp-emperor-martial",
+  "name": "제국 황제 · 무투",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 9,
+  "attack": 6,
+  "health": 6,
+  "text": "속공. 처음 죽을 때 제국 황제 · 마공을 소환한다.",
+  "tags": [
+    "rush",
+    "empire",
+    "generated",
+    "high-value"
+  ],
+  "effects": [
+    {
+      "trigger": "onDeath",
+      "type": "summon",
+      "cardId": "emp-emperor-arcane",
+      "amount": 1,
+      "oncePerGameKey": "emp-emperor-arcane-phase"
+    }
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/emp-emperor-martial.webp",
+  "artCrop": {
+    "x": 0.536,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "neutral-pursuer",
+  "name": "용병 추격자",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 4,
+  "attack": 4,
+  "health": 3,
+  "text": "속공.",
+  "tags": [
+    "rush",
+    "basic",
+    "removal",
+    "neutral"
+  ],
+  "effects": [],
+  "artUrl": "assets/cards/neutral-pursuer.webp",
+  "artCrop": {
+    "x": 0.462,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

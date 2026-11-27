@@ -1,0 +1,29 @@
+{
+  "id": "bloodline-crimson-rite",
+  "name": "진홍의 의식",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 3,
+  "text": "내 영웅에게 4 피해를 주고 핏빛 장미의 권속 셋을 소환한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 4
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "bloodline-rose-familiar",
+      "amount": 3,
+      "optionalTarget": true
+    }
+  ],
+  "tags": [
+    "bloodline",
+    "summon",
+    "self-damage"
+  ],
+  "artUrl": "assets/cards/bloodline-crimson-rite.webp"
+}

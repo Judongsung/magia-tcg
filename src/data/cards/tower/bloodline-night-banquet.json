@@ -1,0 +1,38 @@
+{
+  "id": "bloodline-night-banquet",
+  "name": "밤의 연회",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 4,
+  "text": "내 영웅에게 5 피해를 준다. 모든 아군 혈족에게 +2/+2를 부여한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 5
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 2,
+      "health": 2,
+      "filter": {
+        "tag": "bloodline"
+      }
+    }
+  ],
+  "tags": [
+    "bloodline",
+    "buff",
+    "self-damage",
+    "high-risk"
+  ],
+  "artUrl": "assets/cards/bloodline-night-banquet.webp",
+  "artCrop": {
+    "x": 0.232,
+    "y": 0.355,
+    "zoom": 1.05
+  }
+}

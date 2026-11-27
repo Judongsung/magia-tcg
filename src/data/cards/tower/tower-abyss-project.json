@@ -1,0 +1,45 @@
+{
+  "id": "tower-abyss-project",
+  "name": "금단마도체계: 심해",
+  "faction": "tower",
+  "type": "project",
+  "cost": 1,
+  "text": "착수 후 주문에 실제로 지불한 마나를 합계 8 기록하면 완료: 내 덱에서 금단마도 하나를 찾아 손으로 가져오고 비용을 2 감소시킨다. 그 카드의 비용은 7보다 낮아지지 않는다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "project": {
+    "stat": "spellManaSpent",
+    "goal": 8,
+    "progressLabel": "지불한 주문 마나"
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "searchCard",
+      "filter": {
+        "tag": "forbidden-magic"
+      },
+      "fromZones": [
+        "deck"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1,
+      "costReduction": 2,
+      "minimumCost": 7
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "tower",
+    "secret-society",
+    "forbidden-support",
+    "search",
+    "cost-reduction"
+  ],
+  "artUrl": "assets/cards/tower-abyss-project.webp",
+  "artCrop": {
+    "x": 0.323,
+    "y": 0.396,
+    "zoom": 1.08
+  }
+}

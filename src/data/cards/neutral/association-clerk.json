@@ -1,0 +1,35 @@
+{
+  "id": "association-clerk",
+  "name": "협회 서기",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 2,
+  "attack": 1,
+  "health": 3,
+  "text": "출전: 이번 게임에서 영웅 능력을 사용했다면 카드 1장을 뽑는다.",
+  "tags": [
+    "association",
+    "draw"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroPowerUses",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/association-clerk.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1.13
+  }
+}

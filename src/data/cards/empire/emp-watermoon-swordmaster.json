@@ -1,0 +1,41 @@
+{
+  "id": "emp-watermoon-swordmaster",
+  "name": "수월검의 달인",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 5,
+  "attack": 5,
+  "health": 5,
+  "text": "속공. 연계: 공격력 +2.",
+  "tags": [
+    "rush",
+    "empire",
+    "martial",
+    "combo",
+    "finisher",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 2,
+      "health": 0,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "attacksThisTurn",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-watermoon-swordmaster.webp",
+  "artCrop": {
+    "x": 0.508,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

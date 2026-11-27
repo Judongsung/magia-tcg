@@ -1,0 +1,54 @@
+{
+  "id": "principia-field-test",
+  "name": "현장 시험",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 아군 하수인에게 +1/+1. 기술 단계가 2 이상이면 추가로 공격력 +1. 그 후 기술 단계를 1 올린다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "testSubject",
+      "attack": 1,
+      "health": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "testSubject",
+      "attack": 1,
+      "health": 0,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 2
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "friendlyHero",
+      "status": "technologyProgress",
+      "stacks": 1,
+      "duration": null
+    }
+  ],
+  "tags": [
+    "principia",
+    "prototype",
+    "progress",
+    "buff"
+  ],
+  "artUrl": "assets/cards/principia-field-test.webp",
+  "artCrop": {
+    "x": 0.515,
+    "y": 0.472,
+    "zoom": 1.05
+  }
+}

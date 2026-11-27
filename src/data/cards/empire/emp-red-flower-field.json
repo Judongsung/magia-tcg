@@ -1,0 +1,47 @@
+{
+  "id": "emp-red-flower-field",
+  "name": "붉은 꽃밭",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 5,
+  "text": "내 무덤 또는 유폐 공간의 검객 하란을 전장에 소환한다. 이 효과로 소환된 하란은 돌진을 얻고, 단독 결투 효과 대신 능력치가 15/1이 된다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "emp-haran",
+      "fromZones": [
+        "graveyard",
+        "exile"
+      ],
+      "to": "board",
+      "allowExileRecovery": true,
+      "summonTransform": {
+        "baseAttack": 15,
+        "baseHealth": 1,
+        "grantTags": [
+          "charge"
+        ],
+        "suppressIntrinsicAuras": true
+      }
+    }
+  ],
+  "tags": [
+    "empire",
+    "haran",
+    "duelist",
+    "resurrection",
+    "charge",
+    "finisher",
+    "generated",
+    "set-v0783"
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/emp-red-flower-field.webp",
+  "artCrop": {
+    "x": 0.491,
+    "y": 0.208,
+    "zoom": 1.05
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "seria-stitcher",
+  "name": "거미줄 봉합사",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 2,
+  "attack": 2,
+  "health": 3,
+  "text": "출전: 상처 입은 아군 하수인 하나를 2 봉합한다.",
+  "tags": [
+    "seria"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "chosenDamagedFriendlyUnit",
+      "amount": 2,
+      "optionalTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/seria-stitcher.webp",
+  "artCrop": {
+    "x": 0.464,
+    "y": 0.226,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "hanna-stage-door",
+  "name": "무대 옆문",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 3,
+  "text": "내 유폐 공간의 비용 6 이하 하수인 하나를 빈 아군 전장 칸으로 돌려보낸다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "chosenFriendlyExileCard",
+      "to": "board",
+      "filter": {
+        "type": "unit",
+        "maxCost": 6
+      },
+      "allowExileRecovery": true
+    }
+  ],
+  "tags": [
+    "hanna",
+    "exile",
+    "recovery",
+    "summon",
+    "set-v077"
+  ],
+  "artUrl": "assets/cards/hanna-stage-door.webp"
+}

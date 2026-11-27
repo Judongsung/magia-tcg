@@ -1,0 +1,33 @@
+{
+  "id": "association-chairman-call",
+  "name": "협회장 직통 공문",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "text": "내 덱 또는 무덤에서 협회장 지그문트를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "association-sigmund",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "association",
+    "search",
+    "core",
+    "sigmund"
+  ],
+  "artUrl": "assets/cards/association-chairman-call.webp",
+  "artCrop": {
+    "x": 0.519,
+    "y": 0,
+    "zoom": 1.61
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "association-initiate",
+  "name": "협회 5급 해결사",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 3,
+  "attack": 4,
+  "health": 4,
+  "text": "이번 게임에서 내 영웅 능력을 1회 이상 사용했다면 사용할 수 있다.",
+  "tags": [
+    "association"
+  ],
+  "effects": [],
+  "admissionConditions": [
+    {
+      "type": "gameStat",
+      "side": "friendly",
+      "stat": "heroPowerUses",
+      "min": 1
+    }
+  ],
+  "artUrl": "assets/cards/association-initiate.webp"
+}

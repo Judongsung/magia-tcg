@@ -1,0 +1,69 @@
+{
+  "id": "bloodline-grand-duke",
+  "name": "카스투노바 대공",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 8,
+  "attack": 6,
+  "health": 9,
+  "text": "도발. 흡혈. 출전: 이번 게임에서 내 영웅을 합계 10 이상 회복했다면 내 무덤에서 비용 4 이하 혈족 하수인을 최대 둘 소환한다.",
+  "tags": [
+    "taunt",
+    "lifesteal",
+    "bloodline",
+    "high-value",
+    "healing-payoff"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "fromZones": [
+        "graveyard"
+      ],
+      "to": "board",
+      "filter": {
+        "type": "unit",
+        "tag": "bloodline",
+        "maxCost": 4,
+        "excludeCardId": "bloodline-natalia"
+      },
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroHealingDone",
+          "min": 10
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "fromZones": [
+        "graveyard"
+      ],
+      "to": "board",
+      "filter": {
+        "type": "unit",
+        "tag": "bloodline",
+        "maxCost": 4,
+        "excludeCardId": "bloodline-natalia"
+      },
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroHealingDone",
+          "min": 10
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/bloodline-grand-duke.webp",
+  "artCrop": {
+    "x": 0.51,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

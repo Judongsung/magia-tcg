@@ -1,0 +1,35 @@
+{
+  "id": "tower-assistant",
+  "name": "마탑 연구조수",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 2,
+  "attack": 1,
+  "health": 3,
+  "text": "출전: 이번 게임에서 주문을 사용했다면 카드 1장을 뽑는다.",
+  "tags": [
+    "tower",
+    "draw"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "spellsPlayed",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/tower-assistant.webp",
+  "artCrop": {
+    "x": 0.413,
+    "y": 0,
+    "zoom": 1.13
+  }
+}

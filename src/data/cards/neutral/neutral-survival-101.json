@@ -1,0 +1,56 @@
+{
+  "id": "neutral-survival-101",
+  "name": "전투에서 살아남는 101가지 방법",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "text": "아군 하수인 하나를 강화하거나 손으로 피신시킨다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "neutral-survival-101",
+      "prompt": "닐스의 생존법을 선택하세요.",
+      "options": [
+        {
+          "id": "stand",
+          "label": "버티는 법",
+          "description": "선택한 아군 하수인에게 +2/+2.",
+          "aiScore": 5.4,
+          "effects": [
+            {
+              "type": "buff",
+              "target": "chosenFriendlyUnit",
+              "targetKey": "survivalTarget",
+              "attack": 2,
+              "health": 2
+            }
+          ]
+        },
+        {
+          "id": "retreat",
+          "label": "도망치는 법",
+          "description": "선택한 아군 하수인을 손으로 돌리고 다음 사용 비용을 1 감소시킨다.",
+          "aiScore": 5.2,
+          "effects": [
+            {
+              "type": "moveCard",
+              "target": "chosenFriendlyUnit",
+              "targetKey": "survivalTarget",
+              "to": "hand",
+              "nextUseCostReduction": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "neutral",
+    "detective",
+    "choice",
+    "utility",
+    "set-v056"
+  ],
+  "artUrl": "assets/cards/neutral-survival-101.webp"
+}

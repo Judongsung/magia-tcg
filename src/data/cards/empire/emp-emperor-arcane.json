@@ -1,0 +1,32 @@
+{
+  "id": "emp-emperor-arcane",
+  "name": "제국 황제 · 마공",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 9,
+  "attack": 7,
+  "health": 5,
+  "text": "속공. 등장: 모든 적 하수인에게 1 피해를 준다.",
+  "tags": [
+    "rush",
+    "empire",
+    "generated",
+    "high-value"
+  ],
+  "effects": [
+    {
+      "trigger": "onEnter",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 1
+    }
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/emp-emperor-arcane.webp",
+  "artCrop": {
+    "x": 0.559,
+    "y": 0.119,
+    "zoom": 1.22
+  }
+}

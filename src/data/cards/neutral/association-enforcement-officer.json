@@ -1,0 +1,32 @@
+{
+  "id": "association-enforcement-officer",
+  "name": "현장 처분관",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 4,
+  "attack": 4,
+  "health": 4,
+  "text": "속공. 이번 게임에서 적 하수인을 1체 이상 파괴했다면 사용할 수 있다.",
+  "tags": [
+    "rush",
+    "association",
+    "admission",
+    "removal",
+    "branch-removal"
+  ],
+  "effects": [],
+  "admissionConditions": [
+    {
+      "type": "gameStat",
+      "side": "friendly",
+      "stat": "unitsDestroyed",
+      "min": 1
+    }
+  ],
+  "artUrl": "assets/cards/association-enforcement-officer.webp",
+  "artCrop": {
+    "x": 0.431,
+    "y": 0.125,
+    "zoom": 1.22
+  }
+}

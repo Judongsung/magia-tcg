@@ -1,0 +1,35 @@
+{
+  "id": "hero-pyeonggang",
+  "name": "황녀 평강",
+  "faction": "empire",
+  "maxHealth": 30,
+  "power": {
+    "name": "전열 징집",
+    "cost": 2,
+    "text": "제국 신병 하나를 소환한다.",
+    "effects": [
+      {
+        "type": "summon",
+        "cardId": "emp-recruit",
+        "amount": 1
+      }
+    ]
+  },
+  "portraitUrl": "assets/heroes/hero-pyeonggang.webp",
+  "portraitCrop": {
+    "x": 0.599,
+    "y": 0.16,
+    "zoom": 1.28
+  },
+  "dialogues": [
+    "좋은 승부란 서로 존경하는 것부터 시작한다오.",
+    "소녀, 평강이라 하오.",
+    "그대, 시시콜콜한 장난이나 치고.... 정말.",
+    "검이 힘줄을 끊을 때의 감각은 좋아하지 않소.",
+    "견고한 수비야말로 곧 효과적인 공격.",
+    "얼굴에 뭔가 묻었소?",
+    "가끔은 들판의 바람을 맞으며 생각을 정리하는 것도 좋지.",
+    "호오...."
+  ],
+  "catalogOrder": 1
+}
