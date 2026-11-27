@@ -15,8 +15,5 @@ export interface AbilityText extends NamedText {
 export interface GameText {
   cards: Record<string, AbilityText & { project?: { name: string } }>
   heroes: Record<string, { name: string; dialogues: string[]; power: AbilityText }>
-  battle: {
-    targets: Record<string, string>
-    messages: Record<string, string>
-  }
+  battle: Record<string, string>
 }

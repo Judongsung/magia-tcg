@@ -19,7 +19,7 @@ export function optionText(owner: AbilityText, effect: CardEffect, optionId: str
 export function battleMessage(
   locale: GameText, key: string, values: Record<string, string | number> = {},
 ) {
-  const template = locale.battle.messages[key]
+  const template = locale.battle[key]
   if (typeof template !== 'string') throw new Error(`Missing battle message: ${key}`)
   return template.replace(/\{(\w+)\}/g, (_, parameter: string) => {
     if (!Object.hasOwn(values, parameter)) throw new Error(`Missing parameter ${parameter} for ${key}`)
@@ -40,5 +40,6 @@ export function targetPrompt(locale: GameText, effect: CardEffect, step: 'primar
     if (effect.type === 'exile') return battleMessage(locale, 'secondaryExile')
     return battleMessage(locale, 'secondaryTarget')
   }
-  return locale.battle.targets[effect.target ?? ''] ?? battleMessage(locale, 'chooseTarget')
+  const key = effect.target && Object.hasOwn(locale.battle, effect.target) ? effect.target : 'chooseTarget'
+  return battleMessage(locale, key)
 }
