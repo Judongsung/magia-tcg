@@ -56,14 +56,13 @@
   padding: .6rem 1rem;
   border: 0;
   border-radius: 3px;
-  background: transparent;
-  color: inherit;
+  background: var(--foreground);
+  color: var(--background);
   font: inherit;
   cursor: pointer;
 }
 
-.menu-button:hover { background: #202020; }
-.title-menu li:first-child .menu-button { border: 1px solid #888; }
+.menu-button:hover { background: #e5e5e5; }
 .menu-button:focus-visible, .size-setting input:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
 
 .title-panel {
@@ -80,4 +79,3 @@
 .title-panel p, .size-setting { margin: 1.25rem 0; line-height: 1.65; }
 .size-setting { display: flex; align-items: center; gap: .55rem; cursor: pointer; }
 .size-setting input { width: 1.1rem; height: 1.1rem; accent-color: var(--foreground); }
-.title-panel .menu-button { border: 1px solid #777; }
