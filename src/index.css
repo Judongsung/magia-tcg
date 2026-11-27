@@ -1,15 +1,11 @@
 :root {
+  --ink: #25241f;
+  --paper: #f7f5ef;
   font-family: system-ui, sans-serif;
-  color: #eeeaf5;
-  background: #171225;
+  color: var(--ink);
+  background: var(--paper);
 }
 
-body {
-  margin: 0;
-}
-
-main {
-  display: grid;
-  min-height: 100svh;
-  place-items: center;
-}
+:root.large-text { font-size: 125%; }
+* { box-sizing: border-box; }
+body { margin: 0; }

@@ -1,7 +1,8 @@
+import { getGameText } from './locales/index.ts'
+import { TitleScreen } from './ui/title/TitleScreen.tsx'
+
+const text = getGameText(document.documentElement.lang)
+
 export default function App() {
-  return (
-    <main>
-      <h1>마기의 나라 TCG</h1>
-    </main>
-  )
+  return <TitleScreen text={text.title} />
 }
