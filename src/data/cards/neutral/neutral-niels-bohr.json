@@ -1,12 +1,10 @@
 {
   "id": "neutral-niels-bohr",
-  "name": "탐정 닐스 보어",
   "faction": "neutral",
   "type": "unit",
   "cost": 6,
   "attack": 4,
   "health": 6,
-  "text": "도발. 출전: 단서 기록 2장을 손에 생성한다.",
   "tags": [
     "unique",
     "lead",

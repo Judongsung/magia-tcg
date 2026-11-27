@@ -1,10 +1,8 @@
 {
   "id": "principia-overpressure-shot",
-  "name": "과압 포격",
   "faction": "principia",
   "type": "spell",
   "cost": 3,
-  "text": "선택한 적 하수인에게 3 피해를 준다. 상처 입은 아군 기계가 있다면 카드 1장을 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

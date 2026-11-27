@@ -1,12 +1,10 @@
 {
   "id": "tower-virgil",
-  "name": "탐정 조수 버질 니히트",
   "faction": "tower",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 5,
-  "text": "출전: 연구 메모와 망각초의 기록을 손에 1장씩 생성한다.",
   "tags": [
     "unique",
     "lead",

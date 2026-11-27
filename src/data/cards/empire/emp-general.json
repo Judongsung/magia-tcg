@@ -1,12 +1,10 @@
 {
   "id": "emp-general",
-  "name": "무장 장군",
   "faction": "empire",
   "type": "unit",
   "cost": 5,
   "attack": 5,
   "health": 5,
-  "text": "출전: 선택한 적 하수인에게 2 피해를 준다.",
   "tags": [
     "empire"
   ],

@@ -1,12 +1,10 @@
 {
   "id": "principia-scrap-hauler",
-  "name": "폐기물 운반기",
   "faction": "principia",
   "type": "unit",
   "cost": 4,
   "attack": 4,
   "health": 6,
-  "text": "도발. 죽음: 표준 규격 부품 2장을 손에 생성한다.",
   "tags": [
     "taunt",
     "principia",

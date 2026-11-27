@@ -1,10 +1,8 @@
 {
   "id": "principia-accelerator-cannon",
-  "name": "고속 연산포",
   "faction": "principia",
   "type": "spell",
   "cost": 4,
-  "text": "선택한 적 하수인에게 4 피해를 준다. 기술 단계가 2 이상이면 추가로 1 피해, 3이면 카드 1장을 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

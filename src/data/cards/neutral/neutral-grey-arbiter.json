@@ -1,12 +1,10 @@
 {
   "id": "neutral-grey-arbiter",
-  "name": "회색 재판관",
   "faction": "neutral",
   "type": "unit",
   "cost": 9,
   "attack": 4,
   "health": 7,
-  "text": "도발. 출전: 선택한 적 하수인 하나를 유폐할 수 있다.",
   "tags": [
     "unique",
     "taunt",

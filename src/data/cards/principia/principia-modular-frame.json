@@ -1,10 +1,8 @@
 {
   "id": "principia-modular-frame",
-  "name": "모듈식 외골격",
   "faction": "principia",
   "type": "equipment",
   "cost": 2,
-  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 +1/+1. 장착할 때 공격·방어·수복 모듈 중 하나를 선택한다. 기술 단계 3이면 선택한 개량 효과가 강화된다.",
   "equip": {
     "target": "chosenFriendlyUnit",
     "targetKey": "host",
@@ -16,12 +14,9 @@
       "trigger": "onPlay",
       "type": "chooseOne",
       "choiceId": "principia-modular-frame",
-      "prompt": "외골격에 설치할 개량 모듈을 선택하세요.",
       "options": [
         {
           "id": "assault",
-          "label": "공격 모듈",
-          "description": "장착 하수인에게 공격력 +1. 기술 단계 3이면 추가로 +1.",
           "aiScore": 4.4,
           "effects": [
             {
@@ -50,8 +45,6 @@
         },
         {
           "id": "bulwark",
-          "label": "방어 모듈",
-          "description": "장착 하수인에게 생명력 +2. 기술 단계 3이면 생명력 +1을 추가로 부여.",
           "aiScore": 4.8,
           "effects": [
             {
@@ -80,8 +73,6 @@
         },
         {
           "id": "repair",
-          "label": "수복 모듈",
-          "description": "장착 하수인을 2 수복. 기술 단계 3이면 카드 1장을 뽑음.",
           "aiScore": 4.2,
           "effects": [
             {

@@ -1,10 +1,8 @@
 {
   "id": "krapadila-rekindle",
-  "name": "불씨 되살리기",
   "faction": "cult",
   "type": "spell",
   "cost": 2,
-  "text": "카드 1장을 뽑는다. 내 패에 꺼지지 않는 불씨가 없다면 1장을 생성한다.",
   "effects": [
     {
       "trigger": "onPlay",

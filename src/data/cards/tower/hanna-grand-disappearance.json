@@ -1,10 +1,8 @@
 {
   "id": "hanna-grand-disappearance",
-  "name": "트릭스터의 만화경",
   "faction": "tower",
   "type": "spell",
   "cost": 7,
-  "text": "선택한 적 하수인을 유폐한다. 내 유폐 공간의 하수인 하나를 빈 아군 전장 칸으로 돌려보낼 수 있다.",
   "effects": [
     {
       "trigger": "onPlay",

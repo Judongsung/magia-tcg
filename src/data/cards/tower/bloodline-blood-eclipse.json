@@ -1,10 +1,8 @@
 {
   "id": "bloodline-blood-eclipse",
-  "name": "핏빛 월식",
   "faction": "tower",
   "type": "spell",
   "cost": 9,
-  "text": "모든 적 하수인에게 4 피해를 준다. 이번 게임에서 내 영웅을 합계 10 이상 회복했다면 빈 전장 칸을 핏빛 장미의 권속으로 채운다. 15 이상 회복했다면 모든 아군 혈족에게 +1/+1과 돌진을 부여한다.",
   "effects": [
     {
       "trigger": "onPlay",

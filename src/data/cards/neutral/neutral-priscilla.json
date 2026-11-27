@@ -1,12 +1,10 @@
 {
   "id": "neutral-priscilla",
-  "name": "미검 프리실라",
   "faction": "neutral",
   "type": "unit",
   "cost": 5,
   "attack": 4,
   "health": 6,
-  "text": "은신. 출전: 내 덱의 소속이 제국이면 라비앙 로즈 1장을, 프린키피아면 노블리스 오블리주 1장을 손에 생성한다.",
   "tags": [
     "unique",
     "lead",

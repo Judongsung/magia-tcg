@@ -1,12 +1,10 @@
 {
   "id": "hanna-backstage-scout",
-  "name": "무대 뒤 정찰꾼",
   "faction": "tower",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 3,
-  "text": "등장: 비용이 4 이하인 적 하수인 하나를 임시 유폐할 수 있다. 파괴되면 유폐된다.",
   "tags": [
     "hanna",
     "exile",

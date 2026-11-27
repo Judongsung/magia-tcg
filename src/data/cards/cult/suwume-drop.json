@@ -1,10 +1,8 @@
 {
   "id": "suwume-drop",
-  "name": "미세한 독방울",
   "faction": "cult",
   "type": "spell",
   "cost": 1,
-  "text": "선택한 적에게 1 피해를 주고 중독을 부여한다.",
   "effects": [
     {
       "trigger": "onPlay",

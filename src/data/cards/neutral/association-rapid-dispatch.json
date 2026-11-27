@@ -1,10 +1,8 @@
 {
   "id": "association-rapid-dispatch",
-  "name": "긴급 파견",
   "faction": "neutral",
   "type": "spell",
   "cost": 3,
-  "text": "협회 수습 회원 하나와 현장 파견 인원 하나를 소환한다. 이번 게임에서 영웅 능력을 사용했다면 현장 파견 인원을 하나 더 소환한다.",
   "effects": [
     {
       "trigger": "onPlay",

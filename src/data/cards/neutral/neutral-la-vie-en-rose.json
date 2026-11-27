@@ -1,10 +1,8 @@
 {
   "id": "neutral-la-vie-en-rose",
-  "name": "라비앙 로즈",
   "faction": "neutral",
   "type": "equipment",
   "cost": 5,
-  "text": "미검 프리실라에게만 장착 가능. 공격력 +4. 장착 하수인이 공격할 때 전투 피해를 받지 않는다. 턴마다 한 번, 공격으로 적 하수인을 처치하면 은신을 얻고 다시 공격할 수 있다.",
   "equip": {
     "target": "chosenFriendlyUnit",
     "targetKey": "host",

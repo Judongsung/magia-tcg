@@ -1,10 +1,8 @@
 {
   "id": "tower-trickster-commotion",
-  "name": "트릭스터의 대소동",
   "faction": "tower",
   "type": "spell",
   "cost": 3,
-  "text": "적 전장에 1/1 토끼를 넷 소환하고, 카드를 2장 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

@@ -1,12 +1,10 @@
 {
   "id": "krapadila-high-priest",
-  "name": "영겁화염의 대사제",
   "faction": "cult",
   "type": "unit",
   "cost": 6,
   "attack": 4,
   "health": 7,
-  "text": "출전: 꺼지지 않는 불씨 2장을 손에 생성한다. 이번 게임에서 불씨를 3회 이상 사용했다면 카드 1장을 뽑는다.",
   "tags": [
     "unique",
     "lead",

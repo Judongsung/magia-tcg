@@ -1,12 +1,10 @@
 {
   "id": "neutral-echo-lord",
-  "name": "잔향의 군주 레퀴엠",
   "faction": "neutral",
   "type": "unit",
   "cost": 8,
   "attack": 5,
   "health": 6,
-  "text": "출전: 내 무덤의 하수인 하나를 선택해 손으로 가져올 수 있다.",
   "tags": [
     "unique",
     "neutral",

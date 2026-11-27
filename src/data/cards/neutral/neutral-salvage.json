@@ -1,10 +1,8 @@
 {
   "id": "neutral-salvage",
-  "name": "기록 회수",
   "faction": "neutral",
   "type": "spell",
   "cost": 2,
-  "text": "내 무덤의 하수인 하나를 손으로 가져온다.",
   "effects": [
     {
       "trigger": "onPlay",

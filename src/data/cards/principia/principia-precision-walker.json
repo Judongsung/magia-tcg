@@ -1,12 +1,10 @@
 {
   "id": "principia-precision-walker",
-  "name": "정밀 보행병기",
   "faction": "principia",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 5,
-  "text": "속공. 출전: 기술 단계가 2 이상이면 공격력 +1.",
   "tags": [
     "rush",
     "principia",

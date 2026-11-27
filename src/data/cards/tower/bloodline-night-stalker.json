@@ -1,12 +1,10 @@
 {
   "id": "bloodline-night-stalker",
-  "name": "야행의 추적자",
   "faction": "tower",
   "type": "unit",
   "cost": 3,
   "attack": 3,
   "health": 3,
-  "text": "속공. 흡혈.",
   "tags": [
     "rush",
     "lifesteal",

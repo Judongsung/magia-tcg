@@ -1,12 +1,10 @@
 {
   "id": "bloodline-grand-duke",
-  "name": "카스투노바 대공",
   "faction": "tower",
   "type": "unit",
   "cost": 8,
   "attack": 6,
   "health": 9,
-  "text": "도발. 흡혈. 출전: 이번 게임에서 내 영웅을 합계 10 이상 회복했다면 내 무덤에서 비용 4 이하 혈족 하수인을 최대 둘 소환한다.",
   "tags": [
     "taunt",
     "lifesteal",

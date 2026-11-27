@@ -1,21 +1,16 @@
 {
   "id": "neutral-dismantle",
-  "name": "장비 해체",
   "faction": "neutral",
   "type": "spell",
   "cost": 2,
-  "text": "하나를 선택한다. 적 장비 하나를 파괴하거나 아군 장비 하나를 손으로 되돌리고 비용을 1 감소시킨다.",
   "effects": [
     {
       "trigger": "onPlay",
       "type": "chooseOne",
       "choiceId": "neutral-dismantle",
-      "prompt": "장비 해체 방식을 선택하세요.",
       "options": [
         {
           "id": "break",
-          "label": "강제 해체",
-          "description": "선택한 적 장비 하나를 파괴한다.",
           "aiScore": 5.2,
           "effects": [
             {
@@ -26,8 +21,6 @@
         },
         {
           "id": "recover",
-          "label": "아군 장비 회수",
-          "description": "선택한 아군 장비를 손으로 되돌리고 다음 사용 비용을 1 감소시킨다.",
           "aiScore": 4.8,
           "effects": [
             {

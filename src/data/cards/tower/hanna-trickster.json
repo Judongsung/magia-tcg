@@ -1,12 +1,10 @@
 {
   "id": "hanna-trickster",
-  "name": "트릭스터 한나",
   "faction": "tower",
   "type": "unit",
   "cost": 6,
   "attack": 6,
   "health": 3,
-  "text": "은신. 등장: 비용이 4 이하인 서로 다른 적 하수인을 최대 둘까지 임시 유폐한다. 파괴되면 유폐된다.",
   "tags": [
     "unique",
     "lead",

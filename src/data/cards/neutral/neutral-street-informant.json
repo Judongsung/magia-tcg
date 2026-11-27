@@ -1,12 +1,10 @@
 {
   "id": "neutral-street-informant",
-  "name": "뒷골목 정보원",
   "faction": "neutral",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 2,
-  "text": "출전: 단서 기록 1장을 손에 생성한다.",
   "tags": [
     "neutral",
     "detective",

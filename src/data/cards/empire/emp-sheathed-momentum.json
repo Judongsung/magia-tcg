@@ -1,10 +1,8 @@
 {
   "id": "emp-sheathed-momentum",
-  "name": "납검의 기세",
   "faction": "empire",
   "type": "equipment",
   "cost": 2,
-  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 +1/+2. 내 전장에 그 하수인 외의 다른 아군 하수인이 없다면 추가로 +1/+1.",
   "equip": {
     "target": "chosenFriendlyUnit",
     "targetKey": "host",

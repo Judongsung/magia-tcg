@@ -1,12 +1,10 @@
 {
   "id": "hanna-cell-magician",
-  "name": "축제 잠입 마술사",
   "faction": "tower",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 4,
-  "text": "등장: 다른 아군 하수인 하나를 유폐한다. 자신에게 +2/+2. 파괴되면 유폐된다.",
   "tags": [
     "hanna",
     "exile",

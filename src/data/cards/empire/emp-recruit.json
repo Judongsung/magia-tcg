@@ -1,12 +1,10 @@
 {
   "id": "emp-recruit",
-  "name": "제국 신병",
   "faction": "empire",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 2,
-  "text": "출전: 내 영웅을 1 회복한다.",
   "tags": [
     "empire"
   ],

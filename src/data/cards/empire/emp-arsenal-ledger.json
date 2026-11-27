@@ -1,10 +1,8 @@
 {
   "id": "emp-arsenal-ledger",
-  "name": "군수 병기대장",
   "faction": "empire",
   "type": "spell",
   "cost": 2,
-  "text": "내 덱에서 제국 군수관 또는 황실 병참장교 중 무작위 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

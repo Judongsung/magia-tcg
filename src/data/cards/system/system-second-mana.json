@@ -1,10 +1,8 @@
 {
   "id": "system-second-mana",
-  "name": "마나 결정",
   "faction": "system",
   "type": "spell",
   "cost": 0,
-  "text": "후공에게 주어지는 카드. 이번 턴에 사용할 수 있는 마나를 1 회복한다.",
   "effects": [
     {
       "trigger": "onPlay",

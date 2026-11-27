@@ -1,12 +1,10 @@
 {
   "id": "neutral-targash-belimore",
-  "name": "타르가쉬 벨리모어",
   "faction": "neutral",
   "type": "unit",
   "cost": 6,
   "attack": 4,
   "health": 6,
-  "text": "출전: 선택한 적 하수인 하나를 냉각할 수 있다.",
   "tags": [
     "unique",
     "neutral",

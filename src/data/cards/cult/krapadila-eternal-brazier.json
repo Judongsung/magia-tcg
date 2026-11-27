@@ -1,14 +1,11 @@
 {
   "id": "krapadila-eternal-brazier",
-  "name": "영겁의 화로",
   "faction": "cult",
   "type": "project",
   "cost": 2,
-  "text": "착수: 꺼지지 않는 불씨 1장을 손에 생성한다. 착수 후 불씨를 4회 사용하면 완료: 용신의 심화 1장을 손에 생성한다.",
   "project": {
     "stat": "eternalFlamesCast",
-    "goal": 4,
-    "progressLabel": "점화한 불씨"
+    "goal": 4
   },
   "effects": [
     {

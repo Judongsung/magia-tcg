@@ -1,12 +1,10 @@
 {
   "id": "emp-martial-instructor",
-  "name": "제국 무인회 교두",
   "faction": "empire",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 5,
-  "text": "다른 아군 무인은 공격력 +1. 연계: 카드 1장을 뽑는다.",
   "tags": [
     "empire",
     "martial",

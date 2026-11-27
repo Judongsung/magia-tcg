@@ -1,14 +1,11 @@
 {
   "id": "tower-grand-thesis",
-  "name": "논문 방어",
   "faction": "tower",
   "type": "project",
   "cost": 2,
-  "text": "착수 후 주문을 5회 사용하면 완료: 카드 2장을 뽑는다.",
   "project": {
     "stat": "spellsPlayed",
-    "goal": 5,
-    "progressLabel": "사용한 주문"
+    "goal": 5
   },
   "effects": [
     {

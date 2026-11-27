@@ -1,12 +1,10 @@
 {
   "id": "suwume-alchemist",
-  "name": "독액 연금술사",
   "faction": "cult",
   "type": "unit",
   "cost": 3,
   "attack": 3,
   "health": 4,
-  "text": "출전: 중독된 적 하수인이 있다면 하나에게 2 피해를 준다.",
   "tags": [
     "suwume"
   ],

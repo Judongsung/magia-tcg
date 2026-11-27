@@ -1,12 +1,10 @@
 {
   "id": "krapadila-rekindled-avatar",
-  "name": "꺼지지 않는 화신",
   "faction": "cult",
   "type": "unit",
   "cost": 6,
   "attack": 6,
   "health": 6,
-  "text": "속공. 죽음: 꺼지지 않는 불씨 1장을 손에 생성한다.",
   "tags": [
     "rush",
     "krapadila",

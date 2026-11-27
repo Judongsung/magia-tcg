@@ -1,12 +1,10 @@
 {
   "id": "principia-salvage-bot",
-  "name": "부품 회수기",
   "faction": "principia",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 3,
-  "text": "죽음: 표준 규격 부품 1장을 손에 생성한다.",
   "tags": [
     "principia",
     "machine",

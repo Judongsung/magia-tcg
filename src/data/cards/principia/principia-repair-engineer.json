@@ -1,12 +1,10 @@
 {
   "id": "principia-repair-engineer",
-  "name": "현장 수복 기술자",
   "faction": "principia",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 4,
-  "text": "출전: 상처 입은 아군 하수인 하나를 2 수복할 수 있다. 기술 단계가 3이면 카드 1장을 뽑는다.",
   "tags": [
     "principia",
     "engineer",

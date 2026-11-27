@@ -1,12 +1,10 @@
 {
   "id": "emp-emperor-incarnate",
-  "name": "제국 황제",
   "faction": "empire",
   "type": "unit",
   "cost": 9,
   "attack": 5,
   "health": 8,
-  "text": "도발. 처음 죽을 때 제국 황제 · 무투를 소환한다.",
   "tags": [
     "unique",
     "lead",

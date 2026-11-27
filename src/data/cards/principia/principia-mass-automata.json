@@ -1,10 +1,8 @@
 {
   "id": "principia-mass-automata",
-  "name": "야간 양산",
   "faction": "principia",
   "type": "spell",
   "cost": 5,
-  "text": "표준 자동인형 셋을 소환하고 모든 아군 자동인형에게 +1/+1.",
   "effects": [
     {
       "trigger": "onPlay",

@@ -1,12 +1,10 @@
 {
   "id": "neutral-martial-scribe",
-  "name": "어금니 사부님",
   "faction": "neutral",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 3,
-  "text": "출전: 이번 턴에 아군이 공격했다면 자신에게 +2/+1.",
   "tags": [
     "neutral",
     "martial",

@@ -1,22 +1,20 @@
 {
   "id": "neutral-open-catalogue",
-  "name": "개방형 도감",
   "faction": "neutral",
   "type": "spell",
   "cost": 3,
-  "text": "특수 고가치 카드를 제외한 수집 가능한 중립 카드 3장을 발견하여 하나를 손에 넣는다.",
   "effects": [
     {
       "trigger": "onPlay",
       "type": "discoverCard",
       "offerCount": 3,
-      "prompt": "도감에서 가져올 카드를 선택하세요.",
       "filter": {
         "faction": "neutral",
         "collectible": true,
         "excludeTag": "keystone",
         "excludeCardId": "neutral-open-catalogue"
-      }
+      },
+      "textKey": "discover"
     }
   ],
   "tags": [

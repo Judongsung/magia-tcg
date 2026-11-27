@@ -1,12 +1,10 @@
 {
   "id": "tower-miriam",
-  "name": "준특급 마법사 미리암 아인슈타인",
   "faction": "tower",
   "type": "unit",
   "cost": 5,
   "attack": 4,
   "health": 6,
-  "text": "출전: 연구 메모 1장을 손에 생성한다. 이 하수인이 전장에 있는 동안 내 주문 비용이 1 감소한다.",
   "tags": [
     "unique",
     "lead",

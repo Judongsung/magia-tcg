@@ -1,12 +1,10 @@
 {
   "id": "principia-starving-yokai-subject",
-  "name": "굶주린 요괴 개조체",
   "faction": "principia",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 4,
-  "text": "속공. 이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다. 죽으면 무덤로 가지 않고 재생하는 요괴 개조체가 되어 손으로 돌아간다.",
   "tags": [
     "unique",
     "rush",

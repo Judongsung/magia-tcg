@@ -1,10 +1,8 @@
 {
   "id": "association-report",
-  "name": "활동 실적 보고서",
   "faction": "neutral",
   "type": "spell",
   "cost": 4,
-  "text": "카드 1장을 뽑는다. 이번 게임에서 협회 카드를 5장 이상 사용했다면 2장을 더 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

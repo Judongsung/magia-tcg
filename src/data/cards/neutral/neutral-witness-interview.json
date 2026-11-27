@@ -1,10 +1,8 @@
 {
   "id": "neutral-witness-interview",
-  "name": "증인 면담",
   "faction": "neutral",
   "type": "spell",
   "cost": 3,
-  "text": "단서 기록 2장을 손에 생성한다.",
   "effects": [
     {
       "trigger": "onPlay",

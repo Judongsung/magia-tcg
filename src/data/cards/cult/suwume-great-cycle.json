@@ -1,10 +1,8 @@
 {
   "id": "suwume-great-cycle",
-  "name": "만독대순환",
   "faction": "cult",
   "type": "spell",
   "cost": 6,
-  "text": "모든 적 하수인에게 중독을 부여하고 중독 중첩만큼 피해를 준다. 내 영웅을 3 회복하고 카드 1장을 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

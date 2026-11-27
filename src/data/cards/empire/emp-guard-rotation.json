@@ -1,10 +1,8 @@
 {
   "id": "emp-guard-rotation",
-  "name": "친위대 교대",
   "faction": "empire",
   "type": "spell",
   "cost": 3,
-  "text": "황실 친위대 하나를 소환한다. 장비가 장착된 아군 하수인이 있다면 내 영웅을 1 회복한다.",
   "effects": [
     {
       "trigger": "onPlay",

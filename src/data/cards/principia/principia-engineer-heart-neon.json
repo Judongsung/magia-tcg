@@ -1,12 +1,10 @@
 {
   "id": "principia-engineer-heart-neon",
-  "name": "엔지니어 하트 네온",
   "faction": "principia",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 3,
-  "text": "1번 칸에 있는 동안, 자신과 자신의 오른쪽에 있는 다른 아군 엔지니어 하트들은 공격력 +1.",
   "tags": [
     "principia",
     "engineer-heart",

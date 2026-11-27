@@ -1,12 +1,10 @@
 {
   "id": "seria-silk-bastion",
-  "name": "실막의 수호자",
   "faction": "cult",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 5,
-  "text": "도발. 출전: 다른 아군 하수인이 있다면 하나와 연결한다.",
   "tags": [
     "taunt",
     "seria"

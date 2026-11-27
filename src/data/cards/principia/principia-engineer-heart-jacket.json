@@ -1,10 +1,8 @@
 {
   "id": "principia-engineer-heart-jacket",
-  "name": "불굴의 스테이지 재킷",
   "faction": "principia",
   "type": "equipment",
   "cost": 3,
-  "text": "엔지니어 하트에게만 장착한다. 장착 하수인은 +2/+2. 생명력이 처음으로 0 이하가 될 때 이 장비를 파괴하고 생명력 1로 살아남는다.",
   "equip": {
     "target": "chosenFriendlyUnit",
     "targetKey": "host",

@@ -1,10 +1,8 @@
 {
   "id": "tower-ward",
-  "name": "심해의 가호",
   "faction": "tower",
   "type": "spell",
   "cost": 2,
-  "text": "선택한 아군 하수인에게 생명력 +3.",
   "effects": [
     {
       "trigger": "onPlay",

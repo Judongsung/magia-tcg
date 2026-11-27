@@ -1,12 +1,10 @@
 {
   "id": "association-sigmund",
-  "name": "협회장 지그문트",
   "faction": "neutral",
   "type": "unit",
   "cost": 7,
   "attack": 5,
   "health": 7,
-  "text": "출전: 현장 파견 마법사 하나를 입회 조건을 무시하고 소환하고 현장 파견 인원 하나를 소환한다.",
   "tags": [
     "unique",
     "lead",

@@ -1,12 +1,10 @@
 {
   "id": "emp-flowing-step-swordswoman",
-  "name": "유보검 보법가",
   "faction": "empire",
   "type": "unit",
   "cost": 3,
   "attack": 3,
   "health": 3,
-  "text": "돌진. 연계: +1/+1.",
   "tags": [
     "charge",
     "empire",

@@ -1,12 +1,10 @@
 {
   "id": "tower-abyss-gatekeeper",
-  "name": "심해의 수문장",
   "faction": "tower",
   "type": "unit",
   "cost": 3,
   "attack": 3,
   "health": 5,
-  "text": "도발.",
   "tags": [
     "taunt",
     "tower",

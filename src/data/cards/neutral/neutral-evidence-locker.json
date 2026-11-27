@@ -1,12 +1,10 @@
 {
   "id": "neutral-evidence-locker",
-  "name": "겁에 질린 증인",
   "faction": "neutral",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 5,
-  "text": "도발. 죽음: 단서 기록 1장을 손에 생성한다.",
   "tags": [
     "taunt",
     "neutral",

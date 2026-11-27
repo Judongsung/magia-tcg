@@ -1,12 +1,10 @@
 {
   "id": "principia-advance-armor-carrier",
-  "name": "선행 장갑 운반기",
   "faction": "principia",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 2,
-  "text": "도발. 죽음: 다음으로 내가 소환하는 비용 5 이상인 기계는 생명력 +2를 얻는다.",
   "tags": [
     "taunt",
     "principia",

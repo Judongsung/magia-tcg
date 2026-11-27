@@ -1,10 +1,8 @@
 {
   "id": "principia-engineer-heart-reunion",
-  "name": "극적인 재결합",
   "faction": "principia",
   "type": "spell",
   "cost": 8,
-  "text": "내 무덤에서 서로 다른 엔지니어 하트 최대 둘을 선택해 각각의 전용 칸에 소환한다. 그 하수인들은 이번 턴에 공격할 수 없다.",
   "effects": [
     {
       "trigger": "onPlay",

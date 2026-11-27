@@ -1,12 +1,10 @@
 {
   "id": "neutral-dismantler",
-  "name": "이드니움 심문관",
   "faction": "neutral",
   "type": "unit",
   "cost": 3,
   "attack": 3,
   "health": 3,
-  "text": "출전: 적 장비 하나를 파괴할 수 있다.",
   "tags": [
     "basic",
     "equipment-hate",

@@ -1,12 +1,10 @@
 {
   "id": "krapadila-ember-acolyte",
-  "name": "불씨를 품은 신도",
   "faction": "cult",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 2,
-  "text": "출전: 꺼지지 않는 불씨 1장을 손에 생성한다.",
   "tags": [
     "krapadila",
     "eternal-flame",

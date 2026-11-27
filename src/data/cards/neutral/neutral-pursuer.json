@@ -1,12 +1,10 @@
 {
   "id": "neutral-pursuer",
-  "name": "용병 추격자",
   "faction": "neutral",
   "type": "unit",
   "cost": 4,
   "attack": 4,
   "health": 3,
-  "text": "속공.",
   "tags": [
     "rush",
     "basic",

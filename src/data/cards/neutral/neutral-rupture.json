@@ -1,10 +1,8 @@
 {
   "id": "neutral-rupture",
-  "name": "기초적인 소각 마법",
   "faction": "neutral",
   "type": "spell",
   "cost": 3,
-  "text": "선택한 적 하수인에게 4 피해를 준다.",
   "effects": [
     {
       "trigger": "onPlay",

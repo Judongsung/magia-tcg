@@ -1,12 +1,10 @@
 {
   "id": "bloodline-coffin-keeper",
-  "name": "관의 수호자",
   "faction": "tower",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 6,
-  "text": "도발. 죽음: 내 영웅을 3 회복한다.",
   "tags": [
     "taunt",
     "bloodline",

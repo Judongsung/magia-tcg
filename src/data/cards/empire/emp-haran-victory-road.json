@@ -1,10 +1,8 @@
 {
   "id": "emp-haran-victory-road",
-  "name": "검객의 승부행",
   "faction": "empire",
   "type": "spell",
   "cost": 2,
-  "text": "내 덱 또는 무덤에서 검객 하란을 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

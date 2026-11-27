@@ -1,12 +1,10 @@
 {
   "id": "suwume-inoculator",
-  "name": "독침 주입자",
   "faction": "cult",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 3,
-  "text": "출전: 선택한 적에게 중독을 부여한다.",
   "tags": [
     "suwume"
   ],

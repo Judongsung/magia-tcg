@@ -1,10 +1,8 @@
 {
   "id": "seria-hunting-thread",
-  "name": "사냥의 포획실",
   "faction": "cult",
   "type": "spell",
   "cost": 2,
-  "text": "선택한 아군 하수인에게 +1/+2를 부여하고 선택한 적 하수인과 연결한다.",
   "effects": [
     {
       "trigger": "onPlay",

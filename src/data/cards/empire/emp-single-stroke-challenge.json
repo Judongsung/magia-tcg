@@ -1,10 +1,8 @@
 {
   "id": "emp-single-stroke-challenge",
-  "name": "일합 승부장",
   "faction": "empire",
   "type": "spell",
   "cost": 2,
-  "text": "내 전장에 아군 하수인이 정확히 하나 있다면 모든 적 하수인에게 2 피해를 주고 그 하수인에게 +1/+2. 적 전장에도 하수인이 정확히 하나 있다면 공격력 +2를 추가로 부여한다.",
   "effects": [
     {
       "trigger": "onPlay",

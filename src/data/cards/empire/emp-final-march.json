@@ -1,10 +1,8 @@
 {
   "id": "emp-final-march",
-  "name": "결전의 진군",
   "faction": "empire",
   "type": "spell",
   "cost": 4,
-  "text": "모든 아군 하수인에게 공격력 +2.",
   "effects": [
     {
       "trigger": "onPlay",

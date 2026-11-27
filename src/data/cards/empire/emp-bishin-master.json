@@ -1,12 +1,10 @@
 {
   "id": "emp-bishin-master",
-  "name": "비신강술 사범",
   "faction": "empire",
   "type": "unit",
   "cost": 4,
   "attack": 4,
   "health": 5,
-  "text": "출전: 상처 입은 다른 아군 하수인이 있다면 +1/+1.",
   "tags": [
     "empire",
     "martial",

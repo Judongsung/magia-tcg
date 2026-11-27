@@ -1,12 +1,10 @@
 {
   "id": "seria-duelist",
-  "name": "결투실을 뽑는 자",
   "faction": "cult",
   "type": "unit",
   "cost": 3,
   "attack": 3,
   "health": 4,
-  "text": "속공. 출전: 선택한 적 하수인과 연결한다.",
   "tags": [
     "rush",
     "seria"
