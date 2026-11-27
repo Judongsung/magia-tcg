@@ -1,10 +1,8 @@
 {
   "id": "bloodline-rose-thorn",
-  "name": "흑장미의 가시",
   "faction": "tower",
   "type": "spell",
   "cost": 3,
-  "text": "선택한 적 하수인에게 4 피해를 주고 내 영웅을 2 회복한다.",
   "effects": [
     {
       "trigger": "onPlay",

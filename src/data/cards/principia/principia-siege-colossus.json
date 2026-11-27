@@ -1,12 +1,10 @@
 {
   "id": "principia-siege-colossus",
-  "name": "프린키피아 공성거신",
   "faction": "principia",
   "type": "unit",
   "cost": 7,
   "attack": 6,
   "health": 10,
-  "text": "도발. 보호막. 출전: 모든 적 하수인에게 1 피해를 준다.",
   "tags": [
     "unique",
     "taunt",

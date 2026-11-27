@@ -1,12 +1,10 @@
 {
   "id": "tower-assistant",
-  "name": "마탑 연구조수",
   "faction": "tower",
   "type": "unit",
   "cost": 2,
   "attack": 1,
   "health": 3,
-  "text": "출전: 이번 게임에서 주문을 사용했다면 카드 1장을 뽑는다.",
   "tags": [
     "tower",
     "draw"

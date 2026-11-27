@@ -1,12 +1,10 @@
 {
   "id": "tower-moses",
-  "name": "모제스 아인슈타인",
   "faction": "tower",
   "type": "unit",
   "cost": 7,
   "attack": 6,
   "health": 7,
-  "text": "출전: 카드 2장을 뽑고 모든 적 하수인에게 1 피해를 준다. 이번 게임에서 주문을 5회 이상 사용했다면 추가로 모든 적 하수인에게 2 피해를 준다.",
   "tags": [
     "unique",
     "lead",

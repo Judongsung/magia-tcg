@@ -1,10 +1,8 @@
 {
   "id": "suwume-venom-reflux",
-  "name": "독액 환류",
   "faction": "cult",
   "type": "spell",
   "cost": 3,
-  "text": "선택한 중독된 적 하수인에게 3 피해를 주고 내 영웅을 2 회복한다.",
   "effects": [
     {
       "trigger": "onPlay",

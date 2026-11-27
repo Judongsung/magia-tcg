@@ -1,12 +1,10 @@
 {
   "id": "tower-warder",
-  "name": "푸른 늑대",
   "faction": "tower",
   "type": "unit",
   "cost": 2,
   "attack": 1,
   "health": 4,
-  "text": "도발.",
   "tags": [
     "taunt",
     "tower",

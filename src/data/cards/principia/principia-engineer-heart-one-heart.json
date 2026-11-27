@@ -1,10 +1,8 @@
 {
   "id": "principia-engineer-heart-one-heart",
-  "name": "하나로 뛰는 심장",
   "faction": "principia",
   "type": "spell",
   "cost": 7,
-  "text": "기술 단계가 3이고 아군 엔지니어 하트가 있을 때만 사용할 수 있다. 모든 아군 엔지니어 하트에게 +2/+2.",
   "effects": [
     {
       "trigger": "onPlay",

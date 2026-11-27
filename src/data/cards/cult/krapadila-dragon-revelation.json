@@ -1,10 +1,8 @@
 {
   "id": "krapadila-dragon-revelation",
-  "name": "용신의 계시",
   "faction": "cult",
   "type": "spell",
   "cost": 3,
-  "text": "이번 게임에서 용신 크라파딜라를 소환하지 않았다면 내 덱에서 용신 크라파딜라를 찾아 손으로 가져온다. 이미 소환했다면 대신 추기경 아브라함을 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

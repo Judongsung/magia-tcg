@@ -1,12 +1,10 @@
 {
   "id": "bloodline-bloodmoon-executor",
-  "name": "혈월의 집행자",
   "faction": "tower",
   "type": "unit",
   "cost": 5,
   "attack": 4,
   "health": 5,
-  "text": "돌진. 흡혈.",
   "tags": [
     "charge",
     "lifesteal",

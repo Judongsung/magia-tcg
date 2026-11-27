@@ -1,10 +1,8 @@
 {
   "id": "tower-backflow",
-  "name": "규명마법: 역류",
   "faction": "tower",
   "type": "spell",
   "cost": 4,
-  "text": "모든 적 하수인에게 2 피해를 준다.",
   "effects": [
     {
       "trigger": "onPlay",

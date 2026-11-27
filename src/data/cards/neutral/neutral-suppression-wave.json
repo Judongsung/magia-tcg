@@ -1,10 +1,8 @@
 {
   "id": "neutral-suppression-wave",
-  "name": "소음 공해",
   "faction": "neutral",
   "type": "spell",
   "cost": 5,
-  "text": "모든 적 하수인에게 2 피해를 준다.",
   "effects": [
     {
       "trigger": "onPlay",

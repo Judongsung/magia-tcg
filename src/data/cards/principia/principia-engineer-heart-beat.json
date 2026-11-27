@@ -1,12 +1,10 @@
 {
   "id": "principia-engineer-heart-beat",
-  "name": "엔지니어 하트 비트",
   "faction": "principia",
   "type": "unit",
   "cost": 4,
   "attack": 4,
   "health": 5,
-  "text": "4번 칸에 있는 동안, 자신을 포함한 아군 엔지니어 하트가 공격한 후 그 하수인과 마주 보는 적 하수인에게 2 피해를 준다. 턴마다 최대 1회. 기술 단계가 2 이상이면 최대 2회.",
   "tags": [
     "principia",
     "engineer-heart",

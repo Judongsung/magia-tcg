@@ -1,12 +1,10 @@
 {
   "id": "seria-silk-token",
-  "name": "실거미",
   "faction": "cult",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 1,
-  "text": "",
   "tags": [
     "seria",
     "generated"

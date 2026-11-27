@@ -1,12 +1,10 @@
 {
   "id": "association-apprentice",
-  "name": "협회 수습 회원",
   "faction": "neutral",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 3,
-  "text": "조건 없이 현장에 투입할 수 있는 수습 회원.",
   "tags": [
     "association",
     "basic"

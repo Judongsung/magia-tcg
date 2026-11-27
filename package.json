@@ -11,11 +11,16 @@
     "#hero-files": {
       "node": "./src/data/heroes/files.node.ts",
       "default": "./src/data/heroes/files.vite.ts"
+    },
+    "#locale-files": {
+      "node": "./src/locales/files.node.ts",
+      "default": "./src/locales/files.vite.ts"
     }
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && npm run check:locales && vite build",
+    "check:locales": "node scripts/check-locales.ts",
     "lint": "oxlint",
     "preview": "vite preview"
   },

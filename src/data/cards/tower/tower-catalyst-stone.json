@@ -1,10 +1,8 @@
 {
   "id": "tower-catalyst-stone",
-  "name": "마법식 촉매석",
   "faction": "tower",
   "type": "equipment",
   "cost": 3,
-  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 생명력 +2. 이 장비가 전장에 있는 동안 내 주문 비용이 1 감소한다.",
   "equip": {
     "target": "chosenFriendlyUnit",
     "targetKey": "host",

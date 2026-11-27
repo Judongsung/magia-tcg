@@ -1,13 +1,21 @@
 type CardRule = Record<string, unknown>
 
+export interface CardEffect extends CardRule {
+  type: string
+  choiceId?: string
+  textKey?: string
+  target?: string
+  secondaryTarget?: string
+  options?: (CardRule & { id: string; effects: CardEffect[] })[]
+  branches?: (CardRule & { effects: CardEffect[] })[]
+}
+
 export interface CardDefinition {
   id: string
-  name: string
   faction: string
   type: 'unit' | 'spell' | 'equipment' | 'project'
   cost: number
-  text: string
-  effects: (CardRule & { type: string })[]
+  effects: CardEffect[]
   tags: string[]
   artUrl?: string
   artCrop?: { x: number; y: number; zoom: number }

@@ -1,12 +1,10 @@
 {
   "id": "hanna-backstage-runner",
-  "name": "무대 뒤 잔심부름꾼",
   "faction": "tower",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 2,
-  "text": "등장: 비용이 2 이하인 적 하수인 하나를 임시 유폐할 수 있다. 파괴되면 유폐된다.",
   "tags": [
     "hanna",
     "exile",

@@ -1,14 +1,11 @@
 {
   "id": "association-general-assembly-project",
-  "name": "정회원 총회 준비",
   "faction": "neutral",
   "type": "project",
   "cost": 2,
-  "text": "착수 후 하수인을 4장 사용하면 완료: 비용이 0인 현장 진압 명령 1장을 손에 생성한다.",
   "project": {
     "stat": "unitsPlayed",
-    "goal": 4,
-    "progressLabel": "사용한 하수인"
+    "goal": 4
   },
   "effects": [
     {

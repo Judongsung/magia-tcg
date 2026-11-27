@@ -1,10 +1,8 @@
 {
   "id": "principia-calibration",
-  "name": "영점 조정",
   "faction": "principia",
   "type": "spell",
   "cost": 1,
-  "text": "기술 단계가 1 이상이면 카드 1장을 뽑는다. 그 후 기술 단계를 1 올린다.",
   "effects": [
     {
       "trigger": "onPlay",

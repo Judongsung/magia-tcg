@@ -1,12 +1,10 @@
 {
   "id": "neutral-shieldbearer",
-  "name": "연맹 보안관",
   "faction": "neutral",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 3,
-  "text": "도발.",
   "tags": [
     "taunt",
     "basic",

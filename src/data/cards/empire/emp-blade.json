@@ -1,10 +1,8 @@
 {
   "id": "emp-blade",
-  "name": "수월검",
   "faction": "empire",
   "type": "equipment",
   "cost": 2,
-  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 공격력 +2와 속공을 얻는다.",
   "equip": {
     "target": "chosenFriendlyUnit",
     "targetKey": "host",

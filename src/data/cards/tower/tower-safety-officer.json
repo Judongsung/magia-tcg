@@ -1,12 +1,10 @@
 {
   "id": "tower-safety-officer",
-  "name": "실험실 안전관리관",
   "faction": "tower",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 5,
-  "text": "도발.",
   "tags": [
     "taunt",
     "tower",

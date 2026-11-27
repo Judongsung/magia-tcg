@@ -1,12 +1,10 @@
 {
   "id": "association-field-staff-token",
-  "name": "현장 파견 인원",
   "faction": "neutral",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 1,
-  "text": "",
   "tags": [
     "association",
     "generated"

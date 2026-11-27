@@ -1,12 +1,10 @@
 {
   "id": "principia-field-welder",
-  "name": "전선 용접기사",
   "faction": "principia",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 4,
-  "text": "출전: 상처 입은 아군 하수인 하나를 2 수복할 수 있다. 실제로 수복했다면 카드 1장을 뽑는다.",
   "tags": [
     "principia",
     "siege",

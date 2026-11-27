@@ -1,12 +1,10 @@
 {
   "id": "krapadila-ash-keeper",
-  "name": "재를 지키는 사제",
   "faction": "cult",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 3,
-  "text": "출전: 이번 게임에서 꺼지지 않는 불씨를 사용했다면 공격력 +1.",
   "tags": [
     "krapadila",
     "eternal-flame",

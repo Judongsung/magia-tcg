@@ -1,10 +1,8 @@
 {
   "id": "principia-field-test",
-  "name": "현장 시험",
   "faction": "principia",
   "type": "spell",
   "cost": 2,
-  "text": "선택한 아군 하수인에게 +1/+1. 기술 단계가 2 이상이면 추가로 공격력 +1. 그 후 기술 단계를 1 올린다.",
   "effects": [
     {
       "trigger": "onPlay",

@@ -1,10 +1,8 @@
 {
   "id": "suwume-spread",
-  "name": "독의 확산",
   "faction": "cult",
   "type": "spell",
   "cost": 2,
-  "text": "모든 적 하수인에게 중독을 부여한다.",
   "effects": [
     {
       "trigger": "onPlay",

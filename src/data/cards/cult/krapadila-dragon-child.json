@@ -1,12 +1,10 @@
 {
   "id": "krapadila-dragon-child",
-  "name": "용신의 아이",
   "faction": "cult",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 1,
-  "text": "",
   "tags": [
     "krapadila",
     "dragon",

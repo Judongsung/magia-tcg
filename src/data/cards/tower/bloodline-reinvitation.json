@@ -1,10 +1,8 @@
 {
   "id": "bloodline-reinvitation",
-  "name": "핏빛 재초대장",
   "faction": "tower",
   "type": "spell",
   "cost": 2,
-  "text": "다른 아군 혈족 하나를 희생한다. 내 무덤에서 나탈리아 카스투노바를 전장에 소환한다.",
   "effects": [
     {
       "trigger": "onPlay",

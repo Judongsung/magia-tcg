@@ -1,12 +1,10 @@
 {
   "id": "bloodline-night-heir",
-  "name": "밤의 후계자",
   "faction": "tower",
   "type": "unit",
   "cost": 4,
   "attack": 5,
   "health": 5,
-  "text": "흡혈.",
   "tags": [
     "lifesteal",
     "bloodline",

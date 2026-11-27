@@ -1,10 +1,8 @@
 {
   "id": "association-emergency-call",
-  "name": "협회 긴급 소집",
   "faction": "neutral",
   "type": "spell",
   "cost": 2,
-  "text": "빈 아군 전장 칸을 선택한다. 그 칸에 협회 말단 직원 K 하나를 소환한다.",
   "effects": [
     {
       "trigger": "onPlay",

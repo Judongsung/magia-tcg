@@ -1,12 +1,10 @@
 {
   "id": "emp-haran-page",
-  "name": "외길의 수련자",
   "faction": "empire",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 3,
-  "text": "출전: 내 전장에 다른 아군 하수인이 없다면 카드 1장을 뽑는다.",
   "tags": [
     "empire",
     "haran",

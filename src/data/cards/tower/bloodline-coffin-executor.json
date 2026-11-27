@@ -1,12 +1,10 @@
 {
   "id": "bloodline-coffin-executor",
-  "name": "관의 집행관",
   "faction": "tower",
   "type": "unit",
   "cost": 5,
   "attack": 4,
   "health": 6,
-  "text": "도발. 죽음: 카드 1장을 뽑는다.",
   "tags": [
     "taunt",
     "bloodline",

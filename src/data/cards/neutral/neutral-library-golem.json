@@ -1,12 +1,10 @@
 {
   "id": "neutral-library-golem",
-  "name": "기록 보관 골렘",
   "faction": "neutral",
   "type": "unit",
   "cost": 5,
   "attack": 4,
   "health": 6,
-  "text": "죽음: 내 무덤의 비용 2 이하 주문 하나를 무작위로 손에 가져온다.",
   "tags": [
     "basic",
     "graveyard",

@@ -1,12 +1,10 @@
 {
   "id": "emp-needle-adept",
-  "name": "침도 수련자",
   "faction": "empire",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 3,
-  "text": "출전: 선택한 적 하수인에게 1 피해를 줄 수 있다. 연계: 같은 대상에게 1 피해를 추가로 준다.",
   "tags": [
     "empire",
     "martial",

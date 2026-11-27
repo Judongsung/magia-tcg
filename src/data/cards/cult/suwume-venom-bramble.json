@@ -1,12 +1,10 @@
 {
   "id": "suwume-venom-bramble",
-  "name": "독가시 번데기",
   "faction": "cult",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 5,
-  "text": "도발. 피해를 받을 때 피해를 준 하수인에게 중독을 부여한다.",
   "tags": [
     "taunt",
     "suwume",

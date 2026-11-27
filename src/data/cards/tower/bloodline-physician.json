@@ -1,12 +1,10 @@
 {
   "id": "bloodline-physician",
-  "name": "혈족의 주치의",
   "faction": "tower",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 3,
-  "text": "출전: 내 영웅을 3 회복한다.",
   "tags": [
     "bloodline",
     "healing"

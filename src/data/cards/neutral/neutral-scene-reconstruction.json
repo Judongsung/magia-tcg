@@ -1,10 +1,8 @@
 {
   "id": "neutral-scene-reconstruction",
-  "name": "현장 재구성",
   "faction": "neutral",
   "type": "spell",
   "cost": 3,
-  "text": "내 무덤의 하수인 하나를 손으로 가져온다. 이번 턴에 단서 기록을 사용했다면 그 카드의 다음 사용 비용을 2 감소시킨다.",
   "effects": [
     {
       "trigger": "onPlay",

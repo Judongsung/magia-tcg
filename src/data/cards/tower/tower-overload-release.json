@@ -1,10 +1,8 @@
 {
   "id": "tower-overload-release",
-  "name": "마나 중독 초기",
   "faction": "tower",
   "type": "spell",
   "cost": 4,
-  "text": "선택한 적 하수인에게 4 피해를 주고 내 영웅에게 1 피해를 준다. 손에 금단마도가 있다면 추가로 모든 적 하수인에게 1 피해를 준다.",
   "effects": [
     {
       "trigger": "onPlay",

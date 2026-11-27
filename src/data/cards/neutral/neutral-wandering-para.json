@@ -1,10 +1,8 @@
 {
   "id": "neutral-wandering-para",
-  "name": "유랑 파라",
   "faction": "neutral",
   "type": "spell",
   "cost": 9,
-  "text": "손패가 가득 찰 때까지 카드를 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

@@ -1,12 +1,10 @@
 {
   "id": "seria-knot-hunter",
-  "name": "매듭 사냥꾼",
   "faction": "cult",
   "type": "unit",
   "cost": 3,
   "attack": 3,
   "health": 4,
-  "text": "출전: 연결된 아군 하수인이 있다면 자신에게 +1/+1.",
   "tags": [
     "seria",
     "tempo",

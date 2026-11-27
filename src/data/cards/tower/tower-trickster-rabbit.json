@@ -1,12 +1,10 @@
 {
   "id": "tower-trickster-rabbit",
-  "name": "소동 토끼",
   "faction": "tower",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 1,
-  "text": "",
   "tags": [
     "tower",
     "generated",

@@ -1,10 +1,8 @@
 {
   "id": "neutral-retreat",
-  "name": "전술적 후퇴",
   "faction": "neutral",
   "type": "spell",
   "cost": 2,
-  "text": "선택한 아군 하수인을 손으로 돌려보낸다.",
   "effects": [
     {
       "trigger": "onPlay",

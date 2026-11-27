@@ -1,12 +1,10 @@
 {
   "id": "neutral-private-eye",
-  "name": "마탑 탐정 에이메이",
   "faction": "neutral",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 3,
-  "text": "출전: 적 하수인이 있다면 단서 기록 1장을 생성한다.",
   "tags": [
     "unique",
     "neutral",

@@ -1,12 +1,10 @@
 {
   "id": "principia-self-improving-golem",
-  "name": "자기개량 골렘",
   "faction": "principia",
   "type": "unit",
   "cost": 6,
   "attack": 4,
   "health": 6,
-  "text": "도발. 출전: 기술 단계가 1 이상이면 +1/+1. 기술 단계가 3이면 카드 1장을 뽑는다.",
   "tags": [
     "taunt",
     "principia",

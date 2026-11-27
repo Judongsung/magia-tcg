@@ -1,10 +1,8 @@
 {
   "id": "emp-grand-tournament",
-  "name": "천하 무인대회",
   "faction": "empire",
   "type": "spell",
   "cost": 6,
-  "text": "무인회 수련생 둘을 소환하고 모든 아군 무인에게 +1/+1.",
   "effects": [
     {
       "trigger": "onPlay",

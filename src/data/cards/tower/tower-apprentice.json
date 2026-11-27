@@ -1,12 +1,10 @@
 {
   "id": "tower-apprentice",
-  "name": "기초 마법식 견습생",
   "faction": "tower",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 3,
-  "text": "마탑의 기초 훈련을 받는 견습생.",
   "tags": [
     "tower",
     "basic"

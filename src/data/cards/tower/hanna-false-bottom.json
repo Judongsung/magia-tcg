@@ -1,10 +1,8 @@
 {
   "id": "hanna-false-bottom",
-  "name": "이중 바닥 상자",
   "faction": "tower",
   "type": "spell",
   "cost": 2,
-  "text": "내 유폐 공간의 하수인 하나를 손으로 가져온다. 그 카드는 다음에 사용할 때 비용이 2 감소한다. 최소 1.",
   "effects": [
     {
       "trigger": "onPlay",

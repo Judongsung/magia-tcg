@@ -1,10 +1,8 @@
 {
   "id": "association-general-assembly",
-  "name": "협회 총회",
   "faction": "neutral",
   "type": "spell",
   "cost": 9,
-  "text": "현장 파견 마법사와 협회 전투원을 입회 조건을 무시하고 하나씩 소환한다. 이번 게임에서 협회 카드를 5장 이상 사용했다면 현장 파견 인원 하나를 추가로 소환하고, 이 효과로 소환된 하수인들은 +1/+1을 얻는다.",
   "effects": [
     {
       "trigger": "onPlay",

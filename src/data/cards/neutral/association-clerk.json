@@ -1,12 +1,10 @@
 {
   "id": "association-clerk",
-  "name": "협회 서기",
   "faction": "neutral",
   "type": "unit",
   "cost": 2,
   "attack": 1,
   "health": 3,
-  "text": "출전: 이번 게임에서 영웅 능력을 사용했다면 카드 1장을 뽑는다.",
   "tags": [
     "association",
     "draw"

@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "src/data/**/*.node.ts"]
+  "include": ["vite.config.ts", "scripts/check-locales.ts", "src/**/*.node.ts"]
 }

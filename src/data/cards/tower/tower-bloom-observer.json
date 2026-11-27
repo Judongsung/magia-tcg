@@ -1,12 +1,10 @@
 {
   "id": "tower-bloom-observer",
-  "name": "심해의 관측자",
   "faction": "tower",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 5,
-  "text": "내 턴 종료: 손에 금단마도가 있다면 내 영웅을 2 회복한다.",
   "tags": [
     "tower",
     "secret-society",

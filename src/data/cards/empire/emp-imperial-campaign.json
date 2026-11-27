@@ -1,10 +1,8 @@
 {
   "id": "emp-imperial-campaign",
-  "name": "황제 친정",
   "faction": "empire",
   "type": "spell",
   "cost": 9,
-  "text": "황실 친위대 둘을 소환하고 모든 아군 하수인에게 +1/+1을 부여한 뒤 카드 1장을 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

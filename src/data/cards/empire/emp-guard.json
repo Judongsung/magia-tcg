@@ -1,12 +1,10 @@
 {
   "id": "emp-guard",
-  "name": "황실 친위대",
   "faction": "empire",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 4,
-  "text": "도발.",
   "tags": [
     "taunt",
     "empire"

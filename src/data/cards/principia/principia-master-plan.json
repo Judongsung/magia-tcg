@@ -1,14 +1,11 @@
 {
   "id": "principia-master-plan",
-  "name": "제3단계 완성 계획",
   "faction": "principia",
   "type": "project",
   "cost": 3,
-  "text": "기술 단계 상승을 합계 3 기록하면 완료한다. 착수 전의 진척도 인정한다. 완료: 다목적 작업 드론 2장을 손에 생성한다.",
   "project": {
     "stat": "technologyProgressGained",
     "goal": 3,
-    "progressLabel": "기술 단계 상승",
     "retroactive": true
   },
   "effects": [

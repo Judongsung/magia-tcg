@@ -1,12 +1,10 @@
 {
   "id": "seria-cocoon-sentinel",
-  "name": "고치 파수꾼",
   "faction": "cult",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 6,
-  "text": "죽음: 실거미 하나를 소환한다.",
   "tags": [
     "seria"
   ],

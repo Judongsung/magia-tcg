@@ -1,12 +1,10 @@
 {
   "id": "emp-emperor-martial",
-  "name": "제국 황제 · 무투",
   "faction": "empire",
   "type": "unit",
   "cost": 9,
   "attack": 6,
   "health": 6,
-  "text": "속공. 처음 죽을 때 제국 황제 · 마공을 소환한다.",
   "tags": [
     "rush",
     "empire",

@@ -1,10 +1,8 @@
 {
   "id": "tower-variable-adjustment",
-  "name": "이기적인 교환",
   "faction": "tower",
   "type": "spell",
   "cost": 3,
-  "text": "선택한 적 하수인에게 3 피해를 준다. 이번 게임에서 주문을 3회 이상 사용했다면 카드 1장을 뽑는다.",
   "effects": [
     {
       "trigger": "onPlay",

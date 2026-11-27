@@ -1,12 +1,10 @@
 {
   "id": "emp-haran-escort",
-  "name": "외길의 검객",
   "faction": "empire",
   "type": "unit",
   "cost": 2,
   "attack": 1,
   "health": 3,
-  "text": "내 전장에 다른 아군 하수인이 없는 동안 +3/+3.",
   "tags": [
     "empire",
     "haran",

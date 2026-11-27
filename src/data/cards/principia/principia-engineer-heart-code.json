@@ -1,12 +1,10 @@
 {
   "id": "principia-engineer-heart-code",
-  "name": "엔지니어 하트 코드",
   "faction": "principia",
   "type": "unit",
   "cost": 5,
   "attack": 4,
   "health": 6,
-  "text": "5번 칸에 있는 동안 내 턴 종료:, 올바른 칸에 있는 엔지니어 하트가 셋 이상이라면 카드 2장을 뽑고 1장을 버린다.",
   "tags": [
     "principia",
     "engineer-heart",

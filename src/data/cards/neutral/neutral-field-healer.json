@@ -1,12 +1,10 @@
 {
   "id": "neutral-field-healer",
-  "name": "순례에 오른 치유사",
   "faction": "neutral",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 5,
-  "text": "출전: 내 영웅을 3 회복한다.",
   "tags": [
     "basic",
     "healing",

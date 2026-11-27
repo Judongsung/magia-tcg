@@ -1,12 +1,10 @@
 {
   "id": "neutral-coalition-commander",
-  "name": "중앙국가연합 사령관",
   "faction": "neutral",
   "type": "unit",
   "cost": 9,
   "attack": 5,
   "health": 7,
-  "text": "출전: 용병 추격자와 연맹 보안관을 하나씩 소환한다.",
   "tags": [
     "unique",
     "neutral",

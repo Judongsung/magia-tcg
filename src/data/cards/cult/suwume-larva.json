@@ -1,12 +1,10 @@
 {
   "id": "suwume-larva",
-  "name": "스우메의 유충",
   "faction": "cult",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 1,
-  "text": "출전: 선택한 적에게 중독을 부여한다.",
   "tags": [
     "suwume"
   ],

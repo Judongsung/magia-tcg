@@ -1,12 +1,10 @@
 {
   "id": "neutral-warden",
-  "name": "순회하는 별고래",
   "faction": "neutral",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 5,
-  "text": "도발. 보호막.",
   "tags": [
     "taunt",
     "shield",

@@ -1,21 +1,16 @@
 {
   "id": "neutral-sever-link",
-  "name": "전술적 개입",
   "faction": "neutral",
   "type": "spell",
   "cost": 2,
-  "text": "하나를 선택한다. 선택한 적 하수인에게 2 피해를 주거나 선택한 아군 하수인에게 +1/+2를 부여한다.",
   "effects": [
     {
       "trigger": "onPlay",
       "type": "chooseOne",
       "choiceId": "neutral-sever-link",
-      "prompt": "전술적 개입 방식을 선택하세요.",
       "options": [
         {
           "id": "pressure",
-          "label": "압박 사격",
-          "description": "선택한 적 하수인에게 2 피해를 준다.",
           "aiScore": 4.6,
           "effects": [
             {
@@ -27,8 +22,6 @@
         },
         {
           "id": "reinforce",
-          "label": "현장 보강",
-          "description": "선택한 아군 하수인에게 +1/+2.",
           "aiScore": 4.4,
           "effects": [
             {

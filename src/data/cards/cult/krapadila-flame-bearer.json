@@ -1,12 +1,10 @@
 {
   "id": "krapadila-flame-bearer",
-  "name": "영원화염 운반자",
   "faction": "cult",
   "type": "unit",
   "cost": 3,
   "attack": 3,
   "health": 4,
-  "text": "출전: 이번 게임에서 불씨를 사용했다면 상대 영웅에게 1 피해를 준다.",
   "tags": [
     "krapadila",
     "eternal-flame",

@@ -1,12 +1,10 @@
 {
   "id": "tower-resonance-researcher",
-  "name": "금단마도 해석자",
   "faction": "tower",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 4,
-  "text": "도발. 출전: 손에 금단마도가 있다면 생명력 +2.",
   "tags": [
     "taunt",
     "tower",

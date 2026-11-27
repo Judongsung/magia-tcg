@@ -1,12 +1,10 @@
 {
   "id": "bloodline-rose-familiar",
-  "name": "핏빛 장미의 권속",
   "faction": "tower",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 1,
-  "text": "흡혈.",
   "tags": [
     "lifesteal",
     "bloodline",

@@ -1,12 +1,10 @@
 {
   "id": "principia-automaton-assembler",
-  "name": "자동인형 조립공",
   "faction": "principia",
   "type": "unit",
   "cost": 2,
   "attack": 2,
   "health": 3,
-  "text": "출전: 표준 자동인형 하나를 소환한다.",
   "tags": [
     "principia",
     "engineer",

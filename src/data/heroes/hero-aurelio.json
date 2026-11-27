@@ -1,12 +1,9 @@
 {
   "id": "hero-aurelio",
-  "name": "기술자 아우렐리오",
   "faction": "principia",
   "maxHealth": 30,
   "power": {
-    "name": "현장 조립",
     "cost": 2,
-    "text": "1/1 현장 조립 보조기 하나를 소환한다.",
     "conditions": [
       {
         "type": "unitCount",
@@ -29,13 +26,5 @@
     "y": 0,
     "zoom": 1
   },
-  "dialogues": [
-    "뭘 쳐다봐, 잘생긴 소인 처음 봐?",
-    "아아, 좆됐네!",
-    "초조하면 일단 뭔가 만들어 보는 게 좋아.",
-    "변화는 저절로 일어나지 않아.",
-    "개좆됐네, 이거....",
-    "일단 질러버려. 그리고 생각해."
-  ],
   "catalogOrder": 9
 }

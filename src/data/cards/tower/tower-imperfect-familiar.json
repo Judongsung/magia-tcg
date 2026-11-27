@@ -1,12 +1,10 @@
 {
   "id": "tower-imperfect-familiar",
-  "name": "불안정한 마나 구조체",
   "faction": "tower",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 1,
-  "text": "",
   "tags": [
     "tower",
     "secret-society",

@@ -1,12 +1,10 @@
 {
   "id": "neutral-ward-apprentice",
-  "name": "케세라 중등부 실습생",
   "faction": "neutral",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 4,
-  "text": "보호막.",
   "tags": [
     "shield",
     "basic",

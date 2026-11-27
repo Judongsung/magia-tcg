@@ -1,12 +1,10 @@
 {
   "id": "tower-archive-golem",
-  "name": "검은 뱀",
   "faction": "tower",
   "type": "unit",
   "cost": 5,
   "attack": 4,
   "health": 6,
-  "text": "죽음: 카드 1장을 뽑는다.",
   "tags": [
     "tower",
     "summon",

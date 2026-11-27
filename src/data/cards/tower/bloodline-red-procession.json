@@ -1,10 +1,8 @@
 {
   "id": "bloodline-red-procession",
-  "name": "진홍 행렬",
   "faction": "tower",
   "type": "spell",
   "cost": 4,
-  "text": "내 영웅을 4 회복하고 모든 아군 혈족에게 공격력 +1을 부여한다.",
   "effects": [
     {
       "trigger": "onPlay",

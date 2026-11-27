@@ -1,0 +1,476 @@
+{
+  "association-apprentice": {
+    "name": "협회 수습 회원",
+    "text": "조건 없이 현장에 투입할 수 있는 수습 회원."
+  },
+  "association-arakin-call": {
+    "name": "사냥개의 목줄",
+    "text": "내 덱 또는 무덤에서 아라킨 린스테드를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다."
+  },
+  "association-arakin": {
+    "name": "아라킨 린스테드",
+    "text": "출전: 협회 전투원 하나를 입회 조건을 무시하고 소환한다. 그 하수인은 속공을 얻는다."
+  },
+  "association-audit-notice": {
+    "name": "감사 결과 통보",
+    "text": "선택한 적 하수인에게 3 피해를 준다. 이번 게임에서 적 하수인을 파괴했다면 대신 5 피해."
+  },
+  "association-chairman-call": {
+    "name": "협회장 직통 공문",
+    "text": "내 덱 또는 무덤에서 협회장 지그문트를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다."
+  },
+  "association-clerk": {
+    "name": "협회 서기",
+    "text": "출전: 이번 게임에서 영웅 능력을 사용했다면 카드 1장을 뽑는다."
+  },
+  "association-emergency-call": {
+    "name": "협회 긴급 소집",
+    "text": "빈 아군 전장 칸을 선택한다. 그 칸에 협회 말단 직원 K 하나를 소환한다."
+  },
+  "association-enforcement-officer": {
+    "name": "현장 처분관",
+    "text": "속공. 이번 게임에서 적 하수인을 1체 이상 파괴했다면 사용할 수 있다."
+  },
+  "association-examiner": {
+    "name": "협회 말단 직원 K",
+    "text": "등장: 이번 게임에서 영웅 능력을 사용했다면 자신에게 공격력 +1."
+  },
+  "association-executive-call": {
+    "name": "간부 소집 공문",
+    "text": "내 덱에서 협회장 지그문트 또는 아라킨 린스테드 중 무작위 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다."
+  },
+  "association-field-agent": {
+    "name": "현장 파견 마법사",
+    "text": "이번 게임에서 다른 협회 카드를 1장 이상 사용했다면 사용할 수 있다."
+  },
+  "association-field-order": {
+    "name": "현장 진압 명령",
+    "text": "선택한 적 하수인에게 2 피해를 준다. 이번 게임에서 적 하수인을 파괴했다면 대신 4 피해."
+  },
+  "association-field-staff-token": {
+    "name": "현장 파견 인원",
+    "text": ""
+  },
+  "association-general-assembly-project": {
+    "name": "정회원 총회 준비",
+    "text": "착수 후 하수인을 4장 사용하면 완료: 비용이 0인 현장 진압 명령 1장을 손에 생성한다.",
+    "project": {
+      "name": "사용한 하수인"
+    }
+  },
+  "association-general-assembly": {
+    "name": "협회 총회",
+    "text": "현장 파견 마법사와 협회 전투원을 입회 조건을 무시하고 하나씩 소환한다. 이번 게임에서 협회 카드를 5장 이상 사용했다면 현장 파견 인원 하나를 추가로 소환하고, 이 효과로 소환된 하수인들은 +1/+1을 얻는다."
+  },
+  "association-initiate": {
+    "name": "협회 5급 해결사",
+    "text": "이번 게임에서 내 영웅 능력을 1회 이상 사용했다면 사용할 수 있다."
+  },
+  "association-lifetime-member": {
+    "name": "협회 2급 해결사",
+    "text": "도발. 출전: 이번 게임에서 협회 카드를 5장 이상 사용했다면 내 영웅을 5 회복하고 보호막을 얻는다."
+  },
+  "association-order-token": {
+    "name": "현장 지시서",
+    "text": "선택한 아군 하수인에게 공격력 +1."
+  },
+  "association-rapid-dispatch": {
+    "name": "긴급 파견",
+    "text": "협회 수습 회원 하나와 현장 파견 인원 하나를 소환한다. 이번 게임에서 영웅 능력을 사용했다면 현장 파견 인원을 하나 더 소환한다."
+  },
+  "association-recommendation": {
+    "name": "입회 추천서",
+    "text": "카드 1장을 뽑는다."
+  },
+  "association-report": {
+    "name": "활동 실적 보고서",
+    "text": "카드 1장을 뽑는다. 이번 게임에서 협회 카드를 5장 이상 사용했다면 2장을 더 뽑는다."
+  },
+  "association-review-chief": {
+    "name": "협회 서기 알렉스",
+    "text": "이번 게임에서 협회 카드를 2장 이상 사용했다면 사용할 수 있다. 출전: 카드 1장을 뽑는다."
+  },
+  "association-sanction": {
+    "name": "회원 자격 박탈",
+    "text": "선택한 적 하수인을 무덤으로 보낸다. 이번 게임에서 적 하수인을 둘 이상 파괴했다면 대신 유폐한다."
+  },
+  "association-sigmund": {
+    "name": "협회장 지그문트",
+    "text": "출전: 현장 파견 마법사 하나를 입회 조건을 무시하고 소환하고 현장 파견 인원 하나를 소환한다."
+  },
+  "association-specialist": {
+    "name": "협회 전투원",
+    "text": "이번 게임에서 주문을 1회 이상 사용했다면 사용할 수 있다. 출전: 무작위 적에게 2 피해를 준다."
+  },
+  "association-task-supervisor": {
+    "name": "업무 감독관",
+    "text": "출전: 이번 게임에서 영웅 능력을 1회 이상 사용했다면 현장 파견 인원 하나를 소환한다."
+  },
+  "association-training": {
+    "name": "협회 합동 의뢰",
+    "text": "선택한 아군 하수인에게 +1/+3. 이번 게임에서 영웅 능력을 사용했다면 추가로 공격력 +1."
+  },
+  "association-veteran": {
+    "name": "협회 정회원",
+    "text": "도발. 이번 게임에서 협회 카드를 3장 이상 사용했다면 사용할 수 있다."
+  },
+  "neutral-archivist": {
+    "name": "첫 출근의 사서",
+    "text": "출전: 카드 1장을 뽑는다."
+  },
+  "neutral-balanced-blade": {
+    "name": "균형의 검",
+    "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 +1/+2."
+  },
+  "neutral-battlemage": {
+    "name": "전투 마도사",
+    "text": "출전: 선택한 적 하수인에게 2 피해를 준다. 대상이 없어도 소환할 수 있다."
+  },
+  "neutral-case-board": {
+    "name": "사건판 정리",
+    "text": "착수 후 단서 기록을 3장 사용하면 완료: 덱 또는 무덤에서 닐스 보어를 찾아 손으로 가져오고 단서 기록 1장을 생성한다.",
+    "project": {
+      "name": "사용한 단서"
+    }
+  },
+  "neutral-clarification-cooling": {
+    "name": "규명마법체계: 냉각",
+    "text": "선택한 적 하수인을 냉각한다."
+  },
+  "neutral-cleansing-breath": {
+    "name": "정화의 숨결",
+    "text": "아군 하수인 하나에게 적용된 모든 부정적 상태를 제거하고 2 회복한다."
+  },
+  "neutral-clue-record": {
+    "name": "단서 기록",
+    "text": "중립 카드 3장 중 하나를 발견한다.",
+    "effects": {
+      "discover": {
+        "text": "사건 해결에 쓸 단서를 고르세요."
+      }
+    }
+  },
+  "neutral-coalition-commander": {
+    "name": "중앙국가연합 사령관",
+    "text": "출전: 용병 추격자와 연맹 보안관을 하나씩 소환한다."
+  },
+  "neutral-colossus": {
+    "name": "저주 들린 거상",
+    "text": "출전: 이 하수인이 내 유일한 아군 하수인이라면 연맹 보안관 하나를 소환한다."
+  },
+  "neutral-deep-study": {
+    "name": "심층 탐구",
+    "text": "카드 3장을 뽑는다."
+  },
+  "neutral-disjunction": {
+    "name": "부숴! 그리고 삼켜!",
+    "text": "적 장비 하나를 파괴한다. 내 영웅을 4 회복한다."
+  },
+  "neutral-dismantle": {
+    "name": "장비 해체",
+    "text": "하나를 선택한다. 적 장비 하나를 파괴하거나 아군 장비 하나를 손으로 되돌리고 비용을 1 감소시킨다.",
+    "effects": {
+      "neutral-dismantle": {
+        "text": "장비 해체 방식을 선택하세요.",
+        "options": {
+          "break": {
+            "name": "강제 해체",
+            "text": "선택한 적 장비 하나를 파괴한다."
+          },
+          "recover": {
+            "name": "아군 장비 회수",
+            "text": "선택한 아군 장비를 손으로 되돌리고 다음 사용 비용을 1 감소시킨다."
+          }
+        }
+      }
+    }
+  },
+  "neutral-dismantler": {
+    "name": "이드니움 심문관",
+    "text": "출전: 적 장비 하나를 파괴할 수 있다."
+  },
+  "neutral-echo-lord": {
+    "name": "잔향의 군주 레퀴엠",
+    "text": "출전: 내 무덤의 하수인 하나를 선택해 손으로 가져올 수 있다."
+  },
+  "neutral-evidence-locker": {
+    "name": "겁에 질린 증인",
+    "text": "도발. 죽음: 단서 기록 1장을 손에 생성한다."
+  },
+  "neutral-fate-broker": {
+    "name": "운명의 중개인 메르카토르",
+    "text": "출전: 내 덱에서 무작위 유일 카드 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다."
+  },
+  "neutral-field-healer": {
+    "name": "순례에 오른 치유사",
+    "text": "출전: 내 영웅을 3 회복한다."
+  },
+  "neutral-field-mender": {
+    "name": "현장 급파 치유사",
+    "text": "출전: 상처 입은 아군 하수인 하나를 2 회복한다."
+  },
+  "neutral-first-aid": {
+    "name": "응급 치료",
+    "text": "내 영웅을 4 회복한다."
+  },
+  "neutral-golden-sword-gehenna": {
+    "name": "황금검 게헨나",
+    "text": "장착 하수인이 상대 영웅을 세 번 공격하면 이 대전에서 승리한다."
+  },
+  "neutral-grand-archivist": {
+    "name": "천년서고의 관장",
+    "text": "도발. 출전: 카드 1장을 뽑는다. 죽음: 카드 1장을 뽑는다."
+  },
+  "neutral-grey-arbiter": {
+    "name": "회색 재판관",
+    "text": "도발. 출전: 선택한 적 하수인 하나를 유폐할 수 있다."
+  },
+  "neutral-hunter-spear": {
+    "name": "루폰의 도끼",
+    "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 공격력 +3."
+  },
+  "neutral-insight": {
+    "name": "기록 마법",
+    "text": "카드 2장을 뽑는다."
+  },
+  "neutral-iron-talisman": {
+    "name": "머리카락 부적",
+    "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 생명력 +3."
+  },
+  "neutral-kaladin": {
+    "name": "해적신 칼라딘",
+    "text": "출전: 해적신의 보물 셋 중 하나를 선택해 손에 추가한다.",
+    "effects": {
+      "neutral-kaladin-treasure": {
+        "text": "가져갈 해적신의 보물을 선택하세요.",
+        "options": {
+          "wandering-para": {
+            "name": "유랑 파라",
+            "text": "9코스트. 손패가 가득 찰 때까지 카드를 뽑는다."
+          },
+          "mercator-skull": {
+            "name": "메르카토르의 해골",
+            "text": "1코스트. 이번 대전 동안 상대의 손패를 공개한다."
+          },
+          "golden-sword-gehenna": {
+            "name": "황금검 게헨나",
+            "text": "4코스트. 장착 하수인이 상대 영웅을 세 번 공격하면 승리한다."
+          }
+        }
+      }
+    }
+  },
+  "neutral-kingless-crown": {
+    "name": "왕 없는 왕관",
+    "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 +3/+3. 장착할 때 그 하수인에게 보호막을 부여한다."
+  },
+  "neutral-la-vie-en-rose": {
+    "name": "라비앙 로즈",
+    "text": "미검 프리실라에게만 장착 가능. 공격력 +4. 장착 하수인이 공격할 때 전투 피해를 받지 않는다. 턴마다 한 번, 공격으로 적 하수인을 처치하면 은신을 얻고 다시 공격할 수 있다."
+  },
+  "neutral-library-golem": {
+    "name": "기록 보관 골렘",
+    "text": "죽음: 내 무덤의 비용 2 이하 주문 하나를 무작위로 손에 가져온다."
+  },
+  "neutral-lupon-storm": {
+    "name": "루폰의 폭풍",
+    "text": "모든 적 하수인을 냉각한다."
+  },
+  "neutral-martial-scribe": {
+    "name": "어금니 사부님",
+    "text": "출전: 이번 턴에 아군이 공격했다면 자신에게 +2/+1."
+  },
+  "neutral-mercator-skull": {
+    "name": "메르카토르의 해골",
+    "text": "이번 대전 동안 상대의 손패를 공개한다."
+  },
+  "neutral-mercenary": {
+    "name": "자유 용병",
+    "text": "출전: 계약을 하나 선택한다. 선봉 계약은 공격력 +2, 호위 계약은 생명력 +2.",
+    "effects": {
+      "neutral-mercenary-contract": {
+        "text": "용병에게 맡길 계약을 선택하세요.",
+        "options": {
+          "vanguard": {
+            "name": "선봉 계약",
+            "text": "이 하수인에게 공격력 +2."
+          },
+          "escort": {
+            "name": "호위 계약",
+            "text": "이 하수인에게 생명력 +2."
+          }
+        }
+      }
+    }
+  },
+  "neutral-missile": {
+    "name": "응용마법: 화살",
+    "text": "선택한 적 하수인에게 2 피해를 준다."
+  },
+  "neutral-niels-bohr": {
+    "name": "탐정 닐스 보어",
+    "text": "도발. 출전: 단서 기록 2장을 손에 생성한다."
+  },
+  "neutral-noblesse-oblige": {
+    "name": "노블리스 오블리주",
+    "text": "미검 프리실라에게만 장착 가능. 장착: 면역이 없는 다른 모든 아군 하수인을 흡수한다. 흡수한 하수인들의 공격력과 현재 생명력의 합만큼 능력치를 얻고, 돌진을 포함한 전투 키워드와 상태를 이어받는다. 같은 상태는 중복되지 않는다."
+  },
+  "neutral-open-catalogue": {
+    "name": "개방형 도감",
+    "text": "특수 고가치 카드를 제외한 수집 가능한 중립 카드 3장을 발견하여 하나를 손에 넣는다.",
+    "effects": {
+      "discover": {
+        "text": "도감에서 가져올 카드를 선택하세요."
+      }
+    }
+  },
+  "neutral-priscilla": {
+    "name": "미검 프리실라",
+    "text": "은신. 출전: 내 덱의 소속이 제국이면 라비앙 로즈 1장을, 프린키피아면 노블리스 오블리주 1장을 손에 생성한다."
+  },
+  "neutral-private-eye": {
+    "name": "마탑 탐정 에이메이",
+    "text": "출전: 적 하수인이 있다면 단서 기록 1장을 생성한다."
+  },
+  "neutral-purifier": {
+    "name": "화공기업 말단법사",
+    "text": "출전: 아군 하수인 하나의 중독 계열 상태를 제거하고 2 회복할 수 있다."
+  },
+  "neutral-pursuer": {
+    "name": "용병 추격자",
+    "text": "속공."
+  },
+  "neutral-reinforcement": {
+    "name": "전투 고양",
+    "text": "선택한 아군 하수인에게 공격력 +2. 그 하수인에게 장비가 장착되어 있다면 보호막도 부여한다."
+  },
+  "neutral-retreat": {
+    "name": "전술적 후퇴",
+    "text": "선택한 아군 하수인을 손으로 돌려보낸다."
+  },
+  "neutral-revival": {
+    "name": "속삭임의 권능",
+    "text": "내 무덤의 하수인 하나를 선택해 부활시킨다."
+  },
+  "neutral-rift": {
+    "name": "유폐 공간",
+    "text": "선택한 적 하수인을 유폐한다."
+  },
+  "neutral-rupture": {
+    "name": "기초적인 소각 마법",
+    "text": "선택한 적 하수인에게 4 피해를 준다."
+  },
+  "neutral-salvage-merchant": {
+    "name": "고철상인",
+    "text": "출전: 표준 규격 부품 1장을 손에 생성한다."
+  },
+  "neutral-salvage": {
+    "name": "기록 회수",
+    "text": "내 무덤의 하수인 하나를 손으로 가져온다."
+  },
+  "neutral-salvager": {
+    "name": "해리의 뱃사공",
+    "text": "출전: 내 무덤의 하수인 하나를 손으로 가져올 수 있다."
+  },
+  "neutral-scene-reconstruction": {
+    "name": "현장 재구성",
+    "text": "내 무덤의 하수인 하나를 손으로 가져온다. 이번 턴에 단서 기록을 사용했다면 그 카드의 다음 사용 비용을 2 감소시킨다."
+  },
+  "neutral-sever-link": {
+    "name": "전술적 개입",
+    "text": "하나를 선택한다. 선택한 적 하수인에게 2 피해를 주거나 선택한 아군 하수인에게 +1/+2를 부여한다.",
+    "effects": {
+      "neutral-sever-link": {
+        "text": "전술적 개입 방식을 선택하세요.",
+        "options": {
+          "pressure": {
+            "name": "압박 사격",
+            "text": "선택한 적 하수인에게 2 피해를 준다."
+          },
+          "reinforce": {
+            "name": "현장 보강",
+            "text": "선택한 아군 하수인에게 +1/+2."
+          }
+        }
+      }
+    }
+  },
+  "neutral-shieldbearer": {
+    "name": "연맹 보안관",
+    "text": "도발."
+  },
+  "neutral-starsteel-colossus": {
+    "name": "현자의 석상",
+    "text": "도발. 보호막."
+  },
+  "neutral-street-informant": {
+    "name": "뒷골목 정보원",
+    "text": "출전: 단서 기록 1장을 손에 생성한다."
+  },
+  "neutral-suppression-wave": {
+    "name": "소음 공해",
+    "text": "모든 적 하수인에게 2 피해를 준다."
+  },
+  "neutral-survival-101": {
+    "name": "전투에서 살아남는 101가지 방법",
+    "text": "아군 하수인 하나를 강화하거나 손으로 피신시킨다.",
+    "effects": {
+      "neutral-survival-101": {
+        "text": "닐스의 생존법을 선택하세요.",
+        "options": {
+          "stand": {
+            "name": "버티는 법",
+            "text": "선택한 아군 하수인에게 +2/+2."
+          },
+          "retreat": {
+            "name": "도망치는 법",
+            "text": "선택한 아군 하수인을 손으로 돌리고 다음 사용 비용을 1 감소시킨다."
+          }
+        }
+      }
+    }
+  },
+  "neutral-tactical-pivot": {
+    "name": "전술 전환",
+    "text": "하나를 선택한다. 적 하수인에게 2 피해를 주거나, 상처 입은 아군 하수인을 3 봉합한다.",
+    "effects": {
+      "neutral-tactical-pivot": {
+        "text": "이번 전술의 방향을 선택하세요.",
+        "options": {
+          "pressure": {
+            "name": "압박 전술",
+            "text": "선택한 적 하수인에게 2 피해를 준다."
+          },
+          "recovery": {
+            "name": "수습 전술",
+            "text": "상처 입은 아군 하수인 하나를 3 봉합."
+          }
+        }
+      }
+    }
+  },
+  "neutral-tail-suspect": {
+    "name": "용의자 미행",
+    "text": "선택한 적 하수인에게 2 피해를 준다. 그 하수인이 생존했다면 단서 기록 1장을 생성한다."
+  },
+  "neutral-targash-belimore": {
+    "name": "타르가쉬 벨리모어",
+    "text": "출전: 선택한 적 하수인 하나를 냉각할 수 있다."
+  },
+  "neutral-wandering-para": {
+    "name": "유랑 파라",
+    "text": "손패가 가득 찰 때까지 카드를 뽑는다."
+  },
+  "neutral-ward-apprentice": {
+    "name": "케세라 중등부 실습생",
+    "text": "보호막."
+  },
+  "neutral-warden": {
+    "name": "순회하는 별고래",
+    "text": "도발. 보호막."
+  },
+  "neutral-witness-interview": {
+    "name": "증인 면담",
+    "text": "단서 기록 2장을 손에 생성한다."
+  }
+}

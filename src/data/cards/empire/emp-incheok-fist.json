@@ -1,10 +1,8 @@
 {
   "id": "emp-incheok-fist",
-  "name": "인척의 권각",
   "faction": "empire",
   "type": "spell",
   "cost": 2,
-  "text": "선택한 아군 하수인에게 공격력 +2. 연계: +1/+1을 추가로 부여한다.",
   "effects": [
     {
       "trigger": "onPlay",

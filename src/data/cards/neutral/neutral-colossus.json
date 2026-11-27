@@ -1,12 +1,10 @@
 {
   "id": "neutral-colossus",
-  "name": "저주 들린 거상",
   "faction": "neutral",
   "type": "unit",
   "cost": 7,
   "attack": 6,
   "health": 8,
-  "text": "출전: 이 하수인이 내 유일한 아군 하수인이라면 연맹 보안관 하나를 소환한다.",
   "tags": [
     "basic",
     "finisher",

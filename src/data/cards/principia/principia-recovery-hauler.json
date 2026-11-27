@@ -1,12 +1,10 @@
 {
   "id": "principia-recovery-hauler",
-  "name": "회수용 장갑운반기",
   "faction": "principia",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 6,
-  "text": "도발. 죽음: 조립식 정찰기 1장을 손에 생성한다.",
   "tags": [
     "taunt",
     "principia",

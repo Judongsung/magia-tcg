@@ -1,12 +1,10 @@
 {
   "id": "principia-engineer-heart-rose",
-  "name": "엔지니어 하트 로제",
   "faction": "principia",
   "type": "unit",
   "cost": 6,
   "attack": 5,
   "health": 6,
-  "text": "6번 칸에 있는 동안, 자신을 포함해 올바른 칸에 있는 모든 아군 엔지니어 하트는 +1/+1.",
   "tags": [
     "principia",
     "engineer-heart",

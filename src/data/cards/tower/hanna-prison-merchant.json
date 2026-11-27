@@ -1,12 +1,10 @@
 {
   "id": "hanna-prison-merchant",
-  "name": "축제의 노점상",
   "faction": "tower",
   "type": "unit",
   "cost": 3,
   "attack": 2,
   "health": 3,
-  "text": "등장: 다른 아군 하수인 하나를 유폐한다. 카드 2장을 뽑는다. 파괴되면 유폐된다.",
   "tags": [
     "hanna",
     "exile",

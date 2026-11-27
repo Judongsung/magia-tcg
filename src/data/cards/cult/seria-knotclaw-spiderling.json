@@ -1,12 +1,10 @@
 {
   "id": "seria-knotclaw-spiderling",
-  "name": "매듭발톱 새끼거미",
   "faction": "cult",
   "type": "unit",
   "cost": 1,
   "attack": 1,
   "health": 3,
-  "text": "이 하수인이 연결되어 있는 동안 공격력 +1.",
   "tags": [
     "seria",
     "link",

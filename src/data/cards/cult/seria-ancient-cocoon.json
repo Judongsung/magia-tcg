@@ -1,12 +1,10 @@
 {
   "id": "seria-ancient-cocoon",
-  "name": "태고의 대고치",
   "faction": "cult",
   "type": "unit",
   "cost": 7,
   "attack": 4,
   "health": 8,
-  "text": "도발. 보호막. 출전: 다른 아군 하수인들과 연결한다. 죽음: 실거미 둘을 소환한다.",
   "tags": [
     "taunt",
     "shield",

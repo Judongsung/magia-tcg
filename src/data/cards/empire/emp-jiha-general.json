@@ -1,12 +1,10 @@
 {
   "id": "emp-jiha-general",
-  "name": "지하여장군",
   "faction": "empire",
   "type": "unit",
   "cost": 5,
   "attack": 3,
   "health": 8,
-  "text": "도발. 천하대장군과 함께 전장에 있는 동안 공격력 +1, 생명력 +3.",
   "tags": [
     "taunt",
     "empire",

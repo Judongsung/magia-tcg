@@ -1,12 +1,10 @@
 {
   "id": "suwume-explosive-hunter",
-  "name": "폭독 사냥충",
   "faction": "cult",
   "type": "unit",
   "cost": 4,
   "attack": 3,
   "health": 4,
-  "text": "속공. 출전: 중독된 적 하수인 하나에게 1 피해를 줄 수 있다.",
   "tags": [
     "rush",
     "suwume",
