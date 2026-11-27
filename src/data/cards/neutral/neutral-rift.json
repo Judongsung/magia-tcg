@@ -1,0 +1,21 @@
+{
+  "id": "neutral-rift",
+  "name": "유폐 공간",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 6,
+  "text": "선택한 적 하수인을 유폐한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "exile",
+      "target": "chosenEnemyUnit"
+    }
+  ],
+  "tags": [
+    "basic",
+    "removal",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-rift.webp"
+}

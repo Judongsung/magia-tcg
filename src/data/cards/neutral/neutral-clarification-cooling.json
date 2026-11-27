@@ -1,0 +1,25 @@
+{
+  "id": "neutral-clarification-cooling",
+  "name": "규명마법체계: 냉각",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 적 하수인을 냉각한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "chosenEnemyUnit",
+      "status": "cooling",
+      "stacks": 1,
+      "duration": 2
+    }
+  ],
+  "tags": [
+    "neutral",
+    "cooling",
+    "control",
+    "set-v0624"
+  ],
+  "artUrl": "assets/cards/neutral-clarification-cooling.webp"
+}

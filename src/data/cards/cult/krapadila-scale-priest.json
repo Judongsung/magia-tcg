@@ -1,0 +1,39 @@
+{
+  "id": "krapadila-scale-priest",
+  "name": "용린 방화사제",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "text": "도발. 출전: 이번 게임에서 불씨를 2회 이상 사용했다면 내 영웅을 2 회복한다.",
+  "tags": [
+    "taunt",
+    "krapadila",
+    "dragon",
+    "defense",
+    "set-v054"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "heal",
+      "target": "friendlyHero",
+      "amount": 2,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "eternalFlamesCast",
+          "min": 2
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/krapadila-scale-priest.webp",
+  "artCrop": {
+    "x": 0.342,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

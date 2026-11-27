@@ -1,0 +1,30 @@
+{
+  "id": "neutral-field-mender",
+  "name": "현장 급파 치유사",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 4,
+  "text": "출전: 상처 입은 아군 하수인 하나를 2 회복한다.",
+  "tags": [
+    "basic",
+    "healing",
+    "neutral"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "chosenDamagedFriendlyUnit",
+      "amount": 2,
+      "optionalTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/neutral-field-mender.webp",
+  "artCrop": {
+    "x": 0.574,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

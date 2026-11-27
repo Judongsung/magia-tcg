@@ -1,0 +1,41 @@
+{
+  "id": "emp-bishin-master",
+  "name": "비신강술 사범",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 4,
+  "attack": 4,
+  "health": 5,
+  "text": "출전: 상처 입은 다른 아군 하수인이 있다면 +1/+1.",
+  "tags": [
+    "empire",
+    "martial",
+    "midrange",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "filter": {
+            "damaged": true
+          }
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-bishin-master.webp",
+  "artCrop": {
+    "x": 0.512,
+    "y": 0,
+    "zoom": 1.04
+  }
+}

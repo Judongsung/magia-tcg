@@ -1,0 +1,40 @@
+{
+  "id": "principia-automaton-plan",
+  "name": "자동인형 생산 계획",
+  "faction": "principia",
+  "type": "project",
+  "cost": 2,
+  "text": "착수 후 아군 하수인을 5회 소환하면 완료: 표준 자동인형 하나를 소환하고 표준 규격 부품 2장을 손에 생성한다.",
+  "project": {
+    "stat": "unitsSummoned",
+    "goal": 5,
+    "progressLabel": "소환한 하수인"
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "summon",
+      "cardId": "principia-clockwork-doll",
+      "amount": 1
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "createCard",
+      "cardId": "principia-spare-part",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "principia",
+    "automaton",
+    "machine",
+    "swarm",
+    "set-v053"
+  ],
+  "artUrl": "assets/cards/principia-automaton-plan.webp"
+}

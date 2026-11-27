@@ -1,0 +1,39 @@
+{
+  "id": "principia-line-apprentice",
+  "name": "생산선 견습공",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 1,
+  "attack": 2,
+  "health": 2,
+  "text": "출전: 다른 아군 기계가 있다면 표준 규격 부품 1장을 손에 생성한다.",
+  "tags": [
+    "principia",
+    "engineer",
+    "machine",
+    "automaton",
+    "value",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "principia-spare-part",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 2,
+          "filter": {
+            "tag": "machine"
+          }
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/principia-line-apprentice.webp"
+}

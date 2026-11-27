@@ -1,0 +1,26 @@
+{
+  "id": "principia-engineer-heart-anchor",
+  "name": "엔지니어 하트 앵커",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 5,
+  "text": "3번 칸에 있는 동안 도발을 얻는다. 양옆의 다른 아군 엔지니어 하트가 받는 피해가 1 감소한다.",
+  "tags": [
+    "principia",
+    "engineer-heart",
+    "position",
+    "taunt",
+    "defense",
+    "set-v085"
+  ],
+  "effects": [],
+  "engineerHeartSlot": 3,
+  "artUrl": "assets/cards/principia-engineer-heart-anchor.webp",
+  "artCrop": {
+    "x": 0.541,
+    "y": 0.038,
+    "zoom": 1.22
+  }
+}

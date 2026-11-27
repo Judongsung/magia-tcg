@@ -1,0 +1,21 @@
+{
+  "id": "neutral-insight",
+  "name": "기록 마법",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 3,
+  "text": "카드 2장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "basic",
+    "draw",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-insight.webp"
+}

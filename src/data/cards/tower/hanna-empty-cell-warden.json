@@ -1,0 +1,39 @@
+{
+  "id": "hanna-empty-cell-warden",
+  "name": "환락의 문지기",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 5,
+  "attack": 3,
+  "health": 5,
+  "text": "도발. 등장: 내 유폐 공간의 비용 6 이하 하수인 하나를 빈 아군 전장 칸으로 돌려보낼 수 있다. 파괴되면 유폐된다.",
+  "tags": [
+    "taunt",
+    "hanna",
+    "exile",
+    "recovery",
+    "defense",
+    "set-v077"
+  ],
+  "effects": [
+    {
+      "trigger": "onEnter",
+      "type": "moveCard",
+      "target": "chosenFriendlyExileCard",
+      "to": "board",
+      "filter": {
+        "type": "unit",
+        "maxCost": 6
+      },
+      "allowExileRecovery": true,
+      "optionalTarget": true
+    }
+  ],
+  "deathReplacement": "exile",
+  "artUrl": "assets/cards/hanna-empty-cell-warden.webp",
+  "artCrop": {
+    "x": 0.534,
+    "y": 0,
+    "zoom": 1.03
+  }
+}

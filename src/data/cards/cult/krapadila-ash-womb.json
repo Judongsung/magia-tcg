@@ -1,0 +1,142 @@
+{
+  "id": "krapadila-ash-womb",
+  "name": "잿더미의 잉태",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 3,
+  "text": "내 패의 꺼지지 않는 불씨를 1~3장 소모한다. 소모한 수에 따라 용신의 아이 하나를 소환한다: 1장—3/3, 2장—5/5 도발, 3장—7/7 도발 속공.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "krapadila-ash-womb",
+      "prompt": "잿더미에 몇 개의 불씨를 바칠까요?",
+      "options": [
+        {
+          "id": "one-ember",
+          "label": "불씨 1장",
+          "description": "불씨 1장을 소모하고 3/3 용신의 아이를 소환합니다.",
+          "aiScore": 4.5,
+          "conditions": [
+            {
+              "type": "handCard",
+              "side": "friendly",
+              "min": 1,
+              "filter": {
+                "cardId": "krapadila-undying-ember"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "consumeHandCard",
+              "cardId": "krapadila-undying-ember",
+              "amount": 1
+            },
+            {
+              "type": "summon",
+              "cardId": "krapadila-dragon-child",
+              "amount": 1,
+              "target": "chosenFriendlyEmptySlot",
+              "targetKey": "dragonChildSlot",
+              "summonTransform": {
+                "baseAttack": 3,
+                "baseHealth": 3
+              }
+            }
+          ]
+        },
+        {
+          "id": "two-embers",
+          "label": "불씨 2장",
+          "description": "불씨 2장을 소모하고 5/5 도발 용신의 아이를 소환합니다.",
+          "aiScore": 7.2,
+          "conditions": [
+            {
+              "type": "handCard",
+              "side": "friendly",
+              "min": 2,
+              "filter": {
+                "cardId": "krapadila-undying-ember"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "consumeHandCard",
+              "cardId": "krapadila-undying-ember",
+              "amount": 2
+            },
+            {
+              "type": "summon",
+              "cardId": "krapadila-dragon-child",
+              "amount": 1,
+              "target": "chosenFriendlyEmptySlot",
+              "targetKey": "dragonChildSlot",
+              "summonTransform": {
+                "baseAttack": 5,
+                "baseHealth": 5,
+                "grantTags": [
+                  "taunt"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "three-embers",
+          "label": "불씨 3장",
+          "description": "불씨 3장을 소모하고 7/7 도발·속공 용신의 아이를 소환합니다.",
+          "aiScore": 10.4,
+          "conditions": [
+            {
+              "type": "handCard",
+              "side": "friendly",
+              "min": 3,
+              "filter": {
+                "cardId": "krapadila-undying-ember"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "consumeHandCard",
+              "cardId": "krapadila-undying-ember",
+              "amount": 3
+            },
+            {
+              "type": "summon",
+              "cardId": "krapadila-dragon-child",
+              "amount": 1,
+              "target": "chosenFriendlyEmptySlot",
+              "targetKey": "dragonChildSlot",
+              "summonTransform": {
+                "baseAttack": 7,
+                "baseHealth": 7,
+                "grantTags": [
+                  "taunt",
+                  "rush"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "unique",
+    "krapadila",
+    "eternal-flame",
+    "ember-consumer",
+    "summon",
+    "choice",
+    "set-v079"
+  ],
+  "artUrl": "assets/cards/krapadila-ash-womb.webp",
+  "artCrop": {
+    "x": 0.429,
+    "y": 0,
+    "zoom": 1.05
+  }
+}

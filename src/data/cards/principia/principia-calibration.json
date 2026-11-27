@@ -1,0 +1,43 @@
+{
+  "id": "principia-calibration",
+  "name": "영점 조정",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 1,
+  "text": "기술 단계가 1 이상이면 카드 1장을 뽑는다. 그 후 기술 단계를 1 올린다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "friendlyHero",
+      "status": "technologyProgress",
+      "stacks": 1,
+      "duration": null
+    }
+  ],
+  "tags": [
+    "principia",
+    "prototype",
+    "progress",
+    "draw"
+  ],
+  "artUrl": "assets/cards/principia-calibration.webp",
+  "artCrop": {
+    "x": 0.509,
+    "y": 0.33,
+    "zoom": 1.05
+  }
+}

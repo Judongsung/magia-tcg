@@ -1,0 +1,29 @@
+{
+  "id": "association-field-agent",
+  "name": "현장 파견 마법사",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 4,
+  "text": "이번 게임에서 다른 협회 카드를 1장 이상 사용했다면 사용할 수 있다.",
+  "tags": [
+    "association",
+    "admission"
+  ],
+  "effects": [],
+  "admissionConditions": [
+    {
+      "type": "gameStat",
+      "side": "friendly",
+      "stat": "associationCardsPlayed",
+      "min": 1
+    }
+  ],
+  "artUrl": "assets/cards/association-field-agent.webp",
+  "artCrop": {
+    "x": 0.475,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

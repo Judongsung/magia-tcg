@@ -1,0 +1,33 @@
+{
+  "id": "neutral-clue-record",
+  "name": "단서 기록",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "text": "중립 카드 3장 중 하나를 발견한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "discoverCard",
+      "offerCount": 3,
+      "prompt": "사건 해결에 쓸 단서를 고르세요.",
+      "filter": {
+        "faction": "neutral",
+        "collectible": true,
+        "excludeTag": "unique",
+        "excludeCardId": "neutral-clue-record"
+      }
+    }
+  ],
+  "tags": [
+    "neutral",
+    "detective",
+    "clue",
+    "generated",
+    "discover",
+    "set-v056"
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/neutral-clue-record.webp"
+}

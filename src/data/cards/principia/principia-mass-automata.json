@@ -1,0 +1,42 @@
+{
+  "id": "principia-mass-automata",
+  "name": "야간 양산",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 5,
+  "text": "표준 자동인형 셋을 소환하고 모든 아군 자동인형에게 +1/+1.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "principia-clockwork-doll",
+      "amount": 3,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "massAnchor"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 1,
+      "health": 1,
+      "filter": {
+        "tag": "automaton"
+      }
+    }
+  ],
+  "tags": [
+    "principia",
+    "automaton",
+    "summon",
+    "swarm",
+    "finisher",
+    "set-v053"
+  ],
+  "artUrl": "assets/cards/principia-mass-automata.webp",
+  "artCrop": {
+    "x": 0.494,
+    "y": 0.23,
+    "zoom": 1.05
+  }
+}

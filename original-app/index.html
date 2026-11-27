@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#171225" />
+  <title>마기의 나라 TCG</title>
+  <link rel="stylesheet" href="./styles.css?v=0.86.12-HF1" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <h1>마기의 나라 TCG</h1>
+      <p>마기의 나라 세계관 기반 전략 카드 게임</p>
+    </div>
+    <div class="topbar-actions">
+      <nav id="main-nav" aria-label="주요 메뉴"></nav>
+      <div id="utility-nav" class="utility-nav" aria-label="도움말과 설정"></div>
+    </div>
+  </header>
+
+  <main id="app" class="app-shell"></main>
+
+  <template id="card-template">
+    <article class="card">
+      <div class="card-cost"></div>
+      <div class="card-name"></div>
+      <div class="card-art"></div>
+      <div class="card-text"></div>
+      <div class="card-stats"></div>
+    </article>
+  </template>
+
+  <script>
+    (() => {
+      const root = document.querySelector('#app');
+      const MODULE_FILES = Object.freeze([
+        'src/actionProtocol.js',
+        'src/ai.js',
+        'src/allianceIdentity.js',
+        'src/analytics.js',
+        'src/app.js',
+        'src/artManifest.js',
+        'src/artStudio.js',
+        'src/assetFallbackManifest.js',
+        'src/audio.js',
+        'src/auraGraph.js',
+        'src/cardInfo.js',
+        'src/combatPresentation.js',
+        'src/contentManager.js',
+        'src/defaultData.js',
+        'src/engine.js',
+        'src/factionAudit.js',
+        'src/heroDialogueManifest.js',
+        'src/profile.js',
+        'src/projectAnalytics.js',
+        'src/replay.js',
+        'src/schema.js',
+        'src/simulator.js',
+        'src/soundLibrary.js',
+        'src/soundStudio.js',
+        'src/status.js',
+        'src/storage.js',
+        'src/testLab.js',
+        'src/testLabUI.js',
+        'src/titleScreen.js',
+        'src/tutorial.js',
+        'src/tutorialScenarios.js',
+        'src/ui.js'
+      ]);
+      let errorVisible = false;
+      let bootTimer = null;
+      globalThis.__MAGIA_TCG_BOOT_READY__ = false;
+
+      const moduleFailureDetail = (event) => {
+        const target = event?.target;
+        const resource = target?.src || target?.href || '';
+        const pieces = [
+          event?.error?.stack || event?.error?.message || event?.message || '',
+          resource ? `리소스: ${resource}` : '',
+          event?.filename ? `파일: ${event.filename}:${event.lineno || 0}:${event.colno || 0}` : '',
+        ].filter(Boolean);
+        return pieces.join('\n');
+      };
+
+      globalThis.__MAGIA_TCG_STARTUP_ERROR__ = detail => {
+        if (globalThis.__MAGIA_TCG_BOOT_READY__ || errorVisible || !root) return;
+        errorVisible = true;
+        if (bootTimer) globalThis.clearTimeout(bootTimer);
+        console.error('마기의 나라 TCG 시작 실패', detail);
+        root.innerHTML = '';
+        const panel = document.createElement('section');
+        panel.className = 'startup-error-panel';
+        panel.style.cssText = [
+          'max-width:760px', 'margin:8vh auto', 'padding:28px',
+          'border:1px solid rgba(255,255,255,.22)', 'border-radius:16px',
+          'background:#171225', 'color:#f5edf7', 'box-shadow:0 20px 60px rgba(0,0,0,.45)',
+          'font-family:system-ui,sans-serif', 'line-height:1.55'
+        ].join(';');
+        const title = document.createElement('h1');
+        title.textContent = '게임 시작에 실패했습니다';
+        title.style.marginTop = '0';
+        const copy = document.createElement('p');
+        copy.textContent = '게임과 서버 창을 모두 종료한 뒤 RUN_GAME.bat을 다시 실행하십시오. 반복되면 아래 오류 내용을 알려주세요.';
+        const pre = document.createElement('pre');
+        pre.textContent = String(detail || '시작 모듈을 불러오지 못했습니다.');
+        pre.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:rgba(0,0,0,.28);border-radius:10px;font-size:12px;';
+        panel.append(title, copy, pre);
+        root.append(panel);
+      };
+
+      globalThis.addEventListener('error', event => {
+        if (globalThis.__MAGIA_TCG_BOOT_READY__) return;
+        const detail = moduleFailureDetail(event);
+        if (detail) globalThis.__MAGIA_TCG_STARTUP_ERROR__(detail);
+      }, true);
+
+      globalThis.addEventListener('unhandledrejection', event => {
+        if (!globalThis.__MAGIA_TCG_BOOT_READY__) {
+          globalThis.__MAGIA_TCG_STARTUP_ERROR__(event.reason?.stack || event.reason?.message || event.reason);
+        }
+      });
+
+      const verifyModuleDelivery = async () => {
+        for (let index = 0; index < MODULE_FILES.length; index += 1) {
+          const path = MODULE_FILES[index];
+          const url = `./${path}?startup=0.86.8`;
+          let response;
+          try {
+            response = await fetch(url, { cache: 'no-store' });
+          } catch (error) {
+            throw new Error(`모듈 사전 점검 중 네트워크 오류가 발생했습니다.
+파일: ${path}
+${error?.message || error}`);
+          }
+          if (!response.ok) {
+            throw new Error(`모듈 사전 점검에 실패했습니다.
+파일: ${path}
+HTTP ${response.status} ${response.statusText}`);
+          }
+          const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+          if (!contentType.includes('javascript')) {
+            throw new Error(`JavaScript 모듈의 MIME 형식이 잘못되었습니다.
+파일: ${path}
+Content-Type: ${contentType || '(없음)'}`);
+          }
+          await response.arrayBuffer();
+        }
+      };
+
+      const startGameModule = () => {
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.src = './src/app.js?v=0.86.8';
+        script.addEventListener('error', event => {
+          const detail = moduleFailureDetail(event);
+          globalThis.__MAGIA_TCG_STARTUP_ERROR__(detail || '모든 모듈 파일의 HTTP 전송은 확인했지만 ES 모듈 해석 또는 연결에 실패했습니다. 브라우저 개발자 도구의 Console 오류도 함께 알려주세요.');
+        });
+        document.body.append(script);
+      };
+
+      bootTimer = globalThis.setTimeout(() => {
+        if (!globalThis.__MAGIA_TCG_BOOT_READY__) {
+          globalThis.__MAGIA_TCG_STARTUP_ERROR__('게임 시작이 60초 안에 완료되지 않았습니다. 서버 창을 완전히 종료한 뒤 RUN_GAME.bat을 다시 실행하십시오.');
+        }
+      }, 60000);
+
+      verifyModuleDelivery()
+        .then(startGameModule)
+        .catch(error => globalThis.__MAGIA_TCG_STARTUP_ERROR__(error?.stack || error?.message || error));
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "id": "tower-theorist",
+  "name": "마법식 이론가",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 4,
+  "text": "출전: 이번 게임에서 주문을 1회 이상 사용했다면 자신에게 +1/+1.",
+  "tags": [
+    "tower",
+    "tempo"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "spellsPlayed",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/tower-theorist.webp",
+  "artCrop": {
+    "x": 0.517,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,15 @@
+index.html
+styles.css
+server.py
+src/app.js
+src/ui.js
+src/audio.js
+src/soundLibrary.js
+src/soundStudio.js
+src/storage.js
+src/engine.js
+src/defaultData.js
+src/schema.js
+src/replay.js
+src/ai.js
+src/titleScreen.js

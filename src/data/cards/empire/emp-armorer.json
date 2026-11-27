@@ -1,0 +1,30 @@
+{
+  "id": "emp-armorer",
+  "name": "제국 군수관",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 4,
+  "text": "이 하수인이 전장에 있는 동안 내 장비 카드의 비용이 1 감소한다.",
+  "tags": [
+    "empire"
+  ],
+  "effects": [],
+  "costModifiers": [
+    {
+      "side": "friendly",
+      "operation": "add",
+      "amount": -1,
+      "filter": {
+        "type": "equipment"
+      }
+    }
+  ],
+  "artUrl": "assets/cards/emp-armorer.webp",
+  "artCrop": {
+    "x": 0.511,
+    "y": 0.124,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "bloodline-coffin-executor",
+  "name": "관의 집행관",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 5,
+  "attack": 4,
+  "health": 6,
+  "text": "도발. 죽음: 카드 1장을 뽑는다.",
+  "tags": [
+    "taunt",
+    "bloodline",
+    "midrange",
+    "draw",
+    "branch-midrange"
+  ],
+  "effects": [
+    {
+      "trigger": "onDeath",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/bloodline-coffin-executor.webp",
+  "artCrop": {
+    "x": 0.504,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

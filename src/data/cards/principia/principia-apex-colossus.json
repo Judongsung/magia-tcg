@@ -1,0 +1,83 @@
+{
+  "id": "principia-apex-colossus",
+  "name": "프린키피아 거신 0호",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 9,
+  "attack": 7,
+  "health": 9,
+  "text": "도발. 보호막. 출전: 기술 단계가 1 이상이면 카드 1장을 뽑고, 2 이상이면 모든 적 하수인에게 1 피해를 준다. 3이면 자신에게 +1/+1을 부여하고 다목적 작업 드론 하나를 소환한다.",
+  "tags": [
+    "unique",
+    "taunt",
+    "shield",
+    "principia",
+    "machine",
+    "high-value",
+    "finisher"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 1
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 2
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 1,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 3
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "principia-utility-drone",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 3
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/principia-apex-colossus.webp",
+  "artCrop": {
+    "x": 0.519,
+    "y": 0.079,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "hero-serpentia",
+  "name": "인격신 페름 마지아",
+  "faction": "cult",
+  "maxHealth": 30,
+  "power": {
+    "name": "독혈 채취",
+    "cost": 2,
+    "text": "상대 영웅에게 1 피해를 주고 내 영웅을 1 회복한다.",
+    "effects": [
+      {
+        "type": "damage",
+        "target": "enemyHero",
+        "amount": 1
+      },
+      {
+        "type": "heal",
+        "target": "friendlyHero",
+        "amount": 1
+      }
+    ]
+  },
+  "portraitUrl": "assets/heroes/hero-serpentia.webp",
+  "portraitCrop": {
+    "x": 0.501,
+    "y": 0.302,
+    "zoom": 1.19
+  },
+  "dialogues": [
+    "아아, 어떻게 해 볼까나....",
+    "에잇.",
+    "무작위라, 이 얼마나 달콤한 말인가!",
+    "미안, 미안. 너에게는 아무런 흥미도 없어.",
+    "날 즐겁게 해 줄래?",
+    "그 아이를 보는 것 같군....",
+    "이런 결말은 용납할 수 없어."
+  ],
+  "catalogOrder": 3
+}

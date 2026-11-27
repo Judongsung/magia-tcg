@@ -1,0 +1,26 @@
+{
+  "id": "principia-assembly-shift",
+  "name": "조립 교대 근무",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 3,
+  "text": "표준 자동인형 둘을 소환한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "principia-clockwork-doll",
+      "amount": 2,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "assemblyAnchor"
+    }
+  ],
+  "tags": [
+    "principia",
+    "automaton",
+    "summon",
+    "swarm",
+    "set-v053"
+  ],
+  "artUrl": "assets/cards/principia-assembly-shift.webp"
+}

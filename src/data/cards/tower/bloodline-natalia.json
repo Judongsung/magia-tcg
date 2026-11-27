@@ -1,0 +1,31 @@
+{
+  "id": "bloodline-natalia",
+  "name": "나탈리아 카스투노바",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 5,
+  "attack": 5,
+  "health": 5,
+  "text": "속공. 흡혈. 상대 효과로 유폐될 경우, 대신 파괴된다. 죽음: 핏빛 재초대장 1장을 손에 생성한다.",
+  "tags": [
+    "unique",
+    "lead",
+    "rush",
+    "lifesteal",
+    "bloodline",
+    "natalia",
+    "engine"
+  ],
+  "effects": [
+    {
+      "trigger": "onDeath",
+      "type": "createCard",
+      "cardId": "bloodline-reinvitation",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "exileReplacement": "destroy",
+  "artUrl": "assets/cards/bloodline-natalia.webp"
+}

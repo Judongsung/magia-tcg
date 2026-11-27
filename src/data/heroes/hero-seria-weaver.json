@@ -1,0 +1,33 @@
+{
+  "id": "hero-seria-weaver",
+  "name": "거미모신 세리아",
+  "faction": "cult",
+  "maxHealth": 30,
+  "power": {
+    "name": "실 한 땀",
+    "cost": 2,
+    "text": "선택한 상처 입은 아군 하수인을 2 봉합한다.",
+    "effects": [
+      {
+        "type": "repair",
+        "target": "chosenDamagedFriendlyUnit",
+        "amount": 2
+      }
+    ]
+  },
+  "portraitUrl": "assets/heroes/hero-seria-weaver.webp",
+  "portraitCrop": {
+    "x": 0.459,
+    "y": 0.096,
+    "zoom": 1
+  },
+  "dialogues": [
+    "생사결의 희열이란, 정사의 환희와도 같지요.",
+    "오오, 나의 사랑....",
+    "사랑스러운 한 수로군.",
+    "실수라고? 아니, 아직 세상이 그대를 이해하지 못했을 뿐.",
+    "숨통을 조이자고.",
+    "자, 이제 다시 돌아가볼까."
+  ],
+  "catalogOrder": 4
+}

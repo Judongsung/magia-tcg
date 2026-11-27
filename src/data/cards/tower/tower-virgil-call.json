@@ -1,0 +1,33 @@
+{
+  "id": "tower-virgil-call",
+  "name": "마탑 조수 배정",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 덱 또는 무덤에서 버질 니히트를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "tower-virgil",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "tower",
+    "search",
+    "core",
+    "virgil"
+  ],
+  "artUrl": "assets/cards/tower-virgil-call.webp",
+  "artCrop": {
+    "x": 0.607,
+    "y": 0,
+    "zoom": 1.24
+  }
+}

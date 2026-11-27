@@ -1,0 +1,37 @@
+{
+  "id": "seria-cross-stitcher",
+  "name": "교차 봉합사",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 4,
+  "text": "출전: 상처 입은 아군 하수인 하나를 2 봉합하고, 다른 아군 하수인 하나와 연결할 수 있다.",
+  "tags": [
+    "seria",
+    "repair",
+    "branch-repair"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "chosenDamagedFriendlyUnit",
+      "amount": 2,
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "connect",
+      "target": "self",
+      "secondaryTarget": "chosenFriendlyUnit",
+      "optionalSecondaryTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/seria-cross-stitcher.webp",
+  "artCrop": {
+    "x": 0.411,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

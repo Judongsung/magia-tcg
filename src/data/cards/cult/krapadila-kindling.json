@@ -1,0 +1,31 @@
+{
+  "id": "krapadila-kindling",
+  "name": "용린 점화",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 2,
+  "text": "적 하나에게 2 피해를 주고 꺼지지 않는 불씨 1장을 손에 생성한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemy",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "krapadila-undying-ember",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "krapadila",
+    "damage",
+    "eternal-flame",
+    "set-v054"
+  ],
+  "artUrl": "assets/cards/krapadila-kindling.webp"
+}

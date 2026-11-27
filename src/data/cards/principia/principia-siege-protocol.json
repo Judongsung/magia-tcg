@@ -1,0 +1,39 @@
+{
+  "id": "principia-siege-protocol",
+  "name": "공성 절차 개시",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 3,
+  "text": "모든 적 하수인에게 2 피해를 주고 모든 상처 입은 아군 하수인을 2 수복한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "allDamagedFriendlyUnits",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "principia",
+    "siege",
+    "machine",
+    "generated",
+    "area-removal",
+    "repair",
+    "set-v056"
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/principia-siege-protocol.webp",
+  "artCrop": {
+    "x": 0.214,
+    "y": 0.48,
+    "zoom": 1.05
+  }
+}

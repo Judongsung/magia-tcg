@@ -1,0 +1,29 @@
+{
+  "id": "bloodline-house-servant",
+  "name": "혈족의 하인",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 1,
+  "attack": 3,
+  "health": 2,
+  "text": "출전: 내 영웅에게 2 피해를 준다.",
+  "tags": [
+    "bloodline",
+    "self-damage",
+    "tempo"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 2
+    }
+  ],
+  "artUrl": "assets/cards/bloodline-house-servant.webp",
+  "artCrop": {
+    "x": 0.487,
+    "y": 0.073,
+    "zoom": 1.22
+  }
+}

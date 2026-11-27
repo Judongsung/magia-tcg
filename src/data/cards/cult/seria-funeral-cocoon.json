@@ -1,0 +1,25 @@
+{
+  "id": "seria-funeral-cocoon",
+  "name": "장송 고치 직조자",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 5,
+  "attack": 4,
+  "health": 5,
+  "text": "죽음: 실거미 둘을 소환한다.",
+  "tags": [
+    "seria",
+    "death",
+    "token",
+    "branch-token"
+  ],
+  "effects": [
+    {
+      "trigger": "onDeath",
+      "type": "summon",
+      "cardId": "seria-silk-token",
+      "amount": 2
+    }
+  ],
+  "artUrl": "assets/cards/seria-funeral-cocoon.webp"
+}

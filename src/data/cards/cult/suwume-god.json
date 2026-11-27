@@ -1,0 +1,32 @@
+{
+  "id": "suwume-god",
+  "name": "극소신 스우메",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 5,
+  "attack": 6,
+  "health": 8,
+  "text": "출전: 카드 1장을 뽑은 뒤 상대 덱에 극소신 스우메의 분신 7장을 섞어 넣는다.",
+  "tags": [
+    "unique",
+    "lead",
+    "suwume"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "suwume-fragment",
+      "zone": "deck",
+      "side": "enemy",
+      "amount": 7,
+      "shuffle": true
+    }
+  ],
+  "artUrl": "assets/cards/suwume-god.webp"
+}

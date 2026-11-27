@@ -1,0 +1,83 @@
+{
+  "id": "emp-single-stroke-challenge",
+  "name": "일합 승부장",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 전장에 아군 하수인이 정확히 하나 있다면 모든 적 하수인에게 2 피해를 주고 그 하수인에게 +1/+2. 적 전장에도 하수인이 정확히 하나 있다면 공격력 +2를 추가로 부여한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 2,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 1,
+      "health": 2,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 2,
+      "health": 0,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "max": 1
+        },
+        {
+          "type": "unitCount",
+          "side": "enemy",
+          "min": 1,
+          "max": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "empire",
+    "haran",
+    "duelist",
+    "solitude",
+    "removal",
+    "buff",
+    "set-v056"
+  ],
+  "conditions": [
+    {
+      "type": "unitCount",
+      "side": "friendly",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "unitCount",
+      "side": "enemy",
+      "min": 1
+    }
+  ],
+  "artUrl": "assets/cards/emp-single-stroke-challenge.webp"
+}

@@ -1,0 +1,54 @@
+{
+  "id": "association-rapid-dispatch",
+  "name": "긴급 파견",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 3,
+  "text": "협회 수습 회원 하나와 현장 파견 인원 하나를 소환한다. 이번 게임에서 영웅 능력을 사용했다면 현장 파견 인원을 하나 더 소환한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-apprentice",
+      "amount": 1,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-field-staff-token",
+      "amount": 1,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-field-staff-token",
+      "amount": 1,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor",
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "heroPowerUses",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "association",
+    "summon",
+    "token",
+    "branch-token"
+  ],
+  "artUrl": "assets/cards/association-rapid-dispatch.webp",
+  "artCrop": {
+    "x": 0.288,
+    "y": 0.232,
+    "zoom": 1.05
+  }
+}

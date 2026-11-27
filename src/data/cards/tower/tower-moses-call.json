@@ -1,0 +1,28 @@
+{
+  "id": "tower-moses-call",
+  "name": "마왕 알현",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 덱 또는 무덤에서 모제스 아인슈타인을 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "tower-moses",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "tower",
+    "search",
+    "core",
+    "moses"
+  ],
+  "artUrl": "assets/cards/tower-moses-call.webp"
+}

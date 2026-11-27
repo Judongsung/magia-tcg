@@ -1,0 +1,82 @@
+{
+  "id": "principia-chief-engineer",
+  "name": "프린키피아 수석기술자",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 5,
+  "attack": 4,
+  "health": 6,
+  "text": "출전: 기술 단계가 0이면 2까지 올리고, 아니면 1 올린다. 이미 3이라면 카드 1장을 뽑는다. 기술 단계가 3인 동안 다른 아군 기계는 공격력 +1.",
+  "tags": [
+    "unique",
+    "principia",
+    "engineer",
+    "core",
+    "engine"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 3
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "friendlyHero",
+      "status": "technologyProgress",
+      "stacks": 1,
+      "duration": null,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 1,
+          "not": true
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "friendlyHero",
+      "status": "technologyProgress",
+      "stacks": 1,
+      "duration": null
+    }
+  ],
+  "auras": [
+    {
+      "type": "stat",
+      "target": "allOtherFriendlyUnits",
+      "attack": 1,
+      "health": 0,
+      "filter": {
+        "tag": "machine"
+      },
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 3
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/principia-chief-engineer.webp",
+  "artCrop": {
+    "x": 0.473,
+    "y": 0.128,
+    "zoom": 1.22
+  }
+}

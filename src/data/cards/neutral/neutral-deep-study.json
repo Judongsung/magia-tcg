@@ -1,0 +1,26 @@
+{
+  "id": "neutral-deep-study",
+  "name": "심층 탐구",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 5,
+  "text": "카드 3장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 3
+    }
+  ],
+  "tags": [
+    "basic",
+    "draw",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-deep-study.webp",
+  "artCrop": {
+    "x": 0.524,
+    "y": 0.202,
+    "zoom": 1.21
+  }
+}

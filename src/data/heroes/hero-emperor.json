@@ -1,0 +1,35 @@
+{
+  "id": "hero-emperor",
+  "name": "제국 황제",
+  "faction": "empire",
+  "maxHealth": 30,
+  "power": {
+    "name": "황제의 칙령",
+    "cost": 2,
+    "text": "선택한 아군 하수인에게 +1/+1.",
+    "effects": [
+      {
+        "type": "buff",
+        "target": "chosenFriendlyUnit",
+        "attack": 1,
+        "health": 1
+      }
+    ]
+  },
+  "portraitUrl": "assets/heroes/hero-emperor.webp",
+  "portraitCrop": {
+    "x": 0.472,
+    "y": 0.076,
+    "zoom": 1
+  },
+  "dialogues": [
+    "개 좆같은 플레이로군.",
+    "네놈, 뇌가 부랄에 달려 있나?",
+    "맞서 싸워라.",
+    "더러운 마법사 놈들을 쳐부숴라.",
+    "네놈은 문관보다는 무관이 어울리겠군.",
+    "장원 급제다.",
+    "토막을 내 주지."
+  ],
+  "catalogOrder": 2
+}

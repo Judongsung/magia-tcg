@@ -1,0 +1,27 @@
+{
+  "id": "seria-broodkeeper",
+  "name": "실거미 보육사",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 2,
+  "attack": 2,
+  "health": 2,
+  "text": "출전: 실거미 하나를 소환한다.",
+  "tags": [
+    "seria"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "seria-silk-token",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/seria-broodkeeper.webp",
+  "artCrop": {
+    "x": 0.505,
+    "y": 0.13,
+    "zoom": 1.22
+  }
+}

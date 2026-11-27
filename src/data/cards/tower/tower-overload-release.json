@@ -1,0 +1,52 @@
+{
+  "id": "tower-overload-release",
+  "name": "마나 중독 초기",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 4,
+  "text": "선택한 적 하수인에게 4 피해를 주고 내 영웅에게 1 피해를 준다. 손에 금단마도가 있다면 추가로 모든 적 하수인에게 1 피해를 준다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "amount": 4
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "handCard",
+          "side": "friendly",
+          "min": 1,
+          "filter": {
+            "tag": "forbidden-magic"
+          }
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "tower",
+    "removal",
+    "area-removal",
+    "self-damage",
+    "forbidden-support",
+    "branch-removal"
+  ],
+  "artUrl": "assets/cards/tower-overload-release.webp",
+  "artCrop": {
+    "x": 0.578,
+    "y": 0.061,
+    "zoom": 1.05
+  }
+}

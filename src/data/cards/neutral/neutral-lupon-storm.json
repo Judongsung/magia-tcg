@@ -1,0 +1,26 @@
+{
+  "id": "neutral-lupon-storm",
+  "name": "루폰의 폭풍",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 5,
+  "text": "모든 적 하수인을 냉각한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "allEnemyUnits",
+      "status": "cooling",
+      "stacks": 1,
+      "duration": 2
+    }
+  ],
+  "tags": [
+    "neutral",
+    "cooling",
+    "control",
+    "area-control",
+    "set-v0624"
+  ],
+  "artUrl": "assets/cards/neutral-lupon-storm.webp"
+}

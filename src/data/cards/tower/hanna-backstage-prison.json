@@ -1,0 +1,50 @@
+{
+  "id": "hanna-backstage-prison",
+  "name": "무대 뒤의 비밀 축제",
+  "faction": "tower",
+  "type": "project",
+  "cost": 2,
+  "text": "착수: 내 덱에서 트릭스터 한나를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다. 착수 후 카드 2장을 유폐하면 완료: 축제의 비밀 초대장 1장을 손에 생성한다.",
+  "project": {
+    "stat": "cardsExiledByPlayer",
+    "goal": 2,
+    "progressLabel": "유폐한 카드"
+  },
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "hanna-trickster",
+      "fromZones": [
+        "deck"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "createCard",
+      "cardId": "hanna-stolen-key",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "hanna",
+    "exile",
+    "project",
+    "search",
+    "recovery",
+    "set-v077"
+  ],
+  "artUrl": "assets/cards/hanna-backstage-prison.webp",
+  "artCrop": {
+    "x": 0.517,
+    "y": 0.198,
+    "zoom": 1.08
+  }
+}

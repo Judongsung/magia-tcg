@@ -1,0 +1,2833 @@
+{
+  "format": "magia-tcg-artwork-assignments",
+  "version": 4,
+  "updatedAt": "2026-07-27T11:48:01.096Z",
+  "optimization": {
+    "completedAt": "2026-07-27T11:48:00.998Z",
+    "converted": 0,
+    "savedBytes": 0
+  },
+  "cards": {
+    "association-apprentice": {
+      "name": "협회 수습 회원",
+      "path": "assets/cards/association-apprentice.webp",
+      "crop": {
+        "x": 0.49,
+        "y": 0.293,
+        "zoom": 1.22
+      }
+    },
+    "association-arakin": {
+      "name": "아라킨 린스테드",
+      "path": "assets/cards/association-arakin.webp",
+      "crop": null
+    },
+    "association-arakin-call": {
+      "name": "사냥개의 목줄",
+      "path": "assets/cards/association-arakin-call.webp",
+      "crop": {
+        "x": 0.493,
+        "y": 0.348,
+        "zoom": 1.05
+      }
+    },
+    "association-audit-notice": {
+      "name": "감사 결과 통보",
+      "path": "assets/cards/association-audit-notice.webp",
+      "crop": {
+        "x": 0.535,
+        "y": 0,
+        "zoom": 1.28
+      }
+    },
+    "association-chairman-call": {
+      "name": "협회장 직통 공문",
+      "path": "assets/cards/association-chairman-call.webp",
+      "crop": {
+        "x": 0.519,
+        "y": 0,
+        "zoom": 1.61
+      }
+    },
+    "association-clerk": {
+      "name": "협회 서기",
+      "path": "assets/cards/association-clerk.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0,
+        "zoom": 1.13
+      }
+    },
+    "association-emergency-call": {
+      "name": "협회 긴급 소집",
+      "path": "assets/cards/association-emergency-call.webp",
+      "crop": {
+        "x": 0.334,
+        "y": 0.129,
+        "zoom": 1.19
+      }
+    },
+    "association-enforcement-officer": {
+      "name": "현장 처분관",
+      "path": "assets/cards/association-enforcement-officer.webp",
+      "crop": {
+        "x": 0.431,
+        "y": 0.125,
+        "zoom": 1.22
+      }
+    },
+    "association-examiner": {
+      "name": "협회 말단 직원 K",
+      "path": "assets/cards/association-examiner.webp",
+      "crop": {
+        "x": 0.492,
+        "y": 0.206,
+        "zoom": 1.22
+      }
+    },
+    "association-executive-call": {
+      "name": "간부 소집 공문",
+      "path": "assets/cards/association-executive-call.webp",
+      "crop": null
+    },
+    "association-field-agent": {
+      "name": "현장 파견 마법사",
+      "path": "assets/cards/association-field-agent.webp",
+      "crop": {
+        "x": 0.475,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "association-field-order": {
+      "name": "현장 진압 명령",
+      "path": "assets/cards/association-field-order.webp",
+      "crop": {
+        "x": 0.498,
+        "y": 0.442,
+        "zoom": 1.24
+      }
+    },
+    "association-field-staff-token": {
+      "name": "현장 파견 인원",
+      "path": "assets/cards/association-field-staff-token.webp",
+      "crop": {
+        "x": 0.38,
+        "y": 0,
+        "zoom": 1.15
+      }
+    },
+    "association-general-assembly": {
+      "name": "협회 총회",
+      "path": "assets/cards/association-general-assembly.webp",
+      "crop": {
+        "x": 0.072,
+        "y": 0.466,
+        "zoom": 1.05
+      }
+    },
+    "association-general-assembly-project": {
+      "name": "정회원 총회 준비",
+      "path": "assets/cards/association-general-assembly-project.webp",
+      "crop": {
+        "x": 0.502,
+        "y": 0.229,
+        "zoom": 1.08
+      }
+    },
+    "association-initiate": {
+      "name": "협회 5급 해결사",
+      "path": "assets/cards/association-initiate.webp",
+      "crop": null
+    },
+    "association-lifetime-member": {
+      "name": "협회 2급 해결사",
+      "path": "assets/cards/association-lifetime-member.webp",
+      "crop": {
+        "x": 0.317,
+        "y": 0.342,
+        "zoom": 1.22
+      }
+    },
+    "association-order-token": {
+      "name": "현장 지시서",
+      "path": "assets/cards/association-order-token.webp",
+      "crop": {
+        "x": 0.476,
+        "y": 0,
+        "zoom": 1.17
+      }
+    },
+    "association-rapid-dispatch": {
+      "name": "긴급 파견",
+      "path": "assets/cards/association-rapid-dispatch.webp",
+      "crop": {
+        "x": 0.288,
+        "y": 0.232,
+        "zoom": 1.05
+      }
+    },
+    "association-recommendation": {
+      "name": "입회 추천서",
+      "path": "assets/cards/association-recommendation.webp",
+      "crop": null
+    },
+    "association-report": {
+      "name": "활동 실적 보고서",
+      "path": "assets/cards/association-report.webp",
+      "crop": null
+    },
+    "association-review-chief": {
+      "name": "협회 서기 알렉스",
+      "path": "assets/cards/association-review-chief.webp",
+      "crop": null
+    },
+    "association-sanction": {
+      "name": "회원 자격 박탈",
+      "path": "assets/cards/association-sanction.webp",
+      "crop": null
+    },
+    "association-sigmund": {
+      "name": "협회장 지그문트",
+      "path": "assets/cards/association-sigmund.webp",
+      "crop": {
+        "x": 0.468,
+        "y": 0.18,
+        "zoom": 1.13
+      }
+    },
+    "association-specialist": {
+      "name": "협회 전투원",
+      "path": "assets/cards/association-specialist.webp",
+      "crop": {
+        "x": 0.336,
+        "y": 0,
+        "zoom": 1.13
+      }
+    },
+    "association-task-supervisor": {
+      "name": "업무 감독관",
+      "path": "assets/cards/association-task-supervisor.webp",
+      "crop": {
+        "x": 0.473,
+        "y": 0,
+        "zoom": 1.27
+      }
+    },
+    "association-training": {
+      "name": "협회 합동 의뢰",
+      "path": "assets/cards/association-training.webp",
+      "crop": null
+    },
+    "association-veteran": {
+      "name": "협회 정회원",
+      "path": "assets/cards/association-veteran.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.34,
+        "zoom": 1.23
+      }
+    },
+    "bloodline-blood-eclipse": {
+      "name": "핏빛 월식",
+      "path": "assets/cards/bloodline-blood-eclipse.webp",
+      "crop": {
+        "x": 0.482,
+        "y": 0.342,
+        "zoom": 1.05
+      }
+    },
+    "bloodline-blood-levy": {
+      "name": "혈세 징수",
+      "path": "assets/cards/bloodline-blood-levy.webp",
+      "crop": null
+    },
+    "bloodline-blood-oath": {
+      "name": "피의 서약",
+      "path": "assets/cards/bloodline-blood-oath.webp",
+      "crop": null
+    },
+    "bloodline-bloodmoon-executor": {
+      "name": "혈월의 집행자",
+      "path": "assets/cards/bloodline-bloodmoon-executor.webp",
+      "crop": {
+        "x": 0.487,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "bloodline-coffin-executor": {
+      "name": "관의 집행관",
+      "path": "assets/cards/bloodline-coffin-executor.webp",
+      "crop": {
+        "x": 0.504,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "bloodline-coffin-keeper": {
+      "name": "관의 수호자",
+      "path": "assets/cards/bloodline-coffin-keeper.webp",
+      "crop": {
+        "x": 0.489,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "bloodline-crimson-duelist": {
+      "name": "진홍 결투사",
+      "path": "assets/cards/bloodline-crimson-duelist.webp",
+      "crop": {
+        "x": 0.494,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "bloodline-crimson-rite": {
+      "name": "진홍의 의식",
+      "path": "assets/cards/bloodline-crimson-rite.webp",
+      "crop": null
+    },
+    "bloodline-grand-duke": {
+      "name": "카스투노바 대공",
+      "path": "assets/cards/bloodline-grand-duke.webp",
+      "crop": {
+        "x": 0.51,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "bloodline-herald": {
+      "name": "카스투노바의 전령",
+      "path": "assets/cards/bloodline-herald.webp",
+      "crop": null
+    },
+    "bloodline-house-servant": {
+      "name": "혈족의 하인",
+      "path": "assets/cards/bloodline-house-servant.webp",
+      "crop": {
+        "x": 0.487,
+        "y": 0.073,
+        "zoom": 1.22
+      }
+    },
+    "bloodline-hunt-muster": {
+      "name": "혈월의 사냥 소집",
+      "path": "assets/cards/bloodline-hunt-muster.webp",
+      "crop": {
+        "x": 0.522,
+        "y": 0.089,
+        "zoom": 1.05
+      }
+    },
+    "bloodline-invitation": {
+      "name": "검은 장미의 초대장",
+      "path": "assets/cards/bloodline-invitation.webp",
+      "crop": {
+        "x": 0.562,
+        "y": 0.117,
+        "zoom": 1.05
+      }
+    },
+    "bloodline-kastunova-elder": {
+      "name": "카스투노바의 장로",
+      "path": "assets/cards/bloodline-kastunova-elder.webp",
+      "crop": null
+    },
+    "bloodline-natalia": {
+      "name": "나탈리아 카스투노바",
+      "path": "assets/cards/bloodline-natalia.webp",
+      "crop": null
+    },
+    "bloodline-night-banquet": {
+      "name": "밤의 연회",
+      "path": "assets/cards/bloodline-night-banquet.webp",
+      "crop": {
+        "x": 0.232,
+        "y": 0.355,
+        "zoom": 1.05
+      }
+    },
+    "bloodline-night-heir": {
+      "name": "밤의 후계자",
+      "path": "assets/cards/bloodline-night-heir.webp",
+      "crop": {
+        "x": 0.51,
+        "y": 0,
+        "zoom": 1.06
+      }
+    },
+    "bloodline-night-stalker": {
+      "name": "야행의 추적자",
+      "path": "assets/cards/bloodline-night-stalker.webp",
+      "crop": {
+        "x": 0.508,
+        "y": 0.233,
+        "zoom": 1.22
+      }
+    },
+    "bloodline-physician": {
+      "name": "혈족의 주치의",
+      "path": "assets/cards/bloodline-physician.webp",
+      "crop": {
+        "x": 0.437,
+        "y": 0,
+        "zoom": 1.11
+      }
+    },
+    "bloodline-red-procession": {
+      "name": "진홍 행렬",
+      "path": "assets/cards/bloodline-red-procession.webp",
+      "crop": {
+        "x": 0.478,
+        "y": 0.292,
+        "zoom": 1.05
+      }
+    },
+    "bloodline-reinvitation": {
+      "name": "핏빛 재초대장",
+      "path": "assets/cards/bloodline-reinvitation.webp",
+      "crop": {
+        "x": 0.467,
+        "y": 0,
+        "zoom": 1.05
+      }
+    },
+    "bloodline-return": {
+      "name": "당주의 귀환",
+      "path": "assets/cards/bloodline-return.webp",
+      "crop": {
+        "x": 0.466,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    "bloodline-rose-familiar": {
+      "name": "핏빛 장미의 권속",
+      "path": "assets/cards/bloodline-rose-familiar.webp",
+      "crop": {
+        "x": 0.523,
+        "y": 0,
+        "zoom": 1.12
+      }
+    },
+    "bloodline-rose-guard": {
+      "name": "흑장미 호위병",
+      "path": "assets/cards/bloodline-rose-guard.webp",
+      "crop": {
+        "x": 0.499,
+        "y": 0,
+        "zoom": 1.16
+      }
+    },
+    "bloodline-rose-page": {
+      "name": "검은 장미의 시동",
+      "path": "assets/cards/bloodline-rose-page.webp",
+      "crop": {
+        "x": 0.498,
+        "y": 0.078,
+        "zoom": 1.22
+      }
+    },
+    "bloodline-rose-thorn": {
+      "name": "흑장미의 가시",
+      "path": "assets/cards/bloodline-rose-thorn.webp",
+      "crop": {
+        "x": 0.498,
+        "y": 0.194,
+        "zoom": 1.05
+      }
+    },
+    "bloodline-succession-rite": {
+      "name": "붉은 밤의 계승식",
+      "path": "assets/cards/bloodline-succession-rite.webp",
+      "crop": {
+        "x": 0.496,
+        "y": 0.341,
+        "zoom": 1.08
+      }
+    },
+    "bloodline-tax-collector": {
+      "name": "혈세 징수관",
+      "path": "assets/cards/bloodline-tax-collector.webp",
+      "crop": null
+    },
+    "emp-armorer": {
+      "name": "제국 군수관",
+      "path": "assets/cards/emp-armorer.webp",
+      "crop": {
+        "x": 0.511,
+        "y": 0.124,
+        "zoom": 1.22
+      }
+    },
+    "emp-arms-bearer": {
+      "name": "병기 운반병",
+      "path": "assets/cards/emp-arms-bearer.webp",
+      "crop": {
+        "x": 0.49,
+        "y": 0.161,
+        "zoom": 1.22
+      }
+    },
+    "emp-arsenal-ledger": {
+      "name": "군수 병기대장",
+      "path": "assets/cards/emp-arsenal-ledger.webp",
+      "crop": null
+    },
+    "emp-bishin-master": {
+      "name": "비신강술 사범",
+      "path": "assets/cards/emp-bishin-master.webp",
+      "crop": {
+        "x": 0.512,
+        "y": 0,
+        "zoom": 1.04
+      }
+    },
+    "emp-blade": {
+      "name": "수월검",
+      "path": "assets/cards/emp-blade.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.42,
+        "zoom": 1.02
+      }
+    },
+    "emp-cheonha-general": {
+      "name": "천하대장군",
+      "path": "assets/cards/emp-cheonha-general.webp",
+      "crop": null
+    },
+    "emp-command": {
+      "name": "진군 명령",
+      "path": "assets/cards/emp-command.webp",
+      "crop": null
+    },
+    "emp-continental-campaign": {
+      "name": "대륙 원정 계획",
+      "path": "assets/cards/emp-continental-campaign.webp",
+      "crop": null
+    },
+    "emp-emperor-arcane": {
+      "name": "제국 황제 · 마공",
+      "path": "assets/cards/emp-emperor-arcane.webp",
+      "crop": {
+        "x": 0.559,
+        "y": 0.119,
+        "zoom": 1.22
+      }
+    },
+    "emp-emperor-incarnate": {
+      "name": "제국 황제",
+      "path": "assets/cards/emp-emperor-incarnate.webp",
+      "crop": {
+        "x": 0.512,
+        "y": 0.111,
+        "zoom": 1.22
+      }
+    },
+    "emp-emperor-martial": {
+      "name": "제국 황제 · 무투",
+      "path": "assets/cards/emp-emperor-martial.webp",
+      "crop": {
+        "x": 0.536,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "emp-final-march": {
+      "name": "결전의 진군",
+      "path": "assets/cards/emp-final-march.webp",
+      "crop": null
+    },
+    "emp-flowing-step-swordswoman": {
+      "name": "유보검 보법가",
+      "path": "assets/cards/emp-flowing-step-swordswoman.webp",
+      "crop": {
+        "x": 0.471,
+        "y": 0.151,
+        "zoom": 1.22
+      }
+    },
+    "emp-following-disciple": {
+      "name": "앞장서지 않는 수련생",
+      "path": "assets/cards/emp-following-disciple.webp",
+      "crop": {
+        "x": 0.01,
+        "y": 0.181,
+        "zoom": 1.43
+      }
+    },
+    "emp-formation-trainee": {
+      "name": "방진 수습병",
+      "path": "assets/cards/emp-formation-trainee.webp",
+      "crop": null
+    },
+    "emp-general": {
+      "name": "무장 장군",
+      "path": "assets/cards/emp-general.webp",
+      "crop": {
+        "x": 0.458,
+        "y": 0.003,
+        "zoom": 1.22
+      }
+    },
+    "emp-grand-tournament": {
+      "name": "천하 무인대회",
+      "path": "assets/cards/emp-grand-tournament.webp",
+      "crop": null
+    },
+    "emp-guard": {
+      "name": "황실 친위대",
+      "path": "assets/cards/emp-guard.webp",
+      "crop": {
+        "x": 0.544,
+        "y": 0.068,
+        "zoom": 1.22
+      }
+    },
+    "emp-guard-rotation": {
+      "name": "친위대 교대",
+      "path": "assets/cards/emp-guard-rotation.webp",
+      "crop": {
+        "x": 0.502,
+        "y": 0,
+        "zoom": 1.05
+      }
+    },
+    "emp-haran": {
+      "name": "검객 하란",
+      "path": "assets/cards/emp-haran.webp",
+      "crop": {
+        "x": 0.535,
+        "y": 0.051,
+        "zoom": 1.22
+      }
+    },
+    "emp-haran-escort": {
+      "name": "외길의 검객",
+      "path": "assets/cards/emp-haran-escort.webp",
+      "crop": {
+        "x": 0.517,
+        "y": 0.254,
+        "zoom": 1.22
+      }
+    },
+    "emp-haran-hellscape": {
+      "name": "지옥도",
+      "path": "assets/cards/emp-haran-hellscape.webp",
+      "crop": {
+        "x": 0,
+        "y": 0.413,
+        "zoom": 1.08
+      }
+    },
+    "emp-haran-page": {
+      "name": "외길의 수련자",
+      "path": "assets/cards/emp-haran-page.webp",
+      "crop": {
+        "x": 0.523,
+        "y": 0.069,
+        "zoom": 1.22
+      }
+    },
+    "emp-haran-retainer": {
+      "name": "비바람의 도전자",
+      "path": "assets/cards/emp-haran-retainer.webp",
+      "crop": null
+    },
+    "emp-haran-victory-road": {
+      "name": "검객의 승부행",
+      "path": "assets/cards/emp-haran-victory-road.webp",
+      "crop": {
+        "x": 0.448,
+        "y": 0.206,
+        "zoom": 1.08
+      }
+    },
+    "emp-imperial-campaign": {
+      "name": "황제 친정",
+      "path": "assets/cards/emp-imperial-campaign.webp",
+      "crop": {
+        "x": 0.493,
+        "y": 0.448,
+        "zoom": 1
+      }
+    },
+    "emp-incheok-fist": {
+      "name": "인척의 권각",
+      "path": "assets/cards/emp-incheok-fist.webp",
+      "crop": {
+        "x": 0.513,
+        "y": 0.219,
+        "zoom": 1.05
+      }
+    },
+    "emp-iron-body-practitioner": {
+      "name": "비신강술 수행자",
+      "path": "assets/cards/emp-iron-body-practitioner.webp",
+      "crop": {
+        "x": 0.507,
+        "y": 0,
+        "zoom": 1.08
+      }
+    },
+    "emp-jiha-general": {
+      "name": "지하여장군",
+      "path": "assets/cards/emp-jiha-general.webp",
+      "crop": {
+        "x": 0.49,
+        "y": 0.198,
+        "zoom": 1.22
+      }
+    },
+    "emp-martial-disciple": {
+      "name": "무인회 수련생",
+      "path": "assets/cards/emp-martial-disciple.webp",
+      "crop": {
+        "x": 0.525,
+        "y": 0.068,
+        "zoom": 1.22
+      }
+    },
+    "emp-martial-instructor": {
+      "name": "제국 무인회 교두",
+      "path": "assets/cards/emp-martial-instructor.webp",
+      "crop": {
+        "x": 0.429,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "emp-medic": {
+      "name": "전선 의무관",
+      "path": "assets/cards/emp-medic.webp",
+      "crop": {
+        "x": 0.307,
+        "y": 0.23,
+        "zoom": 1.02
+      }
+    },
+    "emp-moonlit-final-duel": {
+      "name": "월하의 결전",
+      "path": "assets/cards/emp-moonlit-final-duel.webp",
+      "crop": {
+        "x": 0.536,
+        "y": 1,
+        "zoom": 1.05
+      }
+    },
+    "emp-needle-adept": {
+      "name": "침도 수련자",
+      "path": "assets/cards/emp-needle-adept.webp",
+      "crop": {
+        "x": 0.551,
+        "y": 0.078,
+        "zoom": 1.22
+      }
+    },
+    "emp-princess-escort": {
+      "name": "황녀의 선도 친위대",
+      "path": "assets/cards/emp-princess-escort.webp",
+      "crop": {
+        "x": 0.525,
+        "y": 0.165,
+        "zoom": 1.22
+      }
+    },
+    "emp-pyeonggang": {
+      "name": "황녀 평강",
+      "path": "assets/cards/emp-pyeonggang.webp",
+      "crop": {
+        "x": 0.513,
+        "y": 0.153,
+        "zoom": 1.22
+      }
+    },
+    "emp-recruit": {
+      "name": "제국 신병",
+      "path": "assets/cards/emp-recruit.webp",
+      "crop": null
+    },
+    "emp-red-flower-field": {
+      "name": "붉은 꽃밭",
+      "path": "assets/cards/emp-red-flower-field.webp",
+      "crop": {
+        "x": 0.491,
+        "y": 0.208,
+        "zoom": 1.05
+      }
+    },
+    "emp-rider": {
+      "name": "평원 기마병",
+      "path": "assets/cards/emp-rider.webp",
+      "crop": {
+        "x": 0.433,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "emp-royal-summons": {
+      "name": "황실 소집령",
+      "path": "assets/cards/emp-royal-summons.webp",
+      "crop": {
+        "x": 0.471,
+        "y": 0.066,
+        "zoom": 1.05
+      }
+    },
+    "emp-sheathed-momentum": {
+      "name": "납검의 기세",
+      "path": "assets/cards/emp-sheathed-momentum.webp",
+      "crop": {
+        "x": 0.496,
+        "y": 0.357,
+        "zoom": 1.14
+      }
+    },
+    "emp-single-stroke-challenge": {
+      "name": "일합 승부장",
+      "path": "assets/cards/emp-single-stroke-challenge.webp",
+      "crop": null
+    },
+    "emp-smith": {
+      "name": "제국 대장장이",
+      "path": "assets/cards/emp-smith.webp",
+      "crop": null
+    },
+    "emp-stance-transition": {
+      "name": "공수 전환",
+      "path": "assets/cards/emp-stance-transition.webp",
+      "crop": null
+    },
+    "emp-standard": {
+      "name": "황금 군기수",
+      "path": "assets/cards/emp-standard.webp",
+      "crop": {
+        "x": 0.428,
+        "y": 0.439,
+        "zoom": 1.22
+      }
+    },
+    "emp-supply-quartermaster": {
+      "name": "황실 병참장교",
+      "path": "assets/cards/emp-supply-quartermaster.webp",
+      "crop": {
+        "x": 0.673,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "emp-volley": {
+      "name": "제국식 일제사격",
+      "path": "assets/cards/emp-volley.webp",
+      "crop": null
+    },
+    "emp-watermoon-swordmaster": {
+      "name": "수월검의 달인",
+      "path": "assets/cards/emp-watermoon-swordmaster.webp",
+      "crop": {
+        "x": 0.508,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "hanna-backstage-double": {
+      "name": "무대 뒤의 대역",
+      "path": "assets/cards/hanna-backstage-double.webp",
+      "crop": {
+        "x": 0.473,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "hanna-backstage-prison": {
+      "name": "무대 뒤의 비밀 축제",
+      "path": "assets/cards/hanna-backstage-prison.webp",
+      "crop": {
+        "x": 0.517,
+        "y": 0.198,
+        "zoom": 1.08
+      }
+    },
+    "hanna-backstage-runner": {
+      "name": "무대 뒤 잔심부름꾼",
+      "path": "assets/cards/hanna-backstage-runner.webp",
+      "crop": {
+        "x": 0.519,
+        "y": 0.001,
+        "zoom": 1.22
+      }
+    },
+    "hanna-backstage-scout": {
+      "name": "무대 뒤 정찰꾼",
+      "path": "assets/cards/hanna-backstage-scout.webp",
+      "crop": {
+        "x": 0.511,
+        "y": 0.087,
+        "zoom": 1.22
+      }
+    },
+    "hanna-cell-exchange": {
+      "name": "트릭스터의 자리바꿈",
+      "path": "assets/cards/hanna-cell-exchange.webp",
+      "crop": null
+    },
+    "hanna-cell-magician": {
+      "name": "축제 잠입 마술사",
+      "path": "assets/cards/hanna-cell-magician.webp",
+      "crop": {
+        "x": 0.805,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "hanna-doomed-standin": {
+      "name": "원한 맺힌 대역",
+      "path": "assets/cards/hanna-doomed-standin.webp",
+      "crop": null
+    },
+    "hanna-empty-cell-warden": {
+      "name": "환락의 문지기",
+      "path": "assets/cards/hanna-empty-cell-warden.webp",
+      "crop": {
+        "x": 0.534,
+        "y": 0,
+        "zoom": 1.03
+      }
+    },
+    "hanna-escape-act": {
+      "name": "탈출 연기",
+      "path": "assets/cards/hanna-escape-act.webp",
+      "crop": {
+        "x": 0.48,
+        "y": 0.284,
+        "zoom": 1.05
+      }
+    },
+    "hanna-false-bottom": {
+      "name": "이중 바닥 상자",
+      "path": "assets/cards/hanna-false-bottom.webp",
+      "crop": null
+    },
+    "hanna-grand-disappearance": {
+      "name": "트릭스터의 만화경",
+      "path": "assets/cards/hanna-grand-disappearance.webp",
+      "crop": null
+    },
+    "hanna-lockpick-familiar": {
+      "name": "자물쇠 따는 사역마",
+      "path": "assets/cards/hanna-lockpick-familiar.webp",
+      "crop": {
+        "x": 0.504,
+        "y": 0,
+        "zoom": 1.08
+      }
+    },
+    "hanna-prison-merchant": {
+      "name": "축제의 노점상",
+      "path": "assets/cards/hanna-prison-merchant.webp",
+      "crop": {
+        "x": 0.334,
+        "y": 0.13,
+        "zoom": 1.22
+      }
+    },
+    "hanna-stage-door": {
+      "name": "무대 옆문",
+      "path": "assets/cards/hanna-stage-door.webp",
+      "crop": null
+    },
+    "hanna-stolen-key": {
+      "name": "축제의 비밀 초대장",
+      "path": "assets/cards/hanna-stolen-key.webp",
+      "crop": null
+    },
+    "hanna-trickster": {
+      "name": "트릭스터 한나",
+      "path": "assets/cards/hanna-trickster.webp",
+      "crop": {
+        "x": 0.53,
+        "y": 0.151,
+        "zoom": 1.22
+      }
+    },
+    "hanna-vanishing-trick": {
+      "name": "대상 소실 마술",
+      "path": "assets/cards/hanna-vanishing-trick.webp",
+      "crop": null
+    },
+    "krapadila-ash-keeper": {
+      "name": "재를 지키는 사제",
+      "path": "assets/cards/krapadila-ash-keeper.webp",
+      "crop": null
+    },
+    "krapadila-ash-womb": {
+      "name": "잿더미의 잉태",
+      "path": "assets/cards/krapadila-ash-womb.webp",
+      "crop": {
+        "x": 0.429,
+        "y": 0,
+        "zoom": 1.05
+      }
+    },
+    "krapadila-cardinal-abraham": {
+      "name": "추기경 아브라함",
+      "path": "assets/cards/krapadila-cardinal-abraham.webp",
+      "crop": {
+        "x": 0.468,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-defiled-bastard": {
+      "name": "범해진 신의 사생아",
+      "path": "assets/cards/krapadila-defiled-bastard.webp",
+      "crop": {
+        "x": 0.456,
+        "y": 0.153,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-dragon-child": {
+      "name": "용신의 아이",
+      "path": "assets/cards/krapadila-dragon-child.webp",
+      "crop": {
+        "x": 0.203,
+        "y": 0.354,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-dragon-god": {
+      "name": "용신 크라파딜라",
+      "path": "assets/cards/krapadila-dragon-god.webp",
+      "crop": {
+        "x": 0.712,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-dragon-revelation": {
+      "name": "용신의 계시",
+      "path": "assets/cards/krapadila-dragon-revelation.webp",
+      "crop": null
+    },
+    "krapadila-ember-acolyte": {
+      "name": "불씨를 품은 신도",
+      "path": "assets/cards/krapadila-ember-acolyte.webp",
+      "crop": {
+        "x": 0.569,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-eternal-brazier": {
+      "name": "영겁의 화로",
+      "path": "assets/cards/krapadila-eternal-brazier.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.4,
+        "zoom": 1.37
+      }
+    },
+    "krapadila-flame-bearer": {
+      "name": "영원화염 운반자",
+      "path": "assets/cards/krapadila-flame-bearer.webp",
+      "crop": {
+        "x": 0.584,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-flame-eater": {
+      "name": "불꽃을 삼킨 용아병",
+      "path": "assets/cards/krapadila-flame-eater.webp",
+      "crop": {
+        "x": 0.462,
+        "y": 0.331,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-heartflame": {
+      "name": "용신의 심화",
+      "path": "assets/cards/krapadila-heartflame.webp",
+      "crop": null
+    },
+    "krapadila-high-priest": {
+      "name": "영겁화염의 대사제",
+      "path": "assets/cards/krapadila-high-priest.webp",
+      "crop": {
+        "x": 0.494,
+        "y": 0.204,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-kindling": {
+      "name": "용린 점화",
+      "path": "assets/cards/krapadila-kindling.webp",
+      "crop": null
+    },
+    "krapadila-open-brazier": {
+      "name": "화로 개방",
+      "path": "assets/cards/krapadila-open-brazier.webp",
+      "crop": null
+    },
+    "krapadila-rekindle": {
+      "name": "불씨 되살리기",
+      "path": "assets/cards/krapadila-rekindle.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.415,
+        "zoom": 1.05
+      }
+    },
+    "krapadila-rekindled-avatar": {
+      "name": "꺼지지 않는 화신",
+      "path": "assets/cards/krapadila-rekindled-avatar.webp",
+      "crop": {
+        "x": 0.523,
+        "y": 0.111,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-scale-priest": {
+      "name": "용린 방화사제",
+      "path": "assets/cards/krapadila-scale-priest.webp",
+      "crop": {
+        "x": 0.342,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "krapadila-undying-ember": {
+      "name": "꺼지지 않는 불씨",
+      "path": "assets/cards/krapadila-undying-ember.webp",
+      "crop": null
+    },
+    "krapadila-wildfire": {
+      "name": "식지 않는 화재",
+      "path": "assets/cards/krapadila-wildfire.webp",
+      "crop": null
+    },
+    "neutral-archivist": {
+      "name": "첫 출근의 사서",
+      "path": "assets/cards/neutral-archivist.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.34,
+        "zoom": 1
+      }
+    },
+    "neutral-balanced-blade": {
+      "name": "균형의 검",
+      "path": "assets/cards/neutral-balanced-blade.webp",
+      "crop": null
+    },
+    "neutral-battlemage": {
+      "name": "전투 마도사",
+      "path": "assets/cards/neutral-battlemage.webp",
+      "crop": {
+        "x": 0.597,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "neutral-case-board": {
+      "name": "사건판 정리",
+      "path": "assets/cards/neutral-case-board.webp",
+      "crop": null
+    },
+    "neutral-clarification-cooling": {
+      "name": "규명마법체계: 냉각",
+      "path": "assets/cards/neutral-clarification-cooling.webp",
+      "crop": null
+    },
+    "neutral-cleansing-breath": {
+      "name": "정화의 숨결",
+      "path": "assets/cards/neutral-cleansing-breath.webp",
+      "crop": {
+        "x": 0.491,
+        "y": 0.308,
+        "zoom": 1.05
+      }
+    },
+    "neutral-clue-record": {
+      "name": "단서 기록",
+      "path": "assets/cards/neutral-clue-record.webp",
+      "crop": null
+    },
+    "neutral-coalition-commander": {
+      "name": "중앙국가연합 사령관",
+      "path": "assets/cards/neutral-coalition-commander.webp",
+      "crop": null
+    },
+    "neutral-colossus": {
+      "name": "저주 들린 거상",
+      "path": "assets/cards/neutral-colossus.webp",
+      "crop": null
+    },
+    "neutral-dawn-pilgrim": {
+      "name": "그림달의 여주교",
+      "path": "assets/cards/neutral-dawn-pilgrim.webp",
+      "crop": {
+        "x": 0.51,
+        "y": 0,
+        "zoom": 1.08
+      }
+    },
+    "neutral-deep-study": {
+      "name": "심층 탐구",
+      "path": "assets/cards/neutral-deep-study.webp",
+      "crop": {
+        "x": 0.524,
+        "y": 0.202,
+        "zoom": 1.21
+      }
+    },
+    "neutral-disjunction": {
+      "name": "부숴! 그리고 삼켜!",
+      "path": "assets/cards/neutral-disjunction.webp",
+      "crop": {
+        "x": 0.529,
+        "y": 0.284,
+        "zoom": 1.05
+      }
+    },
+    "neutral-dismantle": {
+      "name": "장비 해체",
+      "path": "assets/cards/neutral-dismantle.webp",
+      "crop": null
+    },
+    "neutral-dismantler": {
+      "name": "이드니움 심문관",
+      "path": "assets/cards/neutral-dismantler.webp",
+      "crop": {
+        "x": 0.492,
+        "y": 0.133,
+        "zoom": 1.22
+      }
+    },
+    "neutral-echo-lord": {
+      "name": "잔향의 군주 레퀴엠",
+      "path": "assets/cards/neutral-echo-lord.webp",
+      "crop": null
+    },
+    "neutral-evidence-locker": {
+      "name": "겁에 질린 증인",
+      "path": "assets/cards/neutral-evidence-locker.webp",
+      "crop": {
+        "x": 0.508,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "neutral-fate-broker": {
+      "name": "운명의 중개인 메르카토르",
+      "path": "assets/cards/neutral-fate-broker.webp",
+      "crop": {
+        "x": 0.508,
+        "y": 0.007,
+        "zoom": 1.22
+      }
+    },
+    "neutral-field-healer": {
+      "name": "순례에 오른 치유사",
+      "path": "assets/cards/neutral-field-healer.webp",
+      "crop": {
+        "x": 0.452,
+        "y": 0.228,
+        "zoom": 1.22
+      }
+    },
+    "neutral-field-mender": {
+      "name": "현장 급파 치유사",
+      "path": "assets/cards/neutral-field-mender.webp",
+      "crop": {
+        "x": 0.574,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "neutral-first-aid": {
+      "name": "응급 치료",
+      "path": "assets/cards/neutral-first-aid.webp",
+      "crop": {
+        "x": 0.274,
+        "y": 0.439,
+        "zoom": 1.05
+      }
+    },
+    "neutral-golden-sword-gehenna": {
+      "name": "황금검 게헨나",
+      "path": "assets/cards/neutral-golden-sword-gehenna.webp",
+      "crop": {
+        "x": 0.58,
+        "y": 0,
+        "zoom": 1.14
+      }
+    },
+    "neutral-grand-archivist": {
+      "name": "천년서고의 관장",
+      "path": "assets/cards/neutral-grand-archivist.webp",
+      "crop": null
+    },
+    "neutral-grey-arbiter": {
+      "name": "회색 재판관",
+      "path": "assets/cards/neutral-grey-arbiter.webp",
+      "crop": {
+        "x": 0.235,
+        "y": 0.012,
+        "zoom": 1.22
+      }
+    },
+    "neutral-hunter-spear": {
+      "name": "루폰의 창",
+      "path": "assets/cards/neutral-hunter-spear.webp",
+      "crop": {
+        "x": 0.604,
+        "y": 0,
+        "zoom": 1.14
+      }
+    },
+    "neutral-insight": {
+      "name": "기록 마법",
+      "path": "assets/cards/neutral-insight.webp",
+      "crop": null
+    },
+    "neutral-iron-talisman": {
+      "name": "머리카락 부적",
+      "path": "assets/cards/neutral-iron-talisman.webp",
+      "crop": {
+        "x": 0.48,
+        "y": 0.381,
+        "zoom": 1.14
+      }
+    },
+    "neutral-kaladin": {
+      "name": "해적신 칼라딘",
+      "path": "assets/cards/neutral-kaladin.webp",
+      "crop": {
+        "x": 0.504,
+        "y": 0.472,
+        "zoom": 1.45
+      }
+    },
+    "neutral-kingless-crown": {
+      "name": "왕 없는 왕관",
+      "path": "assets/cards/neutral-kingless-crown.webp",
+      "crop": {
+        "x": 0.674,
+        "y": 0.445,
+        "zoom": 1.14
+      }
+    },
+    "neutral-la-vie-en-rose": {
+      "name": "라비앙 로즈",
+      "path": "assets/cards/neutral-la-vie-en-rose.webp",
+      "crop": {
+        "x": 0.509,
+        "y": 0.433,
+        "zoom": 1.14
+      }
+    },
+    "neutral-library-golem": {
+      "name": "기록 보관 골렘",
+      "path": "assets/cards/neutral-library-golem.webp",
+      "crop": {
+        "x": 0.459,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "neutral-lupon-storm": {
+      "name": "루폰의 폭풍",
+      "path": "assets/cards/neutral-lupon-storm.webp",
+      "crop": null
+    },
+    "neutral-martial-scribe": {
+      "name": "어금니 사부님",
+      "path": "assets/cards/neutral-martial-scribe.webp",
+      "crop": {
+        "x": 0.482,
+        "y": 0.147,
+        "zoom": 1.22
+      }
+    },
+    "neutral-mercator-skull": {
+      "name": "메르카토르의 해골",
+      "path": "assets/cards/neutral-mercator-skull.webp",
+      "crop": {
+        "x": 0.498,
+        "y": 0.371,
+        "zoom": 1.05
+      }
+    },
+    "neutral-mercenary": {
+      "name": "자유 용병",
+      "path": "assets/cards/neutral-mercenary.webp",
+      "crop": {
+        "x": 0.468,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "neutral-missile": {
+      "name": "응용마법: 화살",
+      "path": "assets/cards/neutral-missile.webp",
+      "crop": null
+    },
+    "neutral-niels-bohr": {
+      "name": "탐정 닐스 보어",
+      "path": "assets/cards/neutral-niels-bohr.webp",
+      "crop": {
+        "x": 0.468,
+        "y": 0.16,
+        "zoom": 1.22
+      }
+    },
+    "neutral-noblesse-oblige": {
+      "name": "노블리스 오블리주",
+      "path": "assets/cards/neutral-noblesse-oblige.webp",
+      "crop": {
+        "x": 0.605,
+        "y": 0.097,
+        "zoom": 1.14
+      }
+    },
+    "neutral-open-catalogue": {
+      "name": "개방형 도감",
+      "path": "assets/cards/neutral-open-catalogue.webp",
+      "crop": {
+        "x": 0.473,
+        "y": 0.085,
+        "zoom": 1.05
+      }
+    },
+    "neutral-priscilla": {
+      "name": "미검 프리실라",
+      "path": "assets/cards/neutral-priscilla.webp",
+      "crop": {
+        "x": 0.502,
+        "y": 0.172,
+        "zoom": 1.22
+      }
+    },
+    "neutral-private-eye": {
+      "name": "마탑 탐정 에이메이",
+      "path": "assets/cards/neutral-private-eye.webp",
+      "crop": {
+        "x": 0.441,
+        "y": 0.031,
+        "zoom": 1.22
+      }
+    },
+    "neutral-purifier": {
+      "name": "화공기업 말단법사",
+      "path": "assets/cards/neutral-purifier.webp",
+      "crop": null
+    },
+    "neutral-pursuer": {
+      "name": "용병 추격자",
+      "path": "assets/cards/neutral-pursuer.webp",
+      "crop": {
+        "x": 0.462,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "neutral-reinforcement": {
+      "name": "전투 고양",
+      "path": "assets/cards/neutral-reinforcement.webp",
+      "crop": {
+        "x": 0.491,
+        "y": 0.023,
+        "zoom": 1.05
+      }
+    },
+    "neutral-retreat": {
+      "name": "전술적 후퇴",
+      "path": "assets/cards/neutral-retreat.webp",
+      "crop": {
+        "x": 0.489,
+        "y": 0.281,
+        "zoom": 1.05
+      }
+    },
+    "neutral-revival": {
+      "name": "속삭임의 권능",
+      "path": "assets/cards/neutral-revival.webp",
+      "crop": {
+        "x": 0.533,
+        "y": 0.214,
+        "zoom": 1.32
+      }
+    },
+    "neutral-rift": {
+      "name": "유폐 공간",
+      "path": "assets/cards/neutral-rift.webp",
+      "crop": null
+    },
+    "neutral-rupture": {
+      "name": "기초적인 소각 마법",
+      "path": "assets/cards/neutral-rupture.webp",
+      "crop": {
+        "x": 0.498,
+        "y": 0.357,
+        "zoom": 1.05
+      }
+    },
+    "neutral-salvage": {
+      "name": "기록 회수",
+      "path": "assets/cards/neutral-salvage.webp",
+      "crop": {
+        "x": 0.569,
+        "y": 0.267,
+        "zoom": 1.05
+      }
+    },
+    "neutral-salvage-merchant": {
+      "name": "고철상인",
+      "path": "assets/cards/neutral-salvage-merchant.webp",
+      "crop": {
+        "x": 0.51,
+        "y": 0,
+        "zoom": 1.05
+      }
+    },
+    "neutral-salvager": {
+      "name": "해리의 뱃사공",
+      "path": "assets/cards/neutral-salvager.webp",
+      "crop": null
+    },
+    "neutral-scene-reconstruction": {
+      "name": "현장 재구성",
+      "path": "assets/cards/neutral-scene-reconstruction.webp",
+      "crop": {
+        "x": 0,
+        "y": 0.464,
+        "zoom": 1.05
+      }
+    },
+    "neutral-sever-link": {
+      "name": "전술적 개입",
+      "path": "assets/cards/neutral-sever-link.webp",
+      "crop": null
+    },
+    "neutral-shieldbearer": {
+      "name": "연맹 보안관",
+      "path": "assets/cards/neutral-shieldbearer.webp",
+      "crop": null
+    },
+    "neutral-starsteel-colossus": {
+      "name": "현자의 석상",
+      "path": "assets/cards/neutral-starsteel-colossus.webp",
+      "crop": {
+        "x": 0.363,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "neutral-street-informant": {
+      "name": "뒷골목 정보원",
+      "path": "assets/cards/neutral-street-informant.webp",
+      "crop": {
+        "x": 0.447,
+        "y": 0,
+        "zoom": 1.03
+      }
+    },
+    "neutral-suppression-wave": {
+      "name": "소음 공해",
+      "path": "assets/cards/neutral-suppression-wave.webp",
+      "crop": {
+        "x": 0.485,
+        "y": 0.173,
+        "zoom": 1.05
+      }
+    },
+    "neutral-survival-101": {
+      "name": "전투에서 살아남는 101가지 방법",
+      "path": "assets/cards/neutral-survival-101.webp",
+      "crop": null
+    },
+    "neutral-tactical-pivot": {
+      "name": "전술 전환",
+      "path": "assets/cards/neutral-tactical-pivot.webp",
+      "crop": {
+        "x": 0.504,
+        "y": 0.212,
+        "zoom": 1.05
+      }
+    },
+    "neutral-tail-suspect": {
+      "name": "용의자 미행",
+      "path": "assets/cards/neutral-tail-suspect.webp",
+      "crop": null
+    },
+    "neutral-targash-belimore": {
+      "name": "타르가쉬 벨리모어",
+      "path": "assets/cards/neutral-targash-belimore.webp",
+      "crop": null
+    },
+    "neutral-wandering-para": {
+      "name": "유랑 파라",
+      "path": "assets/cards/neutral-wandering-para.webp",
+      "crop": null
+    },
+    "neutral-ward-apprentice": {
+      "name": "케세라 중등부 실습생",
+      "path": "assets/cards/neutral-ward-apprentice.webp",
+      "crop": {
+        "x": 0.492,
+        "y": 0.291,
+        "zoom": 1.22
+      }
+    },
+    "neutral-warden": {
+      "name": "순회하는 별고래",
+      "path": "assets/cards/neutral-warden.webp",
+      "crop": {
+        "x": 0.488,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "neutral-witness-interview": {
+      "name": "증인 면담",
+      "path": "assets/cards/neutral-witness-interview.webp",
+      "crop": {
+        "x": 0.699,
+        "y": 0.485,
+        "zoom": 1.05
+      }
+    },
+    "principia-accelerator-cannon": {
+      "name": "고속 연산포",
+      "path": "assets/cards/principia-accelerator-cannon.webp",
+      "crop": null
+    },
+    "principia-advance-armor-carrier": {
+      "name": "선행 장갑 운반기",
+      "path": "assets/cards/principia-advance-armor-carrier.webp",
+      "crop": null
+    },
+    "principia-apex-colossus": {
+      "name": "프린키피아 거신 0호",
+      "path": "assets/cards/principia-apex-colossus.webp",
+      "crop": {
+        "x": 0.519,
+        "y": 0.079,
+        "zoom": 1.22
+      }
+    },
+    "principia-armored-riveter": {
+      "name": "장갑 리벳공",
+      "path": "assets/cards/principia-armored-riveter.webp",
+      "crop": {
+        "x": 0.3,
+        "y": 0.274,
+        "zoom": 1.22
+      }
+    },
+    "principia-assembly-line": {
+      "name": "자동 조립선",
+      "path": "assets/cards/principia-assembly-line.webp",
+      "crop": {
+        "x": 0.707,
+        "y": 0.446,
+        "zoom": 1.05
+      }
+    },
+    "principia-assembly-shift": {
+      "name": "조립 교대 근무",
+      "path": "assets/cards/principia-assembly-shift.webp",
+      "crop": null
+    },
+    "principia-automaton-assembler": {
+      "name": "자동인형 조립공",
+      "path": "assets/cards/principia-automaton-assembler.webp",
+      "crop": {
+        "x": 0.286,
+        "y": 0.184,
+        "zoom": 1.22
+      }
+    },
+    "principia-automaton-plan": {
+      "name": "자동인형 생산 계획",
+      "path": "assets/cards/principia-automaton-plan.webp",
+      "crop": null
+    },
+    "principia-boiler-golem": {
+      "name": "고압 보일러 골렘",
+      "path": "assets/cards/principia-boiler-golem.webp",
+      "crop": {
+        "x": 0.229,
+        "y": 0.101,
+        "zoom": 1.22
+      }
+    },
+    "principia-calibration": {
+      "name": "영점 조정",
+      "path": "assets/cards/principia-calibration.webp",
+      "crop": {
+        "x": 0.509,
+        "y": 0.33,
+        "zoom": 1.05
+      }
+    },
+    "principia-chief-blueprint": {
+      "name": "무언가의 설계도",
+      "path": "assets/cards/principia-chief-blueprint.webp",
+      "crop": {
+        "x": 0.497,
+        "y": 0.336,
+        "zoom": 1.05
+      }
+    },
+    "principia-chief-engineer": {
+      "name": "프린키피아 수석기술자",
+      "path": "assets/cards/principia-chief-engineer.webp",
+      "crop": {
+        "x": 0.473,
+        "y": 0.128,
+        "zoom": 1.22
+      }
+    },
+    "principia-clockwork-doll": {
+      "name": "표준 자동인형",
+      "path": "assets/cards/principia-clockwork-doll.webp",
+      "crop": null
+    },
+    "principia-completed-yokai-subject": {
+      "name": "완성된 요괴 개조체",
+      "path": "assets/cards/principia-completed-yokai-subject.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.213,
+        "zoom": 1.22
+      }
+    },
+    "principia-completion-process": {
+      "name": "완성 공정",
+      "path": "assets/cards/principia-completion-process.webp",
+      "crop": null
+    },
+    "principia-engineer-heart-anchor": {
+      "name": "엔지니어 하트 앵커",
+      "path": "assets/cards/principia-engineer-heart-anchor.webp",
+      "crop": {
+        "x": 0.541,
+        "y": 0.038,
+        "zoom": 1.22
+      }
+    },
+    "principia-engineer-heart-beat": {
+      "name": "엔지니어 하트 비트",
+      "path": "assets/cards/principia-engineer-heart-beat.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.034,
+        "zoom": 1.22
+      }
+    },
+    "principia-engineer-heart-busking": {
+      "name": "길거리 버스킹",
+      "path": "assets/cards/principia-engineer-heart-busking.webp",
+      "crop": {
+        "x": 0.502,
+        "y": 0.502,
+        "zoom": 1.05
+      }
+    },
+    "principia-engineer-heart-code": {
+      "name": "엔지니어 하트 코드",
+      "path": "assets/cards/principia-engineer-heart-code.webp",
+      "crop": {
+        "x": 0.486,
+        "y": 0.263,
+        "zoom": 1.22
+      }
+    },
+    "principia-engineer-heart-jacket": {
+      "name": "불굴의 스테이지 재킷",
+      "path": "assets/cards/principia-engineer-heart-jacket.webp",
+      "crop": {
+        "x": 0.524,
+        "y": 0,
+        "zoom": 1.14
+      }
+    },
+    "principia-engineer-heart-neon": {
+      "name": "엔지니어 하트 네온",
+      "path": "assets/cards/principia-engineer-heart-neon.webp",
+      "crop": {
+        "x": 0.444,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "principia-engineer-heart-one-heart": {
+      "name": "하나로 뛰는 심장",
+      "path": "assets/cards/principia-engineer-heart-one-heart.webp",
+      "crop": null
+    },
+    "principia-engineer-heart-reunion": {
+      "name": "극적인 재결합",
+      "path": "assets/cards/principia-engineer-heart-reunion.webp",
+      "crop": null
+    },
+    "principia-engineer-heart-roar": {
+      "name": "무대를 뒤덮는 굉음",
+      "path": "assets/cards/principia-engineer-heart-roar.webp",
+      "crop": {
+        "x": 0.494,
+        "y": 0.439,
+        "zoom": 1.05
+      }
+    },
+    "principia-engineer-heart-rose": {
+      "name": "엔지니어 하트 로제",
+      "path": "assets/cards/principia-engineer-heart-rose.webp",
+      "crop": {
+        "x": 0.431,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "principia-engineer-heart-spark": {
+      "name": "엔지니어 하트 스파크",
+      "path": "assets/cards/principia-engineer-heart-spark.webp",
+      "crop": {
+        "x": 0.466,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "principia-engineer-heart-stage": {
+      "name": "엔지니어 하트 메인 스테이지",
+      "path": "assets/cards/principia-engineer-heart-stage.webp",
+      "crop": {
+        "x": 0.502,
+        "y": 0.172,
+        "zoom": 1.08
+      }
+    },
+    "principia-engineer-heart-united-star": {
+      "name": "하나된 별 엔지니어 하트",
+      "path": "assets/cards/principia-engineer-heart-united-star.webp",
+      "crop": null
+    },
+    "principia-escaped-yokai-subject": {
+      "name": "탈출한 요괴 개조체",
+      "path": "assets/cards/principia-escaped-yokai-subject.webp",
+      "crop": {
+        "x": 0.497,
+        "y": 0.268,
+        "zoom": 1.22
+      }
+    },
+    "principia-factory-director": {
+      "name": "자동인형 공장장",
+      "path": "assets/cards/principia-factory-director.webp",
+      "crop": {
+        "x": 0.233,
+        "y": 0.312,
+        "zoom": 1.22
+      }
+    },
+    "principia-field-helper": {
+      "name": "현장 조립 보조기",
+      "path": "assets/cards/principia-field-helper.webp",
+      "crop": null
+    },
+    "principia-field-test": {
+      "name": "현장 시험",
+      "path": "assets/cards/principia-field-test.webp",
+      "crop": {
+        "x": 0.515,
+        "y": 0.472,
+        "zoom": 1.05
+      }
+    },
+    "principia-field-welder": {
+      "name": "전선 용접기사",
+      "path": "assets/cards/principia-field-welder.webp",
+      "crop": {
+        "x": 0.49,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "principia-heavy-plating": {
+      "name": "중장갑 외피",
+      "path": "assets/cards/principia-heavy-plating.webp",
+      "crop": {
+        "x": 0.171,
+        "y": 0.395,
+        "zoom": 1.14
+      }
+    },
+    "principia-heavy-recovery": {
+      "name": "중장비 일제 수복",
+      "path": "assets/cards/principia-heavy-recovery.webp",
+      "crop": {
+        "x": 0.887,
+        "y": 0.391,
+        "zoom": 1.05
+      }
+    },
+    "principia-line-apprentice": {
+      "name": "생산선 견습공",
+      "path": "assets/cards/principia-line-apprentice.webp",
+      "crop": null
+    },
+    "principia-mass-automata": {
+      "name": "야간 양산",
+      "path": "assets/cards/principia-mass-automata.webp",
+      "crop": {
+        "x": 0.494,
+        "y": 0.23,
+        "zoom": 1.05
+      }
+    },
+    "principia-mass-production": {
+      "name": "양산 체제",
+      "path": "assets/cards/principia-mass-production.webp",
+      "crop": null
+    },
+    "principia-master-plan": {
+      "name": "제3단계 완성 계획",
+      "path": "assets/cards/principia-master-plan.webp",
+      "crop": {
+        "x": 0.583,
+        "y": 0.509,
+        "zoom": 1.08
+      }
+    },
+    "principia-missionary-joshua": {
+      "name": "선교사 조슈아",
+      "path": "assets/cards/principia-missionary-joshua.webp",
+      "crop": {
+        "x": 0.59,
+        "y": 0,
+        "zoom": 1.1
+      }
+    },
+    "principia-modular-frame": {
+      "name": "모듈식 외골격",
+      "path": "assets/cards/principia-modular-frame.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.42,
+        "zoom": 1.22
+      }
+    },
+    "principia-overpressure-shot": {
+      "name": "과압 포격",
+      "path": "assets/cards/principia-overpressure-shot.webp",
+      "crop": {
+        "x": 0.359,
+        "y": 0.534,
+        "zoom": 1.05
+      }
+    },
+    "principia-parts-cache": {
+      "name": "규격 부품 상자",
+      "path": "assets/cards/principia-parts-cache.webp",
+      "crop": null
+    },
+    "principia-precision-walker": {
+      "name": "정밀 보행병기",
+      "path": "assets/cards/principia-precision-walker.webp",
+      "crop": {
+        "x": 0.367,
+        "y": 0.506,
+        "zoom": 1.22
+      }
+    },
+    "principia-production-supervisor": {
+      "name": "생산 감독관",
+      "path": "assets/cards/principia-production-supervisor.webp",
+      "crop": {
+        "x": 0.471,
+        "y": 0.128,
+        "zoom": 1.06
+      }
+    },
+    "principia-prototype-drone": {
+      "name": "조립식 정찰기",
+      "path": "assets/cards/principia-prototype-drone.webp",
+      "crop": {
+        "x": 0.109,
+        "y": 0.331,
+        "zoom": 1.22
+      }
+    },
+    "principia-prototype-turret": {
+      "name": "시험형 자동포탑",
+      "path": "assets/cards/principia-prototype-turret.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.34,
+        "zoom": 1
+      }
+    },
+    "principia-rampaging-yokai-subject": {
+      "name": "폭주하는 요괴 개조체",
+      "path": "assets/cards/principia-rampaging-yokai-subject.webp",
+      "crop": {
+        "x": 0.561,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "principia-recovery-hauler": {
+      "name": "회수용 장갑운반기",
+      "path": "assets/cards/principia-recovery-hauler.webp",
+      "crop": {
+        "x": 0.509,
+        "y": 0.348,
+        "zoom": 1
+      }
+    },
+    "principia-regenerating-yokai-subject": {
+      "name": "재생하는 요괴 개조체",
+      "path": "assets/cards/principia-regenerating-yokai-subject.webp",
+      "crop": {
+        "x": 0.522,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "principia-repair-engineer": {
+      "name": "현장 수복 기술자",
+      "path": "assets/cards/principia-repair-engineer.webp",
+      "crop": {
+        "x": 0.407,
+        "y": 0.331,
+        "zoom": 1
+      }
+    },
+    "principia-salvage-bot": {
+      "name": "부품 회수기",
+      "path": "assets/cards/principia-salvage-bot.webp",
+      "crop": {
+        "x": 0.473,
+        "y": 0.087,
+        "zoom": 1.22
+      }
+    },
+    "principia-scrap-hauler": {
+      "name": "폐기물 운반기",
+      "path": "assets/cards/principia-scrap-hauler.webp",
+      "crop": null
+    },
+    "principia-self-improving-golem": {
+      "name": "자기개량 골렘",
+      "path": "assets/cards/principia-self-improving-golem.webp",
+      "crop": {
+        "x": 0.464,
+        "y": 0.1,
+        "zoom": 1.22
+      }
+    },
+    "principia-siege-colossus": {
+      "name": "프린키피아 공성거신",
+      "path": "assets/cards/principia-siege-colossus.webp",
+      "crop": null
+    },
+    "principia-siege-operation": {
+      "name": "중장기계 공성 계획",
+      "path": "assets/cards/principia-siege-operation.webp",
+      "crop": {
+        "x": 0.319,
+        "y": 0.367,
+        "zoom": 1.08
+      }
+    },
+    "principia-siege-protocol": {
+      "name": "공성 절차 개시",
+      "path": "assets/cards/principia-siege-protocol.webp",
+      "crop": {
+        "x": 0.214,
+        "y": 0.48,
+        "zoom": 1.05
+      }
+    },
+    "principia-siege-walker": {
+      "name": "성벽 파쇄 보행병기",
+      "path": "assets/cards/principia-siege-walker.webp",
+      "crop": {
+        "x": 0.496,
+        "y": 0.259,
+        "zoom": 1.22
+      }
+    },
+    "principia-spare-part": {
+      "name": "표준 규격 부품",
+      "path": "assets/cards/principia-spare-part.webp",
+      "crop": {
+        "x": 0.03,
+        "y": 0.488,
+        "zoom": 1.05
+      }
+    },
+    "principia-starving-yokai-subject": {
+      "name": "굶주린 요괴 개조체",
+      "path": "assets/cards/principia-starving-yokai-subject.webp",
+      "crop": null
+    },
+    "principia-utility-drone": {
+      "name": "다목적 작업 드론",
+      "path": "assets/cards/principia-utility-drone.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.19,
+        "zoom": 1
+      }
+    },
+    "seria-ancient-cocoon": {
+      "name": "태고의 대고치",
+      "path": "assets/cards/seria-ancient-cocoon.webp",
+      "crop": null
+    },
+    "seria-broodkeeper": {
+      "name": "실거미 보육사",
+      "path": "assets/cards/seria-broodkeeper.webp",
+      "crop": {
+        "x": 0.505,
+        "y": 0.13,
+        "zoom": 1.22
+      }
+    },
+    "seria-cocoon-sentinel": {
+      "name": "고치 파수꾼",
+      "path": "assets/cards/seria-cocoon-sentinel.webp",
+      "crop": {
+        "x": 0.489,
+        "y": 0.308,
+        "zoom": 1.22
+      }
+    },
+    "seria-cross-stitcher": {
+      "name": "교차 봉합사",
+      "path": "assets/cards/seria-cross-stitcher.webp",
+      "crop": {
+        "x": 0.411,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "seria-duel-web": {
+      "name": "결투의 거미줄",
+      "path": "assets/cards/seria-duel-web.webp",
+      "crop": {
+        "x": 0.568,
+        "y": 0,
+        "zoom": 1.05
+      }
+    },
+    "seria-duelist": {
+      "name": "결투실을 뽑는 자",
+      "path": "assets/cards/seria-duelist.webp",
+      "crop": {
+        "x": 0.497,
+        "y": 0.088,
+        "zoom": 1.22
+      }
+    },
+    "seria-funeral-cocoon": {
+      "name": "장송 고치 직조자",
+      "path": "assets/cards/seria-funeral-cocoon.webp",
+      "crop": null
+    },
+    "seria-goddess": {
+      "name": "거미모신 세리아",
+      "path": "assets/cards/seria-goddess.webp",
+      "crop": {
+        "x": 0.459,
+        "y": 0.096,
+        "zoom": 1
+      }
+    },
+    "seria-grand-weaving": {
+      "name": "모신의 대직조",
+      "path": "assets/cards/seria-grand-weaving.webp",
+      "crop": null
+    },
+    "seria-grand-web-project": {
+      "name": "모신의 대망 직조",
+      "path": "assets/cards/seria-grand-web-project.webp",
+      "crop": null
+    },
+    "seria-hunting-thread": {
+      "name": "사냥의 포획실",
+      "path": "assets/cards/seria-hunting-thread.webp",
+      "crop": {
+        "x": 0.636,
+        "y": 0.448,
+        "zoom": 1.05
+      }
+    },
+    "seria-knot-hunter": {
+      "name": "매듭 사냥꾼",
+      "path": "assets/cards/seria-knot-hunter.webp",
+      "crop": null
+    },
+    "seria-knotclaw-spiderling": {
+      "name": "매듭발톱 새끼거미",
+      "path": "assets/cards/seria-knotclaw-spiderling.webp",
+      "crop": {
+        "x": 0.452,
+        "y": 0.336,
+        "zoom": 1.22
+      }
+    },
+    "seria-matron": {
+      "name": "모신의 직조관",
+      "path": "assets/cards/seria-matron.webp",
+      "crop": null
+    },
+    "seria-mending": {
+      "name": "모신의 봉합",
+      "path": "assets/cards/seria-mending.webp",
+      "crop": {
+        "x": 0.482,
+        "y": 0.391,
+        "zoom": 1.05
+      }
+    },
+    "seria-mother-hatching": {
+      "name": "모신의 부화",
+      "path": "assets/cards/seria-mother-hatching.webp",
+      "crop": null
+    },
+    "seria-mother-thread": {
+      "name": "모신의 실마리",
+      "path": "assets/cards/seria-mother-thread.webp",
+      "crop": {
+        "x": 0.479,
+        "y": 0.366,
+        "zoom": 1.05
+      }
+    },
+    "seria-silk-bastion": {
+      "name": "실막의 수호자",
+      "path": "assets/cards/seria-silk-bastion.webp",
+      "crop": {
+        "x": 0.309,
+        "y": 0.338,
+        "zoom": 1.22
+      }
+    },
+    "seria-silk-token": {
+      "name": "실거미",
+      "path": "assets/cards/seria-silk-token.webp",
+      "crop": {
+        "x": 0.809,
+        "y": 0.251,
+        "zoom": 1.22
+      }
+    },
+    "seria-stitcher": {
+      "name": "거미줄 봉합사",
+      "path": "assets/cards/seria-stitcher.webp",
+      "crop": {
+        "x": 0.464,
+        "y": 0.226,
+        "zoom": 1.22
+      }
+    },
+    "seria-threadling": {
+      "name": "실잣는 새끼거미",
+      "path": "assets/cards/seria-threadling.webp",
+      "crop": null
+    },
+    "seria-unravel": {
+      "name": "포획실 조이기",
+      "path": "assets/cards/seria-unravel.webp",
+      "crop": {
+        "x": 0.615,
+        "y": 0.443,
+        "zoom": 1.05
+      }
+    },
+    "suwume-alchemist": {
+      "name": "독액 연금술사",
+      "path": "assets/cards/suwume-alchemist.webp",
+      "crop": {
+        "x": 0.513,
+        "y": 0.053,
+        "zoom": 1.22
+      }
+    },
+    "suwume-apostle-omen": {
+      "name": "사도의 독계",
+      "path": "assets/cards/suwume-apostle-omen.webp",
+      "crop": null
+    },
+    "suwume-blightguard": {
+      "name": "부패의 호위충",
+      "path": "assets/cards/suwume-blightguard.webp",
+      "crop": {
+        "x": 0.513,
+        "y": 0.002,
+        "zoom": 1.22
+      }
+    },
+    "suwume-burst": {
+      "name": "폭독",
+      "path": "assets/cards/suwume-burst.webp",
+      "crop": null
+    },
+    "suwume-cultist": {
+      "name": "극소신의 신도",
+      "path": "assets/cards/suwume-cultist.webp",
+      "crop": {
+        "x": 0.393,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "suwume-divine-revelation": {
+      "name": "극소신의 계시",
+      "path": "assets/cards/suwume-divine-revelation.webp",
+      "crop": {
+        "x": 0.434,
+        "y": 0.113,
+        "zoom": 1.05
+      }
+    },
+    "suwume-drop": {
+      "name": "미세한 독방울",
+      "path": "assets/cards/suwume-drop.webp",
+      "crop": {
+        "x": 0.56,
+        "y": 1,
+        "zoom": 1.05
+      }
+    },
+    "suwume-explosive-hunter": {
+      "name": "폭독 사냥충",
+      "path": "assets/cards/suwume-explosive-hunter.webp",
+      "crop": {
+        "x": 0.422,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "suwume-fragment": {
+      "name": "극소신 스우메의 분신",
+      "path": "assets/cards/suwume-fragment.webp",
+      "crop": {
+        "x": 0.494,
+        "y": 0.523,
+        "zoom": 1.22
+      }
+    },
+    "suwume-god": {
+      "name": "극소신 스우메",
+      "path": "assets/cards/suwume-god.webp",
+      "crop": null
+    },
+    "suwume-great-cycle": {
+      "name": "만독대순환",
+      "path": "assets/cards/suwume-great-cycle.webp",
+      "crop": null
+    },
+    "suwume-inoculator": {
+      "name": "독침 주입자",
+      "path": "assets/cards/suwume-inoculator.webp",
+      "crop": null
+    },
+    "suwume-larva": {
+      "name": "스우메의 유충",
+      "path": "assets/cards/suwume-larva.webp",
+      "crop": null
+    },
+    "suwume-plague-matriarch": {
+      "name": "만독의 모체",
+      "path": "assets/cards/suwume-plague-matriarch.webp",
+      "crop": {
+        "x": 0.495,
+        "y": 0.018,
+        "zoom": 1.22
+      }
+    },
+    "suwume-plaguecaller": {
+      "name": "역병을 부르는 자",
+      "path": "assets/cards/suwume-plaguecaller.webp",
+      "crop": {
+        "x": 0.559,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "suwume-poison-vessel": {
+      "name": "독을 품은 제물",
+      "path": "assets/cards/suwume-poison-vessel.webp",
+      "crop": {
+        "x": 0.489,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "suwume-prolong": {
+      "name": "독성의 연명",
+      "path": "assets/cards/suwume-prolong.webp",
+      "crop": {
+        "x": 0.509,
+        "y": 0,
+        "zoom": 1.34
+      }
+    },
+    "suwume-purge": {
+      "name": "독성 정제",
+      "path": "assets/cards/suwume-purge.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.144,
+        "zoom": 1.05
+      }
+    },
+    "suwume-serpentia": {
+      "name": "극소신의 사도, 세르펜티아",
+      "path": "assets/cards/suwume-serpentia.webp",
+      "crop": {
+        "x": 0.571,
+        "y": 0.085,
+        "zoom": 1.22
+      }
+    },
+    "suwume-spread": {
+      "name": "독의 확산",
+      "path": "assets/cards/suwume-spread.webp",
+      "crop": null
+    },
+    "suwume-toxic-ecosystem": {
+      "name": "만독 생태계 조성",
+      "path": "assets/cards/suwume-toxic-ecosystem.webp",
+      "crop": null
+    },
+    "suwume-venom-bramble": {
+      "name": "독가시 번데기",
+      "path": "assets/cards/suwume-venom-bramble.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.312,
+        "zoom": 1.22
+      }
+    },
+    "suwume-venom-offering": {
+      "name": "독액 공양",
+      "path": "assets/cards/suwume-venom-offering.webp",
+      "crop": {
+        "x": 0.372,
+        "y": 0,
+        "zoom": 1.05
+      }
+    },
+    "suwume-venom-reflux": {
+      "name": "독액 환류",
+      "path": "assets/cards/suwume-venom-reflux.webp",
+      "crop": {
+        "x": 0.478,
+        "y": 0.265,
+        "zoom": 1.05
+      }
+    },
+    "suwume-venom-transfer": {
+      "name": "독성 전이",
+      "path": "assets/cards/suwume-venom-transfer.webp",
+      "crop": {
+        "x": 0.473,
+        "y": 0.326,
+        "zoom": 1.05
+      }
+    },
+    "suwume-viper": {
+      "name": "독니 사역마",
+      "path": "assets/cards/suwume-viper.webp",
+      "crop": null
+    },
+    "system-second-mana": {
+      "name": "마나 결정",
+      "path": "assets/cards/system-second-mana.webp",
+      "crop": {
+        "x": 0.524,
+        "y": 0.515,
+        "zoom": 1.05
+      }
+    },
+    "tower-abyss-gatekeeper": {
+      "name": "심해의 수문장",
+      "path": "assets/cards/tower-abyss-gatekeeper.webp",
+      "crop": {
+        "x": 0.473,
+        "y": 0.339,
+        "zoom": 1.22
+      }
+    },
+    "tower-abyss-project": {
+      "name": "금단마도체계: 심해",
+      "path": "assets/cards/tower-abyss-project.webp",
+      "crop": {
+        "x": 0.323,
+        "y": 0.396,
+        "zoom": 1.08
+      }
+    },
+    "tower-analysis": {
+      "name": "저주흔 분석",
+      "path": "assets/cards/tower-analysis.webp",
+      "crop": null
+    },
+    "tower-apprentice": {
+      "name": "기초 마법식 견습생",
+      "path": "assets/cards/tower-apprentice.webp",
+      "crop": {
+        "x": 0.492,
+        "y": 0.176,
+        "zoom": 1.22
+      }
+    },
+    "tower-archive-golem": {
+      "name": "검은 뱀",
+      "path": "assets/cards/tower-archive-golem.webp",
+      "crop": {
+        "x": 0.544,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "tower-assistant": {
+      "name": "마탑 연구조수",
+      "path": "assets/cards/tower-assistant.webp",
+      "crop": {
+        "x": 0.413,
+        "y": 0,
+        "zoom": 1.13
+      }
+    },
+    "tower-backflow": {
+      "name": "규명마법: 역류",
+      "path": "assets/cards/tower-backflow.webp",
+      "crop": {
+        "x": 0.509,
+        "y": 0.363,
+        "zoom": 1.05
+      }
+    },
+    "tower-bloom-observer": {
+      "name": "심해의 관측자",
+      "path": "assets/cards/tower-bloom-observer.webp",
+      "crop": {
+        "x": 0.57,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "tower-catalyst-stone": {
+      "name": "마법식 촉매석",
+      "path": "assets/cards/tower-catalyst-stone.webp",
+      "crop": null
+    },
+    "tower-forbidden-black-flame": {
+      "name": "최고위마법: 흑염",
+      "path": "assets/cards/tower-forbidden-black-flame.webp",
+      "crop": null
+    },
+    "tower-forbidden-opening": {
+      "name": "금단마도: 개문",
+      "path": "assets/cards/tower-forbidden-opening.webp",
+      "crop": {
+        "x": 0.578,
+        "y": 1,
+        "zoom": 1.05
+      }
+    },
+    "tower-forget-me-not": {
+      "name": "망각초의 기록",
+      "path": "assets/cards/tower-forget-me-not.webp",
+      "crop": null
+    },
+    "tower-formula-review": {
+      "name": "마법식 재검토",
+      "path": "assets/cards/tower-formula-review.webp",
+      "crop": {
+        "x": 0.496,
+        "y": 0.228,
+        "zoom": 1.05
+      }
+    },
+    "tower-grand-calculation": {
+      "name": "마탑 대연산",
+      "path": "assets/cards/tower-grand-calculation.webp",
+      "crop": {
+        "x": 0.516,
+        "y": 0.863,
+        "zoom": 1.05
+      }
+    },
+    "tower-grand-thesis": {
+      "name": "논문 방어",
+      "path": "assets/cards/tower-grand-thesis.webp",
+      "crop": {
+        "x": 0.509,
+        "y": 0.165,
+        "zoom": 1.08
+      }
+    },
+    "tower-imperfect-familiar": {
+      "name": "불안정한 마나 구조체",
+      "path": "assets/cards/tower-imperfect-familiar.webp",
+      "crop": {
+        "x": 0.498,
+        "y": 0.289,
+        "zoom": 1.22
+      }
+    },
+    "tower-layered-barrier-golem": {
+      "name": "심해의 문지기",
+      "path": "assets/cards/tower-layered-barrier-golem.webp",
+      "crop": null
+    },
+    "tower-lead-researcher-call": {
+      "name": "연구 책임자 호출",
+      "path": "assets/cards/tower-lead-researcher-call.webp",
+      "crop": {
+        "x": 0.487,
+        "y": 0.072,
+        "zoom": 1.05
+      }
+    },
+    "tower-measuring-golem": {
+      "name": "붉은 호랑이",
+      "path": "assets/cards/tower-measuring-golem.webp",
+      "crop": {
+        "x": 0.496,
+        "y": 0.214,
+        "zoom": 1.22
+      }
+    },
+    "tower-miriam": {
+      "name": "준특급 마법사 미리암 아인슈타인",
+      "path": "assets/cards/tower-miriam.webp",
+      "crop": null
+    },
+    "tower-miriam-call": {
+      "name": "미리암의 비밀 서신",
+      "path": "assets/cards/tower-miriam-call.webp",
+      "crop": null
+    },
+    "tower-moses": {
+      "name": "모제스 아인슈타인",
+      "path": "assets/cards/tower-moses.webp",
+      "crop": null
+    },
+    "tower-moses-call": {
+      "name": "마왕 알현",
+      "path": "assets/cards/tower-moses-call.webp",
+      "crop": null
+    },
+    "tower-overload-release": {
+      "name": "마나 중독 초기",
+      "path": "assets/cards/tower-overload-release.webp",
+      "crop": {
+        "x": 0.578,
+        "y": 0.061,
+        "zoom": 1.05
+      }
+    },
+    "tower-perpetual-engine": {
+      "name": "마탑의 유능한 일꾼",
+      "path": "assets/cards/tower-perpetual-engine.webp",
+      "crop": null
+    },
+    "tower-research-note": {
+      "name": "연구 메모",
+      "path": "assets/cards/tower-research-note.webp",
+      "crop": null
+    },
+    "tower-resonance-researcher": {
+      "name": "금단마도 해석자",
+      "path": "assets/cards/tower-resonance-researcher.webp",
+      "crop": {
+        "x": 0.496,
+        "y": 0.256,
+        "zoom": 1.22
+      }
+    },
+    "tower-safety-officer": {
+      "name": "실험실 안전관리관",
+      "path": "assets/cards/tower-safety-officer.webp",
+      "crop": {
+        "x": 0.385,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "tower-sample-freezer": {
+      "name": "샘플 보관용 냉동고",
+      "path": "assets/cards/tower-sample-freezer.webp",
+      "crop": null
+    },
+    "tower-spark": {
+      "name": "응용마법: 충격",
+      "path": "assets/cards/tower-spark.webp",
+      "crop": null
+    },
+    "tower-theorist": {
+      "name": "마법식 이론가",
+      "path": "assets/cards/tower-theorist.webp",
+      "crop": {
+        "x": 0.517,
+        "y": 0,
+        "zoom": 1.22
+      }
+    },
+    "tower-trickster-commotion": {
+      "name": "트릭스터의 대소동",
+      "path": "assets/cards/tower-trickster-commotion.webp",
+      "crop": null
+    },
+    "tower-trickster-rabbit": {
+      "name": "소동 토끼",
+      "path": "assets/cards/tower-trickster-rabbit.webp",
+      "crop": null
+    },
+    "tower-variable-adjustment": {
+      "name": "이기적인 교환",
+      "path": "assets/cards/tower-variable-adjustment.webp",
+      "crop": {
+        "x": 0.491,
+        "y": 0.402,
+        "zoom": 1.05
+      }
+    },
+    "tower-virgil": {
+      "name": "탐정 조수 버질 니히트",
+      "path": "assets/cards/tower-virgil.webp",
+      "crop": {
+        "x": 0.004,
+        "y": 0.038,
+        "zoom": 1.22
+      }
+    },
+    "tower-virgil-call": {
+      "name": "마탑 조수 배정",
+      "path": "assets/cards/tower-virgil-call.webp",
+      "crop": {
+        "x": 0.607,
+        "y": 0,
+        "zoom": 1.24
+      }
+    },
+    "tower-ward": {
+      "name": "심해의 가호",
+      "path": "assets/cards/tower-ward.webp",
+      "crop": {
+        "x": 0.507,
+        "y": 0.209,
+        "zoom": 1.05
+      }
+    },
+    "tower-warder": {
+      "name": "푸른 늑대",
+      "path": "assets/cards/tower-warder.webp",
+      "crop": null
+    }
+  },
+  "heroes": {
+    "hero-arakin": {
+      "name": "아라킨 린스테드",
+      "path": "assets/heroes/hero-arakin.webp",
+      "crop": {
+        "x": 0.5,
+        "y": 0.144,
+        "zoom": 1
+      }
+    },
+    "hero-aurelio": {
+      "name": "기술자 아우렐리오",
+      "path": "assets/heroes/hero-aurelio.webp",
+      "crop": {
+        "x": 0.674,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    "hero-emperor": {
+      "name": "제국 황제",
+      "path": "assets/heroes/hero-emperor.webp",
+      "crop": {
+        "x": 0.472,
+        "y": 0.076,
+        "zoom": 1
+      }
+    },
+    "hero-huxley": {
+      "name": "크롬메이슨 헉슬리",
+      "path": "assets/heroes/hero-huxley.webp",
+      "crop": {
+        "x": 0.538,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    "hero-moses": {
+      "name": "모제스 아인슈타인",
+      "path": "assets/heroes/hero-moses.webp",
+      "crop": {
+        "x": 0.577,
+        "y": 0.309,
+        "zoom": 1
+      }
+    },
+    "hero-pyeonggang": {
+      "name": "황녀 평강",
+      "path": "assets/heroes/hero-pyeonggang.webp",
+      "crop": {
+        "x": 0.599,
+        "y": 0.16,
+        "zoom": 1.28
+      }
+    },
+    "hero-seria-weaver": {
+      "name": "추기경 아브라함",
+      "path": "assets/heroes/hero-seria-weaver.webp",
+      "crop": {
+        "x": 0.562,
+        "y": 0,
+        "zoom": 1
+      }
+    },
+    "hero-serpentia": {
+      "name": "인격신 페름 마지아",
+      "path": "assets/heroes/hero-serpentia.webp",
+      "crop": {
+        "x": 0.501,
+        "y": 0.302,
+        "zoom": 1.19
+      }
+    },
+    "hero-sigmund": {
+      "name": "협회장 지그문트",
+      "path": "assets/heroes/hero-sigmund.webp",
+      "crop": {
+        "x": 0.513,
+        "y": 0.117,
+        "zoom": 1
+      }
+    },
+    "hero-virgil": {
+      "name": "버질 니히트",
+      "path": "assets/heroes/hero-virgil.webp",
+      "crop": {
+        "x": 0.129,
+        "y": 0.356,
+        "zoom": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "principia-siege-walker",
+  "name": "성벽 파쇄 보행병기",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 5,
+  "attack": 4,
+  "health": 7,
+  "text": "도발. 출전: 상처 입은 아군 기계가 있다면 선택한 적 하수인에게 2 피해를 줄 수 있다.",
+  "tags": [
+    "taunt",
+    "principia",
+    "siege",
+    "machine",
+    "removal",
+    "set-v056"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "amount": 2,
+      "optionalTarget": true,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "filter": {
+            "tag": "machine",
+            "damaged": true
+          }
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/principia-siege-walker.webp",
+  "artCrop": {
+    "x": 0.496,
+    "y": 0.259,
+    "zoom": 1.22
+  }
+}

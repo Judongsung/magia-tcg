@@ -1,0 +1,51 @@
+{
+  "id": "association-field-order",
+  "name": "현장 진압 명령",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 적 하수인에게 2 피해를 준다. 이번 게임에서 적 하수인을 파괴했다면 대신 4 피해.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "targetKey": "fieldOrderTarget",
+      "amount": 2,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "unitsDestroyed",
+          "min": 1,
+          "not": true
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "targetKey": "fieldOrderTarget",
+      "amount": 4,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "unitsDestroyed",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "association",
+    "removal"
+  ],
+  "artUrl": "assets/cards/association-field-order.webp",
+  "artCrop": {
+    "x": 0.498,
+    "y": 0.442,
+    "zoom": 1.24
+  }
+}

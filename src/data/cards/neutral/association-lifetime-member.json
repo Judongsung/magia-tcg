@@ -1,0 +1,52 @@
+{
+  "id": "association-lifetime-member",
+  "name": "협회 2급 해결사",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 7,
+  "attack": 6,
+  "health": 8,
+  "text": "도발. 출전: 이번 게임에서 협회 카드를 5장 이상 사용했다면 내 영웅을 5 회복하고 보호막을 얻는다.",
+  "tags": [
+    "taunt",
+    "association",
+    "high-value",
+    "value"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "heal",
+      "target": "friendlyHero",
+      "amount": 5,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "associationCardsPlayed",
+          "min": 5
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "grantTag",
+      "target": "self",
+      "tag": "shield",
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "associationCardsPlayed",
+          "min": 5
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/association-lifetime-member.webp",
+  "artCrop": {
+    "x": 0.317,
+    "y": 0.342,
+    "zoom": 1.22
+  }
+}

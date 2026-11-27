@@ -1,0 +1,50 @@
+{
+  "id": "principia-engineer-heart-busking",
+  "name": "길거리 버스킹",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 3,
+  "text": "내 덱에서 무작위 엔지니어 하트 둘을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "filter": {
+        "tag": "engineer-heart",
+        "type": "unit",
+        "collectible": true
+      },
+      "fromZones": [
+        "deck"
+      ],
+      "to": "hand"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "filter": {
+        "tag": "engineer-heart",
+        "type": "unit",
+        "collectible": true
+      },
+      "fromZones": [
+        "deck"
+      ],
+      "to": "hand",
+      "optionalTarget": true
+    }
+  ],
+  "tags": [
+    "principia",
+    "engineer-heart",
+    "draw",
+    "search",
+    "set-v085"
+  ],
+  "artUrl": "assets/cards/principia-engineer-heart-busking.webp",
+  "artCrop": {
+    "x": 0.502,
+    "y": 0.502,
+    "zoom": 1.05
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "neutral-noblesse-oblige",
+  "name": "노블리스 오블리주",
+  "faction": "neutral",
+  "type": "equipment",
+  "cost": 5,
+  "text": "미검 프리실라에게만 장착 가능. 장착: 면역이 없는 다른 모든 아군 하수인을 흡수한다. 흡수한 하수인들의 공격력과 현재 생명력의 합만큼 능력치를 얻고, 돌진을 포함한 전투 키워드와 상태를 이어받는다. 같은 상태는 중복되지 않는다.",
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host",
+    "attack": 0,
+    "health": 0,
+    "filter": {
+      "cardId": "neutral-priscilla"
+    }
+  },
+  "effects": [
+    {
+      "trigger": "onEquip",
+      "type": "absorbFriendlyUnits"
+    }
+  ],
+  "tags": [
+    "neutral",
+    "priscilla",
+    "equipment",
+    "generated",
+    "finisher",
+    "set-v083"
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/neutral-noblesse-oblige.webp",
+  "artCrop": {
+    "x": 0.605,
+    "y": 0.097,
+    "zoom": 1.14
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "neutral-archivist",
+  "name": "첫 출근의 사서",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 3,
+  "text": "출전: 카드 1장을 뽑는다.",
+  "tags": [
+    "basic",
+    "draw",
+    "neutral"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/neutral-archivist.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.34,
+    "zoom": 1
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "neutral-hunter-spear",
+  "name": "루폰의 도끼",
+  "faction": "neutral",
+  "type": "equipment",
+  "cost": 3,
+  "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 공격력 +3.",
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host",
+    "attack": 3,
+    "health": 0
+  },
+  "effects": [],
+  "tags": [
+    "basic",
+    "equipment",
+    "tempo",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-hunter-spear.webp",
+  "artCrop": {
+    "x": 0.604,
+    "y": 0,
+    "zoom": 1.14
+  }
+}

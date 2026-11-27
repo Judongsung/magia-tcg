@@ -1,0 +1,39 @@
+{
+  "id": "emp-martial-disciple",
+  "name": "무인회 수련생",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 2,
+  "text": "연계: 이번 턴에 다른 아군이 공격했다면 공격력 +1.",
+  "tags": [
+    "empire",
+    "martial",
+    "combo",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 1,
+      "health": 0,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "attacksThisTurn",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-martial-disciple.webp",
+  "artCrop": {
+    "x": 0.525,
+    "y": 0.068,
+    "zoom": 1.22
+  }
+}

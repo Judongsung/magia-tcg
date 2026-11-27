@@ -1,0 +1,29 @@
+{
+  "id": "bloodline-blood-levy",
+  "name": "혈세 징수",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 적 하수인에게 5 피해를 주고 내 영웅에게 2 피해를 준다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "amount": 5
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "bloodline",
+    "removal",
+    "self-damage",
+    "branch-self-damage"
+  ],
+  "artUrl": "assets/cards/bloodline-blood-levy.webp"
+}

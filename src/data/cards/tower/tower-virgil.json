@@ -1,0 +1,40 @@
+{
+  "id": "tower-virgil",
+  "name": "탐정 조수 버질 니히트",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "text": "출전: 연구 메모와 망각초의 기록을 손에 1장씩 생성한다.",
+  "tags": [
+    "unique",
+    "lead",
+    "tower",
+    "value"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "tower-research-note",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "tower-forget-me-not",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/tower-virgil.webp",
+  "artCrop": {
+    "x": 0.004,
+    "y": 0.038,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "hero-arakin",
+  "name": "아라킨 린스테드",
+  "faction": "neutral",
+  "maxHealth": 30,
+  "power": {
+    "name": "실적 압박",
+    "cost": 2,
+    "text": "카드 1장을 뽑고 내 영웅에게 2 피해를 준다.",
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 1
+      },
+      {
+        "type": "damage",
+        "target": "friendlyHero",
+        "amount": 2
+      }
+    ]
+  },
+  "portraitUrl": "assets/heroes/hero-arakin.webp",
+  "portraitCrop": {
+    "x": 0.5,
+    "y": 0.144,
+    "zoom": 1
+  },
+  "dialogues": [
+    "그걸 왜 저에게 물어보십니까?",
+    "알아서 하세요.",
+    "적당히 하시죠.",
+    "비밀입니다. 보안 등급이?",
+    "어허... 알 만한 사람이.",
+    "그만, 그만 그만!",
+    "억지 쓰지 마시죠."
+  ],
+  "catalogOrder": 6
+}

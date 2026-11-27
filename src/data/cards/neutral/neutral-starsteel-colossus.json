@@ -1,0 +1,27 @@
+{
+  "id": "neutral-starsteel-colossus",
+  "name": "현자의 석상",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 8,
+  "attack": 6,
+  "health": 8,
+  "text": "도발. 보호막.",
+  "tags": [
+    "unique",
+    "taunt",
+    "shield",
+    "neutral",
+    "high-value",
+    "keystone",
+    "finisher",
+    "defense"
+  ],
+  "effects": [],
+  "artUrl": "assets/cards/neutral-starsteel-colossus.webp",
+  "artCrop": {
+    "x": 0.363,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

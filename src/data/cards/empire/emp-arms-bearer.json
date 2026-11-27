@@ -1,0 +1,27 @@
+{
+  "id": "emp-arms-bearer",
+  "name": "병기 운반병",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 1,
+  "attack": 2,
+  "health": 2,
+  "text": "이 하수인에게 처음 장비가 장착되면 생명력 +1.",
+  "tags": [
+    "empire",
+    "equipment",
+    "tempo",
+    "set-v0798"
+  ],
+  "effects": [],
+  "equipmentAttachedBuff": {
+    "health": 1,
+    "once": true
+  },
+  "artUrl": "assets/cards/emp-arms-bearer.webp",
+  "artCrop": {
+    "x": 0.49,
+    "y": 0.161,
+    "zoom": 1.22
+  }
+}

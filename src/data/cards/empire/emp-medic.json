@@ -1,0 +1,27 @@
+{
+  "id": "emp-medic",
+  "name": "전선 의무관",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 4,
+  "text": "출전: 내 영웅을 2 회복한다.",
+  "tags": [
+    "empire"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "heal",
+      "target": "friendlyHero",
+      "amount": 2
+    }
+  ],
+  "artUrl": "assets/cards/emp-medic.webp",
+  "artCrop": {
+    "x": 0.307,
+    "y": 0.23,
+    "zoom": 1.02
+  }
+}

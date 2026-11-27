@@ -1,0 +1,27 @@
+{
+  "id": "seria-cocoon-sentinel",
+  "name": "고치 파수꾼",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 6,
+  "text": "죽음: 실거미 하나를 소환한다.",
+  "tags": [
+    "seria"
+  ],
+  "effects": [
+    {
+      "trigger": "onDeath",
+      "type": "summon",
+      "cardId": "seria-silk-token",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/seria-cocoon-sentinel.webp",
+  "artCrop": {
+    "x": 0.489,
+    "y": 0.308,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "emp-smith",
+  "name": "제국 대장장이",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 2,
+  "attack": 2,
+  "health": 2,
+  "text": "출전: 선택한 아군 하수인에게 공격력 +1.",
+  "tags": [
+    "empire"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenFriendlyUnit",
+      "attack": 1,
+      "health": 0
+    }
+  ],
+  "artUrl": "assets/cards/emp-smith.webp"
+}

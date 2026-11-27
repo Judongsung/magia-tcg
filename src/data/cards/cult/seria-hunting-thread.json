@@ -1,0 +1,38 @@
+{
+  "id": "seria-hunting-thread",
+  "name": "사냥의 포획실",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 아군 하수인에게 +1/+2를 부여하고 선택한 적 하수인과 연결한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "hunter",
+      "attack": 1,
+      "health": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "connect",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "hunter",
+      "secondaryTarget": "chosenEnemyUnit",
+      "secondaryTargetKey": "prey"
+    }
+  ],
+  "tags": [
+    "seria",
+    "connect",
+    "buff",
+    "branch-link-tempo"
+  ],
+  "artUrl": "assets/cards/seria-hunting-thread.webp",
+  "artCrop": {
+    "x": 0.636,
+    "y": 0.448,
+    "zoom": 1.05
+  }
+}

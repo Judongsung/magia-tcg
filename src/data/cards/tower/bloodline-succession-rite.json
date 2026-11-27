@@ -1,0 +1,41 @@
+{
+  "id": "bloodline-succession-rite",
+  "name": "붉은 밤의 계승식",
+  "faction": "tower",
+  "type": "project",
+  "cost": 2,
+  "text": "착수 후 내 영웅을 합계 6 회복하면 완료: 덱 또는 무덤에서 나탈리아 카스투노바를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "project": {
+    "stat": "heroHealingDone",
+    "goal": 6,
+    "progressLabel": "영웅 회복량"
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "searchCard",
+      "cardId": "bloodline-natalia",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "bloodline",
+    "healing",
+    "search",
+    "core"
+  ],
+  "artUrl": "assets/cards/bloodline-succession-rite.webp",
+  "artCrop": {
+    "x": 0.496,
+    "y": 0.341,
+    "zoom": 1.08
+  }
+}

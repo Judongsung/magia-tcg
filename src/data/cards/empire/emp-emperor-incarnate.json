@@ -1,0 +1,33 @@
+{
+  "id": "emp-emperor-incarnate",
+  "name": "제국 황제",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 9,
+  "attack": 5,
+  "health": 8,
+  "text": "도발. 처음 죽을 때 제국 황제 · 무투를 소환한다.",
+  "tags": [
+    "unique",
+    "lead",
+    "taunt",
+    "empire",
+    "high-value",
+    "finisher"
+  ],
+  "effects": [
+    {
+      "trigger": "onDeath",
+      "type": "summon",
+      "cardId": "emp-emperor-martial",
+      "amount": 1,
+      "oncePerGameKey": "emp-emperor-martial-phase"
+    }
+  ],
+  "artUrl": "assets/cards/emp-emperor-incarnate.webp",
+  "artCrop": {
+    "x": 0.512,
+    "y": 0.111,
+    "zoom": 1.22
+  }
+}

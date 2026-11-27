@@ -1,0 +1,68 @@
+{
+  "id": "hero-sigmund",
+  "name": "협회장 지그문트",
+  "faction": "neutral",
+  "maxHealth": 30,
+  "power": {
+    "name": "업무 배정",
+    "cost": 2,
+    "text": "하나를 선택한다. 1/2 현장 파견 인원 하나를 소환하거나, 선택한 아군 하수인에게 +1/+2를 부여한다.",
+    "effects": [
+      {
+        "type": "chooseOne",
+        "choiceId": "hero-sigmund-assignment",
+        "prompt": "업무 배정 방식을 선택하세요.",
+        "options": [
+          {
+            "id": "deploy",
+            "label": "현장 배치",
+            "description": "1/2 현장 파견 인원 하나를 소환한다.",
+            "aiScore": 5.1,
+            "effects": [
+              {
+                "type": "summon",
+                "cardId": "association-field-staff-token",
+                "amount": 1,
+                "summonTransform": {
+                  "baseAttack": 1,
+                  "baseHealth": 2
+                }
+              }
+            ]
+          },
+          {
+            "id": "support",
+            "label": "집중 지원",
+            "description": "선택한 아군 하수인에게 +1/+2를 부여한다.",
+            "aiScore": 5.2,
+            "effects": [
+              {
+                "type": "buff",
+                "target": "chosenFriendlyUnit",
+                "attack": 1,
+                "health": 2
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "portraitUrl": "assets/heroes/hero-sigmund.webp",
+  "portraitCrop": {
+    "x": 0.513,
+    "y": 0.117,
+    "zoom": 1
+  },
+  "dialogues": [
+    "각하.",
+    "반려.",
+    "이런... 씹.....",
+    "다시 생각해.",
+    "하... 다시.",
+    "최선인가?",
+    "훌륭하다.",
+    "휴가라도 갔다 오는 게 좋겠군."
+  ],
+  "catalogOrder": 5
+}

@@ -1,0 +1,43 @@
+{
+  "id": "principia-engineer-heart-stage",
+  "name": "엔지니어 하트 메인 스테이지",
+  "faction": "principia",
+  "type": "project",
+  "cost": 2,
+  "text": "진행 중 턴마다 처음으로, 이전에 기록하지 않은 엔지니어 하트를 전용 칸에 소환하면 기술 단계가 1 상승한다. 기술 단계 3을 달성하고 서로 다른 멤버 다섯을 전용 칸에 소환하면 완료: 내 덱 또는 무덤에서 하나된 별 엔지니어 하트를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "project": {
+    "stat": "engineerHeartFormation",
+    "goal": 5,
+    "progressLabel": "정위치 멤버",
+    "engineerHeartProject": true
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "searchCard",
+      "cardId": "principia-engineer-heart-united-star",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "principia",
+    "engineer-heart",
+    "progress",
+    "search",
+    "set-v085"
+  ],
+  "artUrl": "assets/cards/principia-engineer-heart-stage.webp",
+  "artCrop": {
+    "x": 0.502,
+    "y": 0.172,
+    "zoom": 1.08
+  }
+}

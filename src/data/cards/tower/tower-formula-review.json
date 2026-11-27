@@ -1,0 +1,34 @@
+{
+  "id": "tower-formula-review",
+  "name": "마법식 재검토",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 3,
+  "text": "카드 1장을 뽑고 연구 메모 1장을 손에 생성한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "tower-research-note",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "tower",
+    "draw",
+    "generated"
+  ],
+  "artUrl": "assets/cards/tower-formula-review.webp",
+  "artCrop": {
+    "x": 0.496,
+    "y": 0.228,
+    "zoom": 1.05
+  }
+}

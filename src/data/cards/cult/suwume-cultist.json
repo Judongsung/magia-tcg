@@ -1,0 +1,29 @@
+{
+  "id": "suwume-cultist",
+  "name": "극소신의 신도",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 2,
+  "attack": 2,
+  "health": 2,
+  "text": "죽음: 무작위 적 하수인에게 중독을 부여한다.",
+  "tags": [
+    "suwume"
+  ],
+  "effects": [
+    {
+      "trigger": "onDeath",
+      "type": "applyStatus",
+      "target": "randomEnemyUnit",
+      "status": "poison",
+      "stacks": 1,
+      "duration": 2
+    }
+  ],
+  "artUrl": "assets/cards/suwume-cultist.webp",
+  "artCrop": {
+    "x": 0.393,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

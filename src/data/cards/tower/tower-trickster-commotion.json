@@ -1,0 +1,31 @@
+{
+  "id": "tower-trickster-commotion",
+  "name": "트릭스터의 대소동",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 3,
+  "text": "적 전장에 1/1 토끼를 넷 소환하고, 카드를 2장 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "tower-trickster-rabbit",
+      "amount": 4,
+      "side": "enemy",
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "tower",
+    "trickster",
+    "summon",
+    "draw",
+    "temporary-exile-support"
+  ],
+  "artUrl": "assets/cards/tower-trickster-commotion.webp"
+}

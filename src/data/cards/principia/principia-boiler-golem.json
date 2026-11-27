@@ -1,0 +1,32 @@
+{
+  "id": "principia-boiler-golem",
+  "name": "고압 보일러 골렘",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 5,
+  "text": "도발. 내 턴 종료: 자신을 1 수복한다.",
+  "tags": [
+    "taunt",
+    "principia",
+    "siege",
+    "machine",
+    "repair",
+    "set-v056"
+  ],
+  "effects": [
+    {
+      "trigger": "turnEnd",
+      "type": "repair",
+      "target": "self",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/principia-boiler-golem.webp",
+  "artCrop": {
+    "x": 0.229,
+    "y": 0.101,
+    "zoom": 1.22
+  }
+}

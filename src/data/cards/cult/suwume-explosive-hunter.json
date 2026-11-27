@@ -1,0 +1,31 @@
+{
+  "id": "suwume-explosive-hunter",
+  "name": "폭독 사냥충",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 4,
+  "text": "속공. 출전: 중독된 적 하수인 하나에게 1 피해를 줄 수 있다.",
+  "tags": [
+    "rush",
+    "suwume",
+    "tempo",
+    "branch-tempo"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenPoisonedEnemyUnit",
+      "amount": 1,
+      "optionalTarget": true
+    }
+  ],
+  "artUrl": "assets/cards/suwume-explosive-hunter.webp",
+  "artCrop": {
+    "x": 0.422,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

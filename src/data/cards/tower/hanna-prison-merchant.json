@@ -1,0 +1,39 @@
+{
+  "id": "hanna-prison-merchant",
+  "name": "축제의 노점상",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 3,
+  "text": "등장: 다른 아군 하수인 하나를 유폐한다. 카드 2장을 뽑는다. 파괴되면 유폐된다.",
+  "tags": [
+    "hanna",
+    "exile",
+    "draw",
+    "value",
+    "set-v077"
+  ],
+  "effects": [
+    {
+      "trigger": "onEnter",
+      "type": "moveCard",
+      "target": "chosenOtherFriendlyUnit",
+      "targetKey": "merchantPayment",
+      "to": "exile"
+    },
+    {
+      "trigger": "onEnter",
+      "type": "draw",
+      "amount": 2,
+      "requiresTargetKey": "merchantPayment"
+    }
+  ],
+  "deathReplacement": "exile",
+  "artUrl": "assets/cards/hanna-prison-merchant.webp",
+  "artCrop": {
+    "x": 0.334,
+    "y": 0.13,
+    "zoom": 1.22
+  }
+}

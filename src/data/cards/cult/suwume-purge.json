@@ -1,0 +1,25 @@
+{
+  "id": "suwume-purge",
+  "name": "독성 정제",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 1,
+  "text": "선택한 아군 하수인의 중독을 제거한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "removeStatus",
+      "target": "chosenPoisonedFriendlyUnit",
+      "status": "poison"
+    }
+  ],
+  "tags": [
+    "suwume"
+  ],
+  "artUrl": "assets/cards/suwume-purge.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.144,
+    "zoom": 1.05
+  }
+}

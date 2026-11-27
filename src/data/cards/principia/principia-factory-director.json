@@ -1,0 +1,53 @@
+{
+  "id": "principia-factory-director",
+  "name": "자동인형 공장장",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 6,
+  "attack": 4,
+  "health": 6,
+  "text": "출전: 표준 자동인형 하나를 소환하고 표준 규격 부품 2장을 손에 생성한다. 다른 아군 기계는 공격력 +1.",
+  "tags": [
+    "unique",
+    "principia",
+    "engineer",
+    "automaton",
+    "engine",
+    "high-value",
+    "finisher",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "principia-clockwork-doll",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "principia-spare-part",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 2
+    }
+  ],
+  "auras": [
+    {
+      "type": "stat",
+      "target": "allOtherFriendlyUnits",
+      "attack": 1,
+      "health": 0,
+      "filter": {
+        "tag": "machine"
+      }
+    }
+  ],
+  "artUrl": "assets/cards/principia-factory-director.webp",
+  "artCrop": {
+    "x": 0.233,
+    "y": 0.312,
+    "zoom": 1.22
+  }
+}

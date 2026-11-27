@@ -1,0 +1,30 @@
+{
+  "id": "association-arakin",
+  "name": "아라킨 린스테드",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 6,
+  "attack": 3,
+  "health": 5,
+  "text": "출전: 협회 전투원 하나를 입회 조건을 무시하고 소환한다. 그 하수인은 속공을 얻는다.",
+  "tags": [
+    "unique",
+    "lead",
+    "association"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-specialist",
+      "amount": 1,
+      "bypassAdmission": true,
+      "summonTransform": {
+        "grantTags": [
+          "rush"
+        ]
+      }
+    }
+  ],
+  "artUrl": "assets/cards/association-arakin.webp"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "seria-mother-thread",
+  "name": "모신의 실마리",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 덱 또는 무덤에서 거미모신 세리아를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "seria-goddess",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "seria",
+    "search",
+    "core"
+  ],
+  "artUrl": "assets/cards/seria-mother-thread.webp",
+  "artCrop": {
+    "x": 0.479,
+    "y": 0.366,
+    "zoom": 1.05
+  }
+}

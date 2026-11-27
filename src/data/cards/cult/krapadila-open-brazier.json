@@ -1,0 +1,31 @@
+{
+  "id": "krapadila-open-brazier",
+  "name": "화로 개방",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 4,
+  "text": "적 하나에게 4 피해를 준다. 내 패의 꺼지지 않는 불씨 또는 범해진 신의 사생아를 원하는 만큼 소모할 수 있으며, 소모한 카드 하나마다 피해가 3 증가한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "consumeHandFuelForDamage",
+      "target": "chosenEnemy",
+      "cardIds": [
+        "krapadila-undying-ember",
+        "krapadila-defiled-bastard"
+      ],
+      "baseAmount": 4,
+      "perCard": 3,
+      "prompt": "화로 개방에 바칠 불씨와 사생아를 선택하세요."
+    }
+  ],
+  "tags": [
+    "krapadila",
+    "eternal-flame",
+    "damage",
+    "finisher",
+    "ember-consumer",
+    "set-v0541"
+  ],
+  "artUrl": "assets/cards/krapadila-open-brazier.webp"
+}

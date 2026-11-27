@@ -1,0 +1,21 @@
+{
+  "id": "tower-spark",
+  "name": "응용마법: 충격",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 1,
+  "text": "선택한 적 하수인에게 2 피해를 준다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "tower",
+    "removal"
+  ],
+  "artUrl": "assets/cards/tower-spark.webp"
+}

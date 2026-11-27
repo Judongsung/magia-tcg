@@ -1,0 +1,27 @@
+{
+  "id": "principia-escaped-yokai-subject",
+  "name": "탈출한 요괴 개조체",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 2,
+  "attack": 1,
+  "health": 2,
+  "text": "이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다. 죽으면 무덤로 가지 않고 굶주린 요괴 개조체가 되어 손으로 돌아간다.",
+  "tags": [
+    "unique",
+    "principia",
+    "yokai-subject",
+    "forced-play",
+    "evolution",
+    "set-v084"
+  ],
+  "effects": [],
+  "forcedPlayFromHand": true,
+  "evolvesOnDeathTo": "principia-starving-yokai-subject",
+  "artUrl": "assets/cards/principia-escaped-yokai-subject.webp",
+  "artCrop": {
+    "x": 0.497,
+    "y": 0.268,
+    "zoom": 1.22
+  }
+}

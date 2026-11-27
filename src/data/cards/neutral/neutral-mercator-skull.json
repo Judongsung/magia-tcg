@@ -1,0 +1,30 @@
+{
+  "id": "neutral-mercator-skull",
+  "name": "메르카토르의 해골",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 1,
+  "text": "이번 대전 동안 상대의 손패를 공개한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "revealEnemyHand"
+    }
+  ],
+  "tags": [
+    "neutral",
+    "pirate",
+    "treasure",
+    "generated",
+    "information",
+    "set-v083"
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/neutral-mercator-skull.webp",
+  "artCrop": {
+    "x": 0.498,
+    "y": 0.371,
+    "zoom": 1.05
+  }
+}

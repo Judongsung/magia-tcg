@@ -1,0 +1,31 @@
+{
+  "id": "principia-automaton-assembler",
+  "name": "자동인형 조립공",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 2,
+  "attack": 2,
+  "health": 3,
+  "text": "출전: 표준 자동인형 하나를 소환한다.",
+  "tags": [
+    "principia",
+    "engineer",
+    "automaton",
+    "summon",
+    "set-v053"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "principia-clockwork-doll",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/principia-automaton-assembler.webp",
+  "artCrop": {
+    "x": 0.286,
+    "y": 0.184,
+    "zoom": 1.22
+  }
+}

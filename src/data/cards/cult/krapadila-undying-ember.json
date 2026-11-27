@@ -1,0 +1,72 @@
+{
+  "id": "krapadila-undying-ember",
+  "name": "꺼지지 않는 불씨",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 1,
+  "text": "턴마다 한 번만 사용할 수 있다. 적 하수인에게 사용하면 2 피해를 주고 이 카드 1장을 손에 생성한다. 내 영웅에게 사용하면 이 카드를 완전히 소모하고 생명력을 3 회복한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "branchByTargetKind",
+      "target": "chosenEnemyUnitOrDamagedFriendlyHero",
+      "prompt": "피해를 줄 적 하수인 또는 회복할 내 영웅을 선택하세요.",
+      "branches": [
+        {
+          "kind": "unit",
+          "side": "enemy",
+          "effects": [
+            {
+              "type": "damage",
+              "target": "branchTarget",
+              "amount": 2
+            },
+            {
+              "type": "createCard",
+              "cardId": "krapadila-undying-ember",
+              "zone": "hand",
+              "side": "friendly",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "kind": "hero",
+          "side": "friendly",
+          "effects": [
+            {
+              "type": "consumeSourceCard"
+            },
+            {
+              "type": "heal",
+              "target": "branchTarget",
+              "amount": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "krapadila",
+    "eternal-flame",
+    "undying-ember",
+    "generated",
+    "damage",
+    "healing",
+    "flexible-target",
+    "set-v079"
+  ],
+  "conditions": [
+    {
+      "type": "gameStat",
+      "side": "friendly",
+      "stat": "eternalFlamesThisTurn",
+      "min": 1,
+      "not": true
+    }
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/krapadila-undying-ember.webp"
+}

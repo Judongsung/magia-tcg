@@ -1,0 +1,33 @@
+{
+  "id": "neutral-disjunction",
+  "name": "부숴! 그리고 삼켜!",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 3,
+  "text": "적 장비 하나를 파괴한다. 내 영웅을 4 회복한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "destroyEquipment",
+      "target": "chosenEnemyEquipment"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "heal",
+      "target": "friendlyHero",
+      "amount": 4
+    }
+  ],
+  "tags": [
+    "basic",
+    "equipment-hate",
+    "healing",
+    "neutral"
+  ],
+  "artUrl": "assets/cards/neutral-disjunction.webp",
+  "artCrop": {
+    "x": 0.529,
+    "y": 0.284,
+    "zoom": 1.05
+  }
+}

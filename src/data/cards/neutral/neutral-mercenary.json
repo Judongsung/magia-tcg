@@ -1,0 +1,60 @@
+{
+  "id": "neutral-mercenary",
+  "name": "자유 용병",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 4,
+  "attack": 4,
+  "health": 4,
+  "text": "출전: 계약을 하나 선택한다. 선봉 계약은 공격력 +2, 호위 계약은 생명력 +2.",
+  "tags": [
+    "basic",
+    "tempo",
+    "choice",
+    "neutral"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "neutral-mercenary-contract",
+      "prompt": "용병에게 맡길 계약을 선택하세요.",
+      "options": [
+        {
+          "id": "vanguard",
+          "label": "선봉 계약",
+          "description": "이 하수인에게 공격력 +2.",
+          "aiScore": 5,
+          "effects": [
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 2,
+              "health": 0
+            }
+          ]
+        },
+        {
+          "id": "escort",
+          "label": "호위 계약",
+          "description": "이 하수인에게 생명력 +2.",
+          "aiScore": 4.8,
+          "effects": [
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 0,
+              "health": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/neutral-mercenary.webp",
+  "artCrop": {
+    "x": 0.468,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

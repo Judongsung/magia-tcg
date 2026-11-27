@@ -1,0 +1,32 @@
+{
+  "id": "hanna-backstage-double",
+  "name": "무대 뒤의 대역",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 3,
+  "text": "이 하수인이 유폐되면 내 패의 무작위 카드 하나의 비용을 1 감소시킨다. 파괴되면 유폐된다.",
+  "tags": [
+    "hanna",
+    "exile",
+    "cost-reduction",
+    "value",
+    "set-v0798"
+  ],
+  "effects": [
+    {
+      "trigger": "onExile",
+      "type": "reduceRandomHandCost",
+      "amount": 1,
+      "minimumCost": 0
+    }
+  ],
+  "deathReplacement": "exile",
+  "artUrl": "assets/cards/hanna-backstage-double.webp",
+  "artCrop": {
+    "x": 0.473,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

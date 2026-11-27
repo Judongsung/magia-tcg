@@ -1,0 +1,39 @@
+{
+  "id": "principia-heavy-recovery",
+  "name": "중장비 일제 수복",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 4,
+  "text": "모든 상처 입은 아군 하수인을 2 수복하고 조립식 정찰기 하나를 소환한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "allDamagedFriendlyUnits",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "principia-prototype-drone",
+      "amount": 1,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "recoveryAnchor",
+      "optionalTarget": true
+    }
+  ],
+  "tags": [
+    "principia",
+    "siege",
+    "machine",
+    "repair",
+    "summon",
+    "set-v056"
+  ],
+  "artUrl": "assets/cards/principia-heavy-recovery.webp",
+  "artCrop": {
+    "x": 0.887,
+    "y": 0.391,
+    "zoom": 1.05
+  }
+}

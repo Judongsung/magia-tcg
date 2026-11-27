@@ -1,0 +1,21 @@
+{
+  "id": "principia-field-helper",
+  "name": "현장 조립 보조기",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 0,
+  "attack": 1,
+  "health": 1,
+  "text": "프린키피아 기술자가 즉석에서 조립한 소형 기계.",
+  "tags": [
+    "principia",
+    "machine",
+    "automaton",
+    "generated",
+    "set-v055"
+  ],
+  "effects": [],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/principia-field-helper.webp"
+}

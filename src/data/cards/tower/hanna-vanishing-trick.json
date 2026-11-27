@@ -1,0 +1,27 @@
+{
+  "id": "hanna-vanishing-trick",
+  "name": "대상 소실 마술",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 2,
+  "text": "비용이 4 이하인 적 하수인 하나를 임시 유폐한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "exile",
+      "target": "chosenEnemyUnit",
+      "filter": {
+        "maxCost": 4
+      },
+      "temporaryExile": true
+    }
+  ],
+  "tags": [
+    "hanna",
+    "exile",
+    "temporary-exile",
+    "tempo",
+    "set-v077"
+  ],
+  "artUrl": "assets/cards/hanna-vanishing-trick.webp"
+}

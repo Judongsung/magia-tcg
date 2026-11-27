@@ -1,0 +1,108 @@
+{
+  "id": "tower-forbidden-opening",
+  "name": "금단마도: 개문",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 10,
+  "text": "다음 7종 중 하나를 독립적으로 5회 발동한다. 같은 효과가 반복될 수 있다. ① 모든 적 하수인에게 3 피해를 준다. ② 상대 영웅에게 3 피해를 준다. ③ 심해의 수문장 하나를 소환한다. ④ 내 영웅을 4 회복한다. ⑤ 모든 아군 하수인에게 +1/+1을 부여한다. ⑥ 카드 2장을 뽑는다. ⑦ 불안정한 마나 구조체 하나를 소환한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "randomEffect",
+      "amount": 5,
+      "options": [
+        {
+          "id": "ruin-wave",
+          "label": "파멸의 파동",
+          "effects": [
+            {
+              "type": "damage",
+              "target": "allEnemyUnits",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "gaze-beyond",
+          "label": "문 너머의 시선",
+          "effects": [
+            {
+              "type": "damage",
+              "target": "enemyHero",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "gatekeeper-arrival",
+          "label": "수문장의 출현",
+          "effects": [
+            {
+              "type": "summon",
+              "cardId": "tower-abyss-gatekeeper",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "id": "life-backflow",
+          "label": "역류하는 생명",
+          "effects": [
+            {
+              "type": "heal",
+              "target": "friendlyHero",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "id": "overflowing-mana",
+          "label": "넘쳐흐르는 마력",
+          "effects": [
+            {
+              "type": "buff",
+              "target": "allFriendlyUnits",
+              "attack": 1,
+              "health": 1
+            }
+          ]
+        },
+        {
+          "id": "forbidden-knowledge",
+          "label": "금단의 지식",
+          "effects": [
+            {
+              "type": "draw",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "imperfect-summon",
+          "label": "불완전한 소환",
+          "effects": [
+            {
+              "type": "summon",
+              "cardId": "tower-imperfect-familiar",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "unique",
+    "tower",
+    "secret-society",
+    "forbidden-magic",
+    "random",
+    "high-value"
+  ],
+  "artUrl": "assets/cards/tower-forbidden-opening.webp",
+  "artCrop": {
+    "x": 0.578,
+    "y": 1,
+    "zoom": 1.05
+  }
+}

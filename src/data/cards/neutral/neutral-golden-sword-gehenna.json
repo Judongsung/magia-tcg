@@ -1,0 +1,33 @@
+{
+  "id": "neutral-golden-sword-gehenna",
+  "name": "황금검 게헨나",
+  "faction": "neutral",
+  "type": "equipment",
+  "cost": 4,
+  "text": "장착 하수인이 상대 영웅을 세 번 공격하면 이 대전에서 승리한다.",
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host",
+    "attack": 0,
+    "health": 0
+  },
+  "effects": [],
+  "tags": [
+    "neutral",
+    "pirate",
+    "treasure",
+    "equipment",
+    "generated",
+    "finisher",
+    "set-v083"
+  ],
+  "token": true,
+  "collectible": false,
+  "heroAttackWinGoal": 3,
+  "artUrl": "assets/cards/neutral-golden-sword-gehenna.webp",
+  "artCrop": {
+    "x": 0.58,
+    "y": 0,
+    "zoom": 1.14
+  }
+}

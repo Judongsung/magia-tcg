@@ -1,0 +1,31 @@
+{
+  "id": "principia-chief-blueprint",
+  "name": "무언가의 설계도",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 덱에서 프린키피아 수석기술자를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "principia-chief-engineer",
+      "fromZones": [
+        "deck"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "principia",
+    "search",
+    "core"
+  ],
+  "artUrl": "assets/cards/principia-chief-blueprint.webp",
+  "artCrop": {
+    "x": 0.497,
+    "y": 0.336,
+    "zoom": 1.05
+  }
+}

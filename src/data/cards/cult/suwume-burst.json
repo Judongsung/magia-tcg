@@ -1,0 +1,36 @@
+{
+  "id": "suwume-burst",
+  "name": "폭독",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 3,
+  "text": "적 하수인 하나를 선택한다. 그 하수인이 중독 상태라면 폭독을 부여하고, 아니라면 중독을 부여한다. 그 후 그 하수인에게 2 피해를 준다. 폭독에 걸린 하수인이 죽으면 조종자에게 사망 당시 중독 중첩만큼 피해를 준다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "chosenEnemyUnit",
+      "targetKey": "victim",
+      "status": "poison",
+      "stacks": 1,
+      "duration": 2,
+      "ifTargetHasStatus": {
+        "status": "poison",
+        "applyStatus": "explosivePoison",
+        "stacks": 1,
+        "duration": null
+      }
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "targetKey": "victim",
+      "amount": 2
+    }
+  ],
+  "tags": [
+    "suwume"
+  ],
+  "artUrl": "assets/cards/suwume-burst.webp"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "hanna-stolen-key",
+  "name": "축제의 비밀 초대장",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 0,
+  "text": "내 유폐 공간의 하수인 하나를 손으로 가져온다. 그 카드는 다음에 사용할 때 비용이 2 감소한다. 최소 1. 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "chosenFriendlyExileCard",
+      "to": "hand",
+      "filter": {
+        "type": "unit"
+      },
+      "allowExileRecovery": true,
+      "nextUseCostReduction": 2,
+      "nextUseMinimumCost": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "hanna",
+    "exile",
+    "generated",
+    "recovery",
+    "draw",
+    "set-v077"
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/hanna-stolen-key.webp"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "emp-standard",
+  "name": "황금 군기수",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 4,
+  "text": "출전: 다른 모든 아군 하수인에게 공격력 +1.",
+  "tags": [
+    "empire"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allOtherFriendlyUnits",
+      "attack": 1,
+      "health": 0
+    }
+  ],
+  "artUrl": "assets/cards/emp-standard.webp",
+  "artCrop": {
+    "x": 0.428,
+    "y": 0.439,
+    "zoom": 1.22
+  }
+}

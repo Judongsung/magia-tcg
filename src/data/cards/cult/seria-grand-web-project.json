@@ -1,0 +1,37 @@
+{
+  "id": "seria-grand-web-project",
+  "name": "모신의 대망 직조",
+  "faction": "cult",
+  "type": "project",
+  "cost": 2,
+  "text": "착수 후 연결을 3회 만들면 완료: 모신의 실마리 1장을 손에 생성하고 카드 1장을 뽑는다.",
+  "project": {
+    "stat": "linksCreated",
+    "goal": 3,
+    "progressLabel": "만든 연결"
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "createCard",
+      "cardId": "seria-mother-thread",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "seria",
+    "link",
+    "value"
+  ],
+  "artUrl": "assets/cards/seria-grand-web-project.webp"
+}

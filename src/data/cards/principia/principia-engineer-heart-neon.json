@@ -1,0 +1,25 @@
+{
+  "id": "principia-engineer-heart-neon",
+  "name": "엔지니어 하트 네온",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 3,
+  "text": "1번 칸에 있는 동안, 자신과 자신의 오른쪽에 있는 다른 아군 엔지니어 하트들은 공격력 +1.",
+  "tags": [
+    "principia",
+    "engineer-heart",
+    "position",
+    "support",
+    "set-v085"
+  ],
+  "effects": [],
+  "engineerHeartSlot": 1,
+  "artUrl": "assets/cards/principia-engineer-heart-neon.webp",
+  "artCrop": {
+    "x": 0.444,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

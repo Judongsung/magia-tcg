@@ -1,0 +1,24 @@
+{
+  "id": "bloodline-rose-familiar",
+  "name": "핏빛 장미의 권속",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 1,
+  "text": "흡혈.",
+  "tags": [
+    "lifesteal",
+    "bloodline",
+    "generated"
+  ],
+  "effects": [],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/bloodline-rose-familiar.webp",
+  "artCrop": {
+    "x": 0.523,
+    "y": 0,
+    "zoom": 1.12
+  }
+}

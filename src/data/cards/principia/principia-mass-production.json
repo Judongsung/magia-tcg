@@ -1,0 +1,55 @@
+{
+  "id": "principia-mass-production",
+  "name": "양산 체제",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 5,
+  "text": "다목적 작업 드론 둘을 소환한다. 기술 단계가 2 이상이면 하나를 추가로 소환하고, 3이면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "principia-utility-drone",
+      "amount": 2,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "principia-utility-drone",
+      "amount": 1,
+      "target": "chosenFriendlyEmptySlot",
+      "targetKey": "summonAnchor",
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 2
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "heroStatus",
+          "side": "friendly",
+          "status": "technologyProgress",
+          "min": 3
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "principia",
+    "summon",
+    "buff",
+    "machine",
+    "payoff"
+  ],
+  "artUrl": "assets/cards/principia-mass-production.webp"
+}

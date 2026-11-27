@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="stroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#cdb77f" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#8f72b8" stop-opacity="0.25"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#stroke)" stroke-width="2" stroke-linecap="round">
+    <path d="M30 100c8-34 36-62 70-70" opacity="0.5"/>
+    <path d="M540 30c34 8 62 36 70 70" opacity="0.5"/>
+    <path d="M100 330c-34-8-62-36-70-70" opacity="0.5"/>
+    <path d="M610 260c-8 34-36 62-70 70" opacity="0.5"/>
+    <path d="M66 60c16 0 24 8 32 24 8-16 16-24 32-24" opacity="0.38"/>
+    <path d="M574 60c-16 0-24 8-32 24-8-16-16-24-32-24" opacity="0.38"/>
+    <path d="M66 300c16 0 24-8 32-24 8 16 16 24 32 24" opacity="0.38"/>
+    <path d="M574 300c-16 0-24-8-32-24-8 16-16 24-32 24" opacity="0.38"/>
+  </g>
+</svg>

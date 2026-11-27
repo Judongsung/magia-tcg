@@ -1,0 +1,35 @@
+{
+  "id": "suwume-drop",
+  "name": "미세한 독방울",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 1,
+  "text": "선택한 적에게 1 피해를 주고 중독을 부여한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemy",
+      "targetKey": "victim",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "chosenEnemy",
+      "targetKey": "victim",
+      "status": "poison",
+      "stacks": 1,
+      "duration": 2
+    }
+  ],
+  "tags": [
+    "suwume"
+  ],
+  "artUrl": "assets/cards/suwume-drop.webp",
+  "artCrop": {
+    "x": 0.56,
+    "y": 1,
+    "zoom": 1.05
+  }
+}

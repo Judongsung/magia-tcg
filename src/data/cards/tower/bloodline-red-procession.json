@@ -1,0 +1,38 @@
+{
+  "id": "bloodline-red-procession",
+  "name": "진홍 행렬",
+  "faction": "tower",
+  "type": "spell",
+  "cost": 4,
+  "text": "내 영웅을 4 회복하고 모든 아군 혈족에게 공격력 +1을 부여한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "heal",
+      "target": "friendlyHero",
+      "amount": 4
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 1,
+      "health": 0,
+      "filter": {
+        "tag": "bloodline"
+      }
+    }
+  ],
+  "tags": [
+    "bloodline",
+    "buff",
+    "healing",
+    "branch-wide"
+  ],
+  "artUrl": "assets/cards/bloodline-red-procession.webp",
+  "artCrop": {
+    "x": 0.478,
+    "y": 0.292,
+    "zoom": 1.05
+  }
+}

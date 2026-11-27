@@ -1,0 +1,24 @@
+{
+  "id": "neutral-warden",
+  "name": "순회하는 별고래",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "text": "도발. 보호막.",
+  "tags": [
+    "taunt",
+    "shield",
+    "basic",
+    "defense",
+    "neutral"
+  ],
+  "effects": [],
+  "artUrl": "assets/cards/neutral-warden.webp",
+  "artCrop": {
+    "x": 0.488,
+    "y": 0,
+    "zoom": 1.22
+  }
+}

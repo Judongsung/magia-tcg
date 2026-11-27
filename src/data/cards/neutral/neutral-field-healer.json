@@ -1,0 +1,29 @@
+{
+  "id": "neutral-field-healer",
+  "name": "순례에 오른 치유사",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "text": "출전: 내 영웅을 3 회복한다.",
+  "tags": [
+    "basic",
+    "healing",
+    "neutral"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "heal",
+      "target": "friendlyHero",
+      "amount": 3
+    }
+  ],
+  "artUrl": "assets/cards/neutral-field-healer.webp",
+  "artCrop": {
+    "x": 0.452,
+    "y": 0.228,
+    "zoom": 1.22
+  }
+}

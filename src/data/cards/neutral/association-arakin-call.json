@@ -1,0 +1,33 @@
+{
+  "id": "association-arakin-call",
+  "name": "사냥개의 목줄",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "text": "내 덱 또는 무덤에서 아라킨 린스테드를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "association-arakin",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "association",
+    "search",
+    "core",
+    "arakin"
+  ],
+  "artUrl": "assets/cards/association-arakin-call.webp",
+  "artCrop": {
+    "x": 0.493,
+    "y": 0.348,
+    "zoom": 1.05
+  }
+}

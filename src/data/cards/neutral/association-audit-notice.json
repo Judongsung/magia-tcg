@@ -1,0 +1,52 @@
+{
+  "id": "association-audit-notice",
+  "name": "감사 결과 통보",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 3,
+  "text": "선택한 적 하수인에게 3 피해를 준다. 이번 게임에서 적 하수인을 파괴했다면 대신 5 피해.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "targetKey": "auditNoticeTarget",
+      "amount": 3,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "unitsDestroyed",
+          "min": 1,
+          "not": true
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemyUnit",
+      "targetKey": "auditNoticeTarget",
+      "amount": 5,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "unitsDestroyed",
+          "min": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "association",
+    "removal",
+    "branch-removal"
+  ],
+  "artUrl": "assets/cards/association-audit-notice.webp",
+  "artCrop": {
+    "x": 0.535,
+    "y": 0,
+    "zoom": 1.28
+  }
+}

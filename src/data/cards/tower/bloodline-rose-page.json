@@ -1,0 +1,29 @@
+{
+  "id": "bloodline-rose-page",
+  "name": "검은 장미의 시동",
+  "faction": "tower",
+  "type": "unit",
+  "cost": 1,
+  "attack": 2,
+  "health": 3,
+  "text": "출전: 내 영웅에게 2 피해를 준다.",
+  "tags": [
+    "bloodline",
+    "self-damage",
+    "tempo"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 2
+    }
+  ],
+  "artUrl": "assets/cards/bloodline-rose-page.webp",
+  "artCrop": {
+    "x": 0.498,
+    "y": 0.078,
+    "zoom": 1.22
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "principia-spare-part",
+  "name": "표준 규격 부품",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 0,
+  "text": "선택한 아군 하수인에게 공격력 +2 또는 생명력 +2.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "principia-spare-part",
+      "prompt": "부품의 사용처를 선택하세요.",
+      "options": [
+        {
+          "id": "power",
+          "label": "동력 보강",
+          "description": "선택한 아군 하수인에게 공격력 +2.",
+          "aiScore": 3.8,
+          "effects": [
+            {
+              "type": "buff",
+              "target": "chosenFriendlyUnit",
+              "targetKey": "partTarget",
+              "attack": 2,
+              "health": 0
+            }
+          ]
+        },
+        {
+          "id": "frame",
+          "label": "외장 보강",
+          "description": "선택한 아군 하수인에게 생명력 +2.",
+          "aiScore": 4,
+          "effects": [
+            {
+              "type": "buff",
+              "target": "chosenFriendlyUnit",
+              "targetKey": "partTarget",
+              "attack": 0,
+              "health": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "principia",
+    "part",
+    "generated",
+    "choice",
+    "set-v053"
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/principia-spare-part.webp",
+  "artCrop": {
+    "x": 0.03,
+    "y": 0.488,
+    "zoom": 1.05
+  }
+}

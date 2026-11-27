@@ -1,0 +1,55 @@
+{
+  "id": "neutral-tactical-pivot",
+  "name": "전술 전환",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 2,
+  "text": "하나를 선택한다. 적 하수인에게 2 피해를 주거나, 상처 입은 아군 하수인을 3 봉합한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "neutral-tactical-pivot",
+      "prompt": "이번 전술의 방향을 선택하세요.",
+      "options": [
+        {
+          "id": "pressure",
+          "label": "압박 전술",
+          "description": "선택한 적 하수인에게 2 피해를 준다.",
+          "aiScore": 4.2,
+          "effects": [
+            {
+              "type": "damage",
+              "target": "chosenEnemyUnit",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "recovery",
+          "label": "수습 전술",
+          "description": "상처 입은 아군 하수인 하나를 3 봉합.",
+          "aiScore": 4,
+          "effects": [
+            {
+              "type": "repair",
+              "target": "chosenDamagedFriendlyUnit",
+              "amount": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "neutral",
+    "choice",
+    "utility"
+  ],
+  "artUrl": "assets/cards/neutral-tactical-pivot.webp",
+  "artCrop": {
+    "x": 0.504,
+    "y": 0.212,
+    "zoom": 1.05
+  }
+}

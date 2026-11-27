@@ -1,0 +1,31 @@
+{
+  "id": "seria-mending",
+  "name": "모신의 봉합",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 3,
+  "text": "상처 입은 모든 아군 하수인을 2 봉합하고 카드 1장을 뽑는다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "repair",
+      "target": "allDamagedFriendlyUnits",
+      "amount": 2,
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "seria"
+  ],
+  "artUrl": "assets/cards/seria-mending.webp",
+  "artCrop": {
+    "x": 0.482,
+    "y": 0.391,
+    "zoom": 1.05
+  }
+}

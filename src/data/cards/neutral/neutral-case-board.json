@@ -1,0 +1,43 @@
+{
+  "id": "neutral-case-board",
+  "name": "사건판 정리",
+  "faction": "neutral",
+  "type": "project",
+  "cost": 2,
+  "text": "착수 후 단서 기록을 3장 사용하면 완료: 덱 또는 무덤에서 닐스 보어를 찾아 손으로 가져오고 단서 기록 1장을 생성한다.",
+  "project": {
+    "stat": "clueRecordsUsed",
+    "goal": 3,
+    "progressLabel": "사용한 단서"
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "searchCard",
+      "cardId": "neutral-niels-bohr",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand"
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "createCard",
+      "cardId": "neutral-clue-record",
+      "zone": "hand",
+      "side": "friendly",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "unique",
+    "project",
+    "engine",
+    "neutral",
+    "detective",
+    "clue",
+    "set-v056"
+  ],
+  "artUrl": "assets/cards/neutral-case-board.webp"
+}

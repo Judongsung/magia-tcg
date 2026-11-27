@@ -1,0 +1,57 @@
+{
+  "id": "emp-stance-transition",
+  "name": "공수 전환",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 2,
+  "text": "선택한 아군 하수인에게 공격 태세 또는 방어 태세를 부여한다.",
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "emp-stance-transition",
+      "prompt": "무인이 취할 태세를 선택하세요.",
+      "options": [
+        {
+          "id": "attack",
+          "label": "공격 태세",
+          "description": "선택한 아군 하수인에게 공격력 +2.",
+          "aiScore": 4.4,
+          "effects": [
+            {
+              "type": "buff",
+              "target": "chosenFriendlyUnit",
+              "targetKey": "stanceTarget",
+              "attack": 2,
+              "health": 0
+            }
+          ]
+        },
+        {
+          "id": "defense",
+          "label": "방어 태세",
+          "description": "선택한 아군 하수인에게 생명력 +3.",
+          "aiScore": 4.8,
+          "effects": [
+            {
+              "type": "buff",
+              "target": "chosenFriendlyUnit",
+              "targetKey": "stanceTarget",
+              "attack": 0,
+              "health": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "empire",
+    "martial",
+    "stance",
+    "choice",
+    "buff",
+    "set-v053"
+  ],
+  "artUrl": "assets/cards/emp-stance-transition.webp"
+}
