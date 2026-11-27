@@ -18,7 +18,7 @@
   margin-bottom: 1rem;
   border: 1px solid currentColor;
   border-radius: 3px;
-  color: #786849;
+  color: #aaa;
   transform: rotate(8deg);
 }
 
@@ -28,7 +28,7 @@
   inset: -1px;
   border: inherit;
   border-radius: inherit;
-  background: var(--paper);
+  background: var(--background);
   transform: translateX(-.38rem) rotate(-16deg);
 }
 
@@ -46,6 +46,8 @@
   gap: .45rem;
   width: min(100%, 13.5rem);
   margin: 3rem auto 0;
+  padding: 0;
+  list-style: none;
 }
 
 .menu-button {
@@ -60,23 +62,22 @@
   cursor: pointer;
 }
 
-.menu-button:hover { background: #ebe7de; }
-.title-menu .menu-button:first-child { background: var(--ink); color: var(--paper); }
-.title-menu .menu-button:first-child:hover { background: #454039; }
-.menu-button:focus-visible, .size-setting input:focus-visible { outline: 2px solid #886537; outline-offset: 3px; }
+.menu-button:hover { background: #202020; }
+.title-menu li:first-child .menu-button { border: 1px solid #888; }
+.menu-button:focus-visible, .size-setting input:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
 
 .title-panel {
   width: min(calc(100% - 3rem), 23rem);
   padding: 2rem;
-  border: 1px solid #c9c4b9;
+  border: 1px solid #777;
   border-radius: 4px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--background);
+  color: var(--foreground);
 }
 
-.title-panel::backdrop { background: rgb(29 26 22 / 35%); }
+.title-panel::backdrop { background: rgb(0 0 0 / 75%); }
 .title-panel h2 { margin: 0; font-size: 1.4rem; }
 .title-panel p, .size-setting { margin: 1.25rem 0; line-height: 1.65; }
 .size-setting { display: flex; align-items: center; gap: .55rem; cursor: pointer; }
-.size-setting input { width: 1.1rem; height: 1.1rem; accent-color: var(--ink); }
-.title-panel .menu-button { border: 1px solid #c9c4b9; }
+.size-setting input { width: 1.1rem; height: 1.1rem; accent-color: var(--foreground); }
+.title-panel .menu-button { border: 1px solid #777; }

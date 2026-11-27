@@ -1,9 +1,10 @@
 :root {
-  --ink: #25241f;
-  --paper: #f7f5ef;
+  color-scheme: dark;
+  --foreground: #fff;
+  --background: #000;
   font-family: system-ui, sans-serif;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--foreground);
+  background: var(--background);
 }
 
 :root.large-text { font-size: 125%; }
