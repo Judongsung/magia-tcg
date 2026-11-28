@@ -9,11 +9,13 @@ import type { BattleDecks } from '../../game/decks/definition.ts'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import { BattleHistory } from './BattleHistory.tsx'
+import { MulliganPanel } from './MulliganPanel.tsx'
+import { BATTLE_ACTION, BATTLE_PHASE } from '../../constants/battle.ts'
 import { actionChoices, nextEffectChoices, optionLabel, type EffectOption } from './effectChoices.ts'
 import { useBattleDrag } from './useBattleDrag.ts'
 import { BATTLE_MOTION_MS } from './battleMotion.ts'
 import { useBattlePresentation } from './useBattlePresentation.ts'
-import { CardFace, FieldRow, HeroBanner, ManaDisplay } from './BattlePieces.tsx'
+import { CardFace, FieldRow, HeroBanner, FieldResources } from './BattlePieces.tsx'
 import { ZoneButtons, ZoneDialog, type ZoneSelection } from './BattleZones.tsx'
 import './battle-screen.css'
 
@@ -227,6 +229,15 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
     </section>
   }
 
+  if (state.phase === BATTLE_PHASE.MULLIGAN) {
+    return <MulliganPanel hand={me.hand} actions={actions.filter(action => action.type === BATTLE_ACTION.MULLIGAN)}
+      text={text} onBack={onBack} onConfirm={action => {
+        const confirmed = applyBattleAction(state, 0, action)
+
+        commit(applyBattleAction(confirmed, 1, { type: BATTLE_ACTION.MULLIGAN, replace: [] }))
+      }} />
+  }
+
   return <main className="arena" {...drag.bindings} data-dragging={drag.dragging}
     style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms' } as CSSProperties}>
     <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
@@ -245,7 +256,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
         <FieldRow owner={1} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
           enabled={i => Boolean(directOption(enemy.board[i]?.instanceId) || slotActions(1, i).length)}
           onSlot={i => pickSlot(1, i)} onHover={onHover} />
-        <ManaDisplay player={enemy} label={labels.enemyMana} />
+        <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} />
         <div className="arena-divider" role="status"><i /><b>{battleMessage(text, 'turnNumber', { turn: state.turn })}</b>
           <span>{isPlacement ? labels.chooseSlot : selection?.kind === 'attack' ? labels.attackTarget : decision.options.some(option => option.direct) ? labels.chooseTarget : turn}</span><i />
           {selection && !menuOptions.length && !decision.complete && <button type="button" className="arena-cancel" onClick={() => select(null)}>{labels.cancel}</button>}
@@ -254,7 +265,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
           canDrag={i => !choices.length && slotActions(0, i).some(action => action.type === 'attack')}
           enabled={i => Boolean(directOption(me.board[i]?.instanceId) || slotActions(0, i).length)}
           selected={selection?.kind === 'attack' ? selection.id : undefined} onSlot={i => pickSlot(0, i)} onHover={onHover} />
-        <ManaDisplay player={me} label={labels.myMana} />
+        <FieldResources player={me} manaLabel={labels.myMana} text={text} />
       </div>
       <div className="arena-band arena-band--mine">
         <HeroBanner deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)} hit={motion?.heroes.has(0)}
