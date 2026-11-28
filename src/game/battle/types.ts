@@ -1,11 +1,14 @@
-import type { BATTLE_ACTION, BATTLE_PHASE } from '../../constants/battle.ts'
+import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET } from '../../constants/battle.ts'
 
 export type PlayerIndex = 0 | 1
-export type AttackTarget = number | 'hero'
+export type AttackTarget = number | typeof HERO_TARGET
+export type EffectSelections = Record<string, string | number>
 
 export interface BattleCard {
   instanceId: number
   cardId: string
+  costAdjustment?: number
+  minimumCost?: number
 }
 
 export interface BattleUnit extends BattleCard {
@@ -25,6 +28,7 @@ export interface BattlePlayer {
   maxMana: number
   fatigue: number
   mulliganDone: boolean
+  opponentHandRevealed: boolean
   deck: BattleCard[]
   hand: BattleCard[]
   board: (BattleUnit | null)[]
@@ -40,12 +44,13 @@ export interface BattleState {
   randomState: number
   nextInstanceId: number
   players: [BattlePlayer, BattlePlayer]
-  result: { winner: PlayerIndex | null; reason: 'hero-defeated' | 'fatigue' | 'surrender' | 'turn-limit' } | null
+  result: { winner: PlayerIndex | null; reason: (typeof BATTLE_END_REASON)[keyof typeof BATTLE_END_REASON] } | null
 }
 
 export type BattleAction =
   | { type: typeof BATTLE_ACTION.MULLIGAN; replace: number[] }
-  | { type: typeof BATTLE_ACTION.SUMMON; instanceId: number; slot: number }
+  | { type: typeof BATTLE_ACTION.SUMMON; instanceId: number; slot: number; choices?: EffectSelections }
+  | { type: typeof BATTLE_ACTION.CAST; instanceId: number; choices?: EffectSelections }
   | { type: typeof BATTLE_ACTION.MANA_TOKEN; instanceId: number }
   | { type: typeof BATTLE_ACTION.ATTACK; attackerId: number; target: AttackTarget }
   | { type: typeof BATTLE_ACTION.END_TURN }

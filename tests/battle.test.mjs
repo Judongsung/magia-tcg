@@ -10,36 +10,49 @@ const pass = { type: 'end-turn' }
 
 function start(startingPlayer = 0) {
   const opening = createBattle(pair, { seed: 44, startingPlayer })
+
   return applyBattleAction(applyBattleAction(opening, 0, keep), 1, keep)
 }
 
 test('원본 시드 44의 시작 패와 양쪽 멀리건', () => {
   const opening = createBattle(pair, { seed: 44 })
+
   assert.deepEqual(opening.players.map(p => p.hand.map(c => c.cardId)), [
     ['emp-continental-campaign', 'emp-recruit', 'emp-royal-summons'],
     ['suwume-toxic-ecosystem', 'suwume-spread', 'suwume-viper', 'suwume-larva'],
   ])
+
   const ids = opening.players[0].hand.map(c => c.instanceId)
+
   assert.throws(() => applyBattleAction(opening, 0, { type: 'mulligan', replace: [ids[0], ids[0]] }))
   assert.throws(() => applyBattleAction(opening, 1, { type: 'mulligan', replace: ids }))
+
   const waiting = applyBattleAction(opening, 0, { type: 'mulligan', replace: ids.toReversed() })
+
   assert.ok(waiting.players[0].hand.every(c => !ids.includes(c.instanceId)))
   assert.ok(ids.every(id => waiting.players[0].deck.some(c => c.instanceId === id)))
   assert.equal(opening.players[0].mulliganDone, false)
   assert.throws(() => applyBattleAction(waiting, 0, keep))
+
   const playing = applyBattleAction(waiting, 1, keep)
+
   assert.deepEqual(playing.players.map(p => [p.hand.length, p.maxMana, p.mana]), [[4, 1, 1], [5, 0, 0]])
   assert.equal(playing.players[1].hand.at(-1).cardId, MANA_TOKEN_ID)
 })
 
 test('선후공 교대·후공 마나 결정·실패한 행동의 원자성', () => {
   const opening = start(1)
+
   assert.equal(opening.active, 1)
+
   const token = opening.players[0].hand.at(-1)
   const playToken = { type: 'mana-token', instanceId: token.instanceId }
+
   assert.throws(() => applyBattleAction(opening, 0, playToken))
+
   const turn = applyBattleAction(opening, 1, pass)
   const used = applyBattleAction(turn, 0, playToken)
+
   assert.deepEqual([used.turn, used.players[0].mana, used.players[0].maxMana], [2, 2, 1])
   assert.equal(used.players[0].graveyard.at(-1).instanceId, token.instanceId)
   assert.throws(() => applyBattleAction(used, 0, playToken))
@@ -51,6 +64,7 @@ test('하수인 비용·개별 ID·빈칸과 소환 턴 공격 제한', () => {
   const player = state.players[0]
   const recruit = player.hand.find(c => c.cardId === 'emp-recruit')
   const summon = { type: 'summon', instanceId: recruit.instanceId, slot: 3 }
+
   assert.throws(() => applyBattleAction(state, 0, { ...summon, slot: BATTLE_RULES.boardSlots }))
   state = applyBattleAction(state, 0, summon)
   assert.equal(state.players[0].board[3].instanceId, recruit.instanceId)
@@ -58,7 +72,9 @@ test('하수인 비용·개별 ID·빈칸과 소환 턴 공격 제한', () => {
   assert.ok(!legalBattleActions(state, 0).some(a => a.type === 'attack'))
   state = applyBattleAction(applyBattleAction(state, 0, pass), 1, pass)
   assert.ok(!legalBattleActions(state, 0).some(a => a.type === 'summon' && a.slot === 3))
+
   const attack = { type: 'attack', attackerId: recruit.instanceId, target: 'hero' }
+
   state = applyBattleAction(state, 0, attack)
   assert.equal(state.players[1].health, state.players[1].maxHealth - 1)
   assert.throws(() => applyBattleAction(state, 0, attack))
@@ -70,13 +86,18 @@ function unit(id, attack, health, tags) {
 
 test('도발·은신, 치명상을 입은 방어자의 반격과 공격자 흡혈', () => {
   const state = start()
+
   state.players[0].health = state.players[1].health = 20
   state.players[0].board[2] = unit(100, 3, 2, ['stealth', 'lifesteal'])
   state.players[1].board[5] = unit(101, 2, 2, ['taunt', 'lifesteal'])
   state.players[1].board[0] = unit(102, 1, 1, ['taunt', 'stealth'])
+
   const attacks = legalBattleActions(state, 0).filter(a => a.type === 'attack')
+
   assert.deepEqual(attacks, [{ type: 'attack', attackerId: 100, target: 101 }])
+
   const after = applyBattleAction(state, 0, attacks[0])
+
   assert.deepEqual(after.players.map(p => p.health), [22, 20])
   assert.deepEqual(after.players.map(p => p.graveyard.at(-1).instanceId), [100, 101])
   assert.deepEqual([after.players[0].board[2], after.players[1].board[5]], [null, null])
@@ -86,18 +107,25 @@ test('도발·은신, 치명상을 입은 방어자의 반격과 공격자 흡�
 test('소환 턴의 속공·돌진, 보호막과 영웅 격파', () => {
   const state = start()
   const attacker = unit(100, 3, 4, ['rush', 'stealth'])
+
   attacker.summonedTurn = state.turn
   state.players[0].board[0] = attacker
   state.players[1].board[0] = unit(101, 2, 1, ['shield'])
+
   const attack = { type: 'attack', attackerId: 100, target: 'hero' }
+
   assert.throws(() => applyBattleAction(state, 0, attack))
+
   const after = applyBattleAction(state, 0, { ...attack, target: 101 })
+
   assert.deepEqual(after.players.map(p => p.board[0].health), [2, 1])
   assert.deepEqual(after.players[1].board[0].tags, [])
   assert.deepEqual(after.players[0].board[0].tags, ['rush'])
   attacker.tags.push('charge')
   state.players[1].health = 2
+
   const won = applyBattleAction(state, 0, attack)
+
   assert.deepEqual(won.result, { winner: 0, reason: 'hero-defeated' })
   assert.deepEqual(legalBattleActions(won, 1), [])
 })
@@ -106,12 +134,16 @@ test('양쪽이 턴을 넘기는 한 판에서 손패 초과·마나 상한·탈
   let state = start()
   let burned = false
   let turns = 0
+
   while (!state.result && turns++ < BATTLE_RULES.turnLimit) {
     const next = applyBattleAction(state, state.active, pass)
     const player = next.players[next.active]
+
     assert.ok(player.hand.length <= BATTLE_RULES.handLimit)
     assert.ok(player.mana <= BATTLE_RULES.manaLimit)
+
     const before = state.players[next.active]
+
     if (before.deck.length && before.hand.length === BATTLE_RULES.handLimit) {
       assert.equal(player.graveyard.at(-1).instanceId, before.deck.at(-1).instanceId)
       burned = true
@@ -131,16 +163,21 @@ test('양쪽이 턴을 넘기는 한 판에서 손패 초과·마나 상한·탈
 test('실제 덱으로 가능한 행동만 선택해 영웅 격파까지 재현한다', () => {
   function play() {
     let state = start()
+
     while (!state.result) {
       const actions = legalBattleActions(state, state.active)
       const attack = actions.find(a => a.type === 'attack' && a.target === 'hero')
         ?? actions.find(a => a.type === 'attack')
       const summon = actions.find(a => a.type === 'summon')
+
       state = applyBattleAction(state, state.active, attack ?? summon ?? pass)
     }
+
     return state
   }
+
   const final = play()
+
   assert.equal(final.result.reason, 'hero-defeated')
   assert.deepEqual(play(), final)
 })
@@ -149,6 +186,7 @@ test('기본 덱 22종의 진입과 잘못된 덱 거부', () => {
   for (const deck of decks) {
     const state = createBattle([deck, deck], { seed: 7 })
     const copies = state.players.flatMap(p => [...p.deck, ...p.hand])
+
     assert.equal(new Set(copies.map(c => c.instanceId)).size, copies.length)
   }
   assert.throws(() => createBattle([{ ...pair[0], cards: [] }, pair[1]]), /Invalid battle deck/)
@@ -157,11 +195,16 @@ test('기본 덱 22종의 진입과 잘못된 덱 거부', () => {
 
 test('턴 제한과 항복은 즉시 경기를 종료한다', () => {
   const state = start()
+
   state.turn = BATTLE_RULES.turnLimit
+
   const draw = applyBattleAction(state, state.active, pass)
+
   assert.equal(draw.turn, BATTLE_RULES.turnLimit)
   assert.deepEqual(draw.result, { winner: null, reason: 'turn-limit' })
+
   const lost = applyBattleAction(state, 1, { type: 'surrender' })
+
   assert.deepEqual(lost.result, { winner: 0, reason: 'surrender' })
   assert.throws(() => applyBattleAction(lost, 0, pass))
 })
