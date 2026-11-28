@@ -1,3 +1,5 @@
+import type { CARD_TYPES } from '../../constants/cards.ts'
+
 type CardRule = Record<string, unknown>
 
 export interface CardEffect extends CardRule {
@@ -13,7 +15,7 @@ export interface CardEffect extends CardRule {
 export interface CardDefinition {
   id: string
   faction: string
-  type: 'unit' | 'spell' | 'equipment' | 'project'
+  type: (typeof CARD_TYPES)[keyof typeof CARD_TYPES]
   cost: number
   effects: CardEffect[]
   tags: string[]

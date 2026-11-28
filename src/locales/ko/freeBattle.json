@@ -1,0 +1,30 @@
+{
+  "player": "내 덱",
+  "opponent": "상대 덱",
+  "change": "덱 변경",
+  "edit": "덱 편집",
+  "done": "완료",
+  "removeCard": "{name} 한 장 제거",
+  "saveError": "덱을 저장할 수 없습니다. 브라우저 저장 공간을 확인해 주세요.",
+  "loadError": "일부 덱의 편집 내용을 불러올 수 없어 기본 구성을 표시합니다.",
+  "issues": {
+    "size": "덱에 카드를 최대 {limit}장까지 넣을 수 있습니다.",
+    "copies": "같은 카드는 최대 {limit}장까지 넣을 수 있습니다.",
+    "unique": "같은 유일 카드는 {limit}장만 넣을 수 있습니다.",
+    "lead": "주역 카드는 덱 전체에서 최대 {limit}장까지 넣을 수 있습니다.",
+    "project": "프로젝트 카드는 덱 전체에서 {limit}장만 넣을 수 있습니다.",
+    "ineligible": "이 덱에 넣을 수 없는 카드입니다.",
+    "invalid": "덱의 카드 수량을 확인해 주세요."
+  },
+  "addDeck": "새 덱 추가",
+  "chooseHero": "영웅 선택",
+  "deckName": "덱 이름",
+  "newDeckName": "{hero}의 덱",
+  "editedDeckName": "{name} (편집본)",
+  "prevPage": "이전 페이지",
+  "nextPage": "다음 페이지",
+  "viewCards": "덱 구성 보기",
+  "cardCount": "{count}장",
+  "versus": "VS",
+  "noDecks": "선택할 수 있는 덱이 없습니다."
+}

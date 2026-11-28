@@ -1,4 +1,6 @@
-export function orderedCatalog<T extends { id: string }>(files: Record<string, T & { catalogOrder?: number }>) {
+import type { CatalogFile } from './catalogFile.ts'
+
+export function orderedCatalog<T extends { id: string }>(files: Record<string, CatalogFile<T>>) {
   return Object.entries(files).sort(([pathA, a], [pathB, b]) => {
     const orderA = a.catalogOrder ?? Infinity
     const orderB = b.catalogOrder ?? Infinity

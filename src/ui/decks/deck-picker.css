@@ -1,0 +1,54 @@
+.deck-picker { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .7rem; }
+.deck-picker__grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--deck-picker-columns), minmax(0, 1fr));
+  grid-auto-rows: minmax(5rem, 1fr);
+  grid-template-rows: repeat(var(--deck-picker-rows), minmax(5rem, 1fr));
+  gap: clamp(.45rem, 1.2vw, 1rem);
+  overflow: auto;
+  padding: .2rem;
+}
+.deck-picker__tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #75634b;
+  border-radius: .5rem;
+  background: #211d19;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.deck-picker__tile:is(:hover, :focus-visible, [aria-pressed="true"]) { outline: 2px solid #ebd3a6; }
+.deck-picker__tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.deck-picker__name {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.1rem .5rem .5rem;
+  background: linear-gradient(transparent, #000e 50%);
+  font-size: .85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.deck-picker__add {
+  display: grid;
+  place-items: center;
+  background: #191715;
+  color: #d3c8b6;
+}
+.deck-picker__add .deck-picker__name { background: none; padding: .25rem; }
+.deck-picker__plus {
+  width: clamp(1.55rem, 3.1vw, 3.1rem);
+  aspect-ratio: 1;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentColor, currentColor) center / 44% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 44% no-repeat;
+}
+.deck-picker__pages { display: flex; align-items: center; justify-content: center; gap: .8rem; }
+.deck-picker__pages button { padding: .1rem .8rem; background: white; color: black; border: 0; border-radius: .2rem; font-size: 1.25rem; cursor: pointer; }
+.deck-picker__pages button:disabled { opacity: .35; cursor: default; }

@@ -1,7 +1,10 @@
 import { localeFiles } from '#locale-files'
+import { DECK_CARD_TAGS } from '../constants/cards.ts'
+import { DECK_LIMITS } from '../constants/decks.ts'
+import { BASE_LOCALE } from '../constants/locales.ts'
 import type { GameText } from './types.ts'
 
-export const baseLocale = 'ko'
+export { BASE_LOCALE }
 export const availableLocales = [...new Set(Object.keys(localeFiles).map(path => path.split('/')[1]))]
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -49,14 +52,20 @@ function readLocale(locale: string) {
   return { ...entries, cards }
 }
 
-export function getGameText(locale = baseLocale): GameText {
-  let result: unknown = readLocale(baseLocale)
+export function getGameText(locale = BASE_LOCALE): GameText {
+  let result: unknown = readLocale(BASE_LOCALE)
   const [language] = locale.split('-')
   for (const candidate of new Set([language, locale])) {
-    if (candidate !== baseLocale && availableLocales.includes(candidate)) {
+    if (candidate !== BASE_LOCALE && availableLocales.includes(candidate)) {
       result = overlay(result, readLocale(candidate), candidate)
     }
   }
   // The base pack is checked against every definition by check:locales at build time.
-  return result as GameText
+  const text = result as GameText
+  const keywords = { ...text.keywords }
+  for (const id of Object.values(DECK_CARD_TAGS)) {
+    const keyword = keywords[id]
+    keywords[id] = { ...keyword, text: keyword.text.replaceAll('{limit}', String(DECK_LIMITS[id])) }
+  }
+  return { ...text, keywords }
 }

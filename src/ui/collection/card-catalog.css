@@ -1,5 +1,5 @@
 .title-panel.catalog-panel {
-  width: min(64rem, calc(100% - 2rem));
+  width: min(83rem, calc(100% - 2rem));
   height: min(52rem, calc(100dvh - 2rem));
   max-height: none;
   padding: clamp(.75rem, 2vw, 1.5rem);
@@ -8,9 +8,10 @@
 
 .card-catalog {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
 }
+.card-library { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; }
 
 .catalog-heading {
   display: flex;
@@ -22,7 +23,6 @@
 }
 
 .catalog-heading .menu-button { width: auto; min-height: 2.4rem; }
-.catalog-effects { margin-left: auto; display: flex; align-items: center; gap: .35rem; font-size: .85rem; }
 .catalog-tabs { display: flex; gap: .2rem; overflow-x: auto; padding-inline: .4rem; }
 .catalog-tabs button {
   flex: none;
@@ -51,7 +51,46 @@
   justify-items: center;
   gap: clamp(.5rem, 1.5vw, 1rem);
 }
-.catalog-grid .game-card[data-variant="detailed"] { width: 100%; }
-@media (max-width: 52rem) { .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 40rem) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 25rem) { .catalog-grid { grid-template-columns: minmax(0, 15rem); justify-content: center; } }
+.catalog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 29%);
+  min-height: 0;
+  gap: .75rem;
+}
+.catalog-item { position: relative; width: min(100%, 10rem); }
+.catalog-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: .9rem;
+  background: transparent;
+  cursor: pointer;
+}
+.catalog-select:is(:hover, :focus-visible, [aria-pressed="true"]) { outline: 2px solid #ecd7ac; outline-offset: 1px; }
+.catalog-detail {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #574a40;
+  border-radius: .65rem;
+  background: #151217;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.catalog-detail > .game-card { margin: 0 auto .8rem; }
+.catalog-detail h3 { font-size: 1.15rem; margin: .9rem 0 .6rem; }
+.catalog-detail h4 { margin: 1.25rem 0 .6rem; }
+.catalog-detail p { margin: .8rem 0; font-size: .875rem; }
+.catalog-badges { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; margin: 0; list-style: none; }
+.catalog-badges li { border: 1px solid #63574d; border-radius: .8rem; padding: .12rem .5rem; font-size: .75rem; }
+.catalog-full-effect { background: #241d20; padding: .7rem; border-radius: .45rem; }
+.catalog-art-viewer { width: min(48rem, 90vw); padding: .75rem; background: #151217; border: 1px solid #63574d; }
+.catalog-art-viewer::backdrop { background: rgb(0 0 0 / 85%); }
+.catalog-art-viewer img { display: block; width: 100%; height: min(70dvh, 48rem); object-fit: contain; margin-bottom: .6rem; }
+@media (max-width: 62rem) { .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 50rem) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) {
+  .catalog-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.catalog-body--list { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }

@@ -1,8 +1,8 @@
 {
   "name": "마기의 나라 TCG",
   "start": "게임 시작",
-  "roguelike": "로그라이크",
-  "freeBattle": "자유 전투",
+  "roguelike": "모험 모드",
+  "freeBattle": "자유 대전",
   "previous": "이전으로",
   "help": "도움말",
   "encyclopedia": "백과사전",
