@@ -39,6 +39,7 @@ function createPlayer(deck: DeckDefinition): BattlePlayer {
     mana: 0,
     maxMana: 0,
     fatigue: 0,
+    repairsPerformed: 0,
     mulliganDone: false,
     opponentHandRevealed: false,
     usedSummonKeys: [],

@@ -1,5 +1,5 @@
 import type { CardEffect } from '../../cards/definition.ts'
-import type { BattleCard, BattleState, EffectSelections, PlayerIndex } from '../types.ts'
+import type { BattleCard, BattleState, EffectSelections, PlannedUnit, PlayerIndex } from '../types.ts'
 
 export interface EffectContext {
   state: BattleState
@@ -8,7 +8,7 @@ export interface EffectContext {
   effect: CardEffect
   choices: EffectSelections
   path: string
-  plannedUnits?: number[]
+  plannedUnits?: PlannedUnit[]
 }
 
 type ExpandChoices = (effects: CardEffect[], choices: EffectSelections, path: string) => EffectSelections[]

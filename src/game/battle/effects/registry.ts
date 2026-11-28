@@ -7,6 +7,7 @@ import { draw } from './draw.ts'
 import { drawToHandLimit } from './drawToHandLimit.ts'
 import { gainMana } from './gainMana.ts'
 import { heal } from './heal.ts'
+import { repair } from './repair.ts'
 import { revealEnemyHand } from './revealEnemyHand.ts'
 import { searchCard } from './searchCard.ts'
 import { summon } from './summon.ts'
@@ -17,6 +18,7 @@ type EffectKey = (typeof EFFECT)[keyof typeof EFFECT]
 const EFFECT_HANDLERS = {
   [EFFECT.DAMAGE]: damage,
   [EFFECT.HEAL]: heal,
+  [EFFECT.REPAIR]: repair,
   [EFFECT.BUFF]: buff,
   [EFFECT.DRAW]: draw,
   [EFFECT.DRAW_TO_HAND_LIMIT]: drawToHandLimit,
