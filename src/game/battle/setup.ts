@@ -10,23 +10,13 @@ import { cardSubject, heroSubject, recordBattleEvent } from './history.ts'
 import type { DeckDefinition } from '../decks/definition.ts'
 import { isCompleteDeck } from '../decks/rules.ts'
 import { checkHeroDefeats } from './result.ts'
-import { randomIndex } from './random.ts'
-import type { BattleCard, BattlePlayer, BattleState, PlayerIndex } from './types.ts'
+import { NONZERO_SEED, shuffle } from './random.ts'
+import type { BattlePlayer, BattleState, PlayerIndex } from './types.ts'
 
-const NONZERO_SEED = 0x6d2b79f5
+export { shuffle } from './random.ts'
 
 export function opponent(player: PlayerIndex): PlayerIndex {
   return player === 0 ? 1 : 0
-}
-
-export function shuffle(state: BattleState, pile: BattleCard[]) {
-  for (let i = pile.length - 1; i > 0; i--) {
-    const j = randomIndex(state, i + 1)
-    const card = pile[i]
-
-    pile[i] = pile[j]
-    pile[j] = card
-  }
 }
 
 function createPlayer(deck: DeckDefinition): BattlePlayer {
