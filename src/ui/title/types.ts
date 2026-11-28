@@ -1,1 +1,1 @@
-export type TitleMenuItem = 'start' | 'help' | 'encyclopedia' | 'settings' | 'roguelike' | 'freeBattle' | 'previous'
+export type TitleMenuItem = 'start' | 'tutorial' | 'encyclopedia' | 'settings' | 'roguelike' | 'freeBattle' | 'previous'

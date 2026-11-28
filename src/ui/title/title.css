@@ -76,7 +76,6 @@
 
 .title-panel::backdrop { background: rgb(0 0 0 / 75%); }
 .title-panel h2 { margin: 0; font-size: 1.4rem; }
-.help-card-example { display: grid; justify-items: center; margin-bottom: 1.25rem; }
 .catalog-entry { margin-top: 1rem; }
 .keyword-list { max-height: 50svh; overflow-y: auto; margin: 1.25rem 0; }
 .keyword-list dt { font-weight: 700; }

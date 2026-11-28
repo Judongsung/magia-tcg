@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import type { BattleDecks } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
@@ -7,23 +7,27 @@ import { Encyclopedia } from '../collection/Encyclopedia.tsx'
 import './title.css'
 
 const FreeBattleSetup = lazy(() => import('../battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
-const menuItems: readonly TitleMenuItem[] = ['start', 'help', 'encyclopedia', 'settings']
+const menuItems: readonly TitleMenuItem[] = ['start', 'tutorial', 'encyclopedia', 'settings']
 const modeItems: readonly TitleMenuItem[] = ['roguelike', 'freeBattle', 'previous']
-const panelItems = ['help', 'settings', 'roguelike'] as const
+const panelItems = ['settings', 'roguelike'] as const
 
 interface TitleScreenProps {
   locale: GameText
   onPreview: (decks: BattleDecks, fromOpening: boolean) => void
-  exampleCard: ReactNode
+  onTutorial: () => void
 }
 
-export function TitleScreen({ locale, exampleCard, onPreview }: TitleScreenProps) {
+export function TitleScreen({ locale, onTutorial, onPreview }: TitleScreenProps) {
   const text = locale.title
   const [choosingMode, setChoosingMode] = useState(false)
   const [battleOpen, setBattleOpen] = useState(false)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
 
   function selectItem(item: TitleMenuItem) {
+    if (item === 'tutorial') {
+      onTutorial()
+      return
+    }
     if (item === 'start' || item === 'previous') {
       setChoosingMode(item === 'start')
       return
@@ -44,10 +48,6 @@ export function TitleScreen({ locale, exampleCard, onPreview }: TitleScreenProps
           ref={element => { panels.current[item] = element }}>
           <h2 id={`heading-${item}`}>{text[item]}</h2>
           {item === 'roguelike' && <p>{text.startNotice}</p>}
-          {item === 'help' && <>
-            <p>{text.helpText}</p>
-            <div className="help-card-example">{exampleCard}</div>
-          </>}
           {item === 'settings' && (
             <label className="size-setting">
               <input type="checkbox" onChange={event => {

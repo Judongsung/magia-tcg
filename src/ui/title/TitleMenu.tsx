@@ -15,7 +15,7 @@ export function TitleMenu({ items, labels, onSelect }: TitleMenuProps) {
           <button
             type="button"
             className="menu-button"
-            aria-haspopup={item === 'start' || item === 'previous' ? undefined : 'dialog'}
+            aria-haspopup={item === 'start' || item === 'previous' || item === 'tutorial' ? undefined : 'dialog'}
             onClick={() => onSelect(item)}
           >
             {labels[item]}

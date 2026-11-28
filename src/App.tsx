@@ -1,15 +1,14 @@
 import { lazy, Suspense, useState } from 'react'
-import { cards } from './data/cards/index.ts'
 import type { BattleDecks } from './game/decks/definition.ts'
 import { getGameText } from './locales/index.ts'
-import { CardFrame } from './ui/shared/CardFrame.tsx'
 import { TitleScreen } from './ui/title/TitleScreen.tsx'
 
 const BattlePreview = lazy(() => import('./samples/BattlePreview.tsx'))
+const TutorialScreen = lazy(() => import('./ui/tutorial/TutorialScreen.tsx'))
 const text = getGameText(document.documentElement.lang)
-const example = cards.find(card => card.id === 'seria-knotclaw-spiderling')
 
 export default function App() {
+  const [training, setTraining] = useState(false)
   const [preview, setPreview] = useState<{ decks?: BattleDecks; fromOpening: boolean } | null>(() => {
     const sample = new URLSearchParams(window.location.search).get('sample')
 
@@ -30,6 +29,11 @@ export default function App() {
     </Suspense>
   }
 
-  return <TitleScreen locale={text} onPreview={(decks, fromOpening) => setPreview({ decks, fromOpening })}
-    exampleCard={example && <CardFrame card={example} text={text} />} />
+  if (training) {
+    return <Suspense fallback={<p role="status">{text.title.tutorial}</p>}>
+      <TutorialScreen text={text} onBack={() => setTraining(false)} />
+    </Suspense>
+  }
+
+  return <TitleScreen locale={text} onTutorial={() => setTraining(true)} onPreview={(decks, fromOpening) => setPreview({ decks, fromOpening })} />
 }
