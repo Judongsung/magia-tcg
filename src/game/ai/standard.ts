@@ -1,5 +1,6 @@
 import { AI_SETTINGS as SCORE } from '../../constants/battleAi.ts'
 import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET } from '../../constants/battle.ts'
+import { EFFECT } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { effectiveCardCost } from '../battle/cardCost.ts'
 import { legalBattleActions, previewBattleActions } from '../battle/index.ts'
@@ -8,7 +9,7 @@ import type { BattleAction, BattleState, PlayerIndex } from '../battle/types.ts'
 import { evaluatePosition } from './evaluate.ts'
 import { chooseMulligan } from './mulligan.ts'
 import { planningPosition } from './planning.ts'
-import { strategyFor } from './strategy.ts'
+import { strategyFor, type Strategy } from './strategy.ts'
 
 export function decisionOwner(state: BattleState): PlayerIndex {
   return state.pendingChoice?.owner ?? state.pendingSummon?.controller ?? state.active
@@ -45,6 +46,23 @@ function shortlist(actions: BattleAction[]) {
   return selected
 }
 
+function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy) {
+  const choice = state.pendingChoice
+
+  if (choice?.owner !== owner || !(choice.committedPlay ||
+    (choice.step.kind === 'effect' && choice.step.effect.type === EFFECT.DISCOVER_CARD))) {
+    return evaluatePosition(state, owner, profile)
+  }
+
+  // Compare the completed outcomes using only the simulation's offers and RNG.
+  let best = -Infinity
+  for (const { next } of previewBattleActions(state, owner, state.randomState, () => true)) {
+    best = Math.max(best, evaluatePosition(next, owner, profile))
+  }
+
+  return best
+}
+
 export function chooseStandardAction(state: BattleState, owner: PlayerIndex): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) {
@@ -71,7 +89,7 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
   for (const { action, next } of previewBattleActions(view, owner, simulationSeed, candidate => candidates.has(JSON.stringify(candidate)))) {
     if (next.result?.winner === owner) return action
 
-    let score = evaluatePosition(next, owner, profile)
+    let score = scoreAfterPlay(next, owner, profile)
 
     if (facePower >= enemy.health && action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET && !next.result) {
       score += SCORE.win / 2

@@ -1,5 +1,5 @@
 import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, MANA_TOKEN_ID } from '../../constants/battle.ts'
-import { EFFECT, TRIGGER } from '../../constants/effects.ts'
+import { TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
 import { automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
@@ -7,7 +7,7 @@ import { emptySlots } from './board.ts'
 import { effectiveCardCost } from './cardCost.ts'
 import { attackActions, resolveAttack } from './combat.ts'
 import { conditionsMet } from './conditions.ts'
-import { discoveryOffers, effectSelections, playSelections, supportsCard } from './effectPlan.ts'
+import { effectSelections, playCommitments, playSelections, supportsCard } from './effectPlan.ts'
 import { resolveSummonPlacement, resumeChoice, runEffects } from './effects.ts'
 import { activateHeroPower, playEntry } from './play.ts'
 import { summonPlacementActions } from './effects/summon.ts'
@@ -67,7 +67,7 @@ export function legalBattleActions(state: BattleState, owner: PlayerIndex): Batt
       actions.push({ type: BATTLE_ACTION.MANA_TOKEN, instanceId: entry.instanceId })
       continue
     }
-    for (const choices of visiblePlans(state, owner, playSelections(state, owner, card, entry.instanceId))) {
+    for (const choices of visiblePlans(state, owner, playCommitments(state, owner, card, entry.instanceId))) {
       const selection = Object.keys(choices).length ? { choices } : {}
 
       if (card.type === 'unit') {
@@ -152,17 +152,16 @@ function resolveLegalAction(state: BattleState, owner: PlayerIndex, action: Batt
       break
     default: {
       const entry = player.hand.find(card => card.instanceId === action.instanceId)!
-      let choices = 'choices' in action ? action.choices : {}
+      const card = cardsById.get(entry.cardId)!
+      const committed = 'choices' in action ? action.choices ?? {} : {}
+      const plans = playSelections(next, owner, card, entry.instanceId)
+      const automatic = usesAutomaticChoices(next, owner)
+      const choices = automatic ? automaticSelection(next, plans) : committed
+      const options = automatic ? [] : plans
+        .filter(plan => Object.entries(committed).every(([key, value]) => plan[key] === value))
+        .map(plan => Object.fromEntries(Object.entries(plan).filter(([key]) => !Object.hasOwn(committed, key))))
 
-      if (usesAutomaticChoices(next, owner)) {
-        const card = cardsById.get(entry.cardId)!
-        const plans = playSelections(next, owner, card, entry.instanceId)
-
-        for (const effect of card.effects) if (effect.type === EFFECT.DISCOVER_CARD) discoveryOffers(next, effect)
-        choices = automaticSelection(next, plans)
-      }
-
-      playEntry(next, owner, entry, choices, 'slot' in action ? action.slot : undefined)
+      playEntry(next, owner, entry, choices, 'slot' in action ? action.slot : undefined, options)
       break
     }
   }

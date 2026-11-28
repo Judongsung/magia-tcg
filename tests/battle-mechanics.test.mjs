@@ -62,16 +62,56 @@ test('시드 44의 발견 후보 세 장과 순서는 원본 두 주문과 일�
 
   for (const [id, expected] of Object.entries(examples)) {
     const state = scenario(id, pair)
-    const actions = legalBattleActions(state, 0).filter(action => action.type === 'cast')
+    const beforeRoll = state.randomState
+    const casts = legalBattleActions(state, 0).filter(action => action.type === 'cast')
 
+    assert.equal(casts.length, 1)
+    assert.equal(casts[0].choices, undefined)
+    assert.equal(state.randomState, beforeRoll)
+    const pending = applyBattleAction(state, 0, casts[0])
+    const actions = legalBattleActions(pending, 0)
+    const rolled = pending.randomState
+
+    assert.notEqual(rolled, beforeRoll)
     assert.deepEqual(actions.map(action => action.choices['effects/0']), expected)
+    assert.ok(actions.every(action => action.type === 'select-effect'))
+    assert.deepEqual(legalBattleActions(pending, 0), actions)
+    assert.equal(pending.players[0].graveyard.at(-1).cardId, id)
+    assert.throws(() => applyBattleAction(pending, 0, casts[0]), /Illegal battle action/)
+    assert.throws(() => applyBattleAction(pending, 0, { type: 'end-turn' }), /Illegal battle action/)
 
     for (const action of actions) {
-      const done = applyBattleAction(state, 0, action)
+      const done = applyBattleAction(pending, 0, action)
 
+      assert.equal(done.randomState, rolled)
       assert.equal(done.players[0].hand[0].cardId, action.choices['effects/0'])
     }
   }
+})
+
+test('기록 회수는 무덤 대상이 있어야 쓸 수 있고, 비용 지불 후에만 회수 대상을 고른다', () => {
+  const state = scenario('neutral-salvage')
+  const player = state.players[0]
+  const spell = player.hand[0]
+
+  assert.ok(!legalBattleActions(state, 0).some(action => action.instanceId === spell.instanceId))
+  const target = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
+  player.graveyard.push(target)
+
+  const pending = play(state)
+  const options = legalBattleActions(pending, 0)
+
+  assert.equal(pending.players[0].graveyard.at(-1).instanceId, spell.instanceId)
+  assert.equal(options.length, 1)
+  assert.equal(options[0].type, 'select-effect')
+  assert.deepEqual(legalBattleActions(pending, 1), [])
+
+  const done = applyBattleAction(pending, 0, options[0])
+
+  assert.equal(done.players[0].hand[0].instanceId, target.instanceId)
+  assert.equal(done.players[0].mana, pending.players[0].mana)
+  assert.equal(done.history.filter(event => event.kind === 'play').length, 1)
+  assert.equal(done.history.find(event => event.kind === 'play').targets[0].id, target.cardId)
 })
 
 test('영웅 10명의 능력을 사용하고 비용과 턴당 사용 한도를 확인한다', () => {

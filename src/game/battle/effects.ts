@@ -18,7 +18,7 @@ import { checkHeroDefeats } from './result.ts'
 import type { BattleState, EffectSelections } from './types.ts'
 import { planSteps } from './planSteps.ts'
 import { turnStep } from './turnEffects.ts'
-import { cardSubject } from './history.ts'
+import { cardSubject, plannedTargets } from './history.ts'
 
 function finishPlacement(state: BattleState, slot: number) {
   const pending = state.pendingSummon!
@@ -51,7 +51,21 @@ export function resumeChoice(state: BattleState, choices: EffectSelections) {
   const pending = state.pendingChoice!
 
   state.pendingChoice = null
-  if (pending.step.kind === 'trigger') state.events.unshift(...planSteps(state, pending.step, choices))
+  if (pending.step.kind === 'trigger') {
+    const play = pending.committedPlay
+    const steps = planSteps(state, pending.step, { ...play?.choices, ...choices })
+
+    if (play) {
+      const entry = state.history[play.historyIndex]
+      const { targets } = plannedTargets(state, pending.owner, steps)
+
+      // AI previews omit earlier history entries.
+      if (entry && targets) entry.targets = [...entry.targets ?? [], ...targets]
+      state.actionSteps.unshift(...steps)
+    } else {
+      state.events.unshift(...steps)
+    }
+  }
   if (pending.step.kind === 'effect') state.events.unshift({ ...pending.step, choices: { ...pending.step.choices, ...choices } })
   runEffects(state)
 }

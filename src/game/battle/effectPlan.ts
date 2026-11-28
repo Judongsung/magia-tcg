@@ -1,13 +1,11 @@
 import { BATTLE_RULES } from '../../constants/battle.ts'
-import { MECHANICS } from '../../constants/battleMechanics.ts'
-import { EFFECT, ROOT_EFFECT_PATH, TRIGGER } from '../../constants/effects.ts'
-import { cards, cardsById } from '../../data/cards/index.ts'
+import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER } from '../../constants/effects.ts'
+import { cardsById } from '../../data/cards/index.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
-import { conditionsMet, matchesCard } from './conditions.ts'
+import { conditionsMet } from './conditions.ts'
 import { summonCapacity } from './board.ts'
 import { getEffectHandler } from './effects/registry.ts'
 import { boardUnit, effectTargetKey, isChosenTarget, targetCandidates } from './effects/targets.ts'
-import { randomIndex } from './random.ts'
 import type { BattleState, EffectSelections, PlayerIndex, TriggerContext } from './types.ts'
 
 export function supportsCard(card: CardDefinition): boolean {
@@ -20,16 +18,13 @@ export function supportsCard(card: CardDefinition): boolean {
   return card.effects.every(supported)
 }
 
-export function discoveryOffers(state: BattleState, effect: CardEffect) {
-  const pool = cards.filter(card => card.collectible !== false && (!effect.cardIds || effect.cardIds.includes(card.id))
-    && matchesCard(card, effect.filter)).sort((a, b) => (a.discoveryOrder ?? Infinity) - (b.discoveryOrder ?? Infinity))
-  const offers: string[] = []
+const CARD_TARGETS = new Set<string>([EFFECT_TARGET.GRAVEYARD_UNIT, EFFECT_TARGET.EXILED_CARD,
+  EFFECT_TARGET.FRIENDLY_EQUIPMENT, EFFECT_TARGET.ENEMY_EQUIPMENT])
 
-  while (pool.length && offers.length < (effect.offerCount ?? MECHANICS.discoverCount)) {
-    offers.push(pool.splice(randomIndex(state, pool.length), 1)[0].id)
-  }
+export function offeredCardId(option: NonNullable<CardEffect['options']>[number]) {
+  const reward = option.effects[0]
 
-  return offers
+  if (option.effects.length === 1 && reward.type === EFFECT.CREATE_CARD && reward.zone === 'hand') return reward.cardId
 }
 
 function alternatives(plans: EffectSelections[], key: string, values: (string | number)[]) {
@@ -43,6 +38,7 @@ function alternatives(plans: EffectSelections[], key: string, values: (string | 
 export function effectSelections(
   state: BattleState, owner: PlayerIndex, sourceId: number, effects: CardEffect[], trigger?: string,
   context?: TriggerContext, unitPlay = false, initial: EffectSelections = {}, prefix = ROOT_EFFECT_PATH as string,
+  cardChoices?: Set<string>,
 ): EffectSelections[] {
   let plans = [initial]
 
@@ -55,16 +51,11 @@ export function effectSelections(
     if (!handler) throw new Error(`Missing handler for ${effect.type}`)
     if (handler.canPlay && !handler.canPlay(state, owner, effect)) return []
     if (effect.type === EFFECT.CHOOSE_ONE) {
+      if (cardChoices && effect.options!.some(offeredCardId)) cardChoices.add(effect.choiceId!)
       plans = plans.flatMap(plan => effect.options!.filter(option => conditionsMet(state, owner, option.conditions))
         .flatMap(option => effectSelections(state, owner, sourceId, option.effects, undefined, context, false,
-          { ...plan, [effect.choiceId!]: option.id }, path + '/' + option.id)))
+          { ...plan, [effect.choiceId!]: option.id }, path + '/' + option.id, cardChoices)))
       continue
-    }
-    if (effect.type === EFFECT.DISCOVER_CARD) {
-      const preview = { ...state }
-      const offers = discoveryOffers(preview, effect)
-
-      plans = alternatives(plans, path, offers)
     }
     if (effect.type === EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE) {
       for (const id of effect.cardIds!) {
@@ -81,6 +72,7 @@ export function effectSelections(
 
       const primaryKey = effectTargetKey(effect, path)
       const key = secondary ? effect.secondaryTargetKey ?? path + '/secondary' : primaryKey
+      if (CARD_TARGETS.has(selector)) cardChoices?.add(key)
       let values = targetCandidates(state, owner, sourceId, selector, effect, context)
 
       if (effect.type === EFFECT.MOVE_CARD && effect.to === 'board') {
@@ -121,7 +113,7 @@ export function effectSelections(
   return plans
 }
 
-export function playSelections(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number) {
+export function playSelections(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number, cardChoices?: Set<string>) {
   if (!conditionsMet(state, owner, card.conditions) || !conditionsMet(state, owner, card.admissionConditions)) return []
 
   let plans: EffectSelections[] = [{}]
@@ -133,5 +125,21 @@ export function playSelections(state: BattleState, owner: PlayerIndex, card: Car
   }
 
   return plans.flatMap(plan => effectSelections(state, owner, sourceId, card.effects, TRIGGER.PLAY,
-    undefined, card.type === 'unit', plan))
+    undefined, card.type === 'unit', plan, ROOT_EFFECT_PATH, cardChoices))
+}
+
+export function playCommitments(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number) {
+  const cardChoices = new Set<string>()
+  const plans = playSelections(state, owner, card, sourceId, cardChoices)
+
+  if (!cardChoices.size) return plans
+
+  const commitments = new Map<string, EffectSelections>()
+  for (const plan of plans) {
+    const visible = Object.fromEntries(Object.entries(plan).filter(([key]) => !cardChoices.has(key)))
+
+    commitments.set(JSON.stringify(visible), visible)
+  }
+
+  return [...commitments.values()]
 }
