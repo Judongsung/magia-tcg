@@ -10,6 +10,12 @@ const FreeBattleSetup = lazy(() => import('../battle/FreeBattleSetup.tsx').then(
 const menuItems: readonly TitleMenuItem[] = ['start', 'tutorial', 'encyclopedia', 'settings']
 const modeItems: readonly TitleMenuItem[] = ['roguelike', 'freeBattle', 'previous']
 const panelItems = ['settings', 'roguelike'] as const
+const backgroundUrls = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
+  .map(path => import.meta.env.BASE_URL + path.slice('/public/'.length))
+
+function pickBackground() {
+  return backgroundUrls[Math.floor(Math.random() * backgroundUrls.length)]
+}
 
 interface TitleScreenProps {
   locale: GameText
@@ -19,6 +25,7 @@ interface TitleScreenProps {
 
 export function TitleScreen({ locale, onTutorial, onPreview }: TitleScreenProps) {
   const text = locale.title
+  const [background] = useState(pickBackground)
   const [choosingMode, setChoosingMode] = useState(false)
   const [battleOpen, setBattleOpen] = useState(false)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
@@ -38,6 +45,7 @@ export function TitleScreen({ locale, onTutorial, onPreview }: TitleScreenProps)
 
   return (
     <main className="title-screen">
+      {background && <img className="title-background" src={background} alt="" />}
       <section className="title-content" aria-labelledby="game-title">
         <span className="card-mark" aria-hidden="true" />
         <h1 id="game-title">{text.name}</h1>
