@@ -23,18 +23,6 @@
 }
 
 .catalog-heading .menu-button { width: auto; min-height: 2.4rem; }
-.catalog-tabs { display: flex; gap: .2rem; overflow-x: auto; padding-inline: .4rem; }
-.catalog-tabs button {
-  flex: none;
-  padding: .55rem .9rem;
-  border: 1px solid #888;
-  border-radius: .45rem .45rem 0 0;
-  background: #fff;
-  color: #000;
-  font: inherit;
-  cursor: pointer;
-}
-.catalog-tabs button[aria-pressed="true"] { background: #191919; color: #fff; border-bottom-color: #191919; }
 .catalog-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;

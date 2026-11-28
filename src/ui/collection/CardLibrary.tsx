@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardFrame } from '../shared/CardFrame.tsx'
+import { FilterTabs } from '../shared/FilterTabs.tsx'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import { cardOrder } from '../shared/cardOrder.ts'
@@ -21,15 +22,12 @@ export function CardLibrary({ cards, text, onPick, renderDetails }: CardLibraryP
     .sort(cardOrder(text.cards, document.documentElement.lang)), [cards, faction, text.cards])
   const factions = useMemo(() => new Set(cards.map(card => card.faction)), [cards])
   const selected = entries.find(card => card.id === selectedId) ?? entries[0]
+  const tabs = [{ id: null, name: text.catalog.all }, ...Object.entries(text.catalog.factions)
+    .filter(([id]) => factions.has(id)).map(([id, name]) => ({ id, name }))]
 
   return (
     <div className="card-library">
-      <div className="catalog-tabs" role="group" aria-label={text.catalog.faction}>
-        <button type="button" aria-pressed={faction === null} onClick={() => setFaction(null)}>{text.catalog.all}</button>
-        {Object.entries(text.catalog.factions).filter(([id]) => factions.has(id)).map(([id, name]) => (
-          <button type="button" key={id} aria-pressed={faction === id} onClick={() => setFaction(id)}>{name}</button>
-        ))}
-      </div>
+      <FilterTabs label={text.catalog.faction} options={tabs} selected={faction} onSelect={setFaction} />
       <div className={renderDetails ? 'catalog-body' : 'catalog-body catalog-body--list'}>
         <div className="catalog-scroll" key={faction}>
           <div className="catalog-grid">

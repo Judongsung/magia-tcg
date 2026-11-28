@@ -3,10 +3,12 @@ import { heroes } from '../heroes/index.ts'
 import type { DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
 import { isCompleteDeck } from '../../game/decks/rules.ts'
 import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
+import { orderedUserDecks } from '../../game/decks/userDeckOrder.ts'
 import { decks } from './index.ts'
 
 const STORAGE_PREFIX = 'magia-tcg.free-battle.user-deck.'
 const LEGACY_PREFIX = 'magia-tcg.free-battle.deck.'
+const ORDER_KEY = 'magia-tcg.free-battle.user-deck-order'
 const defaults = new Map(decks.map(deck => [deck.id, deck]))
 
 function validate(deck: UserDeck) {
@@ -27,6 +29,7 @@ export function saveUserDeck(deck: UserDeck) {
 export function loadDeckLibrary(legacyName: (deck: DeckDefinition) => string) {
   const userDecks = new Map<string, UserDeck>()
   let loadFailed = false
+  let savedOrder: string[] = []
   try {
     for (const key of Object.keys(localStorage).sort()) {
       const legacy = key.startsWith(LEGACY_PREFIX)
@@ -49,9 +52,17 @@ export function loadDeckLibrary(legacyName: (deck: DeckDefinition) => string) {
         loadFailed = true
       }
     }
+    const order = JSON.parse(localStorage.getItem(ORDER_KEY) ?? '[]')
+
+    if (!Array.isArray(order) || !order.every(id => typeof id === 'string')) throw new Error('Invalid saved deck order')
+    savedOrder = order
   } catch (error) {
-    console.error('Could not access deck storage', error)
+    console.error('Could not load deck library', error)
     loadFailed = true
   }
-  return { library: [...decks, ...userDecks.values()], loadFailed }
+  return { library: [...decks, ...orderedUserDecks([...userDecks.values()], savedOrder)], loadFailed }
+}
+
+export function saveUserDeckOrder(decks: UserDeck[]) {
+  localStorage.setItem(ORDER_KEY, JSON.stringify(decks.map(deck => deck.id)))
 }
