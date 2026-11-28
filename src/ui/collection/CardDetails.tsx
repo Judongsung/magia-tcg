@@ -4,15 +4,14 @@ import { decks } from '../../data/decks/index.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardFrame } from '../shared/CardFrame.tsx'
-import { cardTagNames } from '../shared/cardTagNames.ts'
+import { cardGroupNames, deckTagIds } from '../shared/cardTagNames.ts'
 
 export function CardDetails({ card, text }: { card: CardDefinition; text: GameText }) {
   const viewer = useRef<HTMLDialogElement>(null)
   const copy = text.cards[card.id]
   const labels = text.catalog
-  const tags = cardTagNames(card.tags, text)
-  const grade = card.tags.includes('lead') ? text.keywords.lead.name
-    : card.tags.includes('unique') ? text.keywords.unique.name : labels.common
+  const groups = cardGroupNames(card, text)
+  const deckTags = deckTagIds(card)
   const recommendations = decks.filter(deck => deck.official && !deck.retiredOfficial).flatMap(deck => {
     const row = deck.cards.find(entry => entry.cardId === card.id)
     return row ? [{ id: deck.id, count: row.count }] : []
@@ -36,11 +35,11 @@ export function CardDetails({ card, text }: { card: CardDefinition; text: GameTe
         <li>{text.cardFrame.types[card.type]}</li>
         <li>{labels.factions[card.faction]}</li>
         <li>{labels.mana.replace('{cost}', String(card.cost))}</li>
-        <li>{grade}</li>
+        {deckTags.map(id => <li key={id}>{text.keywords[id].name}</li>)}
+        {groups.map(name => <li key={name}>{name}</li>)}
         <li>{card.collectible === false ? labels.generated : labels.collectible}</li>
       </ul>
       <p className="catalog-full-effect">{copy.text ? <KeywordText {...copy} /> : labels.noEffect}</p>
-      {tags.length > 0 && <p>{labels.keywords} · {tags.join(' · ')}</p>}
       <h4>{labels.recipes}</h4>
       {recommendations.length > 0 ? (
         <ul className="catalog-badges">

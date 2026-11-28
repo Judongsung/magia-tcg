@@ -103,6 +103,7 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
   onHover: CardHoverHandler
 }) {
   const side = owner === 0 ? text.battle.myField : text.battle.enemyField
+  const combatTags = Object.values(COMBAT_TAGS)
 
   return <section className="arena-row" data-side={owner} aria-label={side}>
     {board.map((unit, index) => {
@@ -121,7 +122,11 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
         data-occupied={Boolean(unit)} data-selected={unit !== null && selected === unit.instanceId}
         data-available={available} onClick={() => { if (available) onSlot(index) }}
         onPointerEnter={event => {
-          if (unit && event.pointerType !== 'touch') onHover(unit, event.currentTarget, [...unit.tags, ...Object.keys(unit.statuses ?? {})])
+          if (unit && event.pointerType !== 'touch') {
+            const activeTags = combatTags.filter(tag => unit.tags.includes(tag))
+
+            onHover(unit, event.currentTarget, [...activeTags, ...Object.keys(unit.statuses ?? {})])
+          }
         }}
         onPointerLeave={() => onHover()} aria-label={unit ? label + ' · ' + text.cards[unit.cardId].name : label}>
         <span className="arena-slot__index">{position}</span>

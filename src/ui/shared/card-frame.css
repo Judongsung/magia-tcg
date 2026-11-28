@@ -56,8 +56,10 @@
 .game-card__sigil {
   display: grid;
   place-items: center;
-  width: 1.15rem;
-  aspect-ratio: 1;
+  min-width: 1.15rem;
+  min-height: 1.15rem;
+  padding-inline: .15rem;
+  white-space: nowrap;
   border: 1px solid #635242;
   border-radius: 1rem;
   background: #1b1718;
@@ -73,7 +75,8 @@
 }
 .game-card__crop img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .game-card__rules { min-height: 0; overflow-y: auto; padding: .3rem .42rem; font-weight: 400; }
-.game-card__tags { margin-top: .15rem; color: #c9b8a3; font-size: .7rem; font-weight: 400; }
+.game-card__deck-tags { float: left; color: #c9b8a3; font-size: .7rem; }
+.game-card__stats:empty { visibility: hidden; }
 .game-card__stats {
   padding: .15rem .45rem;
   background: #100e10;
@@ -85,15 +88,8 @@
 
 .game-card[data-variant="compact"] {
   width: min(100%, 10rem);
-  grid-template-rows: 3.1rem minmax(0, 1fr) 2.55rem 1.6rem;
+  grid-template-rows: 3.1rem minmax(0, 1fr) 1.6rem;
   gap: .22rem;
   padding: .4rem;
 }
 .game-card[data-variant="compact"] .game-card__name { font-size: .77rem; -webkit-line-clamp: 3; }
-.game-card[data-variant="compact"] .game-card__rules {
-  display: grid;
-  align-items: safe center;
-  padding: .23rem;
-  text-align: center;
-}
-.game-card[data-variant="compact"] .game-card__tags { margin: 0; }
