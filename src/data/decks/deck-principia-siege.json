@@ -1,0 +1,77 @@
+{
+  "id": "deck-principia-siege",
+  "faction": "principia",
+  "heroId": "hero-huxley",
+  "cards": [
+    {
+      "cardId": "principia-siege-operation",
+      "count": 1
+    },
+    {
+      "cardId": "principia-advance-armor-carrier",
+      "count": 2
+    },
+    {
+      "cardId": "principia-armored-riveter",
+      "count": 2
+    },
+    {
+      "cardId": "principia-boiler-golem",
+      "count": 2
+    },
+    {
+      "cardId": "principia-field-welder",
+      "count": 2
+    },
+    {
+      "cardId": "principia-heavy-plating",
+      "count": 2
+    },
+    {
+      "cardId": "principia-overpressure-shot",
+      "count": 2
+    },
+    {
+      "cardId": "principia-siege-walker",
+      "count": 2
+    },
+    {
+      "cardId": "principia-heavy-recovery",
+      "count": 2
+    },
+    {
+      "cardId": "principia-siege-colossus",
+      "count": 1
+    },
+    {
+      "cardId": "principia-repair-engineer",
+      "count": 2
+    },
+    {
+      "cardId": "principia-modular-frame",
+      "count": 2
+    },
+    {
+      "cardId": "principia-recovery-hauler",
+      "count": 2
+    },
+    {
+      "cardId": "principia-precision-walker",
+      "count": 2
+    },
+    {
+      "cardId": "principia-self-improving-golem",
+      "count": 2
+    },
+    {
+      "cardId": "principia-accelerator-cannon",
+      "count": 2
+    }
+  ],
+  "official": true,
+  "retiredOfficial": true,
+  "starterRecommended": false,
+  "aiOpponent": false,
+  "difficulty": "normal",
+  "catalogOrder": 18
+}

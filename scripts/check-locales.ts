@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cards, heroes } from '../src/data/index.ts'
+import { cards, decks, heroes } from '../src/data/index.ts'
 import type { CardEffect } from '../src/game/cards/definition.ts'
 import { availableLocales, baseLocale, getGameText } from '../src/locales/index.ts'
 import type { AbilityText } from '../src/locales/types.ts'
@@ -59,5 +59,15 @@ for (const language of availableLocales) {
     assert.ok(Array.isArray(entry.dialogues) && entry.dialogues.every(line => typeof line === 'string'), hero.id)
     checkAbility(entry.power, hero.power.effects, `${language}.heroes.${hero.id}.power`)
   }
+  for (const deck of decks) {
+    const path = `${language}.decks.${deck.id}`
+    const entry = text.decks[deck.id]
+    checkString(entry?.name, `${path}.name`)
+    checkString(entry.playstyle, `${path}.playstyle`)
+    assert.ok(Array.isArray(entry.archetypeTags), `${path}.archetypeTags`)
+    for (const tag of entry.archetypeTags) checkString(tag, `${path}.archetypeTags`)
+    if (deck.heroPresentation) checkString(entry.heroName, `${path}.heroName`)
+    checkString(text.deckDifficulties[deck.difficulty], `${language}.deckDifficulties.${deck.difficulty}`)
+  }
 }
-console.log(`Checked ${cards.length} cards and ${heroes.length} heroes across ${availableLocales.join(', ')}.`)
+console.log(`Checked ${cards.length} cards, ${heroes.length} heroes and ${decks.length} decks across ${availableLocales.join(', ')}.`)

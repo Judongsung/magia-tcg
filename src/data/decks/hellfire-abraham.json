@@ -1,0 +1,98 @@
+{
+  "id": "hellfire-abraham",
+  "faction": "cult",
+  "heroId": "hero-seria-weaver",
+  "systemOpponent": true,
+  "hellfireOpponent": true,
+  "cards": [
+    {
+      "cardId": "krapadila-eternal-brazier",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-ember-acolyte",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-ash-keeper",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-kindling",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-rekindle",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-dragon-revelation",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-open-brazier",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-ash-womb",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-flame-bearer",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-scale-priest",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-wildfire",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-flame-eater",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-high-priest",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-dragon-god",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-cardinal-abraham",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-insight",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-warden",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-suppression-wave",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-rupture",
+      "count": 1
+    }
+  ],
+  "official": false,
+  "starterRecommended": false,
+  "aiOpponent": false,
+  "difficulty": "hellfire",
+  "catalogOrder": 22,
+  "heroPresentation": {
+    "portraitUrl": "assets/heroes/hero-abraham.webp",
+    "portraitCrop": {
+      "x": 0.562,
+      "y": 0,
+      "zoom": 1
+    }
+  }
+}

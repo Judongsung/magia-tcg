@@ -1,0 +1,86 @@
+{
+  "id": "hellfire-hanna",
+  "faction": "tower",
+  "heroId": "hero-virgil",
+  "systemOpponent": true,
+  "hellfireOpponent": true,
+  "cards": [
+    {
+      "cardId": "hanna-backstage-prison",
+      "count": 1
+    },
+    {
+      "cardId": "hanna-backstage-double",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-backstage-runner",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-lockpick-familiar",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-stage-door",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-prison-merchant",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-vanishing-trick",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-empty-cell-warden",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-cell-exchange",
+      "count": 1
+    },
+    {
+      "cardId": "hanna-doomed-standin",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-cell-magician",
+      "count": 1
+    },
+    {
+      "cardId": "hanna-grand-disappearance",
+      "count": 1
+    },
+    {
+      "cardId": "hanna-trickster",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-rose-page",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-physician",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-night-stalker",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-rose-guard",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-bloodmoon-executor",
+      "count": 1
+    }
+  ],
+  "official": false,
+  "starterRecommended": false,
+  "aiOpponent": false,
+  "difficulty": "hellfire",
+  "catalogOrder": 20
+}

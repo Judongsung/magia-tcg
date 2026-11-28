@@ -1,0 +1,77 @@
+{
+  "id": "deck-principia-automata",
+  "faction": "principia",
+  "heroId": "hero-aurelio",
+  "cards": [
+    {
+      "cardId": "principia-line-apprentice",
+      "count": 2
+    },
+    {
+      "cardId": "principia-salvage-bot",
+      "count": 2
+    },
+    {
+      "cardId": "principia-automaton-assembler",
+      "count": 2
+    },
+    {
+      "cardId": "principia-parts-cache",
+      "count": 2
+    },
+    {
+      "cardId": "principia-production-supervisor",
+      "count": 2
+    },
+    {
+      "cardId": "principia-assembly-shift",
+      "count": 2
+    },
+    {
+      "cardId": "principia-scrap-hauler",
+      "count": 2
+    },
+    {
+      "cardId": "principia-mass-automata",
+      "count": 2
+    },
+    {
+      "cardId": "principia-factory-director",
+      "count": 1
+    },
+    {
+      "cardId": "principia-prototype-drone",
+      "count": 2
+    },
+    {
+      "cardId": "principia-modular-frame",
+      "count": 2
+    },
+    {
+      "cardId": "principia-assembly-line",
+      "count": 2
+    },
+    {
+      "cardId": "principia-precision-walker",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-salvage-merchant",
+      "count": 2
+    },
+    {
+      "cardId": "principia-mass-production",
+      "count": 2
+    },
+    {
+      "cardId": "principia-automaton-plan",
+      "count": 1
+    }
+  ],
+  "official": true,
+  "retiredOfficial": false,
+  "starterRecommended": false,
+  "aiOpponent": true,
+  "difficulty": "easy",
+  "catalogOrder": 12
+}

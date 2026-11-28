@@ -1,0 +1,85 @@
+{
+  "id": "deck-niels-detective",
+  "faction": "neutral",
+  "heroId": "hero-arakin",
+  "cards": [
+    {
+      "cardId": "neutral-case-board",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-street-informant",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-private-eye",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-witness-interview",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-tail-suspect",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-evidence-locker",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-scene-reconstruction",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-survival-101",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-niels-bohr",
+      "count": 1
+    },
+    {
+      "cardId": "association-apprentice",
+      "count": 2
+    },
+    {
+      "cardId": "association-clerk",
+      "count": 2
+    },
+    {
+      "cardId": "association-enforcement-officer",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-pursuer",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-battlemage",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-warden",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-suppression-wave",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-rift",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-grey-arbiter",
+      "count": 1
+    }
+  ],
+  "official": true,
+  "retiredOfficial": true,
+  "starterRecommended": false,
+  "aiOpponent": false,
+  "difficulty": "hard",
+  "catalogOrder": 19
+}

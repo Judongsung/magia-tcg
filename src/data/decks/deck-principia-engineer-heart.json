@@ -1,0 +1,77 @@
+{
+  "id": "deck-principia-engineer-heart",
+  "faction": "principia",
+  "heroId": "hero-huxley",
+  "cards": [
+    {
+      "cardId": "principia-engineer-heart-stage",
+      "count": 1
+    },
+    {
+      "cardId": "principia-engineer-heart-neon",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-spark",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-anchor",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-beat",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-code",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-rose",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-busking",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-reunion",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-jacket",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-one-heart",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-roar",
+      "count": 2
+    },
+    {
+      "cardId": "principia-calibration",
+      "count": 2
+    },
+    {
+      "cardId": "principia-field-test",
+      "count": 2
+    },
+    {
+      "cardId": "principia-accelerator-cannon",
+      "count": 2
+    },
+    {
+      "cardId": "principia-engineer-heart-united-star",
+      "count": 1
+    }
+  ],
+  "official": true,
+  "retiredOfficial": false,
+  "starterRecommended": false,
+  "aiOpponent": true,
+  "difficulty": "hard",
+  "catalogOrder": 13
+}
