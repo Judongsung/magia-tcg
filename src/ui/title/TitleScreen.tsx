@@ -1,12 +1,14 @@
 import { useRef, useState, type ReactNode } from 'react'
 import type { GameText } from '../../locales/types.ts'
-import { TitleMenu, type TitleMenuItem } from './TitleMenu.tsx'
+import { TitleMenu } from './TitleMenu.tsx'
+import type { TitleMenuItem } from './types.ts'
 import { Encyclopedia } from '../collection/Encyclopedia.tsx'
+import { FreeBattleSetup } from '../battle/FreeBattleSetup.tsx'
 import './title.css'
 
 const menuItems: readonly TitleMenuItem[] = ['start', 'help', 'encyclopedia', 'settings']
 const modeItems: readonly TitleMenuItem[] = ['roguelike', 'freeBattle', 'previous']
-const panelItems = ['help', 'settings', 'roguelike', 'freeBattle'] as const
+const panelItems = ['help', 'settings', 'roguelike'] as const
 
 interface TitleScreenProps {
   locale: GameText
@@ -16,6 +18,7 @@ interface TitleScreenProps {
 export function TitleScreen({ locale, exampleCard }: TitleScreenProps) {
   const text = locale.title
   const [choosingMode, setChoosingMode] = useState(false)
+  const [battleOpen, setBattleOpen] = useState(false)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
 
   function selectItem(item: TitleMenuItem) {
@@ -23,6 +26,7 @@ export function TitleScreen({ locale, exampleCard }: TitleScreenProps) {
       setChoosingMode(item === 'start')
       return
     }
+    if (item === 'freeBattle') setBattleOpen(true)
     panels.current[item]?.showModal()
   }
 
@@ -37,7 +41,7 @@ export function TitleScreen({ locale, exampleCard }: TitleScreenProps) {
         <dialog key={item} className="title-panel" aria-labelledby={`heading-${item}`}
           ref={element => { panels.current[item] = element }}>
           <h2 id={`heading-${item}`}>{text[item]}</h2>
-          {(item === 'roguelike' || item === 'freeBattle') && <p>{text.startNotice}</p>}
+          {item === 'roguelike' && <p>{text.startNotice}</p>}
           {item === 'help' && <>
             <p>{text.helpText}</p>
             <div className="help-card-example">{exampleCard}</div>
@@ -54,6 +58,10 @@ export function TitleScreen({ locale, exampleCard }: TitleScreenProps) {
         </dialog>
       ))}
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
+      <dialog className="title-panel free-battle-panel" aria-labelledby="heading-freeBattle"
+        onClose={() => setBattleOpen(false)} ref={element => { panels.current.freeBattle = element }}>
+        {battleOpen && <FreeBattleSetup text={locale} onBack={() => panels.current.freeBattle?.close()} />}
+      </dialog>
     </main>
   )
 }

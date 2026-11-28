@@ -1,0 +1,118 @@
+import { useState } from 'react'
+import { FACTION_ORDER } from '../../constants/factions.ts'
+import { loadDeckLibrary, saveUserDeck } from '../../data/decks/edits.ts'
+import { heroes } from '../../data/heroes/index.ts'
+import type { DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
+import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
+import type { GameText } from '../../locales/types.ts'
+import { DeckPortrait } from '../decks/DeckPortrait.tsx'
+import { DeckEditor } from '../decks/DeckEditor.tsx'
+import { DeckSidebar } from '../decks/DeckSidebar.tsx'
+import { DeckPicker } from '../decks/DeckPicker.tsx'
+import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
+import { deckName } from '../decks/deckName.ts'
+import './free-battle.css'
+
+const sides = ['player', 'opponent'] as const
+type Side = typeof sides[number]
+
+function factionRank(faction: string) {
+  const index = FACTION_ORDER.indexOf(faction)
+  return index < 0 ? FACTION_ORDER.length : index
+}
+
+function compareDecks(a: DeckDefinition, b: DeckDefinition) {
+  if (isUserDeck(a) && isUserDeck(b)) {
+    // Older saves have no creation time. Keep their existing order before dated decks.
+    return (a.createdAt ?? 0) - (b.createdAt ?? 0)
+  }
+  if (isUserDeck(a)) return 1
+  if (isUserDeck(b)) return -1
+  return factionRank(a.faction) - factionRank(b.faction)
+}
+const heroChoices = [...heroes].sort((a, b) => factionRank(a.faction) - factionRank(b.faction))
+
+export function FreeBattleSetup({ text, onBack }: { text: GameText; onBack: () => void }) {
+  const labels = text.freeBattle
+  const [{ library, loadFailed }, setLibrary] = useState(() =>
+    loadDeckLibrary(deck => labels.editedDeckName.replace('{name}', deckName(deck, text))))
+  const playerDecks = library.filter(deck => isUserDeck(deck) || (deck.official && !deck.retiredOfficial))
+  const opponentDecks = library.filter(deck => deck.aiOpponent || deck.systemOpponent)
+  const [chosenId, setChosenId] = useState(() => ({
+    player: playerDecks[0]?.id,
+    opponent: (opponentDecks.find(deck => deck.id !== playerDecks[0]?.id) ?? opponentDecks[0])?.id,
+  }))
+  const chosen = {
+    player: playerDecks.find(deck => deck.id === chosenId.player),
+    opponent: opponentDecks.find(deck => deck.id === chosenId.opponent),
+  }
+  const [side, setSide] = useState<Side>('player')
+  const [screen, setScreen] = useState<'match' | 'pick' | 'hero'>('match')
+  const [draft, setDraft] = useState<UserDeck | null>(null)
+  const picking = screen === 'pick'
+  const current = chosen[side]
+  const options = (side === 'player' ? playerDecks : opponentDecks).toSorted(compareDecks)
+
+  if (draft) {
+    return <DeckEditor deck={draft} sideLabel={labels[side]} text={text} onBack={() => setDraft(null)}
+      onSave={edited => {
+        saveUserDeck(edited)
+        setLibrary(previous => ({
+          ...previous,
+          library: previous.library.some(deck => deck.id === edited.id)
+            ? previous.library.map(deck => deck.id === edited.id ? edited : deck)
+            : [...previous.library, edited],
+        }))
+        setChosenId(previous => ({ ...previous, [side]: edited.id }))
+        setDraft(null)
+        setScreen('pick')
+      }} />
+  }
+
+  return (
+    <section className="free-battle">
+      <div className="free-battle__match">
+        <h2 id="heading-freeBattle">{text.title.freeBattle}</h2>
+        {loadFailed && <p role="status">{labels.loadError}</p>}
+        {screen === 'hero' ? <>
+          <h3 className="free-battle__picker-title">{labels.chooseHero}</h3>
+          <DeckPicker key="heroes" text={text} options={heroChoices.map(hero => ({
+            id: hero.id,
+            name: `${text.catalog.factions[hero.faction]} · ${text.heroes[hero.id].name}`,
+            art: <DeckHeroArt deck={{ heroId: hero.id }} />,
+            select: () => setDraft(createUserDeck(hero, labels.newDeckName.replace('{hero}', text.heroes[hero.id].name))),
+          }))} />
+        </> : picking && current ? <>
+          <h3 className="free-battle__picker-title">{labels[side]} · {labels.change}</h3>
+          <DeckPicker key="decks" currentId={current.id} text={text} onAdd={() => setScreen('hero')}
+            options={options.map(deck => ({
+              id: deck.id, name: deckName(deck, text), art: <DeckHeroArt deck={deck} />,
+              select: () => setChosenId(previous => ({ ...previous, [side]: deck.id })),
+            }))} />
+        </> : chosen.player && chosen.opponent ? (
+          <div className="free-battle__portraits">
+            {sides.map(slot => chosen[slot] && (
+              <DeckPortrait key={slot} deck={chosen[slot]} text={text} sideLabel={labels[slot]}
+                selected={side === slot} onInspect={() => setSide(slot)} />
+            ))}
+            <span className="free-battle__versus" aria-hidden="true">{labels.versus}</span>
+          </div>
+        ) : <p>{labels.noDecks}</p>}
+      </div>
+      <div className="free-battle__rail">
+        {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} />}
+        {screen !== 'match' ? (
+          <button type="button" className="menu-button" disabled={!picking || !current || !isUserDeck(current)}
+            onClick={() => { if (picking && current && isUserDeck(current)) setDraft(current) }}>{labels.edit}</button>
+        ) : (
+          <button type="button" className="menu-button" disabled={!current} onClick={() => setScreen('pick')}>
+            {labels.change}
+          </button>
+        )}
+        <button type="button" className="menu-button" onClick={screen === 'hero' ? () => setScreen('pick') : picking ? () => setScreen('match') : onBack}>
+          {text.title.previous}
+        </button>
+      </div>
+    </section>
+  )
+}

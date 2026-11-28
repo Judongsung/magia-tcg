@@ -1,12 +1,12 @@
 import type { CardDefinition } from '../game/cards/definition.ts'
-import type { DeckDefinition } from '../game/decks/definition.ts'
+import type { DeckDefinition, DeckIssue } from '../game/decks/definition.ts'
 
-export interface NamedText {
+interface NamedText {
   name: string
   text: string
 }
 
-export interface EffectText {
+interface EffectText {
   text?: string
   options?: Record<string, { name: string; text?: string }>
 }
@@ -16,9 +16,20 @@ export interface AbilityText extends NamedText {
 }
 
 export interface GameText {
+  freeBattle: {
+    player: string; opponent: string; change: string; edit: string; viewCards: string
+    prevPage: string; nextPage: string; addDeck: string
+    chooseHero: string; deckName: string; newDeckName: string; editedDeckName: string
+    cardCount: string; versus: string; noDecks: string
+    done: string; removeCard: string; saveError: string; loadError: string; issues: Record<DeckIssue, string>
+  }
   decks: Record<string, { name: string; playstyle: string; archetypeTags: string[]; heroName?: string }>
   deckDifficulties: Record<DeckDefinition['difficulty'], string>
-  catalog: { name: string; faction: string; showEffects: string; factions: Record<string, string> }
+  catalog: {
+    name: string; faction: string; all: string; factions: Record<string, string>
+    enlargeArt: string; closeArt: string; mana: string; common: string; collectible: string
+    generated: string; noEffect: string; keywords: string; recipes: string; noRecipes: string
+  }
   cardFrame: {
     types: Record<CardDefinition['type'], string>
     cost: string

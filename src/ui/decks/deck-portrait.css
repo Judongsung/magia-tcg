@@ -1,0 +1,27 @@
+.deck-portrait { display: grid; justify-items: center; gap: .8rem; min-width: 0; width: 100%; }
+.deck-portrait__face {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #605b52;
+  border-radius: .75rem;
+  background: #191817;
+  color: white;
+  cursor: pointer;
+}
+.deck-portrait__face[aria-pressed="true"] { border-color: #efd8aa; box-shadow: 0 0 0 1px #b2a080; }
+.deck-portrait__face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.deck-portrait__caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: .15rem;
+  padding: 2rem .8rem .8rem;
+  background: linear-gradient(transparent, #000d);
+  text-align: left;
+  font: .8rem/1.4 system-ui, sans-serif;
+}
+.deck-portrait__caption strong { font-size: clamp(1rem, 2vw, 1.5rem); }
+.deck-portrait h2 { margin: 0; font-size: 1rem; text-align: center; overflow-wrap: anywhere; }

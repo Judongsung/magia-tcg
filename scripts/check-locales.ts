@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { cards, decks, heroes } from '../src/data/index.ts'
 import type { CardEffect } from '../src/game/cards/definition.ts'
-import { availableLocales, baseLocale, getGameText } from '../src/locales/index.ts'
+import { availableLocales, BASE_LOCALE, getGameText } from '../src/locales/index.ts'
 import type { AbilityText } from '../src/locales/types.ts'
 
 function checkString(value: unknown, path: string) {
@@ -40,7 +40,7 @@ function checkAbility(owner: AbilityText, effects: CardEffect[], path: string) {
   assert.deepEqual(Object.keys(owner.effects ?? {}).sort(), [...keys].sort(), `Effect keys: ${path}`)
 }
 
-assert.ok(availableLocales.includes(baseLocale), `Missing base locale: ${baseLocale}`)
+assert.ok(availableLocales.includes(BASE_LOCALE), `Missing base locale: ${BASE_LOCALE}`)
 for (const language of availableLocales) {
   const text = getGameText(language)
   assert.ok(text.keywords && Object.keys(text.keywords).length, `Missing keyword glossary: ${language}`)

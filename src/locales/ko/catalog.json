@@ -1,7 +1,17 @@
 {
   "name": "카드 도감",
   "faction": "세력",
-  "showEffects": "효과 텍스트 보기",
+  "all": "전체",
+  "enlargeArt": "원본 일러스트 확대",
+  "closeArt": "닫기",
+  "mana": "{cost}마나",
+  "common": "일반",
+  "collectible": "수집 가능",
+  "generated": "생성 전용",
+  "noEffect": "효과 없음",
+  "keywords": "키워드",
+  "recipes": "포함된 추천 구성",
+  "noRecipes": "추천 구성에 포함되지 않습니다.",
   "factions": {
     "empire": "제국",
     "tower": "마탑",

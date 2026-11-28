@@ -1,6 +1,5 @@
 import type { GameText } from '../../locales/types.ts'
-
-export type TitleMenuItem = 'start' | 'help' | 'encyclopedia' | 'settings' | 'roguelike' | 'freeBattle' | 'previous'
+import type { TitleMenuItem } from './types.ts'
 
 interface TitleMenuProps {
   items: readonly TitleMenuItem[]

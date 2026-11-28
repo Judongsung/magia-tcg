@@ -1,5 +1,6 @@
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
+import { cardTagNames } from './cardTagNames.ts'
 import './card-frame.css'
 
 const sigils = { unit: '⚔', spell: '✦', equipment: '◆', project: '▣' }
@@ -14,9 +15,7 @@ export function CardFrame({ card, text, variant = 'detailed' }: CardFrameProps) 
   const copy = text.cards[card.id]
   const labels = text.cardFrame
   const crop = card.artCrop
-  const tags = [...new Set(card.tags)]
-    .map(id => labels.tags[id] ?? text.keywords[id]?.name)
-    .filter(Boolean)
+  const tags = cardTagNames(card.tags, text)
 
   return (
     <article className="game-card" data-variant={variant} aria-label={copy.name}>

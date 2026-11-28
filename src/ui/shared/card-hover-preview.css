@@ -1,0 +1,14 @@
+.card-hover-preview {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+  width: min(15rem, calc(100vw - 1rem));
+  filter: drop-shadow(0 .3rem .65rem #000b);
+}
+.card-hover-preview .game-card {
+  width: 100%;
+  max-height: calc(100dvh - 1rem);
+  aspect-ratio: auto;
+  grid-template-rows: 2.45rem minmax(0, auto) auto 1.6rem;
+}
+.card-hover-preview .game-card__crop { aspect-ratio: 1.5; max-height: 26dvh; }
