@@ -1,0 +1,13 @@
+{
+  "name": "카드 도감",
+  "faction": "세력",
+  "showEffects": "효과 텍스트 보기",
+  "factions": {
+    "empire": "제국",
+    "tower": "마탑",
+    "cult": "교단",
+    "principia": "프린키피아",
+    "neutral": "중립",
+    "system": "시스템"
+  }
+}

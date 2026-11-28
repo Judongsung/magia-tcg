@@ -1,15 +1,22 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu, type TitleMenuItem } from './TitleMenu.tsx'
+import { Encyclopedia } from '../collection/Encyclopedia.tsx'
 import './title.css'
 
-const menuItems: readonly TitleMenuItem[] = ['start', 'help', 'settings']
+const menuItems: readonly TitleMenuItem[] = ['start', 'help', 'encyclopedia', 'settings']
 const modeItems: readonly TitleMenuItem[] = ['roguelike', 'freeBattle', 'previous']
 const panelItems = ['help', 'settings', 'roguelike', 'freeBattle'] as const
 
-export function TitleScreen({ text }: { text: GameText['title'] }) {
+interface TitleScreenProps {
+  locale: GameText
+  exampleCard: ReactNode
+}
+
+export function TitleScreen({ locale, exampleCard }: TitleScreenProps) {
+  const text = locale.title
   const [choosingMode, setChoosingMode] = useState(false)
-  const panels = useRef<Partial<Record<typeof panelItems[number], HTMLDialogElement | null>>>({})
+  const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
 
   function selectItem(item: TitleMenuItem) {
     if (item === 'start' || item === 'previous') {
@@ -31,7 +38,10 @@ export function TitleScreen({ text }: { text: GameText['title'] }) {
           ref={element => { panels.current[item] = element }}>
           <h2 id={`heading-${item}`}>{text[item]}</h2>
           {(item === 'roguelike' || item === 'freeBattle') && <p>{text.startNotice}</p>}
-          {item === 'help' && <p>{text.helpText}</p>}
+          {item === 'help' && <>
+            <p>{text.helpText}</p>
+            <div className="help-card-example">{exampleCard}</div>
+          </>}
           {item === 'settings' && (
             <label className="size-setting">
               <input type="checkbox" onChange={event => {
@@ -43,6 +53,7 @@ export function TitleScreen({ text }: { text: GameText['title'] }) {
           <form method="dialog"><button className="menu-button">{choosingMode ? text.previous : text.back}</button></form>
         </dialog>
       ))}
+      <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
     </main>
   )
 }
