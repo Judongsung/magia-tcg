@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import type { BattleDecks } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
 import type { TitleMenuItem } from './types.ts'
@@ -12,10 +13,11 @@ const panelItems = ['help', 'settings', 'roguelike'] as const
 
 interface TitleScreenProps {
   locale: GameText
+  onPreview: (decks: BattleDecks) => void
   exampleCard: ReactNode
 }
 
-export function TitleScreen({ locale, exampleCard }: TitleScreenProps) {
+export function TitleScreen({ locale, exampleCard, onPreview }: TitleScreenProps) {
   const text = locale.title
   const [choosingMode, setChoosingMode] = useState(false)
   const [battleOpen, setBattleOpen] = useState(false)
@@ -60,7 +62,7 @@ export function TitleScreen({ locale, exampleCard }: TitleScreenProps) {
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
       <dialog className="title-panel free-battle-panel" aria-labelledby="heading-freeBattle"
         onClose={() => setBattleOpen(false)} ref={element => { panels.current.freeBattle = element }}>
-        {battleOpen && <FreeBattleSetup text={locale} onBack={() => panels.current.freeBattle?.close()} />}
+        {battleOpen && <FreeBattleSetup text={locale} onPreview={onPreview} onBack={() => panels.current.freeBattle?.close()} />}
       </dialog>
     </main>
   )

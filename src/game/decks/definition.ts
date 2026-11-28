@@ -24,6 +24,8 @@ export interface DeckDefinition {
   heroPresentation?: Pick<HeroDefinition, 'portraitUrl' | 'portraitCrop'>
 }
 
+export type BattleDecks = readonly [DeckDefinition, DeckDefinition]
+
 export interface UserDeck extends DeckDefinition {
   userName: string
   createdAt: number | null
