@@ -1,0 +1,19 @@
+{
+  "types": { "unit": "하수인", "spell": "주문", "equipment": "장비", "project": "프로젝트" },
+  "cost": "비용",
+  "attack": "공격력",
+  "health": "생명력",
+  "tags": {
+    "seria": "세리아",
+    "suwume": "스우메",
+    "association": "협회",
+    "bloodline": "혈족",
+    "machine": "기계",
+    "engineer": "기술자",
+    "automaton": "자동인형",
+    "part": "부품",
+    "martial": "무인",
+    "engineer-heart": "엔지니어 하트",
+    "pirate": "해적"
+  }
+}

@@ -1,3 +1,5 @@
+import type { CardDefinition } from '../game/cards/definition.ts'
+
 export interface NamedText {
   name: string
   text: string
@@ -13,6 +15,14 @@ export interface AbilityText extends NamedText {
 }
 
 export interface GameText {
+  catalog: { name: string; faction: string; showEffects: string; factions: Record<string, string> }
+  cardFrame: {
+    types: Record<CardDefinition['type'], string>
+    cost: string
+    attack: string
+    health: string
+    tags: Record<string, string>
+  }
   title: {
     name: string
     start: string
@@ -20,6 +30,7 @@ export interface GameText {
     freeBattle: string
     previous: string
     help: string
+    encyclopedia: string
     settings: string
     startNotice: string
     helpText: string
