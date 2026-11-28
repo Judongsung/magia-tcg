@@ -2,6 +2,34 @@ import type { CARD_TYPES } from '../../constants/cards.ts'
 
 type CardRule = Record<string, unknown>
 
+export interface CardFilter {
+  cardId?: string
+  excludeCardId?: string
+  faction?: string
+  tag?: string
+  excludeTag?: string
+  type?: string
+  collectible?: boolean
+  maxCost?: number
+  damaged?: boolean
+  equipped?: boolean
+  connected?: boolean
+  status?: string
+}
+
+export interface CardCondition {
+  type: string
+  side?: string
+  stat?: string
+  min?: number
+  max?: number
+  not?: boolean
+  faction?: string
+  cardId?: string
+  status?: string
+  filter?: CardFilter
+}
+
 export interface CardEffect extends CardRule {
   type: string
   trigger?: string
@@ -21,12 +49,41 @@ export interface CardEffect extends CardRule {
   costReduction?: number
   minimumCost?: number
   oncePerGameKey?: string
-  filter?: CardRule & { tag?: string; type?: string; collectible?: boolean }
+  filter?: CardFilter
+  conditions?: CardCondition[]
+  secondaryTargetKey?: string
+  optionalSecondaryTarget?: boolean
+  distinctSecondaryTarget?: boolean
+  requiresTargetKey?: string
+  summonTransform?: { baseAttack?: number; baseHealth?: number; grantTags?: string[]; suppressIntrinsicAuras?: boolean }
+  tag?: string
+  status?: string
+  stacks?: number
+  duration?: number | null
+  applierSide?: string
+  onlyIfEquipped?: boolean
+  bypassAdmission?: boolean
+  replaceIfBoardFull?: boolean
+  temporaryExile?: boolean
+  allowExileRecovery?: boolean
+  shuffle?: boolean
+  toCardId?: string
+  nextUseCostReduction?: number
+  nextUseMinimumCost?: number
+  baseAmount?: number
+  perCard?: number
+  offerCount?: number
+  multiplier?: number
+  leftAttack?: number
+  rightHealth?: number
+  coolingDuration?: number
+  ifTargetHasStatus?: { status: string; applyStatus: string; stacks?: number; duration?: number | null }
+  drawIfTargetAlreadyHasStatus?: { status: string; amount: number }
   choiceId?: string
   textKey?: string
   target?: string
   secondaryTarget?: string
-  options?: (CardRule & { id: string; effects: CardEffect[] })[]
+  options?: (CardRule & { id: string; effects: CardEffect[]; conditions?: CardCondition[]; aiScore?: number })[]
   branches?: (CardRule & { effects: CardEffect[] })[]
 }
 
@@ -35,19 +92,32 @@ export interface CardDefinition {
   faction: string
   type: (typeof CARD_TYPES)[keyof typeof CARD_TYPES]
   cost: number
+  discoveryOrder?: number
   effects: CardEffect[]
   tags: string[]
   artUrl?: string
   artCrop?: { x: number; y: number; zoom: number }
   attack?: number
   health?: number
-  project?: CardRule
-  equip?: CardRule
-  auras?: CardRule[]
-  conditions?: CardRule[]
-  admissionConditions?: CardRule[]
+  project?: { stat: string; goal: number; cardId?: string; retroactive?: boolean; boardUnitLimit?: number; grantTagsToFriendlyUnits?: string[]; engineerHeartProject?: boolean }
+  equip?: { target: string; targetKey?: string; attack?: number; health?: number; grantTags?: string[]; filter?: CardFilter }
+  auras?: { type: string; target: string; attack?: number; health?: number; tag?: string; conditions?: CardCondition[]; filter?: CardFilter; attackScale?: number; healthScale?: number }[]
+  forcedPlayFromHand?: boolean
+  preventLethalOnce?: boolean
+  preventAttackRetaliation?: boolean
+  extraAttackOnCombatKill?: boolean
+  engineerHeartSlot?: number
+  comboAttackBonus?: number
+  equipmentAttachedBuff?: { attack?: number; health?: number; once?: boolean }
+  heroAttackWinGoal?: number
+  heavyMachineArmorReserveOnDeath?: number
+  evolvesOnDeathTo?: string
+  deathReplacement?: string
+  exileReplacement?: string
+  conditions?: CardCondition[]
+  admissionConditions?: CardCondition[]
   additionalCosts?: CardRule[]
-  costModifiers?: CardRule[]
+  costModifiers?: { side?: string; operation: string; amount: number; filter?: CardFilter; priority?: number }[]
   collectible?: boolean
   token?: boolean
   [mechanic: string]: unknown

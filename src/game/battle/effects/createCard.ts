@@ -1,29 +1,25 @@
 import { BATTLE_RULES } from '../../../constants/battle.ts'
-import { CARD_ZONE } from '../../../constants/effects.ts'
-import { cardsById } from '../../../data/cards/index.ts'
 import { applyCardDiscount } from '../cardCost.ts'
-import { effectOwner, supportsSide } from './targets.ts'
-import { hasOnlyFields, optionalCount } from './fields.ts'
+import { shuffle } from '../setup.ts'
+import { effectOwner } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
 export const createCard: EffectHandler = {
-  onDeath: true,
-  supports(effect) {
-    return effect.zone === CARD_ZONE.HAND && cardsById.has(effect.cardId ?? '')
-      && supportsSide(effect.side)
-      && optionalCount(effect.amount, 1) && optionalCount(effect.costReduction) && optionalCount(effect.minimumCost)
-      && hasOnlyFields(effect, 'cardId', 'side', 'zone', 'amount', 'costReduction', 'minimumCost')
-  },
   apply({ state, owner, effect }) {
-    const recipient = state.players[effectOwner(owner, effect.side)]
-    const count = effect.amount ?? 1
+    const player = state.players[effectOwner(owner, effect.side)]
 
-    for (let copy = 0; copy < count; copy++) {
-      const entry = { instanceId: state.nextInstanceId++, cardId: effect.cardId! }
-      const destination = recipient.hand.length < BATTLE_RULES.handLimit ? recipient.hand : recipient.graveyard
+    for (let i = 0; i < (effect.amount ?? 1); i++) {
+      const entry = { cardId: effect.cardId!, instanceId: state.nextInstanceId++ }
 
       applyCardDiscount(entry, effect)
-      destination.push(entry)
+      if (effect.zone === 'deck') {
+        player.deck.push(entry)
+        if (effect.shuffle) shuffle(state, player.deck)
+      } else if (effect.zone === 'hand') {
+        const pile = player.hand.length < BATTLE_RULES.handLimit ? player.hand : player.graveyard
+
+        pile.push(entry)
+      } else throw new Error(`Unsupported creation zone '${effect.zone}'`)
     }
   },
 }

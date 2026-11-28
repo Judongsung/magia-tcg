@@ -1,0 +1,123 @@
+import { BATTLE_RULES } from '../../constants/battle.ts'
+import { MECHANICS } from '../../constants/battleMechanics.ts'
+import { STAT } from '../../constants/battleStats.ts'
+import { CARD_ZONE, TRIGGER } from '../../constants/effects.ts'
+import { cardsById } from '../../data/cards/index.ts'
+import type { CardEffect } from '../cards/definition.ts'
+import { designatedSlot, refreshAuras } from './auras.ts'
+import { emptySlots, placeUnit } from './board.ts'
+import { addStat, conditionsMet } from './conditions.ts'
+import type { BattleCard, BattleState, BattleUnit, PlayerIndex } from './types.ts'
+
+export const PILES = [CARD_ZONE.HAND, CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE] as const
+export type Pile = (typeof PILES)[number]
+
+export function pileName(name: string): name is Pile {
+  return PILES.some(pile => pile === name)
+}
+
+export function detach(state: BattleState, owner: PlayerIndex, host: BattleUnit, entry: BattleCard, discard = true) {
+  host.equipment = host.equipment?.filter(card => card.instanceId !== entry.instanceId)
+  if (discard) state.players[owner].graveyard.push(entry)
+  state.events.push({ kind: 'trigger', owner, source: entry, trigger: TRIGGER.UNEQUIP, context: { hostId: host.instanceId } })
+}
+
+export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number) {
+  const player = state.players[owner]
+  const unit = player.board[slot]!
+
+  player.board[slot] = null
+  for (const other of state.players.flatMap(side => side.board)) {
+    if (other?.links?.includes(unit.instanceId)) other.links = other.links.filter(id => id !== unit.instanceId)
+  }
+  for (const entry of unit.equipment ?? []) detach(state, owner, unit, entry)
+
+  const card: BattleCard = { cardId: unit.cardId, instanceId: unit.instanceId }
+
+  if (unit.statuses && Object.keys(unit.statuses).length) card.statuses = structuredClone(unit.statuses)
+
+  return card
+}
+
+export function moveCard(state: BattleState, controller: PlayerIndex, id: number | string, effect: CardEffect) {
+  for (const owner of [0, 1] as const) {
+    const player = state.players[owner]
+    const slot = player.board.findIndex(unit => unit?.instanceId === id)
+    const host = player.board.find(unit => unit?.equipment?.some(entry => entry.instanceId === id))
+    const from = PILES.find(zone => player[zone].some(entry => entry.instanceId === id))
+    const unit = player.board[slot]
+    const entry = unit ?? host?.equipment?.find(card => card.instanceId === id) ?? (from && player[from].find(card => card.instanceId === id))
+
+    if (!entry) continue
+    if (from === effect.to || (from === 'exile' && !effect.allowExileRecovery)) return false
+    if (effect.to === 'hand' && player.hand.length >= BATTLE_RULES.handLimit) return false
+
+    const card = cardsById.get(entry.cardId)!
+
+    if (effect.to === 'board') {
+      const fixed = designatedSlot(state, owner, card.id)
+      const open = emptySlots(player)
+      const replace = !open.length && effect.replaceIfBoardFull === true
+
+      if (card.type !== 'unit' || (!replace && !open.length) || !conditionsMet(state, owner, card.admissionConditions)) return false
+      if (fixed !== undefined && !open.includes(fixed)) return false
+      if (replace && !player.board.some(existing => existing && existing.cardId !== entry.cardId)) return false
+
+      state.pendingSummon = { controller, boardOwner: owner, cardId: card.id, remaining: 1, placedSlots: [],
+        entry, transform: effect.summonTransform, replace }
+
+      return true
+    }
+    if (!effect.to || !pileName(effect.to)) throw new Error(`Invalid destination '${effect.to}'`)
+    if (effect.to === 'exile' && unit && card.exileReplacement === 'destroy' && controller !== owner) {
+      unit.health = 0
+      unit.lastDamagedBy = { owner: controller, instanceId: 0 }
+
+      return true
+    }
+
+    let moved = entry
+
+    if (slot >= 0) moved = leaveBoard(state, owner, slot)
+    else if (host) detach(state, owner, host, entry, false)
+    else if (from) player[from].splice(player[from].indexOf(entry), 1)
+
+    delete moved.returnTurn
+    if (effect.nextUseCostReduction) moved.nextUseCostReduction = Math.max(moved.nextUseCostReduction ?? 0, effect.nextUseCostReduction)
+    if (effect.nextUseMinimumCost) moved.nextUseMinimumCost = Math.max(moved.nextUseMinimumCost ?? 0, effect.nextUseMinimumCost)
+    if (effect.to === 'exile') {
+      if (effect.temporaryExile) {
+        moved.returnTurn = state.turn + MECHANICS.temporaryExileTurns
+        moved.lastSlot = slot
+      }
+      addStat(state.players[controller], STAT.EXILES)
+      state.events.push({ kind: 'trigger', owner, source: moved, trigger: TRIGGER.EXILE })
+    }
+    player[effect.to].push(moved)
+    refreshAuras(state)
+
+    return true
+  }
+
+  return false
+}
+
+export function returnExiles(state: BattleState, owner: PlayerIndex) {
+  const player = state.players[owner]
+
+  for (const entry of [...player.exile]) {
+    if (entry.returnTurn === undefined || entry.returnTurn > state.turn) continue
+
+    const slots = emptySlots(player)
+    const original = entry.lastSlot ?? 0
+    const slot = slots.sort((a, b) => Math.abs(a - original) - Math.abs(b - original) || a - b)[0]
+
+    delete entry.returnTurn
+    if (slot === undefined) continue
+
+    player.exile.splice(player.exile.indexOf(entry), 1)
+    placeUnit(state, owner, slot, { cardId: entry.cardId, instanceId: entry.instanceId }, undefined, false)
+    player.board[slot]!.summonedTurn = state.turn - 1
+  }
+  refreshAuras(state)
+}

@@ -1,0 +1,20 @@
+import { TRIGGER } from '../../../constants/effects.ts'
+import { automaticSelection } from '../autoChoice.ts'
+import type { EffectContext } from './types.ts'
+import type { EffectSelections } from '../types.ts'
+
+export function effectDecision(context: EffectContext, key: string, candidates: (string | number)[], continuation = context.effect) {
+  const { state, owner, source, choices, path, targetIds, secondaryIds } = context
+
+  if (!candidates.length) return undefined
+  if (choices[key] !== undefined) return choices[key]
+
+  const options: EffectSelections[] = candidates.map(value => ({ [key]: value }))
+
+  if (owner === 1) return automaticSelection(state, options)[key]
+
+  state.pendingChoice = { owner, options, step: { kind: 'effect', owner, source, effect: continuation,
+    trigger: TRIGGER.PLAY, path, choices, targetIds, secondaryIds, context: context.context } }
+
+  return undefined
+}

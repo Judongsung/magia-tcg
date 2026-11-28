@@ -1,4 +1,8 @@
 import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES, MANA_TOKEN_ID } from '../../constants/battle.ts'
+import { queueTrigger } from './events.ts'
+import { TRIGGER } from '../../constants/effects.ts'
+import { runEffects } from './effects.ts'
+import { TURN_STATS } from '../../constants/battleStats.ts'
 import { CARD_TYPES } from '../../constants/cards.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
@@ -14,7 +18,7 @@ export function opponent(player: PlayerIndex): PlayerIndex {
   return player === 0 ? 1 : 0
 }
 
-function shuffle(state: BattleState, pile: BattleCard[]) {
+export function shuffle(state: BattleState, pile: BattleCard[]) {
   for (let i = pile.length - 1; i > 0; i--) {
     const j = randomIndex(state, i + 1)
     const card = pile[i]
@@ -43,6 +47,12 @@ function createPlayer(deck: DeckDefinition): BattlePlayer {
     mulliganDone: false,
     opponentHandRevealed: false,
     usedSummonKeys: [],
+    stats: {},
+    summonedByCard: {},
+    statuses: {},
+    exile: [],
+    project: null,
+    powerUsed: false,
     deck: [],
     hand: [],
     board: Array(BATTLE_RULES.boardSlots).fill(null),
@@ -73,6 +83,7 @@ export function createBattle(
     randomState: seed || NONZERO_SEED,
     nextInstanceId: 1,
     pendingSummon: null,
+    pendingChoice: null,
     events: [],
     actionSteps: [],
     players: [createPlayer(decks[0]), createPlayer(decks[1])],
@@ -122,11 +133,13 @@ export function beginTurn(state: BattleState, owner: PlayerIndex) {
 
   player.maxMana = Math.min(BATTLE_RULES.manaLimit, player.maxMana + BATTLE_RULES.manaGrowth)
   player.mana = player.maxMana
+  player.powerUsed = false
+  for (const stat of TURN_STATS) player.stats[stat] = 0
   for (const unit of player.board) {
     if (unit) unit.attacked = false
   }
 
-  drawCards(state, owner, 1)
+  state.actionSteps.unshift(...(['forced', 'return', 'poison', 'start', 'draw', 'forced'] as const).map(phase => ({ kind: 'turn' as const, owner, phase })))
 }
 
 export function drawCards(state: BattleState, owner: PlayerIndex, count: number) {
@@ -140,13 +153,14 @@ export function drawCards(state: BattleState, owner: PlayerIndex, count: number)
       const destination = player.hand.length < BATTLE_RULES.handLimit ? player.hand : player.graveyard
 
       destination.push(drawn)
+      if (destination === player.hand) queueTrigger(state, owner, drawn, TRIGGER.DRAW)
       continue
     }
     player.fatigue += BATTLE_RULES.fatigueGrowth
     player.health = Math.max(0, player.health - player.fatigue)
   }
 
-  checkHeroDefeats(state, player.fatigue > initialFatigue ? BATTLE_END_REASON.FATIGUE : BATTLE_END_REASON.HERO_DEFEATED)
+  if (player.fatigue > initialFatigue) checkHeroDefeats(state, BATTLE_END_REASON.FATIGUE)
 }
 
 export function resolveMulligan(state: BattleState, owner: PlayerIndex, replace: number[]) {
@@ -171,5 +185,6 @@ export function resolveMulligan(state: BattleState, owner: PlayerIndex, replace:
 
     state.phase = BATTLE_PHASE.PLAYING
     beginTurn(state, state.startingPlayer)
+    runEffects(state)
   }
 }

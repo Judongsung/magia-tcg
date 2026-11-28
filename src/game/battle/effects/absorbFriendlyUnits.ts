@@ -1,0 +1,56 @@
+import { STATUS } from '../../../constants/battleMechanics.ts'
+import { COMBAT_TAGS } from '../../../constants/battle.ts'
+import { cardsById } from '../../../data/cards/index.ts'
+import { buffUnit, grantTag } from '../auras.ts'
+import { leaveBoard } from '../zones.ts'
+import { boardUnit } from './targets.ts'
+import type { EffectHandler } from './types.ts'
+
+export const absorbFriendlyUnits: EffectHandler = {
+  refreshAuras: true,
+  apply(context) {
+    const { state, owner } = context
+    const host = boardUnit(state, context.context?.hostId)
+    const player = state.players[owner]
+
+    if (!host) return
+
+    let attack = 0
+    let health = 0
+
+    for (const [slot, unit] of player.board.entries()) {
+      if (!unit || unit === host || unit.health <= 0 || unit.tags.includes(COMBAT_TAGS.IMMUNE)) continue
+
+      const equipment = (unit.equipment ?? []).map(entry => cardsById.get(entry.cardId)!.equip!)
+      const equipmentAttack = equipment.reduce((total, equip) => total + (equip.attack ?? 0), 0)
+      const equipmentHealth = equipment.reduce((total, equip) => total + (equip.health ?? 0), 0)
+      const safeAttack = unit.attack - (unit.derivedAttack ?? 0) - (unit.absorbedAttack ?? 0) + equipmentAttack
+      const safeHealth = unit.maxHealth - (unit.derivedHealth ?? 0) - (unit.absorbedHealth ?? 0) + equipmentHealth
+
+      attack += Math.max(0, safeAttack)
+      health += Math.min(Math.max(1, safeHealth), unit.health)
+      for (const tag of Object.values(COMBAT_TAGS)) {
+        if (tag !== COMBAT_TAGS.IMMUNE && unit.tags.includes(tag)) grantTag(host, tag)
+      }
+      host.statuses ??= {}
+      for (const [key, next] of Object.entries(unit.statuses ?? {})) {
+        const current = host.statuses[key]
+        const score = (status: typeof next) => {
+          const duration = status.duration ?? 1_000_000
+
+          if (key === STATUS.POISON) return status.stacks * duration
+          if (key === STATUS.COOLING) return duration * 100 + status.stacks
+
+          return status.stacks * 100 + duration
+        }
+
+        if (!current || score(next) > score(current) || (score(next) === score(current)
+          && (next.duration ?? Infinity) > (current.duration ?? Infinity))) host.statuses[key] = { ...next }
+      }
+      player.graveyard.push(leaveBoard(state, owner, slot))
+    }
+    buffUnit(host, attack, health)
+    host.absorbedAttack = (host.absorbedAttack ?? 0) + attack
+    host.absorbedHealth = (host.absorbedHealth ?? 0) + health
+  },
+}

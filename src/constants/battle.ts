@@ -1,5 +1,8 @@
 export const BATTLE_RULES = {
   boardSlots: 6,
+  equipmentLimit: 1,
+  linkLimit: 2,
+  eventLimit: 500,
   firstHand: 3,
   secondHand: 4,
   handLimit: 10,
@@ -16,6 +19,7 @@ export const BATTLE_END_REASON = {
   HERO_DEFEATED: 'hero-defeated',
   SIMULTANEOUS_DEFEAT: 'simultaneous-defeat',
   FATIGUE: 'fatigue',
+  GEHENNA: 'gehenna-victory',
   SURRENDER: 'surrender',
   TURN_LIMIT: 'turn-limit',
 } as const
@@ -40,6 +44,10 @@ export const BATTLE_ACTION = {
   MULLIGAN: 'mulligan',
   SUMMON: 'summon',
   PLACE_SUMMON: 'place-summon',
+  SELECT_EFFECT: 'select-effect',
+  EQUIP: 'equip',
+  PROJECT: 'start-project',
+  POWER: 'hero-power',
   CAST: 'cast',
   MANA_TOKEN: 'mana-token',
   ATTACK: 'attack',
