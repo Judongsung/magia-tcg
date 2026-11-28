@@ -2,7 +2,7 @@ import { BATTLE_RULES } from '../../constants/battle.ts'
 import { TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { designatedSlot, refreshAuras } from './auras.ts'
-import { automaticSlot, automaticSelection } from './autoChoice.ts'
+import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
 import { emptySlots } from './board.ts'
 import { afterAttack } from './combat.ts'
 import { conditionsMet } from './conditions.ts'
@@ -64,7 +64,7 @@ export function runEffects(state: BattleState) {
       const pending = state.pendingSummon
       const fixed = designatedSlot(state, pending.boardOwner, pending.cardId)
 
-      if (fixed === undefined && pending.controller === 0) return
+      if (fixed === undefined && !usesAutomaticChoices(state, pending.controller)) return
 
       finishPlacement(state, fixed ?? automaticSlot(state, pending))
       continue
@@ -101,12 +101,12 @@ export function runEffects(state: BattleState) {
       const plans = effectSelections(state, step.owner, step.source.instanceId, effects,
         step.effects ? undefined : step.trigger, step.context, true, {}, step.path)
 
-      if (step.owner === 0 && plans[0] && Object.keys(plans[0]).length) {
+      if (!usesAutomaticChoices(state, step.owner) && plans[0] && Object.keys(plans[0]).length) {
         state.pendingChoice = { owner: step.owner, step, options: plans }
         return
       }
 
-      const choices = step.owner === 1 ? automaticSelection(state, plans) : plans[0] ?? {}
+      const choices = usesAutomaticChoices(state, step.owner) ? automaticSelection(state, plans) : plans[0] ?? {}
 
       queue.unshift(...planSteps(state, step, choices))
     }

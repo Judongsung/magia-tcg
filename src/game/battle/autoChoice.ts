@@ -3,7 +3,11 @@ import { COMBAT_TAGS } from '../../constants/battle.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { emptySlots } from './board.ts'
 import { randomIndex } from './random.ts'
-import type { BattleState, EffectSelections, PendingSummon } from './types.ts'
+import type { BattleState, EffectSelections, PendingSummon, PlayerIndex } from './types.ts'
+
+export function usesAutomaticChoices(state: BattleState, owner: PlayerIndex) {
+  return owner === 1 && !state.deferOpponentChoices
+}
 
 export function automaticSelection(state: BattleState, plans: EffectSelections[]) {
   if (!plans.length || !Object.keys(plans[0]).length) return plans[0] ?? {}

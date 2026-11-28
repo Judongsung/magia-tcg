@@ -10,6 +10,8 @@ import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import { BattleHistory } from './BattleHistory.tsx'
 import { MulliganPanel } from './MulliganPanel.tsx'
+import { chooseMulligan } from '../../game/ai/mulligan.ts'
+import { useOpponentTurn } from './useOpponentTurn.ts'
 import { BATTLE_ACTION, BATTLE_PHASE } from '../../constants/battle.ts'
 import { actionChoices, nextEffectChoices, optionLabel, type EffectOption } from './effectChoices.ts'
 import { useBattleDrag } from './useBattleDrag.ts'
@@ -52,8 +54,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   const activeCard = selection?.kind === 'hand' ? me.hand.find(entry => entry.instanceId === selection.id)?.cardId
     : state.pendingChoice && 'source' in state.pendingChoice.step ? state.pendingChoice.step.source.cardId : undefined
   const ability = activeCard ? text.cards[activeCard] ?? text.heroes[activeCard]?.power : text.heroes[me.heroId].power
-  const activeActions = useMemo(() => state.active === 0 ? actions : legalBattleActions(state, state.active), [actions, state])
-  const end = activeActions.find(action => action.type === 'end-turn')
+  const end = actions.find(action => action.type === 'end-turn')
   const turn = state.result ? labels[state.result.winner === null ? 'tie' : state.result.winner === 0 ? 'victory' : 'defeat']
     : state.active === 0 ? labels.yourTurn : labels.theirTurn
 
@@ -75,6 +76,8 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
     select(null)
     dismissHover()
   }
+
+  useOpponentTurn(state, Boolean(motion), commit)
 
   function preparePower(action: Extract<BattleAction, { type: 'hero-power' }>, confirmed: boolean) {
     const next = applyBattleAction(state, 0, action)
@@ -260,7 +263,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
           onSlot={i => pickSlot(1, i)} onHover={onHover} />
         <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} onHover={onHover} />
         <div className="arena-divider" role="status"><i /><b>{battleMessage(text, 'turnNumber', { turn: state.turn })}</b>
-          <span>{isPlacement ? labels.chooseSlot : selection?.kind === 'attack' ? labels.attackTarget : decision.options.some(option => option.direct) ? labels.chooseTarget : turn}</span><i />
+          <span>{isPlacement && pendingSummon?.controller !== 1 ? labels.chooseSlot : selection?.kind === 'attack' ? labels.attackTarget : decision.options.some(option => option.direct) ? labels.chooseTarget : turn}</span><i />
           {selection && !menuOptions.length && !decision.complete && <button type="button" className="arena-cancel" onClick={() => select(null)}>{labels.cancel}</button>}
         </div>
         <FieldRow owner={0} board={me.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
@@ -276,8 +279,8 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
       </div>
       <aside className="arena-rail">
         <ZoneButtons owner={1} player={enemy} text={text} open={setZone} />
-        <button className="arena-end" type="button" disabled={!end} onClick={() => { if (end) act(end, state.active) }}>
-          {state.active === 0 ? labels.endTurn : labels.passOpponent} <span aria-hidden="true">›</span>
+        <button className="arena-end" type="button" disabled={!end} onClick={() => { if (end) act(end) }}>
+          {state.active === 0 ? labels.endTurn : labels.theirTurn} <span aria-hidden="true">›</span>
         </button>
         <ZoneButtons owner={0} player={me} text={text} open={setZone} />
       </aside>
@@ -288,7 +291,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
       text={text} onConfirm={action => {
         const confirmed = applyBattleAction(state, 0, action)
 
-        commit(applyBattleAction(confirmed, 1, { type: BATTLE_ACTION.MULLIGAN, replace: [] }))
+        commit(applyBattleAction(confirmed, 1, chooseMulligan(confirmed.players[1])))
       }} />}
     {!drag.dragging && !motion && (menuOptions.length > 0 || decision.complete) && <div className="arena-choice" aria-label={labels.chooseMode}>
       <strong>{ability?.name}</strong>

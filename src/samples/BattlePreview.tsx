@@ -12,5 +12,5 @@ interface BattlePreviewProps {
 }
 
 export default function BattlePreview({ decks = sampleDecks, fromOpening, text, onBack }: BattlePreviewProps) {
-  return <BattleScreen decks={decks} createInitial={() => fromOpening ? createBattle(decks) : createBattleSample(decks)} text={text} onBack={onBack} />
+  return <BattleScreen decks={decks} createInitial={() => fromOpening ? createBattle(decks, { deferOpponentChoices: true }) : createBattleSample(decks)} text={text} onBack={onBack} />
 }

@@ -63,7 +63,7 @@ function createPlayer(deck: DeckDefinition): BattlePlayer {
 
 export function createBattle(
   decks: readonly [DeckDefinition, DeckDefinition],
-  options: { seed?: number; startingPlayer?: PlayerIndex } = {},
+  options: { seed?: number; startingPlayer?: PlayerIndex; deferOpponentChoices?: boolean } = {},
 ): BattleState {
   const startingPlayer = options.startingPlayer ?? 0
   const seed = options.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]
@@ -76,6 +76,7 @@ export function createBattle(
   }
 
   const state: BattleState = {
+    deferOpponentChoices: options.deferOpponentChoices ?? false,
     phase: BATTLE_PHASE.MULLIGAN,
     turn: 0,
     history: [],
