@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { FACTION_ORDER } from '../../constants/factions.ts'
+import { factionOrder } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
-import { heroes } from '../../data/heroes/index.ts'
+import { HeroPicker } from '../shared/HeroPicker.tsx'
 import type { BattleDecks, UserDeck } from '../../game/decks/definition.ts'
 import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
 import { moveUserDeck } from '../../game/decks/userDeckOrder.ts'
@@ -18,13 +18,6 @@ import './free-battle.css'
 
 const sides = ['player', 'opponent'] as const
 type Side = typeof sides[number]
-
-function factionRank(faction: string) {
-  const index = FACTION_ORDER.indexOf(faction)
-  return index < 0 ? FACTION_ORDER.length : index
-}
-
-const heroChoices = [...heroes].sort((a, b) => factionRank(a.faction) - factionRank(b.faction))
 
 export function FreeBattleSetup({ text, onBack, onPreview }: { text: GameText; onBack: () => void; onPreview: (decks: BattleDecks, fromOpening: boolean) => void }) {
   const labels = text.freeBattle
@@ -49,7 +42,7 @@ export function FreeBattleSetup({ text, onBack, onPreview }: { text: GameText; o
   const current = chosen[side]
   const eligibleDecks = side === 'player' ? playerDecks : opponentDecks
   const options = group === 'user' ? eligibleDecks.filter(isUserDeck) : eligibleDecks.filter(deck => !isUserDeck(deck))
-    .sort((a, b) => factionRank(a.faction) - factionRank(b.faction))
+    .sort(factionOrder)
 
   function reorderDecks(from: string, to: string) {
     const ordered = moveUserDeck(library.filter(isUserDeck), from, to)
@@ -89,13 +82,8 @@ export function FreeBattleSetup({ text, onBack, onPreview }: { text: GameText; o
         {orderError && <p role="status">{labels.saveError}</p>}
         {screen === 'hero' ? <>
           <h3 className="free-battle__picker-title">{labels.chooseHero}</h3>
-          <DeckPicker key="heroes" text={text} options={heroChoices.map(hero => ({
-            id: hero.id,
-            name: `${text.catalog.factions[hero.faction]} · ${text.heroes[hero.id].name}`,
-            art: <DeckHeroArt deck={{ heroId: hero.id }} />,
-            preview: <HeroPowerDetails heroId={hero.id} text={text} />,
-            select: () => setDraft(createUserDeck(hero, labels.newDeckName.replace('{hero}', text.heroes[hero.id].name))),
-          }))} />
+          <HeroPicker text={text} previewPower onSelect={hero =>
+            setDraft(createUserDeck(hero, labels.newDeckName.replace('{hero}', text.heroes[hero.id].name)))} />
         </> : picking && current ? <>
           <h3 className="free-battle__picker-title">{labels[side]} · {labels.change}</h3>
           <FilterTabs<'preset' | 'user'> label={labels.deckGroup} selected={group} onSelect={setGroup}

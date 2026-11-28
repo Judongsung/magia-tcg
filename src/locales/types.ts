@@ -36,7 +36,7 @@ export interface GameText {
   decks: Record<string, { name: string; playstyle: string; archetypeTags: string[]; heroName?: string }>
   deckDifficulties: Record<DeckDefinition['difficulty'], string>
   catalog: {
-    name: string; faction: string; all: string; factions: Record<string, string>
+    name: string; heroes: string; faction: string; all: string; factions: Record<string, string>
     search: string; showGenerated: string; noMatches: string
     enlargeArt: string; closeArt: string; mana: string; common: string; collectible: string
     generated: string; noEffect: string; keywords: string; recipes: string; noRecipes: string
