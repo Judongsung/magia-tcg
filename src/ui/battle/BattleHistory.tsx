@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import type { BattleLogEntry } from '../../game/battle/types.ts'
 import { battleMessage } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -33,7 +33,8 @@ export function BattleHistory({ entries, text }: { entries: BattleLogEntry[]; te
   const dialog = useRef<HTMLDialogElement>(null)
   const labels = text.battle
 
-  return <section className="arena-history" aria-label={labels.recentHistory}>
+  return <section className="arena-history" aria-label={labels.recentHistory}
+    style={{ '--recent-rows': RECENT_ENTRY_COUNT } as CSSProperties}>
     <header><h2>{labels.recentHistory}</h2>
       <button type="button" onClick={() => dialog.current?.showModal()} aria-label={labels.fullHistory}>{labels.viewAll}</button>
     </header>
