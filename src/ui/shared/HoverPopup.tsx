@@ -8,28 +8,41 @@ export function HoverPopup({ anchor, className, onDismiss, children }: {
 
   useLayoutEffect(() => {
     const element = preview.current
-    if (!element) return
-    const row = anchor.getBoundingClientRect()
-    const { width, height } = element.getBoundingClientRect()
-    const gap = 8
-    const rightLimit = document.documentElement.clientWidth - width - gap
-    const bottomLimit = document.documentElement.clientHeight - height - gap
-    let left = row.left - width - gap
-    let top = row.top + (row.height - height) / 2
-    if (left < gap) {
-      left = row.right + gap
-      if (left > rightLimit) {
-        left = row.left
-        top = row.top >= height + gap ? row.top - height - gap : row.bottom + gap
-      }
-    }
-    element.style.left = `${Math.max(gap, Math.min(left, rightLimit))}px`
-    element.style.top = `${Math.max(gap, Math.min(top, bottomLimit))}px`
 
-    window.addEventListener('scroll', onDismiss, true)
+    if (!element) return
+
+    function position(popup: HTMLElement) {
+      const row = anchor.getBoundingClientRect()
+      const { width, height } = popup.getBoundingClientRect()
+      const gap = 8
+      const rightLimit = document.documentElement.clientWidth - width - gap
+      const bottomLimit = document.documentElement.clientHeight - height - gap
+      let left = row.left - width - gap
+      let top = row.top + (row.height - height) / 2
+
+      if (left < gap) {
+        left = row.right + gap
+        if (left > rightLimit) {
+          left = row.left
+          top = row.top >= height + gap ? row.top - height - gap : row.bottom + gap
+        }
+      }
+      popup.style.left = `${Math.max(gap, Math.min(left, rightLimit))}px`
+      popup.style.top = `${Math.max(gap, Math.min(top, bottomLimit))}px`
+    }
+
+    const dismissOnScroll = (event: Event) => {
+      if (!(event.target instanceof Node && element.contains(event.target))) onDismiss()
+    }
+
+    position(element)
+    const observer = new ResizeObserver(() => position(element))
+    observer.observe(element)
+    window.addEventListener('scroll', dismissOnScroll, true)
     window.addEventListener('resize', onDismiss)
     return () => {
-      window.removeEventListener('scroll', onDismiss, true)
+      observer.disconnect()
+      window.removeEventListener('scroll', dismissOnScroll, true)
       window.removeEventListener('resize', onDismiss)
     }
   }, [anchor, onDismiss])

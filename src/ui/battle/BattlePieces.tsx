@@ -9,7 +9,7 @@ import type { GameText } from '../../locales/types.ts'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { deckName } from '../decks/deckName.ts'
 
-type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement) => void
+type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) => void
 
 const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH]
 
@@ -119,7 +119,9 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
         data-hit={unit && hitUnits?.has(unit.instanceId) ? true : undefined}
         data-occupied={Boolean(unit)} data-selected={unit !== null && selected === unit.instanceId}
         data-available={available} onClick={() => { if (available) onSlot(index) }}
-        onPointerEnter={event => { if (unit && event.pointerType !== 'touch') onHover(unit, event.currentTarget) }}
+        onPointerEnter={event => {
+          if (unit && event.pointerType !== 'touch') onHover(unit, event.currentTarget, [...unit.tags, ...Object.keys(unit.statuses ?? {})])
+        }}
         onPointerLeave={() => onHover()} aria-label={unit ? label + ' · ' + text.cards[unit.cardId].name : label}>
         <span className="arena-slot__index">{position}</span>
         {unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
