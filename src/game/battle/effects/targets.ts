@@ -1,5 +1,5 @@
 import { COMBAT_TAGS } from '../../../constants/battle.ts'
-import { EFFECT_TARGET } from '../../../constants/effects.ts'
+import { EFFECT_SIDE, EFFECT_TARGET } from '../../../constants/effects.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { opponent } from '../setup.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
@@ -11,6 +11,14 @@ const SELECTED_TARGETS: ReadonlySet<string> = new Set([
 
 export function isChosenTarget(selector: string) {
   return SELECTED_TARGETS.has(selector)
+}
+
+export function supportsSide(side?: string) {
+  return side === undefined || side === EFFECT_SIDE.FRIENDLY || side === EFFECT_SIDE.ENEMY
+}
+
+export function effectOwner(owner: PlayerIndex, side?: string) {
+  return side === EFFECT_SIDE.ENEMY ? opponent(owner) : owner
 }
 
 export function effectTargetKey(effect: CardEffect, path: string) {
@@ -33,10 +41,15 @@ export function effectUnits(state: BattleState, owner: PlayerIndex, selector: st
   })
 }
 
-export function unitTargets({ state, owner, source, effect, choices, path }: EffectContext) {
+export function unitTargets({ state, owner, source, effect, choices, path, plannedUnits }: EffectContext) {
   const selector = effect.target!
   const units = effectUnits(state, owner, selector, source.instanceId)
   const selected = choices[effectTargetKey(effect, path)]
 
-  return isChosenTarget(selector) ? units.filter(unit => unit.instanceId === selected) : units
+  if (isChosenTarget(selector)) return units.filter(unit => unit.instanceId === selected)
+  if (plannedUnits && selector !== EFFECT_TARGET.SELF) {
+    return units.filter(unit => plannedUnits.includes(unit.instanceId))
+  }
+
+  return units
 }

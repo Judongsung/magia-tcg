@@ -165,12 +165,14 @@ test('실제 덱으로 가능한 행동만 선택해 영웅 격파까지 재현�
     let state = start()
 
     while (!state.result) {
-      const actions = legalBattleActions(state, state.active)
+      const owner = state.pendingSummon?.controller ?? state.active
+      const actions = legalBattleActions(state, owner)
       const attack = actions.find(a => a.type === 'attack' && a.target === 'hero')
         ?? actions.find(a => a.type === 'attack')
       const summon = actions.find(a => a.type === 'summon')
+      const placement = actions.find(a => a.type === 'place-summon')
 
-      state = applyBattleAction(state, state.active, attack ?? summon ?? pass)
+      state = applyBattleAction(state, owner, placement ?? attack ?? summon ?? pass)
     }
 
     return state

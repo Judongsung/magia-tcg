@@ -8,13 +8,14 @@ export interface EffectContext {
   effect: CardEffect
   choices: EffectSelections
   path: string
+  plannedUnits?: number[]
 }
 
 type ExpandChoices = (effects: CardEffect[], choices: EffectSelections, path: string) => EffectSelections[]
 
 export interface EffectHandler {
   onDeath?: boolean
-  supports(effect: CardEffect, supportsChild: (child: CardEffect) => boolean): boolean
+  supports(effect: CardEffect, supportsChild: (child: CardEffect) => boolean, supportsUnit: (cardId: string) => boolean): boolean
   canPlay?(state: BattleState, owner: PlayerIndex, effect: CardEffect): boolean
   planChoices?(effect: CardEffect, choices: EffectSelections, path: string, expand: ExpandChoices): EffectSelections[]
   apply(context: EffectContext): void | { effects: CardEffect[]; path: string }

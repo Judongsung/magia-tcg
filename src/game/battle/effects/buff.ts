@@ -16,12 +16,16 @@ export const buff: EffectHandler = {
     return TARGETS.includes(effect.target ?? '')
       && Number.isInteger(attack) && attack >= 0
       && Number.isInteger(health) && health >= 0
-      && hasOnlyFields(effect, 'target', 'attack', 'health', 'targetKey', 'optionalTarget')
+      && (!effect.filter || (effect.target === EFFECT_TARGET.FRIENDLY_UNITS
+        && typeof effect.filter.tag === 'string' && Object.keys(effect.filter).length === 1))
+      && hasOnlyFields(effect, 'target', 'attack', 'health', 'targetKey', 'optionalTarget', 'filter')
   },
   apply(context) {
     const { effect } = context
 
     for (const unit of unitTargets(context)) {
+      if (effect.filter?.tag && !unit.tags.includes(effect.filter.tag)) continue
+
       unit.attack += effect.attack ?? 0
       unit.health += effect.health ?? 0
     }

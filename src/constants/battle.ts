@@ -39,6 +39,7 @@ export const BATTLE_PHASE = {
 export const BATTLE_ACTION = {
   MULLIGAN: 'mulligan',
   SUMMON: 'summon',
+  PLACE_SUMMON: 'place-summon',
   CAST: 'cast',
   MANA_TOKEN: 'mana-token',
   ATTACK: 'attack',

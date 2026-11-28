@@ -41,6 +41,7 @@ function createPlayer(deck: DeckDefinition): BattlePlayer {
     fatigue: 0,
     mulliganDone: false,
     opponentHandRevealed: false,
+    usedSummonKeys: [],
     deck: [],
     hand: [],
     board: Array(BATTLE_RULES.boardSlots).fill(null),
@@ -70,6 +71,9 @@ export function createBattle(
     seed,
     randomState: seed || NONZERO_SEED,
     nextInstanceId: 1,
+    pendingSummon: null,
+    events: [],
+    actionSteps: [],
     players: [createPlayer(decks[0]), createPlayer(decks[1])],
     result: null,
   }
