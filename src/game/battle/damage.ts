@@ -1,0 +1,78 @@
+import { COMBAT_TAGS, HERO_TARGET } from '../../constants/battle.ts'
+import { HEART, STATUS } from '../../constants/battleMechanics.ts'
+import { STAT } from '../../constants/battleStats.ts'
+import { EFFECT_TARGET, TRIGGER } from '../../constants/effects.ts'
+import { inFormation } from './auras.ts'
+import { addStat } from './conditions.ts'
+import { boardUnit } from './effects/targets.ts'
+import { opponent } from './setup.ts'
+import type { BattleState, BattleUnit, PlayerIndex } from './types.ts'
+
+export function healHero(state: BattleState, owner: PlayerIndex, amount: number) {
+  const player = state.players[owner]
+  const healed = Math.min(player.maxHealth - player.health, amount)
+
+  player.health += healed
+  addStat(player, STAT.HERO_HEALING, healed)
+
+  return healed
+}
+
+export function loseTag(unit: BattleUnit, tag: string) {
+  unit.tags = unit.tags.filter(candidate => candidate !== tag)
+  if (unit.permanentTags) unit.permanentTags = unit.permanentTags.filter(candidate => candidate !== tag)
+}
+
+export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
+  amount: number, kind: 'effect' | 'combat' | typeof STATUS.POISON = 'effect', spread = true): number {
+  if (amount <= 0) return 0
+  if (target === HERO_TARGET || target === EFFECT_TARGET.FRIENDLY_HERO) {
+    const player = state.players[target === HERO_TARGET ? opponent(owner) : owner]
+    const actual = Math.min(amount, player.health)
+
+    player.health -= actual
+
+    return actual
+  }
+
+  const unit = boardUnit(state, target)
+
+  if (!unit || unit.health <= 0) return 0
+
+  const side = state.players[owner].board.includes(unit) ? owner : opponent(owner)
+  const board = state.players[side].board
+
+  if (spread && unit.links?.length && !unit.tags.includes(COMBAT_TAGS.SHIELD)) {
+    const allies = board.filter(ally => ally && ally.health > 0 && unit.links!.includes(ally.instanceId)).slice(0, amount)
+    const remaining = amount - allies.length
+
+    if (allies.length && remaining < unit.health) {
+      let dealt = 0
+
+      for (const ally of allies) dealt += dealDamage(state, owner, sourceId, ally!.instanceId, 1, kind, false)
+
+      return dealt + dealDamage(state, owner, sourceId, target, remaining, kind, false)
+    }
+  }
+  if (kind !== 'combat' && unit.tags.includes(COMBAT_TAGS.IMMUNE)) return 0
+  if (unit.tags.includes(COMBAT_TAGS.SHIELD)) {
+    loseTag(unit, COMBAT_TAGS.SHIELD)
+
+    return 0
+  }
+
+  const protectedByAnchor = board.some((ally, index) => ally?.cardId === HEART.ANCHOR
+    && Math.abs(index - board.indexOf(unit)) === 1 && inFormation(state, side, ally))
+  const dealt = Math.min(unit.health, Math.max(0, amount - Number(protectedByAnchor)))
+
+  if (dealt === 0) return 0
+
+  unit.health -= dealt
+  unit.lastDamagedBy = { owner, instanceId: sourceId }
+  state.events.push({ kind: 'trigger', owner: side, source: unit, trigger: TRIGGER.TAKE_DAMAGE, context: { eventSourceId: sourceId } })
+  if (kind === STATUS.POISON && unit.statuses?.[STATUS.LIFESTEAL]) {
+    healHero(state, unit.statuses[STATUS.LIFESTEAL].applier, dealt)
+  }
+
+  return dealt
+}

@@ -1,0 +1,23 @@
+import { BATTLE_RULES } from '../../../constants/battle.ts'
+import { STAT } from '../../../constants/battleStats.ts'
+import { addStat } from '../conditions.ts'
+import { unitTargets } from './targets.ts'
+import type { EffectHandler } from './types.ts'
+
+export const connect: EffectHandler = {
+  apply(context) {
+    for (const unit of unitTargets(context)) {
+      for (const other of unitTargets(context, true)) {
+        if (other === unit || unit.links?.includes(other.instanceId) || unit.health <= 0 || other.health <= 0) continue
+
+        if ((unit.links?.length ?? 0) >= BATTLE_RULES.linkLimit || (other.links?.length ?? 0) >= BATTLE_RULES.linkLimit) continue
+
+        unit.links ??= []
+        unit.links.push(other.instanceId)
+        other.links ??= []
+        other.links.push(unit.instanceId)
+        addStat(context.state.players[context.owner], STAT.LINKS)
+      }
+    }
+  },
+}

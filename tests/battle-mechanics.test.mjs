@@ -1,0 +1,240 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { decks, heroes } from '../src/data/index.ts'
+import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
+import { scenario, addUnit } from './scenario.mjs'
+
+function play(state, instanceId = state.players[0].hand[0].instanceId, slot) {
+  const action = legalBattleActions(state, 0).find(candidate => candidate.instanceId === instanceId
+    && (slot === undefined || candidate.slot === slot))
+
+  assert.ok(action)
+
+  return applyBattleAction(state, 0, action)
+}
+
+function pass(state) {
+  return applyBattleAction(state, state.active, { type: 'end-turn' })
+}
+
+test('기본 덱 22종의 대전이 합법 행동만으로 종료되고 카드 ID와 전장 상태가 일관된다', () => {
+  for (const [index, deck] of decks.entries()) {
+    const seed = 44
+    let state = createBattle([deck, decks[(index + 1) % decks.length]], { seed })
+    let sequence = seed + index
+
+    for (const owner of [0, 1]) state = applyBattleAction(state, owner, { type: 'mulligan', replace: [] })
+
+    for (let step = 0; !state.result; step++) {
+      assert.ok(step < 1800, deck.id)
+
+      const owner = state.pendingChoice?.owner ?? state.pendingSummon?.controller ?? state.active
+      const actions = legalBattleActions(state, owner).filter(action => action.type !== 'surrender')
+      const candidates = actions.length > 1 ? actions.filter(action => action.type !== 'end-turn') : actions
+
+      sequence = (Math.imul(1664525, sequence) + 1013904223) >>> 0
+      state = applyBattleAction(state, owner, candidates[sequence % candidates.length])
+      if (state.pendingChoice || state.pendingSummon) {
+        assert.equal(state.pendingChoice?.owner ?? state.pendingSummon.controller, 0)
+        continue
+      }
+
+      const entries = state.players.flatMap(player => [
+        ...player.deck, ...player.hand, ...player.graveyard, ...player.exile, ...(player.project ? [player.project] : []),
+        ...player.board.flatMap(unit => unit ? [unit, ...(unit.equipment ?? [])] : []),
+      ])
+
+      assert.equal(new Set(entries.map(entry => entry.instanceId)).size, entries.length, deck.id)
+      for (const unit of state.players.flatMap(player => player.board).filter(Boolean)) {
+        assert.ok(Number.isFinite(unit.attack) && unit.health <= unit.maxHealth, deck.id)
+        if (!state.result) assert.ok(unit.health > 0, deck.id)
+      }
+    }
+  }
+})
+
+test('시드 44의 발견 후보 세 장과 순서는 원본 두 주문과 일치한다', () => {
+  const pair = ['deck-empire', 'deck-suwume'].map(id => decks.find(deck => deck.id === id))
+  const examples = {
+    'neutral-clue-record': ['neutral-pursuer', 'neutral-martial-scribe', 'association-report'],
+    'neutral-open-catalogue': ['neutral-battlemage', 'neutral-salvage-merchant', 'association-training'],
+  }
+
+  for (const [id, expected] of Object.entries(examples)) {
+    const state = scenario(id, pair)
+    const actions = legalBattleActions(state, 0).filter(action => action.type === 'cast')
+
+    assert.deepEqual(actions.map(action => action.choices['effects/0']), expected)
+
+    for (const action of actions) {
+      const done = applyBattleAction(state, 0, action)
+
+      assert.equal(done.players[0].hand[0].cardId, action.choices['effects/0'])
+    }
+  }
+})
+
+test('영웅 10명의 능력을 사용하고 비용과 턴당 사용 한도를 확인한다', () => {
+  for (const hero of heroes) {
+    const deck = decks.find(candidate => candidate.heroId === hero.id)
+    const state = scenario('emp-recruit', [deck, deck])
+    const ally = addUnit(state, 0, 'emp-guard')
+
+    ally.health--
+    addUnit(state, 1, 'emp-recruit')
+
+    const actions = legalBattleActions(state, 0).filter(action => action.type === 'hero-power')
+
+    assert.ok(actions.length, hero.id)
+    for (const action of actions) {
+      let done = applyBattleAction(state, 0, action)
+
+      while (done.pendingSummon || done.pendingChoice) {
+        done = applyBattleAction(done, 0, legalBattleActions(done, 0)[0])
+      }
+      assert.equal(done.players[0].mana, 10 - hero.power.cost, hero.id)
+      assert.equal(done.players[0].stats.heroPowerUses, 1)
+      assert.ok(!legalBattleActions(done, 0).some(action => action.type === 'hero-power'))
+      assert.equal(pass(pass(done)).players[0].powerUsed, false)
+    }
+  }
+})
+
+test('소급 프로젝트는 착수 시점에 보상을 한 번만 지급하고 완료 뒤에도 자리를 차지한다', () => {
+  const state = scenario('principia-master-plan')
+  const player = state.players[0]
+
+  player.stats.technologyProgressGained = 3
+  player.hand.push({ cardId: 'emp-haran-hellscape', instanceId: state.nextInstanceId++ })
+
+  const done = play(state)
+  const owner = done.players[0]
+
+  assert.equal(owner.project.progress, 3)
+  assert.equal(owner.project.completed, true)
+  assert.equal(owner.hand.filter(entry => entry.cardId === 'principia-utility-drone').length, 2)
+  assert.ok(legalBattleActions(done, 0).every(action => action.type !== 'start-project'))
+  assert.equal(pass(pass(done)).players[0].hand.filter(entry => entry.cardId === 'principia-utility-drone').length, 2)
+})
+
+test('폭독은 하수인이 죽을 때 남아 있는 중독 중첩만큼 조종자에게 피해를 준다', () => {
+  const state = scenario('suwume-burst')
+  const victim = addUnit(state, 1, 'emp-recruit')
+
+  victim.statuses = { poison: { applier: 0, sourceId: 1, stacks: 3, duration: 2 } }
+
+  const done = play(state)
+
+  assert.equal(done.players[1].health, state.players[1].health - 3)
+  assert.equal(done.players[1].board[0], null)
+  assert.equal(done.players[1].graveyard.at(-1).instanceId, victim.instanceId)
+})
+
+test('연결 분산은 치명상을 막을 수 있을 때만 적용하고 죽은 하수인의 연결을 제거한다', () => {
+  const state = scenario('neutral-missile')
+  const guard = addUnit(state, 1, 'emp-guard')
+  const ally = addUnit(state, 1, 'emp-guard')
+
+  guard.links = [ally.instanceId]
+  ally.links = [guard.instanceId]
+
+  const action = legalBattleActions(state, 0).find(action => action.choices?.['effects/0'] === guard.instanceId)
+  const spread = applyBattleAction(state, 0, action)
+
+  assert.deepEqual(spread.players[1].board.slice(0, 2).map(unit => unit.health), [3, 3])
+  guard.health = 1
+
+  const lethal = applyBattleAction(state, 0, action)
+
+  assert.equal(lethal.players[1].board[0], null)
+  assert.equal(lethal.players[1].board[1].health, 4)
+  assert.deepEqual(lethal.players[1].board[1].links, [])
+})
+
+test('황금검은 장비 개별 ID별로 영웅 직접 공격을 세고 세 번째 공격에 승리한다', () => {
+  const state = scenario('neutral-golden-sword-gehenna')
+  const unit = addUnit(state, 0, 'emp-recruit')
+  let done = play(state)
+
+  for (let count = 1; count <= 3; count++) {
+    done = applyBattleAction(done, 0, { type: 'attack', attackerId: unit.instanceId, target: 'hero' })
+    assert.equal(done.players[0].board[0].equipment[0].heroAttackCount, count)
+    if (count < 3) done = pass(pass(done))
+  }
+
+  assert.deepEqual(done.result, { winner: 0, reason: 'gehenna-victory' })
+})
+
+test('손으로 퇴각시킨 하수인은 다시 출전할 때 같은 ID로 기본 능력치와 상태를 받는다', () => {
+  const state = scenario('neutral-retreat')
+  const unit = addUnit(state, 0, 'emp-recruit')
+
+  unit.health = 1
+  unit.statuses = { poison: { stacks: 2, duration: 2, applier: 1, sourceId: 99 } }
+
+  const retreat = play(state)
+  const deployed = play(retreat, unit.instanceId, 3).players[0].board[3]
+
+  assert.equal(deployed.instanceId, unit.instanceId)
+  assert.equal(deployed.health, unit.maxHealth)
+  assert.ok(!deployed.statuses?.poison)
+})
+
+test('임시 유폐는 상대의 다음 복귀 시점까지 기다린 뒤 원래 칸과 개별 ID를 복원한다', () => {
+  const state = scenario('hanna-vanishing-trick')
+  const unit = addUnit(state, 1, 'emp-recruit')
+  const exiled = play(state)
+
+  assert.equal(exiled.players[1].exile[0].instanceId, unit.instanceId)
+  assert.equal(exiled.players[1].board[0], null)
+
+  const first = pass(exiled)
+  const returned = pass(pass(first))
+
+  assert.equal(first.players[1].board[0], null)
+  assert.equal(returned.players[1].board[0].instanceId, unit.instanceId)
+  assert.equal(returned.players[1].exile.length, 0)
+  assert.ok(legalBattleActions(returned, 1).some(action => action.attackerId === unit.instanceId))
+})
+
+test('모여라 엔지니어 하트는 서로 다른 지정 칸을 채우고 선택 종료 후 일괄 등장한다', () => {
+  const state = scenario('principia-engineer-heart-reunion')
+  const player = state.players[0]
+  const cards = ['principia-engineer-heart-spark', 'principia-engineer-heart-anchor']
+
+  player.graveyard.push(...cards.map(cardId => ({ cardId, instanceId: state.nextInstanceId++ })))
+
+  const pending = play(state)
+  const first = applyBattleAction(pending, 0, legalBattleActions(pending, 0)[0])
+  const choices = legalBattleActions(first, 0)
+  const stop = choices.find(action => Object.values(action.choices).includes('stop'))
+
+  assert.ok(stop)
+  assert.equal(first.players[0].board[1].cardId, cards[0])
+  assert.equal(first.players[0].board[1].attacked, true)
+
+  const stopped = applyBattleAction(first, 0, stop)
+  const completed = applyBattleAction(first, 0, choices.find(action => action !== stop))
+
+  assert.equal(stopped.players[0].board.filter(Boolean).length, 1)
+  assert.equal(completed.players[0].board[2].cardId, cards[1])
+  assert.equal(completed.pendingChoice, null)
+})
+
+test('진화한 요괴는 같은 ID로 손에 돌아오며 비용을 지불할 수 있으면 강제로 출전한다', () => {
+  const state = scenario('neutral-missile')
+  const unit = addUnit(state, 1, 'principia-escaped-yokai-subject')
+
+  unit.health = 1
+  state.players[1].maxMana = 9
+
+  const killed = play(state)
+  const entry = killed.players[1].hand.find(card => card.instanceId === unit.instanceId)
+
+  assert.equal(entry.cardId, 'principia-starving-yokai-subject')
+
+  const next = pass(killed)
+
+  assert.ok(next.players[1].board.some(card => card?.instanceId === unit.instanceId && card.cardId === entry.cardId))
+  assert.ok(next.players[1].mana < next.players[1].maxMana)
+})

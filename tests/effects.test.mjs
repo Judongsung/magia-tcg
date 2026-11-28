@@ -1,39 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cards, decks } from '../src/data/index.ts'
-import { createBattle, applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { cards } from '../src/data/index.ts'
+import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { supportsCard } from '../src/game/battle/effectPlan.ts'
 import { getGameText } from '../src/locales/index.ts'
 import { optionText } from '../src/locales/battleText.ts'
 
-function scenario(cardId) {
-  let state = createBattle([decks[0], decks[1]], { seed: 44 })
-
-  for (const owner of [0, 1]) {
-    state = applyBattleAction(state, owner, { type: 'mulligan', replace: [] })
-  }
-
-  const player = state.players[0]
-
-  player.hand = [{ instanceId: state.nextInstanceId++, cardId }]
-  player.mana = 10
-
-  return state
-}
-
-function addUnit(state, owner, cardId, tags = []) {
-  const player = state.players[owner]
-  const slot = player.board.indexOf(null)
-  const card = cards.find(entry => entry.id === cardId)
-  const unit = {
-    cardId, instanceId: state.nextInstanceId++, tags, attack: card.attack,
-    health: card.health, maxHealth: card.health, summonedTurn: 0, attacked: false,
-  }
-
-  player.board[slot] = unit
-
-  return unit
-}
+import { scenario, addUnit } from './scenario.mjs'
 
 function plays(state) {
   return legalBattleActions(state, 0).filter(action => ['cast', 'mana-token', 'summon'].includes(action.type))
@@ -97,8 +70,10 @@ test('공성 절차 개시 도중 황제의 등장 피해를 받아도 봉합 �
   injured.health--
   emperor.health = 2
 
-  const pending = applyBattleAction(state, 0, plays(state)[0])
-  const done = place(pending, 0).players[0]
+  const result = applyBattleAction(state, 0, plays(state)[0])
+  const done = result.players[0]
+
+  assert.equal(result.pendingSummon, null)
 
   assert.equal(done.board[0].health, healthy.maxHealth - 1)
   assert.equal(done.board[1].health, injured.maxHealth)
@@ -208,17 +183,13 @@ test('동시에 죽은 두 황제는 상대 차례에도 한 번만 변신하고
     emperor.health = 3
   }
 
-  const pending = applyBattleAction(state, 0, plays(state)[0])
+  const done = applyBattleAction(state, 0, plays(state)[0])
 
-  assert.equal(pending.active, 0)
-  assert.equal(pending.pendingSummon.controller, 1)
-  assert.equal(pending.players[1].graveyard.length, 2)
-  assert.deepEqual(legalBattleActions(pending, 0), [])
-
-  const done = place(pending, 1)
-
+  assert.equal(done.active, 0)
+  assert.equal(done.players[1].graveyard.length, 2)
   assert.equal(done.pendingSummon, null)
-  assert.equal(done.players[1].board[1].cardId, 'emp-emperor-arcane')
+  assert.deepEqual(applyBattleAction(state, 0, plays(state)[0]), done)
+  assert.ok(done.players[1].board.some(unit => unit?.cardId === 'emp-emperor-arcane'))
   assert.equal(done.players[1].board.filter(Boolean).length, 1)
   assert.equal(done.players[0].board[0].health, ally.health - 1)
   assert.deepEqual(done.players[0].usedSummonKeys, [])
@@ -351,33 +322,62 @@ test('손패 한도까지 뽑기는 주문을 손에서 뺀 뒤 계산하고 일
   assert.deepEqual(after.graveyard.slice(-2), [player.deck.at(-2), player.deck.at(-3)])
 })
 
-test('지원 카드의 합법 선택지를 모두 실행하고 미지원 조합을 차단한다', () => {
-  const translated = getGameText().cards
-
+test('모든 카드의 합법 행동을 끝까지 적용하며, 입장 조건과 대상 조건을 검사한다', () => {
   for (const card of cards) {
-    assert.ok(translated[card.id]?.name)
-    if (!supportsCard(card)) continue
+    assert.ok(getGameText().cards[card.id]?.name)
+    assert.ok(supportsCard(card), card.id)
 
     const state = scenario(card.id)
+    const player = state.players[0]
+    const source = player.hand[0]
+    const entry = cardId => ({ cardId, instanceId: state.nextInstanceId++ })
 
-    // 길거리 버스킹처럼 덱 안에 탐색 대상이 있어야 사용할 수 있는 카드도 검사한다.
-    state.players[0].deck.push({ cardId: 'principia-engineer-heart-code', instanceId: state.nextInstanceId++ })
-    addUnit(state, 0, 'emp-recruit')
-    addUnit(state, 1, 'emp-recruit')
+    Object.assign(player.stats, { heroPowerUses: 1, spellsPlayed: 6, unitsDestroyed: 3, associationCardsPlayed: 5, heroHealingDone: 16 })
+    player.summonedByCard['krapadila-dragon-god'] = 1
+    player.statuses.technologyProgress = { stacks: 3, duration: null, applier: 0, sourceId: source.instanceId }
+    player.graveyard.push(...['emp-recruit', 'emp-haran', 'bloodline-natalia', 'bloodline-rose-familiar', 'principia-engineer-heart-rose'].map(entry))
+    player.exile.push(entry('emp-recruit'))
+    player.deck.push(entry('principia-engineer-heart-code'))
+    player.hand.push(entry('krapadila-undying-ember'), entry('krapadila-undying-ember'), entry('krapadila-undying-ember'))
 
-    const actions = plays(state)
+    const hostId = card.equip?.filter?.cardId ?? (card.id === 'bloodline-reinvitation' ? 'bloodline-rose-familiar' : 'principia-engineer-heart-code')
+    const host = addUnit(state, 0, hostId, cards.find(c => c.id === hostId).tags)
+    const enemy = addUnit(state, 1, 'emp-guard')
+
+    host.health = Math.max(1, host.health - 1)
+    host.equipment = [entry('neutral-kingless-crown')]
+    enemy.equipment = [entry('neutral-kingless-crown')]
+    if (card.id === 'seria-unravel') {
+      host.links = [enemy.instanceId]
+      enemy.links = [host.instanceId]
+    }
+    for (const unit of [host, enemy]) unit.statuses = { poison: { stacks: 1, duration: 2, applier: 0, sourceId: source.instanceId } }
+    if (card.id === 'emp-moonlit-final-duel') player.project = { ...entry('emp-haran-hellscape'), progress: 0, baseline: 0, completed: false }
+
+    const actions = legalBattleActions(state, 0).filter(action => action.instanceId === source.instanceId)
 
     assert.ok(actions.length, card.id)
-    for (const action of actions) applyBattleAction(state, 0, action)
+    for (const action of actions) {
+      let next = applyBattleAction(state, 0, action)
+      let decisions = 0
+
+      while (next.pendingChoice || next.pendingSummon) {
+        assert.ok(++decisions <= 20, card.id)
+
+        const [choice] = legalBattleActions(next, 0)
+
+        assert.ok(choice, card.id)
+        next = applyBattleAction(next, 0, choice)
+      }
+      assert.ok(next.result || next.players.every(side => side.board.every(unit => !unit || unit.health > 0)), card.id)
+    }
   }
 
-  for (const id of ['association-audit-notice', 'krapadila-undying-ember', 'neutral-reinforcement']) {
-    const state = scenario(id)
+  const state = scenario('association-enforcement-officer')
 
-    addUnit(state, 0, 'emp-recruit')
-    addUnit(state, 1, 'emp-recruit')
-    assert.deepEqual(plays(state), [], id)
-  }
+  assert.deepEqual(plays(state), [])
+  state.players[0].stats.unitsDestroyed = 1
+  assert.ok(plays(state).length)
 })
 
 test('규격 부품 상자는 별개의 부품을 생성하고 손패에서 넘친 사본만 무덤에 보낸다', () => {

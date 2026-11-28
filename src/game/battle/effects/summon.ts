@@ -1,21 +1,14 @@
+import { cardsById } from '../../../data/cards/index.ts'
+import { conditionsMet } from '../conditions.ts'
 import { BATTLE_ACTION } from '../../../constants/battle.ts'
-import { EFFECT_TARGET } from '../../../constants/effects.ts'
+import { designatedSlot } from '../auras.ts'
+import { PILES } from '../zones.ts'
 import { emptySlots, placeUnit } from '../board.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../types.ts'
-import { hasOnlyFields, optionalCount } from './fields.ts'
-import { effectOwner, supportsSide } from './targets.ts'
+import { effectOwner } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
 export const summon: EffectHandler = {
-  onDeath: true,
-  supports(effect, _supportsChild, supportsUnit) {
-    return (effect.target === undefined || effect.target === EFFECT_TARGET.FRIENDLY_EMPTY_SLOT)
-      && supportsSide(effect.side)
-      && optionalCount(effect.amount, 1)
-      && hasOnlyFields(effect, 'cardId', 'amount', 'target', 'targetKey', 'side', 'optionalTarget',
-        'oncePerGameKey')
-      && !!effect.cardId && supportsUnit(effect.cardId)
-  },
   canPlay(state, owner, effect) {
     return effect.optionalTarget === true || emptySlots(state.players[effectOwner(owner, effect.side)]).length > 0
   },
@@ -24,12 +17,18 @@ export const summon: EffectHandler = {
     const usedKeys = state.players[owner].usedSummonKeys
     const key = effect.oncePerGameKey
 
+    const card = cardsById.get(effect.cardId!)!
+
+    const fixed = designatedSlot(state, boardOwner, card.id)
+
+    if (fixed !== undefined && state.players[boardOwner].board[fixed] !== null) return
+    if (!effect.bypassAdmission && !conditionsMet(state, boardOwner, card.admissionConditions)) return
     if (!emptySlots(state.players[boardOwner]).length || (key && usedKeys.includes(key))) return
 
     if (key) usedKeys.push(key)
     state.pendingSummon = {
       controller: owner, boardOwner, cardId: effect.cardId!, remaining: effect.amount ?? 1,
-      placedSlots: [],
+      placedSlots: [], transform: effect.summonTransform,
     }
   },
 }
@@ -39,7 +38,10 @@ export function summonPlacementActions(state: BattleState, owner: PlayerIndex): 
 
   if (!pending || pending.controller !== owner) return []
 
-  return emptySlots(state.players[pending.boardOwner]).map(slot => ({ type: BATTLE_ACTION.PLACE_SUMMON, slot }))
+  const player = state.players[pending.boardOwner]
+  const slots = pending.replace ? player.board.flatMap((unit, i) => unit && unit.cardId !== pending.cardId ? [i] : []) : emptySlots(player)
+
+  return slots.map(slot => ({ type: BATTLE_ACTION.PLACE_SUMMON, slot }))
 }
 
 export function placeSummonedUnit(state: BattleState, slot: number) {
@@ -49,9 +51,16 @@ export function placeSummonedUnit(state: BattleState, slot: number) {
 
   const owner = pending.boardOwner
   const player = state.players[owner]
-  const entry = { instanceId: state.nextInstanceId++, cardId: pending.cardId }
+  const entry = pending.entry ?? { instanceId: state.nextInstanceId++, cardId: pending.cardId }
 
-  placeUnit(state, owner, slot, entry)
+  if (pending.entry) {
+    const from = PILES.find(pile => player[pile].some(card => card.instanceId === entry.instanceId))
+
+    if (!from) throw new Error('Summoned card has left its source zone')
+    player[from].splice(player[from].findIndex(card => card.instanceId === entry.instanceId), 1)
+  }
+
+  placeUnit(state, owner, slot, { instanceId: entry.instanceId, cardId: entry.cardId }, pending.transform)
   pending.placedSlots.push(slot)
   pending.remaining--
 
