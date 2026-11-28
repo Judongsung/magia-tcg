@@ -15,14 +15,17 @@ import type { BattleCard, BattleState, EffectSelections, PlayerIndex } from './t
 import { detach } from './zones.ts'
 import { planSteps } from './planSteps.ts'
 
-export function playEntry(state: BattleState, owner: PlayerIndex, source: BattleCard, choices: EffectSelections = {}, slot?: number) {
+export function playEntry(state: BattleState, owner: PlayerIndex, source: BattleCard, choices: EffectSelections = {}, slot?: number, options: EffectSelections[] = []) {
   const player = state.players[owner]
   const card = cardsById.get(source.cardId)!
   const handIndex = player.hand.findIndex(entry => entry.instanceId === source.instanceId)
-  const steps = planSteps(state, { kind: 'trigger', owner, source, trigger: TRIGGER.PLAY }, choices)
+  const trigger = { kind: 'trigger', owner, source, trigger: TRIGGER.PLAY } as const
+  const awaitingCard = options.some(option => Object.keys(option).length > 0)
+  const steps = awaitingCard ? [] : planSteps(state, trigger, choices)
   const cost = effectiveCardCost(source, card, state, owner)
 
   const hostId = card.type === 'equipment' ? choices[card.equip?.targetKey ?? 'host'] : undefined
+  const historyIndex = state.history.length
 
   recordBattleEvent(state, owner, { kind: 'play', cardId: card.id }, plannedTargets(state, owner, steps, hostId))
   player.mana -= cost
@@ -70,6 +73,9 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
   refreshAuras(state)
   refreshProjects(state)
   state.actionSteps.unshift(...steps, { kind: 'deaths' })
+  if (awaitingCard) {
+    state.pendingChoice = { owner, step: trigger, options, committedPlay: { choices, historyIndex } }
+  }
 }
 
 export function activateHeroPower(state: BattleState, owner: PlayerIndex, choices: EffectSelections) {

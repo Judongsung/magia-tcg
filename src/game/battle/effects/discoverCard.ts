@@ -1,11 +1,37 @@
 import { EFFECT } from '../../../constants/effects.ts'
+import { MECHANICS } from '../../../constants/battleMechanics.ts'
+import { cards } from '../../../data/cards/index.ts'
+import type { CardDefinition, CardEffect } from '../../cards/definition.ts'
+import { matchesCard } from '../conditions.ts'
+import { randomIndex } from '../random.ts'
+import { effectDecision } from './decision.ts'
 import { createCard } from './createCard.ts'
 import type { EffectHandler } from './types.ts'
 
+function eligible(card: CardDefinition, effect: CardEffect) {
+  return card.collectible !== false && (!effect.cardIds || effect.cardIds.includes(card.id)) && matchesCard(card, effect.filter)
+}
+
 export const discoverCard: EffectHandler = {
+  canPlay(_state, _owner, effect) {
+    return (effect.offerCount ?? MECHANICS.discoverCount) > 0 && cards.some(card => eligible(card, effect))
+  },
   apply(context) {
-    const { choices, path } = context
-    const picked = choices[path]
+    const { choices, effect, path, state } = context
+    let picked: string | number | undefined = choices[path]
+
+    if (picked === undefined) {
+      const pool = cards.filter(card => eligible(card, effect))
+        .sort((a, b) => (a.discoveryOrder ?? Infinity) - (b.discoveryOrder ?? Infinity))
+      const offers: string[] = []
+
+      while (pool.length && offers.length < (effect.offerCount ?? MECHANICS.discoverCount)) {
+        offers.push(pool.splice(randomIndex(state, pool.length), 1)[0].id)
+      }
+
+      picked = effectDecision(context, path, offers)
+      if (picked === undefined) return
+    }
 
     if (typeof picked !== 'string') throw new Error('Invalid discovery selection')
 

@@ -164,7 +164,12 @@ export interface BattleState {
   nextInstanceId: number
   players: [BattlePlayer, BattlePlayer]
   pendingSummon: PendingSummon | null
-  pendingChoice: { owner: PlayerIndex; step: ResolutionStep; options: EffectSelections[] } | null
+  pendingChoice: {
+    owner: PlayerIndex
+    step: ResolutionStep
+    options: EffectSelections[]
+    committedPlay?: { choices: EffectSelections; historyIndex: number }
+  } | null
   events: ResolutionStep[]
   actionSteps: ResolutionStep[]
   result: { winner: PlayerIndex | null; reason: (typeof BATTLE_END_REASON)[keyof typeof BATTLE_END_REASON] } | null

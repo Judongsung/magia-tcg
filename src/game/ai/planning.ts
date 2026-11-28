@@ -22,8 +22,5 @@ export function planningPosition(state: BattleState, owner: PlayerIndex) {
 
   const simulationSeed = view.randomState
 
-  // Legal discovery offers are public choices. Only enumeration uses their real seed.
-  view.randomState = state.randomState
-
   return { view, simulationSeed }
 }
