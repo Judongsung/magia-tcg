@@ -1,0 +1,97 @@
+{
+  "id": "deck-tower",
+  "faction": "tower",
+  "heroId": "hero-virgil",
+  "cards": [
+    {
+      "cardId": "tower-apprentice",
+      "count": 2
+    },
+    {
+      "cardId": "tower-assistant",
+      "count": 2
+    },
+    {
+      "cardId": "tower-warder",
+      "count": 2
+    },
+    {
+      "cardId": "tower-theorist",
+      "count": 2
+    },
+    {
+      "cardId": "tower-safety-officer",
+      "count": 1
+    },
+    {
+      "cardId": "tower-virgil",
+      "count": 1
+    },
+    {
+      "cardId": "tower-measuring-golem",
+      "count": 2
+    },
+    {
+      "cardId": "tower-miriam",
+      "count": 1
+    },
+    {
+      "cardId": "tower-archive-golem",
+      "count": 1
+    },
+    {
+      "cardId": "tower-moses",
+      "count": 1
+    },
+    {
+      "cardId": "tower-spark",
+      "count": 2
+    },
+    {
+      "cardId": "tower-analysis",
+      "count": 2
+    },
+    {
+      "cardId": "tower-variable-adjustment",
+      "count": 1
+    },
+    {
+      "cardId": "tower-moses-call",
+      "count": 1
+    },
+    {
+      "cardId": "tower-catalyst-stone",
+      "count": 1
+    },
+    {
+      "cardId": "tower-virgil-call",
+      "count": 1
+    },
+    {
+      "cardId": "tower-backflow",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-rift",
+      "count": 1
+    },
+    {
+      "cardId": "tower-perpetual-engine",
+      "count": 1
+    },
+    {
+      "cardId": "tower-overload-release",
+      "count": 2
+    },
+    {
+      "cardId": "tower-grand-thesis",
+      "count": 1
+    }
+  ],
+  "official": true,
+  "retiredOfficial": true,
+  "starterRecommended": false,
+  "aiOpponent": false,
+  "difficulty": "hard",
+  "catalogOrder": 5
+}

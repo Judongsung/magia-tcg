@@ -12,6 +12,10 @@
       "node": "./src/data/heroes/files.node.ts",
       "default": "./src/data/heroes/files.vite.ts"
     },
+    "#deck-files": {
+      "node": "./src/data/decks/files.node.ts",
+      "default": "./src/data/decks/files.vite.ts"
+    },
     "#locale-files": {
       "node": "./src/locales/files.node.ts",
       "default": "./src/locales/files.vite.ts"

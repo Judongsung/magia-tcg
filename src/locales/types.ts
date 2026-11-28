@@ -1,4 +1,5 @@
 import type { CardDefinition } from '../game/cards/definition.ts'
+import type { DeckDefinition } from '../game/decks/definition.ts'
 
 export interface NamedText {
   name: string
@@ -15,6 +16,8 @@ export interface AbilityText extends NamedText {
 }
 
 export interface GameText {
+  decks: Record<string, { name: string; playstyle: string; archetypeTags: string[]; heroName?: string }>
+  deckDifficulties: Record<DeckDefinition['difficulty'], string>
   catalog: { name: string; faction: string; showEffects: string; factions: Record<string, string> }
   cardFrame: {
     types: Record<CardDefinition['type'], string>

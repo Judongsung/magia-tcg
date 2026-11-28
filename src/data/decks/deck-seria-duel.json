@@ -1,0 +1,89 @@
+{
+  "id": "deck-seria-duel",
+  "faction": "cult",
+  "heroId": "hero-seria-weaver",
+  "cards": [
+    {
+      "cardId": "seria-threadling",
+      "count": 2
+    },
+    {
+      "cardId": "seria-knotclaw-spiderling",
+      "count": 2
+    },
+    {
+      "cardId": "seria-stitcher",
+      "count": 1
+    },
+    {
+      "cardId": "seria-cross-stitcher",
+      "count": 1
+    },
+    {
+      "cardId": "seria-knot-hunter",
+      "count": 2
+    },
+    {
+      "cardId": "seria-duelist",
+      "count": 2
+    },
+    {
+      "cardId": "seria-silk-bastion",
+      "count": 2
+    },
+    {
+      "cardId": "seria-matron",
+      "count": 2
+    },
+    {
+      "cardId": "seria-cocoon-sentinel",
+      "count": 1
+    },
+    {
+      "cardId": "seria-funeral-cocoon",
+      "count": 1
+    },
+    {
+      "cardId": "seria-goddess",
+      "count": 1
+    },
+    {
+      "cardId": "seria-broodkeeper",
+      "count": 2
+    },
+    {
+      "cardId": "seria-duel-web",
+      "count": 2
+    },
+    {
+      "cardId": "seria-hunting-thread",
+      "count": 2
+    },
+    {
+      "cardId": "seria-mending",
+      "count": 2
+    },
+    {
+      "cardId": "seria-mother-thread",
+      "count": 2
+    },
+    {
+      "cardId": "seria-mother-hatching",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-revival",
+      "count": 1
+    },
+    {
+      "cardId": "seria-ancient-cocoon",
+      "count": 1
+    }
+  ],
+  "official": true,
+  "retiredOfficial": true,
+  "starterRecommended": false,
+  "aiOpponent": false,
+  "difficulty": "hard",
+  "catalogOrder": 8
+}

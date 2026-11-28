@@ -1,0 +1,89 @@
+{
+  "id": "deck-krapadila",
+  "faction": "cult",
+  "heroId": "hero-serpentia",
+  "cards": [
+    {
+      "cardId": "krapadila-eternal-brazier",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-ember-acolyte",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-ash-keeper",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-kindling",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-rekindle",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-dragon-revelation",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-open-brazier",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-ash-womb",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-flame-bearer",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-scale-priest",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-wildfire",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-flame-eater",
+      "count": 2
+    },
+    {
+      "cardId": "krapadila-high-priest",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-dragon-god",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-cardinal-abraham",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-warden",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-rupture",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-insight",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-field-mender",
+      "count": 1
+    }
+  ],
+  "official": true,
+  "retiredOfficial": false,
+  "starterRecommended": false,
+  "aiOpponent": true,
+  "difficulty": "normal",
+  "catalogOrder": 15
+}

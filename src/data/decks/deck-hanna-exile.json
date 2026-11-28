@@ -1,0 +1,77 @@
+{
+  "id": "deck-hanna-exile",
+  "faction": "tower",
+  "heroId": "hero-virgil",
+  "cards": [
+    {
+      "cardId": "hanna-backstage-prison",
+      "count": 1
+    },
+    {
+      "cardId": "hanna-backstage-double",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-backstage-runner",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-lockpick-familiar",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-stage-door",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-false-bottom",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-prison-merchant",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-vanishing-trick",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-empty-cell-warden",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-cell-exchange",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-grand-disappearance",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-trickster",
+      "count": 1
+    },
+    {
+      "cardId": "hanna-backstage-scout",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-doomed-standin",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-cell-magician",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-warden",
+      "count": 2
+    }
+  ],
+  "official": true,
+  "retiredOfficial": false,
+  "starterRecommended": false,
+  "aiOpponent": true,
+  "difficulty": "hard",
+  "catalogOrder": 16
+}

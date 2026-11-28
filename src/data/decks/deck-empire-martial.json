@@ -1,0 +1,81 @@
+{
+  "id": "deck-empire-martial",
+  "faction": "empire",
+  "heroId": "hero-emperor",
+  "cards": [
+    {
+      "cardId": "emp-martial-disciple",
+      "count": 2
+    },
+    {
+      "cardId": "emp-following-disciple",
+      "count": 2
+    },
+    {
+      "cardId": "emp-needle-adept",
+      "count": 2
+    },
+    {
+      "cardId": "emp-iron-body-practitioner",
+      "count": 2
+    },
+    {
+      "cardId": "emp-flowing-step-swordswoman",
+      "count": 2
+    },
+    {
+      "cardId": "emp-incheok-fist",
+      "count": 2
+    },
+    {
+      "cardId": "emp-stance-transition",
+      "count": 2
+    },
+    {
+      "cardId": "emp-bishin-master",
+      "count": 2
+    },
+    {
+      "cardId": "emp-watermoon-swordmaster",
+      "count": 2
+    },
+    {
+      "cardId": "emp-martial-instructor",
+      "count": 2
+    },
+    {
+      "cardId": "emp-grand-tournament",
+      "count": 2
+    },
+    {
+      "cardId": "emp-rider",
+      "count": 2
+    },
+    {
+      "cardId": "emp-general",
+      "count": 1
+    },
+    {
+      "cardId": "emp-command",
+      "count": 1
+    },
+    {
+      "cardId": "emp-final-march",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-martial-scribe",
+      "count": 2
+    },
+    {
+      "cardId": "emp-pyeonggang",
+      "count": 1
+    }
+  ],
+  "official": true,
+  "retiredOfficial": false,
+  "starterRecommended": false,
+  "aiOpponent": true,
+  "difficulty": "hard",
+  "catalogOrder": 14
+}

@@ -1,0 +1,89 @@
+{
+  "id": "deck-association-audit",
+  "faction": "neutral",
+  "heroId": "hero-arakin",
+  "cards": [
+    {
+      "cardId": "association-apprentice",
+      "count": 2
+    },
+    {
+      "cardId": "association-clerk",
+      "count": 2
+    },
+    {
+      "cardId": "association-enforcement-officer",
+      "count": 2
+    },
+    {
+      "cardId": "association-rapid-dispatch",
+      "count": 2
+    },
+    {
+      "cardId": "association-veteran",
+      "count": 2
+    },
+    {
+      "cardId": "association-sigmund",
+      "count": 1
+    },
+    {
+      "cardId": "association-arakin",
+      "count": 1
+    },
+    {
+      "cardId": "association-task-supervisor",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-warden",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-archivist",
+      "count": 2
+    },
+    {
+      "cardId": "association-examiner",
+      "count": 1
+    },
+    {
+      "cardId": "association-field-order",
+      "count": 2
+    },
+    {
+      "cardId": "association-report",
+      "count": 1
+    },
+    {
+      "cardId": "association-sanction",
+      "count": 2
+    },
+    {
+      "cardId": "association-executive-call",
+      "count": 1
+    },
+    {
+      "cardId": "association-arakin-call",
+      "count": 1
+    },
+    {
+      "cardId": "association-audit-notice",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-rift",
+      "count": 1
+    },
+    {
+      "cardId": "association-lifetime-member",
+      "count": 1
+    }
+  ],
+  "official": true,
+  "retiredOfficial": true,
+  "starterRecommended": false,
+  "aiOpponent": false,
+  "difficulty": "hard",
+  "catalogOrder": 9
+}

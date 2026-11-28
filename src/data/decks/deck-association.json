@@ -1,0 +1,101 @@
+{
+  "id": "deck-association",
+  "faction": "neutral",
+  "heroId": "hero-sigmund",
+  "cards": [
+    {
+      "cardId": "association-apprentice",
+      "count": 2
+    },
+    {
+      "cardId": "association-clerk",
+      "count": 2
+    },
+    {
+      "cardId": "association-examiner",
+      "count": 2
+    },
+    {
+      "cardId": "association-initiate",
+      "count": 2
+    },
+    {
+      "cardId": "association-field-agent",
+      "count": 2
+    },
+    {
+      "cardId": "association-specialist",
+      "count": 2
+    },
+    {
+      "cardId": "association-veteran",
+      "count": 2
+    },
+    {
+      "cardId": "association-sigmund",
+      "count": 1
+    },
+    {
+      "cardId": "association-arakin",
+      "count": 1
+    },
+    {
+      "cardId": "association-rapid-dispatch",
+      "count": 1
+    },
+    {
+      "cardId": "association-training",
+      "count": 1
+    },
+    {
+      "cardId": "association-field-order",
+      "count": 2
+    },
+    {
+      "cardId": "association-report",
+      "count": 1
+    },
+    {
+      "cardId": "association-executive-call",
+      "count": 1
+    },
+    {
+      "cardId": "association-chairman-call",
+      "count": 1
+    },
+    {
+      "cardId": "association-sanction",
+      "count": 1
+    },
+    {
+      "cardId": "association-review-chief",
+      "count": 1
+    },
+    {
+      "cardId": "association-emergency-call",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-warden",
+      "count": 1
+    },
+    {
+      "cardId": "association-lifetime-member",
+      "count": 1
+    },
+    {
+      "cardId": "association-audit-notice",
+      "count": 1
+    },
+    {
+      "cardId": "association-general-assembly-project",
+      "count": 1
+    }
+  ],
+  "official": true,
+  "retiredOfficial": true,
+  "starterRecommended": false,
+  "aiOpponent": false,
+  "difficulty": "normal",
+  "catalogOrder": 4
+}

@@ -1,0 +1,13 @@
+export function orderedCatalog<T extends { id: string }>(files: Record<string, T & { catalogOrder?: number }>) {
+  return Object.entries(files).sort(([pathA, a], [pathB, b]) => {
+    const orderA = a.catalogOrder ?? Infinity
+    const orderB = b.catalogOrder ?? Infinity
+    if (orderA !== orderB) return orderA - orderB
+    return pathA.localeCompare(pathB, 'en')
+  }).map(([path, { catalogOrder: _order, ...definition }]) => {
+    if (!definition.id || path !== `./${definition.id}.json`) {
+      throw new Error(`Catalog ID must match the file path: ${path}`)
+    }
+    return definition
+  })
+}

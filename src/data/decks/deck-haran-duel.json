@@ -1,0 +1,77 @@
+{
+  "id": "deck-haran-duel",
+  "faction": "empire",
+  "heroId": "hero-pyeonggang",
+  "cards": [
+    {
+      "cardId": "emp-haran-hellscape",
+      "count": 1
+    },
+    {
+      "cardId": "emp-haran-victory-road",
+      "count": 2
+    },
+    {
+      "cardId": "emp-haran-page",
+      "count": 2
+    },
+    {
+      "cardId": "emp-haran-escort",
+      "count": 2
+    },
+    {
+      "cardId": "emp-haran-retainer",
+      "count": 2
+    },
+    {
+      "cardId": "emp-haran",
+      "count": 1
+    },
+    {
+      "cardId": "emp-sheathed-momentum",
+      "count": 2
+    },
+    {
+      "cardId": "emp-single-stroke-challenge",
+      "count": 2
+    },
+    {
+      "cardId": "emp-moonlit-final-duel",
+      "count": 2
+    },
+    {
+      "cardId": "emp-blade",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-rupture",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-salvage",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-tactical-pivot",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-insight",
+      "count": 2
+    },
+    {
+      "cardId": "emp-volley",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-first-aid",
+      "count": 2
+    }
+  ],
+  "official": true,
+  "retiredOfficial": false,
+  "starterRecommended": false,
+  "aiOpponent": true,
+  "difficulty": "hard",
+  "catalogOrder": 17
+}
