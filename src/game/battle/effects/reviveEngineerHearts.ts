@@ -1,4 +1,5 @@
-import { TRIGGER } from '../../../constants/effects.ts'
+import { MECHANICS } from '../../../constants/battleMechanics.ts'
+import { TRIGGER, STOP_SELECTION, CHOICE_SUFFIX } from '../../../constants/effects.ts'
 import { designatedSlot } from '../auras.ts'
 import { emptySlots, placeUnit } from '../board.ts'
 import { queueTrigger } from '../events.ts'
@@ -14,16 +15,16 @@ export const reviveEngineerHearts: EffectHandler = {
     const slots = emptySlots(player)
     const candidates = player.graveyard.filter(card => slots.includes(designatedSlot(state, owner, card.cardId) ?? -1))
 
-    if (placed.length < (effect.amount ?? 3) && candidates.length) {
-      const key = context.path + '/member/' + placed.length
+    if (placed.length < (effect.amount ?? MECHANICS.DEFAULT_REVIVE_COUNT) && candidates.length) {
+      const key = context.path + CHOICE_SUFFIX.MEMBER + placed.length
       const options: (number | string)[] = candidates.map(entry => entry.instanceId)
 
-      if (placed.length) options.push('stop')
+      if (placed.length) options.push(STOP_SELECTION)
 
       const picked = effectDecision(context, key, options)
 
       if (picked === undefined) return
-      if (picked !== 'stop') {
+      if (picked !== STOP_SELECTION) {
         const index = player.graveyard.findIndex(entry => entry.instanceId === picked)
         const [entry] = player.graveyard.splice(index, 1)
         const slot = designatedSlot(state, owner, entry.cardId)!

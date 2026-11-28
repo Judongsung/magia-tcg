@@ -1,3 +1,4 @@
+import { CARD_VARIANT } from '../../constants/cards.ts'
 import { useCallback, useState } from 'react'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -18,7 +19,7 @@ export function CardChoiceButton({ card, text, selected, unavailable, onPick }: 
         dismiss()
         onPick()
       }}>
-      <CardFrame card={card} text={text} variant="compact" />
+      <CardFrame card={card} text={text} variant={CARD_VARIANT.COMPACT} />
     </button>
     {anchor && <CardHoverPreview card={card} anchor={anchor} text={text} onDismiss={dismiss} />}
   </>

@@ -17,7 +17,7 @@ export function useOpponentTurn(state: BattleState, animating: boolean, commit: 
   useEffect(() => {
     if (animating || state.phase !== BATTLE_PHASE.PLAYING || decisionOwner(state) !== 1) return
 
-    const timer = window.setTimeout(play, AI_SETTINGS.actionDelayMs)
+    const timer = window.setTimeout(play, AI_SETTINGS.ACTION_DELAY_MS)
 
     return () => window.clearTimeout(timer)
   }, [state, animating])

@@ -36,10 +36,13 @@ export function HoverPopup({ anchor, className, onDismiss, children }: {
     }
 
     position(element)
+
     const observer = new ResizeObserver(() => position(element))
+
     observer.observe(element)
     window.addEventListener('scroll', dismissOnScroll, true)
     window.addEventListener('resize', onDismiss)
+
     return () => {
       observer.disconnect()
       window.removeEventListener('scroll', dismissOnScroll, true)

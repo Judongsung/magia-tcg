@@ -12,7 +12,11 @@ This file defines stable agent behavior, independent of task progress. Modify it
 ## Coding Style
 
 - Prioritize readability. Choose names and structure that make the code's intent and flow easy to follow.
-- Use blank lines to separate meaningful steps within a method. Keep related statements together when they contribute to the same calculation, decision, or action.
+- Group related declarations, leave a blank line before the logic that uses them, and separate a standalone return from the previous step with a blank line. A single-statement guard can stay on one line.
+- Give meaningful identifiers a named constant even when their value is a string. This includes game rules, action and event IDs, storage keys, and UI states. DOM markup and selectors, diagnostic messages, and test examples may use literals directly.
+- Name fixed constants and their named members in `UPPER_SNAKE_CASE`. Keep serialized values, data fields, and dictionary keys that match external IDs in their contract spelling.
+- Keep a constant used by one file near its use. Put shared identifiers and independently adjustable balance settings in the owning feature's file under `src/constants/`.
+- Use a keyed handler map for dispatch by kind, action, or effect. Share a handler when several keys have the same behavior. Avoid `switch` and equivalent long chains of identifier comparisons. Use ordinary guards for validation and ordered conditions.
 
 ## Commit Discipline
 

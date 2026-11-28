@@ -1,9 +1,18 @@
-import { COMBAT_TAGS } from '../../constants/battle.ts'
+import { EFFECT_TARGET } from '../../constants/effects.ts'
+import { opponent } from './players.ts'
+import { boardPosition } from './board.ts'
+import { COMBAT_TAGS, PLAYER_INDICES } from '../../constants/battle.ts'
 import { HEART, MECHANICS } from '../../constants/battleMechanics.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { conditionsMet, matchesUnit } from './conditions.ts'
-import { opponent } from './setup.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from './types.ts'
+
+const AURA_TYPE = {
+  STAT: 'stat',
+  GRANT_TAG: 'grantTag',
+  SET_ATTACK_FROM_SOURCE: 'setAttackFromSource',
+  STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack',
+} as const
 
 export function designatedSlot(state: BattleState, owner: PlayerIndex, cardId: string) {
   const number = cardsById.get(cardId)?.engineerHeartSlot
@@ -54,7 +63,7 @@ export function refreshAuras(state: BattleState) {
     }
   }
 
-  for (const owner of [0, 1] as const) {
+  for (const owner of PLAYER_INDICES) {
     const player = state.players[owner]
     const friendly = player.board.filter(unit => unit !== null)
     const enemies = state.players[opponent(owner)].board.filter(unit => unit !== null)
@@ -65,19 +74,19 @@ export function refreshAuras(state: BattleState) {
       for (const aura of source.suppressIntrinsicAuras ? [] : card.auras ?? []) {
         if (!conditionsMet(state, owner, aura.conditions)) continue
 
-        const targets = aura.target === 'self' ? [source] : friendly.filter(unit =>
+        const targets = aura.target === EFFECT_TARGET.SELF ? [source] : friendly.filter(unit =>
           unit !== source && !unit.tags.includes(COMBAT_TAGS.IMMUNE))
 
         for (const unit of targets.filter(target => matchesUnit(target, aura.filter))) {
           const bonus = bonuses.get(unit)!
 
-          if (aura.type === 'stat') {
+          if (aura.type === AURA_TYPE.STAT) {
             bonus.attack += aura.attack ?? 0
             bonus.health += aura.health ?? 0
           }
-          if (aura.type === 'grantTag') bonus.tags.add(aura.tag!)
-          if (aura.type === 'setAttackFromSource') copies.set(unit, source)
-          if (aura.type === 'statFromSoleEnemyAttack' && enemies.length === 1) {
+          if (aura.type === AURA_TYPE.GRANT_TAG) bonus.tags.add(aura.tag!)
+          if (aura.type === AURA_TYPE.SET_ATTACK_FROM_SOURCE) copies.set(unit, source)
+          if (aura.type === AURA_TYPE.STAT_FROM_SOLE_ENEMY_ATTACK && enemies.length === 1) {
             duels.push({ target: unit, enemy: enemies[0], attack: aura.attackScale ?? 0, health: aura.healthScale ?? 0 })
           }
         }
@@ -88,20 +97,21 @@ export function refreshAuras(state: BattleState) {
         const bonus = bonuses.get(unit)!
         const number = cardsById.get(unit.cardId)?.engineerHeartSlot
         const position = player.board.indexOf(unit)
-        const controllerNumber = owner === 0 ? position + 1 : player.board.length - position
+        const controllerNumber = boardPosition(owner, position, player.board.length)
 
         if (source.cardId === HEART.NEON && unit.tags.includes(HEART.TAG) && controllerNumber >= card.engineerHeartSlot!) {
-          bonus.attack += MECHANICS.neonAttack
+          bonus.attack += MECHANICS.NEON_ATTACK
         }
         if (source.cardId === HEART.ROSE && number === controllerNumber) {
-          bonus.attack += MECHANICS.roseBuff
-          bonus.health += MECHANICS.roseBuff
+          bonus.attack += MECHANICS.ROSE_BUFF
+          bonus.health += MECHANICS.ROSE_BUFF
         }
       }
+
       const own = bonuses.get(source)!
 
       if (card.id === HEART.SPARK) {
-        own.attack += MECHANICS.sparkAttack
+        own.attack += MECHANICS.SPARK_ATTACK
         own.tags.add(COMBAT_TAGS.RUSH)
       }
       if (card.id === HEART.ANCHOR) own.tags.add(COMBAT_TAGS.TAUNT)

@@ -1,3 +1,4 @@
+import { opponent } from './players.ts'
 import { PLACEMENT_SCORE } from '../../constants/battleMechanics.ts'
 import { COMBAT_TAGS } from '../../constants/battle.ts'
 import { cardsById } from '../../data/cards/index.ts'
@@ -17,15 +18,15 @@ export function automaticSelection(state: BattleState, plans: EffectSelections[]
 
 export function automaticSlot(state: BattleState, pending: PendingSummon) {
   const player = state.players[pending.boardOwner]
-  const opposing = state.players[pending.boardOwner === 0 ? 1 : 0]
+  const opposing = state.players[opponent(pending.boardOwner)]
   const taunt = cardsById.get(pending.cardId)!.tags.includes(COMBAT_TAGS.TAUNT)
   const slots = pending.replace ? player.board.flatMap((unit, index) => unit && unit.cardId !== pending.cardId ? [index] : []) : emptySlots(player)
   const scored = slots.map(slot => {
     const adjacent = Number(Boolean(player.board[slot - 1])) + Number(Boolean(player.board[slot + 1]))
     const distance = Math.abs(slot - (player.board.length - 1) / 2)
-    const score = adjacent * (taunt ? PLACEMENT_SCORE.adjacentTaunt : PLACEMENT_SCORE.adjacent)
-      + Number(Boolean(opposing.board[slot])) * (taunt ? PLACEMENT_SCORE.opposingTaunt : PLACEMENT_SCORE.opposing)
-      - distance * PLACEMENT_SCORE.distanceFromCenter
+    const score = adjacent * (taunt ? PLACEMENT_SCORE.ADJACENT_TAUNT : PLACEMENT_SCORE.ADJACENT)
+      + Number(Boolean(opposing.board[slot])) * (taunt ? PLACEMENT_SCORE.OPPOSING_TAUNT : PLACEMENT_SCORE.OPPOSING)
+      - distance * PLACEMENT_SCORE.DISTANCE_FROM_CENTER
 
     return { slot, score }
   })

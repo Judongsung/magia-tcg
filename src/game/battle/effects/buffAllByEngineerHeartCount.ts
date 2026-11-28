@@ -6,7 +6,7 @@ export const buffAllByEngineerHeartCount: EffectHandler = {
   refreshAuras: true,
   apply(context) {
     for (const unit of context.state.players[context.owner].board) {
-      if (unit?.tags.includes(HEART.TAG)) buffUnit(unit, MECHANICS.heartBuff, MECHANICS.heartBuff)
+      if (unit?.tags.includes(HEART.TAG)) buffUnit(unit, MECHANICS.HEART_BUFF, MECHANICS.HEART_BUFF)
     }
   },
 }

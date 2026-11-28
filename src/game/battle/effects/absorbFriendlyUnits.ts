@@ -1,10 +1,32 @@
-import { STATUS } from '../../../constants/battleMechanics.ts'
+import { ABSORPTION_STATUS_SCORE, STATUS } from '../../../constants/battleMechanics.ts'
 import { COMBAT_TAGS } from '../../../constants/battle.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { buffUnit, grantTag } from '../auras.ts'
 import { leaveBoard } from '../zones.ts'
 import { boardUnit } from './targets.ts'
 import type { EffectHandler } from './types.ts'
+import type { BattleStatus } from '../types.ts'
+
+function absorptionScore(key: string, status: BattleStatus) {
+  const duration = status.duration ?? ABSORPTION_STATUS_SCORE.PERMANENT_DURATION
+  const weight = ABSORPTION_STATUS_SCORE.PRIMARY_WEIGHT
+
+  if (key === STATUS.POISON) return status.stacks * duration
+  if (key === STATUS.COOLING) return duration * weight + status.stacks
+
+  return status.stacks * weight + duration
+}
+
+function shouldInheritStatus(key: string, current: BattleStatus | undefined, next: BattleStatus) {
+  if (!current) return true
+
+  const currentScore = absorptionScore(key, current)
+  const nextScore = absorptionScore(key, next)
+
+  if (currentScore !== nextScore) return nextScore > currentScore
+
+  return (next.duration ?? Infinity) > (current.duration ?? Infinity)
+}
 
 export const absorbFriendlyUnits: EffectHandler = {
   refreshAuras: true,
@@ -35,17 +57,8 @@ export const absorbFriendlyUnits: EffectHandler = {
       host.statuses ??= {}
       for (const [key, next] of Object.entries(unit.statuses ?? {})) {
         const current = host.statuses[key]
-        const score = (status: typeof next) => {
-          const duration = status.duration ?? 1_000_000
 
-          if (key === STATUS.POISON) return status.stacks * duration
-          if (key === STATUS.COOLING) return duration * 100 + status.stacks
-
-          return status.stacks * 100 + duration
-        }
-
-        if (!current || score(next) > score(current) || (score(next) === score(current)
-          && (next.duration ?? Infinity) > (current.duration ?? Infinity))) host.statuses[key] = { ...next }
+        if (shouldInheritStatus(key, current, next)) host.statuses[key] = { ...next }
       }
       player.graveyard.push(leaveBoard(state, owner, slot))
     }

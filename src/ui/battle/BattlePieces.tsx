@@ -1,3 +1,7 @@
+import { BATTLE_MESSAGE_KEY } from '../../constants/locales.ts'
+import { BATTLE_SELECTION } from '../../constants/input.ts'
+import { boardPosition } from '../../game/battle/board.ts'
+import { CARD_TYPES } from '../../constants/cards.ts'
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
@@ -28,7 +32,7 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
     <span className="arena-hero__hp" aria-label={text.cardFrame.health + ' ' + player.health}>♥ {player.health}</span>
     <div className="arena-power">
       <button type="button" className="arena-power-orb" aria-disabled={!canPower} onClick={canPower ? onPower : undefined}
-        data-drag-source={canPower ? 'power' : undefined}
+        data-drag-source={canPower ? BATTLE_SELECTION.POWER : undefined}
         aria-label={text.battle.power + ' · ' + copy.power.name} aria-describedby={'arena-power-' + side}>
         <span className="arena-power-crown" aria-hidden="true" /><b>{power.cost}</b>
       </button>
@@ -88,7 +92,7 @@ export function CardFace({ entry, text, battlefield, cost }: {
     <span className="arena-face__foot">
       {battlefield && <UnitDebuffs unit={battlefield} text={text} />}
       <strong>{name}</strong>
-      {card.type === 'unit' && <span className="arena-stats">
+      {card.type === CARD_TYPES.UNIT && <span className="arena-stats">
         <span aria-label={text.cardFrame.attack + ' ' + (battlefield?.attack ?? card.attack)}>⚔ {battlefield?.attack ?? card.attack}</span>
         <span aria-label={text.cardFrame.health + ' ' + (battlefield?.health ?? card.health)}>♥ {battlefield?.health ?? card.health}</span>
       </span>}
@@ -107,8 +111,8 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
 
   return <section className="arena-row" data-side={owner} aria-label={side}>
     {board.map((unit, index) => {
-      const position = owner === 0 ? index + 1 : board.length - index
-      const label = battleMessage(text, 'slot', { side, slot: position })
+      const position = boardPosition(owner, index, board.length)
+      const label = battleMessage(text, BATTLE_MESSAGE_KEY.SLOT, { side, slot: position })
       const available = enabled(index)
       const keywords = FIELD_KEYWORDS.filter(tag => unit?.tags.includes(tag))
 
@@ -116,7 +120,7 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
         data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
         data-keywords={keywords.join(' ') || undefined}
         aria-description={keywords.map(tag => text.keywords[tag].name).join(' · ') || undefined}
-        data-drag-source={unit && canDrag?.(index) ? 'attack' : undefined}
+        data-drag-source={unit && canDrag?.(index) ? BATTLE_SELECTION.ATTACK : undefined}
         data-attacking={unit && unit.instanceId === attacker ? true : undefined}
         data-hit={unit && hitUnits?.has(unit.instanceId) ? true : undefined}
         data-occupied={Boolean(unit)} data-selected={unit !== null && selected === unit.instanceId}

@@ -1,39 +1,45 @@
-import { MULLIGAN_SCORE as SCORE } from '../../constants/battleAi.ts'
+import { BATTLE_ACTION } from '../../constants/battle.ts'
+import { CARD_TYPES, CARD_TAG } from '../../constants/cards.ts'
+import { MULLIGAN_SCORE as SCORE, MULLIGAN_ENGINE_TAGS, MULLIGAN_FINISHER_TAGS } from '../../constants/battleAi.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import type { BattleAction, BattlePlayer } from '../battle/types.ts'
 import { strategyFor } from './strategy.ts'
 
-export function chooseMulligan(player: BattlePlayer): Extract<BattleAction, { type: 'mulligan' }> {
+export function chooseMulligan(player: BattlePlayer): Extract<BattleAction, { type: typeof BATTLE_ACTION.MULLIGAN }> {
   const profile = strategyFor(player.deckId)
   const rules = profile.mulligan
   const hand = player.hand.map(entry => cardsById.get(entry.cardId)!)
   const ids = hand.map(card => card.id)
-  const earlyPlay = hand.some(card => card.cost <= 2)
+  const earlyPlay = hand.some(card => card.cost <= SCORE.EARLY_PLAY_MAX_COST)
+  const hasEarlyHost = hand.some(card => card.type === CARD_TYPES.UNIT && card.cost <= SCORE.HOST_MAX_COST)
   const replace: number[] = []
 
   for (const [index, card] of hand.entries()) {
     const core = rules.coreIds.includes(card.id)
-    let score: number = SCORE.curve[card.cost] ?? SCORE.expensive
+    let score: number = SCORE.CURVE[card.cost] ?? SCORE.EXPENSIVE
 
-    if (card.type === 'unit' && card.cost <= 3) score++
-    if (card.type === 'project') score += SCORE.project * profile.engine
-    if (rules.keepIds.includes(card.id)) score += SCORE.keep
-    if (rules.softKeepIds.includes(card.id)) score += SCORE.softKeep
-    if (core) score += rules.keepCore ? SCORE.core : card.cost <= 4 ? SCORE.cheapCore : 0
-    if (card.cost > rules.maxKeepCost && !core) score -= SCORE.overCurve
-    if (card.tags.some(tag => ['search', 'progress', 'prototype'].includes(tag))) score += SCORE.engineTag * profile.engine
-    if (card.tags.some(tag => ['high-value', 'finisher'].includes(tag))) score -= card.cost >= 7 ? SCORE.expensiveFinisher : SCORE.finisher
-    if (!earlyPlay && card.cost === 3) score += SCORE.missingEarlyPlay
-    if (card.type === 'equipment' && rules.equipmentNeedsHost) {
-      score += hand.some(other => other.type === 'unit' && other.cost <= 3) ? SCORE.host : -SCORE.missingHost
+    if (card.type === CARD_TYPES.UNIT && card.cost <= SCORE.EARLY_UNIT_MAX_COST) score += SCORE.EARLY_UNIT
+    if (card.type === CARD_TYPES.PROJECT) score += SCORE.PROJECT * profile.engine
+    if (rules.keepIds.includes(card.id)) score += SCORE.KEEP
+    if (rules.softKeepIds.includes(card.id)) score += SCORE.SOFT_KEEP
+    if (core && rules.keepCore) score += SCORE.CORE
+    else if (core && card.cost <= SCORE.CHEAP_CORE_MAX_COST) score += SCORE.CHEAP_CORE
+    if (card.cost > rules.maxKeepCost && !core) score -= SCORE.OVER_CURVE
+    if (card.tags.some(tag => MULLIGAN_ENGINE_TAGS.includes(tag))) score += SCORE.ENGINE_TAG * profile.engine
+    if (card.tags.some(tag => MULLIGAN_FINISHER_TAGS.includes(tag))) {
+      score -= card.cost >= SCORE.EXPENSIVE_FINISHER_MIN_COST ? SCORE.EXPENSIVE_FINISHER : SCORE.FINISHER
+    }
+    if (!earlyPlay && card.cost === SCORE.FALLBACK_PLAY_COST) score += SCORE.MISSING_EARLY_PLAY
+    if (card.type === CARD_TYPES.EQUIPMENT && rules.equipmentNeedsHost) {
+      score += hasEarlyHost ? SCORE.HOST : -SCORE.MISSING_HOST
     }
     for (const group of rules.comboGroups ?? []) {
-      if (group.payoffs.includes(card.id)) score += group.enablers.some(id => ids.includes(id)) ? SCORE.combo : -SCORE.missingPartner
-      else if (group.enablers.includes(card.id) && group.payoffs.some(id => ids.includes(id))) score += SCORE.combo
+      if (group.payoffs.includes(card.id)) score += group.enablers.some(id => ids.includes(id)) ? SCORE.COMBO : -SCORE.MISSING_PARTNER
+      else if (group.enablers.includes(card.id) && group.payoffs.some(id => ids.includes(id))) score += SCORE.COMBO
     }
-    if (ids.indexOf(card.id) < index && (card.tags.includes('search') || card.type === 'equipment')) score -= SCORE.duplicate
-    if (score < SCORE.threshold) replace.push(player.hand[index].instanceId)
+    if (ids.indexOf(card.id) < index && (card.tags.includes(CARD_TAG.SEARCH) || card.type === CARD_TYPES.EQUIPMENT)) score -= SCORE.DUPLICATE
+    if (score < SCORE.THRESHOLD) replace.push(player.hand[index].instanceId)
   }
 
-  return { type: 'mulligan', replace }
+  return { type: BATTLE_ACTION.MULLIGAN, replace }
 }

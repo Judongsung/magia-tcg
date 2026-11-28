@@ -18,6 +18,7 @@ test('능력의 소환 위치를 고르는 동안 원래 기록을 보존하고 
   const board = start()
 
   board.players[0].mana = 2
+
   const preview = applyBattleAction(board, 0, { type: 'hero-power' })
   const placed = applyBattleAction(preview, 0, { type: 'place-summon', slot: 0 })
   const nextTurn = applyBattleAction(placed, 0, pass)
@@ -86,7 +87,7 @@ test('하수인 비용·개별 ID·빈칸과 소환 턴 공격 제한', () => {
   const recruit = player.hand.find(c => c.cardId === 'emp-recruit')
   const summon = { type: 'summon', instanceId: recruit.instanceId, slot: 3 }
 
-  assert.throws(() => applyBattleAction(state, 0, { ...summon, slot: BATTLE_RULES.boardSlots }))
+  assert.throws(() => applyBattleAction(state, 0, { ...summon, slot: BATTLE_RULES.BOARD_SLOTS }))
   state = applyBattleAction(state, 0, summon)
   assert.equal(state.players[0].board[3].instanceId, recruit.instanceId)
   assert.equal(state.players[0].mana, 0)
@@ -156,16 +157,16 @@ test('양쪽이 턴을 넘기는 한 판에서 손패 초과·마나 상한·탈
   let burned = false
   let turns = 0
 
-  while (!state.result && turns++ < BATTLE_RULES.turnLimit) {
+  while (!state.result && turns++ < BATTLE_RULES.TURN_LIMIT) {
     const next = applyBattleAction(state, state.active, pass)
     const player = next.players[next.active]
 
-    assert.ok(player.hand.length <= BATTLE_RULES.handLimit)
-    assert.ok(player.mana <= BATTLE_RULES.manaLimit)
+    assert.ok(player.hand.length <= BATTLE_RULES.HAND_LIMIT)
+    assert.ok(player.mana <= BATTLE_RULES.MANA_LIMIT)
 
     const before = state.players[next.active]
 
-    if (before.deck.length && before.hand.length === BATTLE_RULES.handLimit) {
+    if (before.deck.length && before.hand.length === BATTLE_RULES.HAND_LIMIT) {
       assert.equal(player.graveyard.at(-1).instanceId, before.deck.at(-1).instanceId)
       burned = true
     }
@@ -219,11 +220,11 @@ test('기본 덱 22종의 진입과 잘못된 덱 거부', () => {
 test('턴 제한과 항복은 즉시 경기를 종료한다', () => {
   const state = start()
 
-  state.turn = BATTLE_RULES.turnLimit
+  state.turn = BATTLE_RULES.TURN_LIMIT
 
   const draw = applyBattleAction(state, state.active, pass)
 
-  assert.equal(draw.turn, BATTLE_RULES.turnLimit)
+  assert.equal(draw.turn, BATTLE_RULES.TURN_LIMIT)
   assert.deepEqual(draw.result, { winner: null, reason: 'turn-limit' })
 
   const lost = applyBattleAction(state, 1, { type: 'surrender' })

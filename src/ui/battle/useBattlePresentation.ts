@@ -1,3 +1,5 @@
+import { SOUND_CUE } from '../../constants/sound.ts'
+import { BATTLE_EVENT, LOG_SUBJECT } from '../../constants/battleEvents.ts'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { soundForEvent } from '../../audio/battleSounds.ts'
 import { SoundEffects } from '../../audio/soundEffects.ts'
@@ -10,7 +12,7 @@ const CUE_SPACING_SECONDS = 0.065
 const ATTACK_CONTACT_SECONDS = BATTLE_MOTION_MS * 0.42 / 1000
 
 interface Transition {
-  plays: { type: 'card' | 'power'; id: string }[]
+  plays: { type: typeof LOG_SUBJECT.CARD | typeof LOG_SUBJECT.POWER; id: string }[]
   motion: ReturnType<typeof battleMotion>
   cues: SoundCue[]
   next: BattleState
@@ -47,7 +49,7 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
 
     for (const cue of pending.cues) {
       sounds.play(cue, delay)
-      delay += cue.name === 'attack' ? ATTACK_CONTACT_SECONDS : spacing
+      delay += cue.name === SOUND_CUE.ATTACK ? ATTACK_CONTACT_SECONDS : spacing
     }
 
     if (pending.motion && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -84,8 +86,8 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
 
     for (const entry of events) {
       if (entry.owner !== 1) continue
-      if (entry.kind === 'play') plays.push({ type: 'card', id: entry.cardId })
-      if (entry.kind === 'power') plays.push({ type: 'power', id: entry.heroId })
+      if (entry.kind === BATTLE_EVENT.PLAY) plays.push({ type: LOG_SUBJECT.CARD, id: entry.cardId })
+      if (entry.kind === BATTLE_EVENT.POWER) plays.push({ type: LOG_SUBJECT.POWER, id: entry.heroId })
     }
 
     const pending = { next, plays, cues, motion: battleMotion(events) }
@@ -103,5 +105,13 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
 
   const opponentPlay = transition?.plays[0]
 
-  return { state, busy: transition !== null, opponentPlay, motion: opponentPlay ? undefined : transition?.motion, present, reset, selectCard: () => sounds.play({ name: 'card' }) }
+  return {
+    state,
+    busy: transition !== null,
+    opponentPlay,
+    motion: opponentPlay ? undefined : transition?.motion,
+    present,
+    reset,
+    selectCard: () => sounds.play({ name: SOUND_CUE.CARD }),
+  }
 }

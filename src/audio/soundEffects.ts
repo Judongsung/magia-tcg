@@ -1,9 +1,10 @@
+import { SOUND_CUE } from '../constants/sound.ts'
 import { renderCue, type Noise, type SoundCue, type Tone } from './soundCues.ts'
 
 const SFX_VOLUME = 0.72
 const MASTER_VOLUME = 0.9
 const CUE_GAIN: Partial<Record<SoundCue['name'], number>> = {
-  attack: 0.72, damage: 0.68, equipment: 0.62, shield: 0.62, death: 0.72, spell: 0.78,
+  [SOUND_CUE.ATTACK]: 0.72, [SOUND_CUE.DAMAGE]: 0.68, [SOUND_CUE.EQUIPMENT]: 0.62, [SOUND_CUE.SHIELD]: 0.62, [SOUND_CUE.DEATH]: 0.72, [SOUND_CUE.SPELL]: 0.78,
 }
 
 export class SoundEffects {
@@ -20,6 +21,7 @@ export class SoundEffects {
         context = new AudioContext()
       } catch (error) {
         console.warn('Could not open battle audio output', error)
+
         return
       }
 
@@ -37,7 +39,7 @@ export class SoundEffects {
       bus.connect(limiter).connect(master).connect(context.destination)
       this.context = context
       this.output = bus
-      this.play({ name: 'versus' })
+      this.play({ name: SOUND_CUE.VERSUS })
     }
 
     if (this.context.state === 'suspended') {

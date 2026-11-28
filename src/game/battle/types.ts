@@ -1,8 +1,10 @@
-import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET } from '../../constants/battle.ts'
+import { LOG_SUBJECT } from '../../constants/battleEvents.ts'
+import type { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battleEvents.ts'
+import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET, PLAYER_INDICES } from '../../constants/battle.ts'
 import type { TRIGGER } from '../../constants/effects.ts'
 import type { CardEffect } from '../cards/definition.ts'
 
-export type PlayerIndex = 0 | 1
+export type PlayerIndex = (typeof PLAYER_INDICES)[number]
 export type AttackTarget = number | typeof HERO_TARGET
 export type EffectSelections = Record<string, string | number>
 export type EffectTrigger = (typeof TRIGGER)[keyof typeof TRIGGER]
@@ -14,7 +16,7 @@ export interface TriggerContext {
 }
 
 export interface TriggerStep {
-  kind: 'trigger'
+  kind: typeof RESOLUTION_STEP.TRIGGER
   effects?: CardEffect[]
   path?: string
   owner: PlayerIndex
@@ -25,14 +27,14 @@ export interface TriggerStep {
 
 export type ResolutionStep =
   | TriggerStep
-  | { kind: 'turn'; owner: PlayerIndex; phase: 'start' | 'draw' | 'end' | 'poison' | 'forced' | 'return' }
-  | { kind: 'after-attack'; owner: PlayerIndex; attackerId: number; killed: boolean }
-  | { kind: 'blast'; owner: PlayerIndex; amount: number; damageSource?: BattleLogSubject }
-  | { kind: 'roll'; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
-  | { kind: 'replace'; pending: PendingSummon; slot: number }
-  | { kind: 'deaths' }
+  | { kind: typeof RESOLUTION_STEP.TURN; owner: PlayerIndex; phase: (typeof TURN_STEP)[keyof typeof TURN_STEP] }
+  | { kind: typeof RESOLUTION_STEP.AFTER_ATTACK; owner: PlayerIndex; attackerId: number; killed: boolean }
+  | { kind: typeof RESOLUTION_STEP.BLAST; owner: PlayerIndex; amount: number; damageSource?: BattleLogSubject }
+  | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
+  | { kind: typeof RESOLUTION_STEP.REPLACE; pending: PendingSummon; slot: number }
+  | { kind: typeof RESOLUTION_STEP.DEATHS }
   | {
-    kind: 'effect'
+    kind: typeof RESOLUTION_STEP.EFFECT
     context?: TriggerContext
     targetIds?: (number | string)[]
     secondaryIds?: (number | string)[]
@@ -128,19 +130,28 @@ export interface BattlePlayer {
 }
 
 export type BattleLogEvent =
-  | { kind: 'turn' | 'draw' | 'burn' | 'sample' }
-  | { kind: 'poison' | 'connect' | 'disconnect' | 'linkSpread' | 'exile' | 'projectProgress' | 'projectComplete' }
-  | { kind: 'shield' | 'repair'; amount: number }
-  | { kind: 'play' | 'summon' | 'death'; cardId: string }
-  | { kind: 'power'; heroId: string }
-  | { kind: 'unitDamage'; instanceId: number; cardId: string; amount: number; poison?: boolean }
-  | { kind: 'attack'; attackerId: number; attackPower: number; target: AttackTarget; cardId: string; defenderId?: string }
-  | { kind: 'heroDamage'; amount: number; lethal: boolean; poison?: boolean }
-  | { kind: 'fatigue' | 'heroHeal'; amount: number }
-  | { kind: 'result'; winner: PlayerIndex | null }
+  | { kind: typeof BATTLE_EVENT.TURN | typeof BATTLE_EVENT.DRAW | typeof BATTLE_EVENT.BURN | typeof BATTLE_EVENT.SAMPLE }
+  | {
+    kind:
+      | typeof BATTLE_EVENT.POISON
+      | typeof BATTLE_EVENT.CONNECT
+      | typeof BATTLE_EVENT.DISCONNECT
+      | typeof BATTLE_EVENT.LINK_SPREAD
+      | typeof BATTLE_EVENT.EXILE
+      | typeof BATTLE_EVENT.PROJECT_PROGRESS
+      | typeof BATTLE_EVENT.PROJECT_COMPLETE
+  }
+  | { kind: typeof BATTLE_EVENT.SHIELD | typeof BATTLE_EVENT.REPAIR; amount: number }
+  | { kind: typeof BATTLE_EVENT.PLAY | typeof BATTLE_EVENT.SUMMON | typeof BATTLE_EVENT.DEATH; cardId: string }
+  | { kind: typeof BATTLE_EVENT.POWER; heroId: string }
+  | { kind: typeof BATTLE_EVENT.UNIT_DAMAGE; instanceId: number; cardId: string; amount: number; poison?: boolean }
+  | { kind: typeof BATTLE_EVENT.ATTACK; attackerId: number; attackPower: number; target: AttackTarget; cardId: string; defenderId?: string }
+  | { kind: typeof BATTLE_EVENT.HERO_DAMAGE; amount: number; lethal: boolean; poison?: boolean }
+  | { kind: typeof BATTLE_EVENT.FATIGUE | typeof BATTLE_EVENT.HERO_HEAL; amount: number }
+  | { kind: typeof BATTLE_EVENT.RESULT; winner: PlayerIndex | null }
 
 export interface BattleLogSubject {
-  type: 'card' | 'hero' | 'power'
+  type: (typeof LOG_SUBJECT)[keyof typeof LOG_SUBJECT]
   id: string
   owner: PlayerIndex
 }

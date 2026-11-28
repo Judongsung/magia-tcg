@@ -1,3 +1,4 @@
+import { CARD_VARIANT } from '../../constants/cards.ts'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -69,7 +70,7 @@ export function CardLibrary({ cards, text, onPick, renderDetails }: CardLibraryP
           <div className="catalog-grid">
             {entries.map(card => (
               <div className="catalog-item" key={card.id}>
-                <CardFrame card={card} text={text} variant="compact" />
+                <CardFrame card={card} text={text} variant={CARD_VARIANT.COMPACT} />
                 <button className="catalog-select" type="button" aria-label={text.cards[card.id].name}
                   aria-pressed={renderDetails ? card.id === selected?.id : undefined}
                   onPointerEnter={event => {

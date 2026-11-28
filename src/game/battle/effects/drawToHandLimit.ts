@@ -4,7 +4,7 @@ import type { EffectHandler } from './types.ts'
 
 export const drawToHandLimit: EffectHandler = {
   apply({ state, owner }) {
-    const missing = BATTLE_RULES.handLimit - state.players[owner].hand.length
+    const missing = BATTLE_RULES.HAND_LIMIT - state.players[owner].hand.length
 
     drawCards(state, owner, missing)
   },

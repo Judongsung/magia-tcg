@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { cards, cardsById } from '../../data/cards/index.ts'
 import type { CardCountChange, UserDeck, DeckIssue } from '../../game/decks/definition.ts'
-import { DECK_LIMITS } from '../../constants/decks.ts'
+import { DECK_LIMITS, DECK_ISSUES } from '../../constants/decks.ts'
 import { canBuildWith, changeCardCount, deckIssue, isCompleteDeck } from '../../game/decks/rules.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardLibrary } from '../collection/CardLibrary.tsx'
@@ -24,14 +24,17 @@ export function DeckEditor({ deck, sideLabel, text, onSave, onBack }: DeckEditor
 
   function explain(issue: DeckIssue) {
     const label = text.freeBattle.issues[issue]
-    return issue === 'ineligible' || issue === 'invalid' ? label : label.replace('{limit}', String(DECK_LIMITS[issue]))
+
+    return issue === DECK_ISSUES.INELIGIBLE || issue === DECK_ISSUES.INVALID ? label : label.replace('{limit}', String(DECK_LIMITS[issue]))
   }
 
   function change(cardId: string, delta: CardCountChange) {
     const next = changeCardCount(entries, cardId, delta)
     const issue = delta === 1 && deckIssue(next, deck.faction, cardsById)
+
     if (issue) {
       setMessage(explain(issue))
+
       return
     }
     setMessage('')

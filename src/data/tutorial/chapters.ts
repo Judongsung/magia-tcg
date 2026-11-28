@@ -1,9 +1,9 @@
-import { BATTLE_ACTION, MANA_TOKEN_ID } from '../../constants/battle.ts'
+import { BATTLE_ACTION, MANA_TOKEN_ID, TUTORIAL_WIN_ACTION } from '../../constants/battle.ts'
 import type { PlayerIndex } from '../../game/battle/types.ts'
 
 export type TutorialStep =
-  | { id: string; action: 'mana-token' | 'summon' | 'cast'; cardId: string; targetOwner?: PlayerIndex }
-  | { id: string; action: 'hero-power' | 'end-turn' | 'attack' | 'win' }
+  | { id: string; action: typeof BATTLE_ACTION.MANA_TOKEN | typeof BATTLE_ACTION.SUMMON | typeof BATTLE_ACTION.CAST; cardId: string; targetOwner?: PlayerIndex }
+  | { id: string; action: typeof BATTLE_ACTION.POWER | typeof BATTLE_ACTION.END_TURN | typeof BATTLE_ACTION.ATTACK | typeof TUTORIAL_WIN_ACTION }
 
 export interface TutorialChapter {
   id: string
@@ -15,7 +15,7 @@ export interface TutorialChapter {
   steps: TutorialStep[]
 }
 
-export const tutorialChapters: TutorialChapter[] = [
+export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
   {
     id: 'mana', number: 1, mana: 1, hand: [MANA_TOKEN_ID, 'emp-guard'], units: [],
     steps: [
@@ -44,7 +44,7 @@ export const tutorialChapters: TutorialChapter[] = [
     ],
     steps: [
       { id: 'buff', action: BATTLE_ACTION.CAST, cardId: 'emp-incheok-fist', targetOwner: 0 },
-      { id: 'lethal-attacks', action: 'win' },
+      { id: 'lethal-attacks', action: TUTORIAL_WIN_ACTION },
     ],
   },
 ]

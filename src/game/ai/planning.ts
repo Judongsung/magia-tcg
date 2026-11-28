@@ -1,5 +1,6 @@
+import { opponent } from '../battle/players.ts'
 import { AI_SETTINGS } from '../../constants/battleAi.ts'
-import { opponent, shuffle } from '../battle/setup.ts'
+import { shuffle } from '../battle/setup.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../battle/types.ts'
 
 export function planningPosition(state: BattleState, owner: PlayerIndex) {
@@ -10,7 +11,7 @@ export function planningPosition(state: BattleState, owner: PlayerIndex) {
   function mask(entries: BattleCard[]) {
     return entries.map(entry => entry.instanceId === view.pendingSummon?.entry?.instanceId
       ? entry
-      : { cardId: AI_SETTINGS.unknownCard, instanceId: view.nextInstanceId++ })
+      : { cardId: AI_SETTINGS.UNKNOWN_CARD, instanceId: view.nextInstanceId++ })
   }
 
   // The AI knows its deck composition, but neither deck's order nor an unrevealed enemy hand.

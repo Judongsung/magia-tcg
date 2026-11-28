@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { BattleDeck } from '../../game/decks/definition.ts'
-import { DECK_LIMITS } from '../../constants/decks.ts'
+import { DECK_LIMITS, DECK_ISSUES } from '../../constants/decks.ts'
 import { deckSize } from '../../game/decks/rules.ts'
 import type { GameText } from '../../locales/types.ts'
 import { DeckCardList } from './DeckCardList.tsx'
@@ -17,7 +17,7 @@ interface DeckSidebarProps {
 }
 
 export function DeckSidebar({ deck, sideLabel, text, onRemove, nameField, showPower }: DeckSidebarProps) {
-  const quantity = onRemove ? `${deckSize(deck.cards)} / ${DECK_LIMITS.size}` : undefined
+  const quantity = onRemove ? `${deckSize(deck.cards)} / ${DECK_LIMITS[DECK_ISSUES.SIZE]}` : undefined
 
   return (
     <aside className="free-battle__sidebar" aria-label={sideLabel}>

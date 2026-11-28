@@ -11,19 +11,25 @@ function checkString(value: unknown, path: string) {
 function checkAbility(owner: AbilityText, effects: CardEffect[], path: string) {
   checkString(owner?.name, `${path}.name`)
   assert.equal(typeof owner.text, 'string', `Missing rules text: ${path}`)
+
   const keys = new Set<string>()
 
   function visit(effect: CardEffect) {
     const key = effect.textKey ?? effect.choiceId
+
     if (key) {
       assert.ok(!keys.has(key), `Duplicate effect key: ${path}.${key}`)
       keys.add(key)
+
       const translated = owner.effects?.[key]
+
       assert.ok(translated, `Missing effect: ${path}.${key}`)
       if (translated.text !== undefined || !effect.options?.length) {
         checkString(translated.text, `${path}.${key}.text`)
       }
+
       const optionIds = (effect.options ?? []).map(option => option.id)
+
       assert.deepEqual(Object.keys(translated.options ?? {}).sort(), optionIds.sort(), `Option IDs: ${path}.${key}`)
       for (const [id, option] of Object.entries(translated.options ?? {})) {
         checkString(option.name, `${path}.${key}.${id}.name`)
@@ -43,6 +49,7 @@ function checkAbility(owner: AbilityText, effects: CardEffect[], path: string) {
 assert.ok(availableLocales.includes(BASE_LOCALE), `Missing base locale: ${BASE_LOCALE}`)
 for (const language of availableLocales) {
   const text = getGameText(language)
+
   assert.ok(text.keywords && Object.keys(text.keywords).length, `Missing keyword glossary: ${language}`)
   for (const [id, keyword] of Object.entries(text.keywords)) {
     checkString(keyword?.name, `${language}.keywords.${id}.name`)
@@ -50,11 +57,13 @@ for (const language of availableLocales) {
   }
   for (const card of cards) {
     const entry = text.cards[card.id]
+
     checkAbility(entry, card.effects, `${language}.cards.${card.id}`)
     if (card.project) checkString(entry.project?.name, `${card.id}.project.name`)
   }
   for (const hero of heroes) {
     const entry = text.heroes[hero.id]
+
     checkString(entry?.name, `${language}.heroes.${hero.id}.name`)
     assert.ok(Array.isArray(entry.dialogues) && entry.dialogues.every(line => typeof line === 'string'), hero.id)
     checkAbility(entry.power, hero.power.effects, `${language}.heroes.${hero.id}.power`)
@@ -62,6 +71,7 @@ for (const language of availableLocales) {
   for (const deck of decks) {
     const path = `${language}.decks.${deck.id}`
     const entry = text.decks[deck.id]
+
     checkString(entry?.name, `${path}.name`)
     checkString(entry.playstyle, `${path}.playstyle`)
     assert.ok(Array.isArray(entry.archetypeTags), `${path}.archetypeTags`)

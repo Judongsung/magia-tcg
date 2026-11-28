@@ -1,0 +1,51 @@
+export const LOG_SUBJECT = {
+  CARD: 'card',
+  POWER: 'power',
+  HERO: 'hero',
+} as const
+
+export const RESOLUTION_STEP = {
+  TRIGGER: 'trigger',
+  TURN: 'turn',
+  AFTER_ATTACK: 'after-attack',
+  BLAST: 'blast',
+  ROLL: 'roll',
+  REPLACE: 'replace',
+  DEATHS: 'deaths',
+  EFFECT: 'effect',
+} as const
+
+export const TURN_STEP = {
+  START: 'start',
+  DRAW: 'draw',
+  END: 'end',
+  POISON: 'poison',
+  FORCED: 'forced',
+  RETURN: 'return',
+} as const
+
+export const BATTLE_EVENT = {
+  TURN: 'turn',
+  DRAW: 'draw',
+  BURN: 'burn',
+  SAMPLE: 'sample',
+  POISON: 'poison',
+  CONNECT: 'connect',
+  DISCONNECT: 'disconnect',
+  LINK_SPREAD: 'linkSpread',
+  EXILE: 'exile',
+  PROJECT_PROGRESS: 'projectProgress',
+  PROJECT_COMPLETE: 'projectComplete',
+  SHIELD: 'shield',
+  REPAIR: 'repair',
+  PLAY: 'play',
+  SUMMON: 'summon',
+  DEATH: 'death',
+  POWER: 'power',
+  UNIT_DAMAGE: 'unitDamage',
+  ATTACK: 'attack',
+  HERO_DAMAGE: 'heroDamage',
+  FATIGUE: 'fatigue',
+  HERO_HEAL: 'heroHeal',
+  RESULT: 'result',
+} as const

@@ -53,6 +53,7 @@ test('같은 단어가 반복돼도 참조한 위치만 강조하며 수치와 �
 test('분기 선택지와 본문이 같은 규칙을 참조하며 미등록 키와 숫자가 아닌 경로를 거부한다', () => {
   const card = structuredClone(cardsById.get('neutral-sever-link'))
   const options = card.effects[0].options.reverse()
+
   options.find(option => option.id === 'pressure').effects[0].amount = 7
 
   const copy = render(card)

@@ -1,3 +1,6 @@
+import { opponent } from './players.ts'
+import { BATTLE_EVENT, RESOLUTION_STEP, TURN_STEP } from '../../constants/battleEvents.ts'
+import { DECK_MODE, DECK_FIELD } from '../../constants/decks.ts'
 import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES, MANA_TOKEN_ID } from '../../constants/battle.ts'
 import { queueTrigger } from './events.ts'
 import { TRIGGER } from '../../constants/effects.ts'
@@ -10,24 +13,25 @@ import { cardSubject, heroSubject, recordBattleEvent } from './history.ts'
 import { battleHeroHealth, type BattleDeck, type BattleDecks } from '../decks/definition.ts'
 import { deckIssue, deckSize, isCompleteDeck } from '../decks/rules.ts'
 import { checkHeroDefeats } from './result.ts'
-import { NONZERO_SEED, shuffle } from './random.ts'
+import { NONZERO_SEED, shuffle, randomSeed, isValidSeed } from './random.ts'
 import type { BattlePlayer, BattleState, PlayerIndex } from './types.ts'
 
-export { shuffle } from './random.ts'
+const TURN_START_SEQUENCE = [
+  TURN_STEP.FORCED, TURN_STEP.RETURN, TURN_STEP.POISON, TURN_STEP.START, TURN_STEP.DRAW, TURN_STEP.FORCED,
+] as const
 
-export function opponent(player: PlayerIndex): PlayerIndex {
-  return player === 0 ? 1 : 0
-}
+export { shuffle } from './random.ts'
+export { opponent } from './players.ts'
 
 function createPlayer(deck: BattleDeck): BattlePlayer {
   const hero = heroes.find(candidate => candidate.id === deck.heroId)
   const handBonus = openingHandBonus(deck)
 
   // Adventure decks must have enough cards to replace an entire opening hand.
-  const validDeck = 'mode' in deck && deck.mode === 'adventure'
-    ? deckIssue(deck.cards, deck.faction, cardsById, 'adventure') === null
+  const validDeck = DECK_FIELD.MODE in deck && deck.mode === DECK_MODE.ADVENTURE
+    ? deckIssue(deck.cards, deck.faction, cardsById, DECK_MODE.ADVENTURE) === null
       && Number.isSafeInteger(handBonus) && handBonus >= 0
-      && deckSize(deck.cards) >= 2 * (Math.max(BATTLE_RULES.firstHand, BATTLE_RULES.secondHand) + handBonus)
+      && deckSize(deck.cards) >= 2 * (Math.max(BATTLE_RULES.FIRST_HAND, BATTLE_RULES.SECOND_HAND) + handBonus)
     : isCompleteDeck(deck.cards, deck.faction, cardsById)
 
   if (!hero || hero.faction !== deck.faction || !validDeck) {
@@ -56,13 +60,13 @@ function createPlayer(deck: BattleDeck): BattlePlayer {
     powerUsed: false,
     deck: [],
     hand: [],
-    board: Array(BATTLE_RULES.boardSlots).fill(null),
+    board: Array(BATTLE_RULES.BOARD_SLOTS).fill(null),
     graveyard: [],
   }
 }
 
 function openingHandBonus(deck: BattleDeck) {
-  return 'mode' in deck ? deck.openingHandBonus ?? 0 : 0
+  return DECK_FIELD.MODE in deck ? deck.openingHandBonus ?? 0 : 0
 }
 
 export function createBattle(
@@ -70,9 +74,9 @@ export function createBattle(
   options: { seed?: number; startingPlayer?: PlayerIndex; deferOpponentChoices?: boolean } = {},
 ): BattleState {
   const startingPlayer = options.startingPlayer ?? 0
-  const seed = options.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]
+  const seed = options.seed ?? randomSeed()
 
-  if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
+  if (!isValidSeed(seed)) {
     throw new RangeError('Invalid battle seed')
   }
   if (startingPlayer !== 0 && startingPlayer !== 1) {
@@ -115,7 +119,7 @@ export function createBattle(
       player.hand.push(project)
     }
 
-    const baseHandSize = index === startingPlayer ? BATTLE_RULES.firstHand : BATTLE_RULES.secondHand
+    const baseHandSize = index === startingPlayer ? BATTLE_RULES.FIRST_HAND : BATTLE_RULES.SECOND_HAND
     const handSize = baseHandSize + openingHandBonus(definition)
 
     while (player.hand.length < handSize) {
@@ -127,7 +131,7 @@ export function createBattle(
 }
 
 export function beginTurn(state: BattleState, owner: PlayerIndex) {
-  if (state.turn >= BATTLE_RULES.turnLimit) {
+  if (state.turn >= BATTLE_RULES.TURN_LIMIT) {
     state.phase = BATTLE_PHASE.FINISHED
     state.result = { winner: null, reason: BATTLE_END_REASON.TURN_LIMIT }
 
@@ -136,11 +140,11 @@ export function beginTurn(state: BattleState, owner: PlayerIndex) {
 
   state.active = owner
   state.turn++
-  recordBattleEvent(state, owner, { kind: 'turn' })
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.TURN })
 
   const player = state.players[owner]
 
-  player.maxMana = Math.min(BATTLE_RULES.manaLimit, player.maxMana + BATTLE_RULES.manaGrowth)
+  player.maxMana = Math.min(BATTLE_RULES.MANA_LIMIT, player.maxMana + BATTLE_RULES.MANA_GROWTH)
   player.mana = player.maxMana
   player.powerUsed = false
   for (const stat of TURN_STATS) player.stats[stat] = 0
@@ -148,7 +152,7 @@ export function beginTurn(state: BattleState, owner: PlayerIndex) {
     if (unit) unit.attacked = false
   }
 
-  state.actionSteps.unshift(...(['forced', 'return', 'poison', 'start', 'draw', 'forced'] as const).map(phase => ({ kind: 'turn' as const, owner, phase })))
+  state.actionSteps.unshift(...TURN_START_SEQUENCE.map(phase => ({ kind: RESOLUTION_STEP.TURN, owner, phase })))
 }
 
 export function drawCards(state: BattleState, owner: PlayerIndex, count: number) {
@@ -159,18 +163,19 @@ export function drawCards(state: BattleState, owner: PlayerIndex, count: number)
     const drawn = player.deck.pop()
 
     if (drawn) {
-      const destination = player.hand.length < BATTLE_RULES.handLimit ? player.hand : player.graveyard
+      const destination = player.hand.length < BATTLE_RULES.HAND_LIMIT ? player.hand : player.graveyard
 
       destination.push(drawn)
+
       const visible = owner === 0 || destination === player.graveyard || state.players[0].opponentHandRevealed
 
-      recordBattleEvent(state, owner, { kind: destination === player.hand ? 'draw' : 'burn' },
+      recordBattleEvent(state, owner, { kind: destination === player.hand ? BATTLE_EVENT.DRAW : BATTLE_EVENT.BURN },
         visible ? { targets: [cardSubject(owner, drawn)] } : {})
       if (destination === player.hand) queueTrigger(state, owner, drawn, TRIGGER.DRAW)
       continue
     }
-    player.fatigue += BATTLE_RULES.fatigueGrowth
-    recordBattleEvent(state, owner, { kind: 'fatigue', amount: player.fatigue }, { targets: [heroSubject(state, owner)] })
+    player.fatigue += BATTLE_RULES.FATIGUE_GROWTH
+    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.FATIGUE, amount: player.fatigue }, { targets: [heroSubject(state, owner)] })
     player.health = Math.max(0, player.health - player.fatigue)
   }
 

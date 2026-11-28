@@ -1,14 +1,15 @@
+import { opponent } from './players.ts'
+import { HERO_TARGET } from '../../constants/battle.ts'
 import { EFFECT_TARGET } from '../../constants/effects.ts'
 import { MECHANICS, STATUS } from '../../constants/battleMechanics.ts'
 import { STAT } from '../../constants/battleStats.ts'
 import { addStat } from './conditions.ts'
 import { boardUnit } from './effects/targets.ts'
-import { opponent } from './setup.ts'
 import type { BattleState, PlayerIndex, StatusStore } from './types.ts'
 
 export function targetStatus(state: BattleState, owner: PlayerIndex, id: number | string) {
-  if (id === 'hero' || id === EFFECT_TARGET.FRIENDLY_HERO) {
-    const side = id === 'hero' ? opponent(owner) : owner
+  if (id === HERO_TARGET || id === EFFECT_TARGET.FRIENDLY_HERO) {
+    const side = id === HERO_TARGET ? opponent(owner) : owner
 
     return { side, store: state.players[side].statuses, hero: true }
   }
@@ -25,9 +26,9 @@ export function targetStatus(state: BattleState, owner: PlayerIndex, id: number 
 export function addStatus(store: StatusStore, id: string, applier: PlayerIndex, sourceId: number, stacks = 1, duration?: number | null) {
   const previous = store[id]
   const stackable = id === STATUS.POISON || id === STATUS.TECHNOLOGY
-  const limit = id === STATUS.TECHNOLOGY ? MECHANICS.technologyLimit : Infinity
+  const limit = id === STATUS.TECHNOLOGY ? MECHANICS.TECHNOLOGY_LIMIT : Infinity
   const count = stackable ? Math.min(limit, (previous?.stacks ?? 0) + stacks) : Math.max(stacks, previous?.stacks ?? 0)
-  const defaultDuration = id === STATUS.POISON ? MECHANICS.poisonDuration : id === STATUS.COOLING ? MECHANICS.coolingDuration : null
+  const defaultDuration = id === STATUS.POISON ? MECHANICS.POISON_DURATION : id === STATUS.COOLING ? MECHANICS.COOLING_DURATION : null
   const turns = duration === undefined ? defaultDuration : duration
 
   store[id] = { applier, sourceId, stacks: count, duration: turns === null || previous?.duration === null ? null : Math.max(turns, previous?.duration ?? 0) }
@@ -37,7 +38,7 @@ export function addStatus(store: StatusStore, id: string, applier: PlayerIndex, 
 
 export function gainTechnology(state: BattleState, owner: PlayerIndex, sourceId: number) {
   const player = state.players[owner]
-  const gain = addStatus(player.statuses, STATUS.TECHNOLOGY, owner, sourceId, MECHANICS.formationTechGain)
+  const gain = addStatus(player.statuses, STATUS.TECHNOLOGY, owner, sourceId, MECHANICS.FORMATION_TECH_GAIN)
 
   addStat(player, STAT.TECHNOLOGY, gain)
 }

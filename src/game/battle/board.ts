@@ -1,3 +1,5 @@
+import { CARD_TAG } from '../../constants/cards.ts'
+import { BATTLE_EVENT } from '../../constants/battleEvents.ts'
 import { inFormation } from './auras.ts'
 import { MECHANICS } from '../../constants/battleMechanics.ts'
 import { gainTechnology } from './status.ts'
@@ -7,6 +9,10 @@ import { cardsById } from '../../data/cards/index.ts'
 import { cardSubject, recordBattleEvent } from './history.ts'
 import type { CardEffect } from '../cards/definition.ts'
 import type { BattleCard, BattlePlayer, BattleState, PlayerIndex } from './types.ts'
+
+export function boardPosition(owner: PlayerIndex, slot: number, boardSize: number) {
+  return owner === 0 ? slot + 1 : boardSize - slot
+}
 
 export function summonCapacity(player: BattlePlayer) {
   const limit = player.project ? cardsById.get(player.project.cardId)?.project?.boardUnitLimit : undefined
@@ -37,7 +43,7 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
     const source = state.pendingSummon?.source
     const details = source ? { source, targets: [cardSubject(owner, entry)] } : {}
 
-    recordBattleEvent(state, owner, { kind: 'summon', cardId: card.id }, details)
+    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.SUMMON, cardId: card.id }, details)
     addStat(player, STAT.SUMMONS)
     player.summonedByCard[card.id] = (player.summonedByCard[card.id] ?? 0) + 1
   }
@@ -53,12 +59,12 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
 
   const unit = board[slot]!
   const project = player.project
-  const reserve = player.stats.heavyMachineArmorReserve ?? 0
+  const reserve = player.stats[STAT.ARMOR_RESERVE] ?? 0
 
-  if (count && reserve && card.cost >= MECHANICS.heavyMachineCost && card.tags.includes('machine')) {
+  if (count && reserve && card.cost >= MECHANICS.HEAVY_MACHINE_COST && card.tags.includes(CARD_TAG.MACHINE)) {
     unit.health += reserve
     unit.maxHealth += reserve
-    player.stats.heavyMachineArmorReserve = 0
+    player.stats[STAT.ARMOR_RESERVE] = 0
   }
   if (count && project && !project.completed && cardsById.get(project.cardId)?.project?.engineerHeartProject && inFormation(state, owner, unit)) {
     project.members ??= []

@@ -1,4 +1,6 @@
-import { MECHANICS } from '../../constants/battleMechanics.ts'
+import { BATTLE_EVENT, RESOLUTION_STEP } from '../../constants/battleEvents.ts'
+import { PLAYER_INDICES } from '../../constants/battle.ts'
+import { MECHANICS, STATUS } from '../../constants/battleMechanics.ts'
 import { TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { statValue } from './conditions.ts'
@@ -14,7 +16,7 @@ export function startProject(state: BattleState, owner: PlayerIndex, entry: Batt
 }
 
 export function refreshProjects(state: BattleState) {
-  for (const owner of [0, 1] as const) {
+  for (const owner of PLAYER_INDICES) {
     const player = state.players[owner]
     const project = player.project
 
@@ -26,16 +28,17 @@ export function refreshProjects(state: BattleState) {
     if (rule.engineerHeartProject) {
       const members = project.members?.length ?? 0
 
-      value = (player.statuses.technologyProgress?.stacks ?? 0) >= MECHANICS.formationTechnology ? members : Math.min(members, rule.goal - 1)
+      value = (player.statuses[STATUS.TECHNOLOGY]?.stacks ?? 0) >= MECHANICS.FORMATION_TECHNOLOGY ? members : Math.min(members, rule.goal - 1)
     }
+
     const progress = Math.max(0, Math.min(rule.goal, value - project.baseline))
 
-    if (progress > project.progress) recordBattleEvent(state, owner, { kind: 'projectProgress' }, { source: cardSubject(owner, project) })
+    if (progress > project.progress) recordBattleEvent(state, owner, { kind: BATTLE_EVENT.PROJECT_PROGRESS }, { source: cardSubject(owner, project) })
     project.progress = progress
     if (project.progress < rule.goal) continue
 
     project.completed = true
-    recordBattleEvent(state, owner, { kind: 'projectComplete' }, { source: cardSubject(owner, project) })
-    state.events.push({ kind: 'trigger', trigger: TRIGGER.PROJECT, owner, source: project })
+    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.PROJECT_COMPLETE }, { source: cardSubject(owner, project) })
+    state.events.push({ kind: RESOLUTION_STEP.TRIGGER, trigger: TRIGGER.PROJECT, owner, source: project })
   }
 }

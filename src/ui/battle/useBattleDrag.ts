@@ -1,6 +1,5 @@
+import { DRAG_THRESHOLD_PX } from '../../constants/input.ts'
 import { useRef, useState, type PointerEvent } from 'react'
-
-const DRAG_THRESHOLD = 6
 
 interface Gesture {
   pointerId: number
@@ -19,6 +18,7 @@ export function useBattleDrag(begin: (source: HTMLElement) => void, drop: (targe
     if (!event.isPrimary || event.button !== 0) return
 
     suppressClick.current = false
+
     const source = (event.target as Element).closest<HTMLElement>('[data-drag-source]')
 
     if (!source) return
@@ -32,7 +32,7 @@ export function useBattleDrag(begin: (source: HTMLElement) => void, drop: (targe
 
     if (!current || current.pointerId !== event.pointerId) return
     if (!current.ghost) {
-      if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < DRAG_THRESHOLD) return
+      if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < DRAG_THRESHOLD_PX) return
 
       const face = current.source.querySelector('.arena-face')
       const bounds = (face ?? current.source).getBoundingClientRect()

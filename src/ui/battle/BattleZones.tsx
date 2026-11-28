@@ -1,10 +1,11 @@
+import { CARD_ZONE } from '../../constants/effects.ts'
 import { useEffect, useRef } from 'react'
 import type { BattlePlayer, PlayerIndex } from '../../game/battle/types.ts'
 import type { GameText } from '../../locales/types.ts'
 import { DeckCardList } from '../decks/DeckCardList.tsx'
 
-const zones = ['deck', 'graveyard', 'exile'] as const
-export type ZoneSelection = { owner: PlayerIndex; zone: typeof zones[number] }
+const VISIBLE_ZONES = [CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE] as const
+export type ZoneSelection = { owner: PlayerIndex; zone: typeof VISIBLE_ZONES[number] }
 
 export function ZoneButtons({ player, owner, text, open }: {
   player: BattlePlayer; owner: PlayerIndex; text: GameText; open: (zone: ZoneSelection) => void
@@ -13,7 +14,7 @@ export function ZoneButtons({ player, owner, text, open }: {
 
   return <section className="arena-zones" data-side={owner} aria-label={side}>
     <h3><i className="arena-dot" />{side}</h3>
-    {zones.map(zone => <button key={zone} type="button" onClick={() => open({ owner, zone })}
+    {VISIBLE_ZONES.map(zone => <button key={zone} type="button" onClick={() => open({ owner, zone })}
       aria-label={side + ' · ' + text.battle[zone] + ' · ' + player[zone].length}>
       <i className={'pile-icon pile-icon--' + zone} aria-hidden="true" />
       <span>{text.battle[zone]}</span><b>{player[zone].length}</b>
@@ -26,7 +27,7 @@ export function ZoneDialog({ player, selection, text, close }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const { owner, zone } = selection
-  const hidden = owner === 1 && zone === 'deck'
+  const hidden = owner === 1 && zone === CARD_ZONE.DECK
   const counts = new Map<string, number>()
 
   if (!hidden) {

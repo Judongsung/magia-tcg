@@ -5,28 +5,42 @@ import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
 import type { AbilityText, GameText, RuleTextPart } from './types.ts'
 
+const TEMPLATE_ROOT = {
+  RULES: 'rules',
+  BATTLE: 'battle',
+  CARDS: 'cards',
+} as const
+
+const ABSOLUTE_FORMAT = 'abs'
+
 type Rules = CardDefinition | HeroDefinition['power'] | undefined
 
 function numericField(path: string, rules: Rules, location: string): number {
   const parts = path.split('.')
   let value: unknown = rules
 
-  if (parts[0] === 'rules') {
+  const settingsPath = parts[0] === TEMPLATE_ROOT.RULES || parts[0] === TEMPLATE_ROOT.BATTLE
+
+  if (parts[0] === TEMPLATE_ROOT.RULES) {
     parts.shift()
     value = MECHANICS
-  } else if (parts[0] === 'battle') {
+  } else if (parts[0] === TEMPLATE_ROOT.BATTLE) {
     parts.shift()
     value = BATTLE_RULES
-  } else if (parts[0] === 'cards') {
+  } else if (parts[0] === TEMPLATE_ROOT.CARDS) {
     parts.shift()
     value = cardsById.get(parts.shift() ?? '')
   }
 
-  for (const part of parts) {
+  for (const field of parts) {
+    // Translation paths keep their data-style names when referring to a tuning constant.
+    const part = settingsPath ? field.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase() : field
+
     if (value && typeof value === 'object' && Object.hasOwn(value, part)) {
       value = (value as Record<string, unknown>)[part]
     } else if (Array.isArray(value)) {
       const matches = value.filter(item => item?.id === part || item?.type === part)
+
       if (matches.length !== 1) throw new Error(`Missing or ambiguous field {${path}} at ${location}`)
       value = matches[0]
     } else {
@@ -70,12 +84,12 @@ export function renderRuleText(source: string, rules: Rules, keywords: GameText[
       continue
     }
 
-    if (format && format !== 'abs') throw new Error(`Unknown number format ${format} at ${location}`)
+    if (format && format !== ABSOLUTE_FORMAT) throw new Error(`Unknown number format ${format} at ${location}`)
 
     const values = key.split(',').map(expression => {
       const value = numericExpression(expression, rules, location)
 
-      return format === 'abs' ? Math.abs(value) : value
+      return format === ABSOLUTE_FORMAT ? Math.abs(value) : value
     })
 
     parts.push(values.every(value => value === values[0]) ? String(values[0]) : values.join('/'))

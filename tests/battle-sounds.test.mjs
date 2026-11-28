@@ -11,6 +11,7 @@ test('공격은 실제 공격력의 소리로 시작하고 보호막은 일반 �
   const defender = addUnit(state, 1, 'emp-recruit', ['shield'])
 
   attacker.attack = 8
+
   const next = applyBattleAction(state, 0, { type: 'attack', attackerId: attacker.instanceId, target: defender.instanceId })
   const cues = next.history.slice(state.history.length).map(soundForEvent).filter(Boolean)
 

@@ -1,3 +1,6 @@
+import { HERO_TARGET } from '../../constants/battle.ts'
+import { opponent } from '../../game/battle/players.ts'
+import { BATTLE_EVENT } from '../../constants/battleEvents.ts'
 import type { BattleLogEntry, PlayerIndex } from '../../game/battle/types.ts'
 
 export const BATTLE_MOTION_MS = 360
@@ -8,13 +11,13 @@ export function battleMotion(events: BattleLogEntry[]) {
   let attacker: number | undefined
 
   for (const event of events) {
-    if (event.kind === 'attack') {
+    if (event.kind === BATTLE_EVENT.ATTACK) {
       attacker = event.attackerId
-      if (event.target === 'hero') heroes.add(event.owner === 0 ? 1 : 0)
+      if (event.target === HERO_TARGET) heroes.add(opponent(event.owner))
       else units.add(event.target)
     }
-    if (event.kind === 'unitDamage') units.add(event.instanceId)
-    if (event.kind === 'heroDamage' || event.kind === 'fatigue') heroes.add(event.owner)
+    if (event.kind === BATTLE_EVENT.UNIT_DAMAGE) units.add(event.instanceId)
+    if (event.kind === BATTLE_EVENT.HERO_DAMAGE || event.kind === BATTLE_EVENT.FATIGUE) heroes.add(event.owner)
   }
 
   return units.size || heroes.size ? { attacker, units, heroes } : null

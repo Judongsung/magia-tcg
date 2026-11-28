@@ -1,6 +1,8 @@
+import { PROJECT_PROGRESS_METRIC } from '../../constants/battleStats.ts'
+import { CONDITION } from '../../constants/effects.ts'
 import { HEART, STATUS } from '../../constants/battleMechanics.ts'
 import type { CardCondition, CardDefinition, CardEffect } from '../cards/definition.ts'
-import { statValue } from './conditions.ts'
+import { conditionValue, statValue } from './conditions.ts'
 import { effectOwner } from './effects/targets.ts'
 import type { BattleState, PlayerIndex } from './types.ts'
 
@@ -21,12 +23,12 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
       const side = effectOwner(owner, condition.side)
       const subject = state.players[side]
       const enemy = side !== owner
-      const metric = condition.type === 'gameStat' ? condition.stat
-        : condition.type === 'heroStatus' ? condition.status : undefined
+      const metric = condition.type === CONDITION.GAME_STAT ? condition.stat
+        : condition.type === CONDITION.HERO_STATUS ? condition.status : undefined
 
       if (!metric || counters.some(item => item.metric === metric && item.cardId === condition.cardId && item.enemy === enemy)) continue
 
-      const value = condition.type === 'gameStat' ? statValue(subject, metric, condition.cardId) : subject.statuses[metric]?.stacks ?? 0
+      const value = conditionValue(subject, condition)
 
       counters.push({ metric, value, cardId: condition.cardId, enemy })
     }
@@ -47,7 +49,7 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
   for (const aura of card.auras ?? []) addConditions(aura.conditions)
 
   if (card.id === HEART.BEAT || card.project?.engineerHeartProject) {
-    addConditions([{ type: 'heroStatus', status: STATUS.TECHNOLOGY }])
+    addConditions([{ type: CONDITION.HERO_STATUS, status: STATUS.TECHNOLOGY }])
   }
   if (card.project) {
     const rule = card.project
@@ -55,7 +57,7 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
     const value = active?.cardId === card.id ? active.progress
       : rule.retroactive ? Math.min(rule.goal, statValue(player, rule.stat, rule.cardId)) : 0
 
-    counters.push({ metric: 'project', value, goal: rule.goal })
+    counters.push({ metric: PROJECT_PROGRESS_METRIC, value, goal: rule.goal })
   }
 
   return counters

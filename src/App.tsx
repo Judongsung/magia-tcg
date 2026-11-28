@@ -3,14 +3,26 @@ import type { BattleDecks } from './game/decks/definition.ts'
 import { getGameText } from './locales/index.ts'
 import { TitleScreen } from './ui/title/TitleScreen.tsx'
 
+const SAMPLE_SCENE = {
+  BATTLE: 'battle',
+  OPENING: 'opening',
+} as const
+
+const SESSION_MODE = {
+  SAMPLE: 'sample',
+  MATCH: 'match',
+} as const
+
 const BattlePreview = import.meta.env.DEV ? lazy(() => import('./samples/BattlePreview.tsx')) : null
 const BattleScreen = lazy(() => import('./ui/battle/BattleScreen.tsx').then(module => ({ default: module.BattleScreen })))
 const AdventureScreen = lazy(() => import('./ui/adventure/AdventureScreen.tsx'))
 const TutorialScreen = lazy(() => import('./ui/tutorial/TutorialScreen.tsx'))
 const text = getGameText(document.documentElement.lang)
 
-type BattleSession = { mode: 'match'; decks: BattleDecks }
-  | { mode: 'sample'; decks?: BattleDecks; fromOpening: boolean }
+const SAMPLE_QUERY_KEY = 'sample'
+
+type BattleSession = { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks }
+  | { mode: typeof SESSION_MODE.SAMPLE; decks?: BattleDecks; fromOpening: boolean }
 
 export default function App() {
   const [adventuring, setAdventuring] = useState(false)
@@ -18,29 +30,29 @@ export default function App() {
   const [battle, setBattle] = useState<BattleSession | null>(() => {
     if (!import.meta.env.DEV) return null
 
-    const sample = new URLSearchParams(window.location.search).get('sample')
+    const sample = new URLSearchParams(window.location.search).get(SAMPLE_QUERY_KEY)
 
-    return sample === 'battle' || sample === 'opening' ? { mode: 'sample', fromOpening: sample === 'opening' } : null
+    return sample === SAMPLE_SCENE.BATTLE || sample === SAMPLE_SCENE.OPENING ? { mode: SESSION_MODE.SAMPLE, fromOpening: sample === SAMPLE_SCENE.OPENING } : null
   })
 
   function leaveBoard() {
-    if (battle?.mode === 'sample') {
+    if (battle?.mode === SESSION_MODE.SAMPLE) {
       const url = new URL(window.location.href)
 
-      url.searchParams.delete('sample')
+      url.searchParams.delete(SAMPLE_QUERY_KEY)
       window.history.replaceState(null, '', url)
     }
 
     setBattle(null)
   }
 
-  if (battle?.mode === 'sample' && BattlePreview) {
+  if (battle?.mode === SESSION_MODE.SAMPLE && BattlePreview) {
     return <Suspense fallback={<p role="status">{text.battle.preview}</p>}>
       <BattlePreview decks={battle.decks} fromOpening={battle.fromOpening} text={text} onBack={leaveBoard} />
     </Suspense>
   }
 
-  if (battle?.mode === 'match') {
+  if (battle?.mode === SESSION_MODE.MATCH) {
     return <Suspense fallback={<p role="status">{text.title.freeBattle}</p>}>
       <BattleScreen decks={battle.decks} text={text} onBack={leaveBoard} />
     </Suspense>
@@ -58,6 +70,6 @@ export default function App() {
     </Suspense>
   }
 
-  return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onTutorial={() => setTraining(true)} onStart={decks => setBattle({ mode: 'match', decks })}
-    onSample={import.meta.env.DEV ? decks => setBattle({ mode: 'sample', decks, fromOpening: false }) : undefined} />
+  return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onTutorial={() => setTraining(true)} onStart={decks => setBattle({ mode: SESSION_MODE.MATCH, decks })}
+    onSample={import.meta.env.DEV ? decks => setBattle({ mode: SESSION_MODE.SAMPLE, decks, fromOpening: false }) : undefined} />
 }

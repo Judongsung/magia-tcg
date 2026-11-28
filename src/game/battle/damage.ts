@@ -1,11 +1,12 @@
+import { opponent } from './players.ts'
+import { BATTLE_EVENT, RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../constants/battle.ts'
-import { HEART, MECHANICS, STATUS } from '../../constants/battleMechanics.ts'
+import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../constants/battleMechanics.ts'
 import { STAT } from '../../constants/battleStats.ts'
 import { EFFECT_TARGET, TRIGGER } from '../../constants/effects.ts'
 import { inFormation } from './auras.ts'
 import { addStat } from './conditions.ts'
 import { boardUnit } from './effects/targets.ts'
-import { opponent } from './setup.ts'
 import { cardSubject, heroSubject, historySubject, recordBattleEvent } from './history.ts'
 import type { BattleLogSubject, BattleState, BattleUnit, PlayerIndex } from './types.ts'
 
@@ -13,7 +14,7 @@ export function healHero(state: BattleState, owner: PlayerIndex, amount: number,
   const player = state.players[owner]
   const healed = Math.min(player.maxHealth - player.health, amount)
 
-  if (healed > 0) recordBattleEvent(state, owner, { kind: 'heroHeal', amount: healed }, { source, targets: [heroSubject(state, owner)] })
+  if (healed > 0) recordBattleEvent(state, owner, { kind: BATTLE_EVENT.HERO_HEAL, amount: healed }, { source, targets: [heroSubject(state, owner)] })
   player.health += healed
   addStat(player, STAT.HERO_HEALING, healed)
 
@@ -31,7 +32,7 @@ export function damageHero(state: BattleState, owner: PlayerIndex, amount: numbe
 
   if (actual > 0) {
     player.health -= actual
-    recordBattleEvent(state, owner, { kind: 'heroDamage', amount: actual, lethal: player.health === 0, poison },
+    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.HERO_DAMAGE, amount: actual, lethal: player.health === 0, poison },
       { source, targets: [heroSubject(state, owner)] })
   }
 
@@ -39,7 +40,7 @@ export function damageHero(state: BattleState, owner: PlayerIndex, amount: numbe
 }
 
 export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
-  amount: number, kind: 'effect' | 'combat' | typeof STATUS.POISON = 'effect', spread = true): number {
+  amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND] = DAMAGE_KIND.EFFECT, spread = true): number {
   if (amount <= 0) return 0
 
   const source = historySubject(state, owner, sourceId)
@@ -47,7 +48,7 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
   if (target === HERO_TARGET || target === EFFECT_TARGET.FRIENDLY_HERO) {
     const side = target === HERO_TARGET ? opponent(owner) : owner
 
-    return damageHero(state, side, amount, kind === STATUS.POISON, source)
+    return damageHero(state, side, amount, kind === DAMAGE_KIND.POISON, source)
   }
 
   const unit = boardUnit(state, target)
@@ -65,32 +66,32 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
     if (allies.length && remaining < unit.health) {
       let dealt = 0
 
-      recordBattleEvent(state, side, { kind: 'linkSpread' }, { source: cardSubject(side, unit), targets: allies.map(ally => cardSubject(side, ally!)) })
+      recordBattleEvent(state, side, { kind: BATTLE_EVENT.LINK_SPREAD }, { source: cardSubject(side, unit), targets: allies.map(ally => cardSubject(side, ally!)) })
       for (const ally of allies) dealt += dealDamage(state, owner, sourceId, ally!.instanceId, 1, kind, false)
 
       return dealt + dealDamage(state, owner, sourceId, target, remaining, kind, false)
     }
   }
-  if (kind !== 'combat' && unit.tags.includes(COMBAT_TAGS.IMMUNE)) return 0
+  if (kind !== DAMAGE_KIND.COMBAT && unit.tags.includes(COMBAT_TAGS.IMMUNE)) return 0
   if (unit.tags.includes(COMBAT_TAGS.SHIELD)) {
     loseTag(unit, COMBAT_TAGS.SHIELD)
-    recordBattleEvent(state, side, { kind: 'shield', amount }, details)
+    recordBattleEvent(state, side, { kind: BATTLE_EVENT.SHIELD, amount }, details)
 
     return 0
   }
 
   const protectedByAnchor = board.some((ally, index) => ally?.cardId === HEART.ANCHOR
     && Math.abs(index - board.indexOf(unit)) === 1 && inFormation(state, side, ally))
-  const reduction = protectedByAnchor ? MECHANICS.anchorReduction : 0
+  const reduction = protectedByAnchor ? MECHANICS.ANCHOR_REDUCTION : 0
   const dealt = Math.min(unit.health, Math.max(0, amount - reduction))
 
   if (dealt === 0) return 0
 
   unit.health -= dealt
-  recordBattleEvent(state, side, { kind: 'unitDamage', instanceId: unit.instanceId, cardId: unit.cardId, amount: dealt, poison: kind === STATUS.POISON }, details)
+  recordBattleEvent(state, side, { kind: BATTLE_EVENT.UNIT_DAMAGE, instanceId: unit.instanceId, cardId: unit.cardId, amount: dealt, poison: kind === DAMAGE_KIND.POISON }, details)
   unit.lastDamagedBy = { owner, instanceId: sourceId }
-  state.events.push({ kind: 'trigger', owner: side, source: unit, trigger: TRIGGER.TAKE_DAMAGE, context: { eventSourceId: sourceId } })
-  if (kind === STATUS.POISON && unit.statuses?.[STATUS.LIFESTEAL]) {
+  state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner: side, source: unit, trigger: TRIGGER.TAKE_DAMAGE, context: { eventSourceId: sourceId } })
+  if (kind === DAMAGE_KIND.POISON && unit.statuses?.[STATUS.LIFESTEAL]) {
     const status = unit.statuses[STATUS.LIFESTEAL]
 
     healHero(state, status.applier, dealt, historySubject(state, status.applier, status.sourceId))

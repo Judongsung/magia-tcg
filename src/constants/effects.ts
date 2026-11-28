@@ -1,3 +1,16 @@
+export const CHOICE_SUFFIX = {
+  SECONDARY: '/secondary',
+  DISCARD: '/discard',
+  ENEMY: '/enemy',
+  MEMBER: '/member/',
+} as const
+
+export const TARGET_PREFIX = {
+  CHOSEN: 'chosen',
+  RANDOM: 'random',
+  ALL: 'all',
+} as const
+
 export const EFFECT = {
   DAMAGE: 'damage',
   HEAL: 'heal',
@@ -52,11 +65,29 @@ export const CARD_ZONE = {
 export const TRIGGER = {
   PLAY: 'onPlay',
   ENTER: 'onEnter',
-  DEATH: 'onDeath', DRAW: 'onDraw', EXILE: 'onExile', EQUIP: 'onEquip', UNEQUIP: 'onUnequip',
-  PROJECT: 'onProjectComplete', TURN_START: 'turnStart', TURN_END: 'turnEnd', TAKE_DAMAGE: 'onTakeDamage',
+  DEATH: 'onDeath',
+  DRAW: 'onDraw',
+  EXILE: 'onExile',
+  EQUIP: 'onEquip',
+  UNEQUIP: 'onUnequip',
+  PROJECT: 'onProjectComplete',
+  TURN_START: 'turnStart',
+  TURN_END: 'turnEnd',
+  TAKE_DAMAGE: 'onTakeDamage',
 } as const
 
 export const ROOT_EFFECT_PATH = 'effects'
+export const EQUIPMENT_HOST_KEY = 'host'
+export const STOP_SELECTION = 'stop'
+
+export const CONDITION = {
+  UNIT_COUNT: 'unitCount',
+  HAND_CARD: 'handCard',
+  HERO_STATUS: 'heroStatus',
+  GAME_STAT: 'gameStat',
+  PROJECT_STARTED: 'projectStarted',
+  PLAYER_FACTION: 'playerFaction',
+} as const
 
 export const EFFECT_SIDE = {
   FRIENDLY: 'friendly',

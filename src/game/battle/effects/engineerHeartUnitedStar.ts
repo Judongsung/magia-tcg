@@ -1,75 +1,87 @@
+import { opponent } from '../players.ts'
 import { COMBAT_TAGS } from '../../../constants/battle.ts'
-import { HEART, MECHANICS } from '../../../constants/battleMechanics.ts'
-import { TRIGGER } from '../../../constants/effects.ts'
+import { HEART, MECHANICS, DAMAGE_KIND } from '../../../constants/battleMechanics.ts'
+import { TRIGGER, CHOICE_SUFFIX } from '../../../constants/effects.ts'
 import { buffUnit, designatedSlot, grantTag } from '../auras.ts'
-import { emptySlots, placeUnit } from '../board.ts'
+import { emptySlots, placeUnit, boardPosition } from '../board.ts'
 import { dealDamage, healHero } from '../damage.ts'
 import { queueTrigger } from '../events.ts'
 import { randomIndex } from '../random.ts'
-import { drawCards, opponent } from '../setup.ts'
+import { drawCards } from '../setup.ts'
 import { effectDecision } from './decision.ts'
-import type { EffectHandler } from './types.ts'
+import type { EffectContext, EffectHandler } from './types.ts'
+
+type SlotEffect = (context: EffectContext, slot: number) => void
+
+const SLOT_EFFECTS: Partial<Record<number, SlotEffect>> = {
+  [MECHANICS.STAR_SLOTS.SUMMON]({ state, owner }) {
+    const player = state.players[owner]
+    const placed: number[] = []
+
+    for (let i = 0; i < MECHANICS.STAR_SUMMONS; i++) {
+      const slots = emptySlots(player)
+      const candidates = player.deck.filter(card => slots.includes(designatedSlot(state, owner, card.cardId) ?? -1))
+
+      if (!candidates.length) break
+
+      const entry = candidates[randomIndex(state, candidates.length)]
+      const target = designatedSlot(state, owner, entry.cardId)!
+
+      player.deck.splice(player.deck.indexOf(entry), 1)
+      placeUnit(state, owner, target, { cardId: entry.cardId, instanceId: entry.instanceId })
+      placed.push(target)
+    }
+    for (const target of placed.sort((a, b) => a - b)) queueTrigger(state, owner, player.board[target]!, TRIGGER.ENTER)
+  },
+  [MECHANICS.STAR_SLOTS.DAMAGE](context) {
+    const { state, owner, source } = context
+    const enemies = state.players[opponent(owner)].board.filter(unit => unit !== null)
+
+    const id = effectDecision(context, context.path + CHOICE_SUFFIX.ENEMY, enemies.map(unit => unit.instanceId))
+
+    if (id !== undefined) dealDamage(state, owner, source.instanceId, id, MECHANICS.STAR_DAMAGE)
+  },
+  [MECHANICS.STAR_SLOTS.PROTECT]({ state, owner }) {
+    const player = state.players[owner]
+
+    for (const unit of player.board) if (unit) grantTag(unit, COMBAT_TAGS.SHIELD)
+    healHero(state, owner, MECHANICS.STAR_HEALING)
+  },
+  [MECHANICS.STAR_SLOTS.AREA_DAMAGE]({ state, owner, source }) {
+    const enemies = state.players[opponent(owner)].board.filter(unit => unit !== null)
+
+    for (const enemy of enemies) dealDamage(state, owner, source.instanceId, enemy.instanceId, MECHANICS.STAR_AREA_DAMAGE, DAMAGE_KIND.EFFECT, false)
+  },
+  [MECHANICS.STAR_SLOTS.DRAW]({ state, owner }) {
+    drawCards(state, owner, MECHANICS.STAR_DRAW)
+  },
+  [MECHANICS.STAR_SLOTS.RALLY]({ state, owner }, slot) {
+    const player = state.players[owner]
+
+    for (const unit of player.board) {
+      if (!unit?.tags.includes(HEART.TAG)) continue
+
+      buffUnit(unit, MECHANICS.HEART_BUFF, MECHANICS.HEART_BUFF)
+      if (unit.attacked) {
+        unit.attacked = false
+        unit.attackReady = true
+      }
+    }
+    grantTag(player.board[slot]!, COMBAT_TAGS.CHARGE)
+  },
+}
 
 export const engineerHeartUnitedStar: EffectHandler = {
   refreshAuras: true,
   apply(context) {
     const { state, owner, source } = context
-    const player = state.players[owner]
-    const slot = player.board.findIndex(unit => unit?.instanceId === source.instanceId)
-    const enemies = state.players[opponent(owner)].board.filter(unit => unit !== null)
+    const board = state.players[owner].board
+    const slot = board.findIndex(unit => unit?.instanceId === source.instanceId)
 
     if (slot < 0) return
 
-    const position = owner === 0 ? slot + 1 : player.board.length - slot
+    const position = boardPosition(owner, slot, board.length)
 
-    switch (position) {
-      case 1: {
-        const placed: number[] = []
-
-        for (let i = 0; i < MECHANICS.starSummons; i++) {
-          const slots = emptySlots(player)
-          const candidates = player.deck.filter(card => slots.includes(designatedSlot(state, owner, card.cardId) ?? -1))
-
-          if (!candidates.length) break
-
-          const entry = candidates[randomIndex(state, candidates.length)]
-          const target = designatedSlot(state, owner, entry.cardId)!
-
-          player.deck.splice(player.deck.indexOf(entry), 1)
-          placeUnit(state, owner, target, { cardId: entry.cardId, instanceId: entry.instanceId })
-          placed.push(target)
-        }
-        for (const target of placed.sort((a, b) => a - b)) queueTrigger(state, owner, player.board[target]!, TRIGGER.ENTER)
-        break
-      }
-      case 2: {
-        const id = effectDecision(context, context.path + '/enemy', enemies.map(unit => unit.instanceId))
-
-        if (id !== undefined) dealDamage(state, owner, source.instanceId, id, MECHANICS.starDamage)
-        break
-      }
-      case 3:
-        for (const unit of player.board) if (unit) grantTag(unit, COMBAT_TAGS.SHIELD)
-        healHero(state, owner, MECHANICS.starHealing)
-        break
-      case 4:
-        for (const enemy of enemies) dealDamage(state, owner, source.instanceId, enemy.instanceId, MECHANICS.starAreaDamage, 'effect', false)
-        break
-      case 5:
-        drawCards(state, owner, MECHANICS.starDraw)
-        break
-      case 6:
-        for (const unit of player.board) {
-          if (!unit?.tags.includes(HEART.TAG)) continue
-
-          buffUnit(unit, MECHANICS.heartBuff, MECHANICS.heartBuff)
-          if (unit.attacked) {
-            unit.attacked = false
-            unit.attackReady = true
-          }
-        }
-        grantTag(player.board[slot]!, COMBAT_TAGS.CHARGE)
-        break
-    }
+    SLOT_EFFECTS[position]?.(context, slot)
   },
 }

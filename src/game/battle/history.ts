@@ -1,23 +1,25 @@
-import { HERO_TARGET } from '../../constants/battle.ts'
+import { heroPowerInstanceId, opponent } from './players.ts'
+import { RESOLUTION_STEP, LOG_SUBJECT } from '../../constants/battleEvents.ts'
+import { HERO_TARGET, PLAYER_INDICES } from '../../constants/battle.ts'
 import { EFFECT_TARGET } from '../../constants/effects.ts'
 import type { BattleCard, BattleLogDetails, BattleLogEvent, BattleLogSubject, BattleState, PlayerIndex, ResolutionStep } from './types.ts'
 
 export function cardSubject(owner: PlayerIndex, card: BattleCard): BattleLogSubject {
-  return { type: card.instanceId < 0 ? 'power' : 'card', id: card.cardId, owner }
+  return { type: card.instanceId < 0 ? LOG_SUBJECT.POWER : LOG_SUBJECT.CARD, id: card.cardId, owner }
 }
 
 export function heroSubject(state: BattleState, owner: PlayerIndex): BattleLogSubject {
-  return { type: 'hero', id: state.players[owner].heroId, owner }
+  return { type: LOG_SUBJECT.HERO, id: state.players[owner].heroId, owner }
 }
 
 export function historySubject(state: BattleState, owner: PlayerIndex, id: string | number) {
-  if (id === HERO_TARGET) return heroSubject(state, owner === 0 ? 1 : 0)
+  if (id === HERO_TARGET) return heroSubject(state, opponent(owner))
   if (id === EFFECT_TARGET.FRIENDLY_HERO) return heroSubject(state, owner)
 
-  for (const side of [0, 1] as const) {
+  for (const side of PLAYER_INDICES) {
     const player = state.players[side]
 
-    if (id === -1 - side) return { ...heroSubject(state, side), type: 'power' as const }
+    if (id === heroPowerInstanceId(side)) return { ...heroSubject(state, side), type: LOG_SUBJECT.POWER }
     if (player.project?.instanceId === id) return cardSubject(side, player.project)
 
     for (const unit of player.board) {
@@ -36,7 +38,7 @@ export function historySubject(state: BattleState, owner: PlayerIndex, id: strin
 }
 
 export function plannedTargets(state: BattleState, owner: PlayerIndex, steps: ResolutionStep[], extra?: number | string): BattleLogDetails {
-  const ids = steps.flatMap(step => step.kind === 'effect' ? [...step.targetIds ?? [], ...step.secondaryIds ?? []] : [])
+  const ids = steps.flatMap(step => step.kind === RESOLUTION_STEP.EFFECT ? [...step.targetIds ?? [], ...step.secondaryIds ?? []] : [])
 
   if (extra !== undefined) ids.push(extra)
 
