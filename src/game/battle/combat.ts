@@ -65,7 +65,7 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
   const defender = state.players[opponent(owner)].board.find(unit => unit?.instanceId === target)
   const retaliation = defender?.attack ?? 0
 
-  recordBattleEvent(state, owner, { kind: 'attack', attackerId, target, cardId: card.id, defenderId: defender?.cardId })
+  recordBattleEvent(state, owner, { kind: 'attack', attackerId, attackPower: attack, target, cardId: card.id, defenderId: defender?.cardId })
   addStat(player, STAT.ATTACKS)
   addStat(player, STAT.TURN_ATTACKS)
   attacker.attacked = true

@@ -1,6 +1,7 @@
 import { STAT } from '../../../constants/battleStats.ts'
 import { STATUS } from '../../../constants/battleMechanics.ts'
 import { addStat } from '../conditions.ts'
+import { recordBattleEvent } from '../history.ts'
 import { drawCards } from '../setup.ts'
 import { addStatus, targetStatus } from '../status.ts'
 import { effectOwner, resolvedIds } from './targets.ts'
@@ -28,6 +29,9 @@ export const applyStatus: EffectHandler = {
         rule ? rule.stacks : effect.stacks, rule ? rule.duration : effect.duration)
 
       if (status === STATUS.POISON && owner !== target.side) addStat(state.players[owner], STAT.POISON, added)
+      if (added > 0 && (status === STATUS.POISON || status === STATUS.EXPLOSIVE || status === STATUS.LIFESTEAL)) {
+        recordBattleEvent(state, target.side, { kind: 'poison' })
+      }
       if (status === STATUS.TECHNOLOGY && target.hero && owner === target.side) addStat(state.players[owner], STAT.TECHNOLOGY, added)
     }
     if (draw) drawCards(state, owner, draw)

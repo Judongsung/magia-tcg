@@ -128,11 +128,14 @@ export interface BattlePlayer {
 
 export type BattleLogEvent =
   | { kind: 'turn' | 'draw' | 'burn' | 'sample' }
+  | { kind: 'poison' | 'connect' | 'disconnect' | 'linkSpread' | 'exile' | 'projectProgress' | 'projectComplete' }
+  | { kind: 'shield' | 'repair'; amount: number }
   | { kind: 'play' | 'summon' | 'death'; cardId: string }
   | { kind: 'power'; heroId: string }
-  | { kind: 'unitDamage'; instanceId: number; cardId: string; amount: number }
-  | { kind: 'attack'; attackerId: number; target: AttackTarget; cardId: string; defenderId?: string }
-  | { kind: 'fatigue' | 'heroDamage' | 'heroHeal'; amount: number }
+  | { kind: 'unitDamage'; instanceId: number; cardId: string; amount: number; poison?: boolean }
+  | { kind: 'attack'; attackerId: number; attackPower: number; target: AttackTarget; cardId: string; defenderId?: string }
+  | { kind: 'heroDamage'; amount: number; lethal: boolean; poison?: boolean }
+  | { kind: 'fatigue' | 'heroHeal'; amount: number }
   | { kind: 'result'; winner: PlayerIndex | null }
 
 export type BattleLogEntry = BattleLogEvent & { turn: number; owner: PlayerIndex }

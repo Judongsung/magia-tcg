@@ -1,4 +1,5 @@
 import { drawCards } from '../setup.ts'
+import { recordBattleEvent } from '../history.ts'
 import { unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
@@ -15,6 +16,7 @@ export const repair: EffectHandler = {
     }
 
     state.players[owner].repairsPerformed += totalRepaired
+    if (totalRepaired > 0) recordBattleEvent(state, owner, { kind: 'repair', amount: totalRepaired })
     if (totalRepaired > 0 && effect.drawOnSuccess) {
       drawCards(state, owner, effect.drawOnSuccess)
     }

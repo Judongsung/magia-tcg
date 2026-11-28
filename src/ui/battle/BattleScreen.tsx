@@ -23,7 +23,7 @@ type Selection = { kind: 'hand' | 'attack'; id: number; slot?: number }
 export function BattleScreen({ decks, createInitial, text, onBack }: {
   decks: BattleDecks; createInitial: () => BattleState; text: GameText; onBack: () => void
 }) {
-  const { state, motion, present, reset: resetBattle } = useBattlePresentation(createInitial)
+  const { state, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(createInitial)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [picked, setPicked] = useState<EffectSelections>({})
   const [zone, setZone] = useState<ZoneSelection | null>(null)
@@ -102,6 +102,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   function choose(next: Selection, options: BattleAction[]) {
     const [only] = options
 
+    if (next.kind === 'hand') selectCard()
     dismissHover()
     if (next.kind === 'power') {
       if (options.length === 1 && only.type === 'hero-power' && !only.choices) preparePower(only, false)
@@ -154,6 +155,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   const allyHero = directOption('friendlyHero')
   const enemyHero = directOption('hero')
   function beginDrag(source: HTMLElement) {
+    if (source.dataset.dragSource === 'hand') selectCard()
     dismissHover()
     select({ kind: source.dataset.dragSource === 'hand' ? 'hand' : 'attack', id: Number(source.dataset.instance) })
   }
