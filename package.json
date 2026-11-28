@@ -16,6 +16,10 @@
       "node": "./src/data/decks/files.node.ts",
       "default": "./src/data/decks/files.vite.ts"
     },
+    "#adventure-starting-decks": {
+      "node": "./src/data/adventure/starting-decks/files.node.ts",
+      "default": "./src/data/adventure/starting-decks/files.vite.ts"
+    },
     "#locale-files": {
       "node": "./src/locales/files.node.ts",
       "default": "./src/locales/files.vite.ts"
