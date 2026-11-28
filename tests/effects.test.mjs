@@ -1,0 +1,311 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { cards, decks } from '../src/data/index.ts'
+import { createBattle, applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { supportsCard } from '../src/game/battle/effectPlan.ts'
+import { getGameText } from '../src/locales/index.ts'
+import { optionText } from '../src/locales/battleText.ts'
+
+function scenario(cardId) {
+  let state = createBattle([decks[0], decks[1]], { seed: 44 })
+
+  for (const owner of [0, 1]) {
+    state = applyBattleAction(state, owner, { type: 'mulligan', replace: [] })
+  }
+
+  const player = state.players[0]
+
+  player.hand = [{ instanceId: state.nextInstanceId++, cardId }]
+  player.mana = 10
+
+  return state
+}
+
+function addUnit(state, owner, cardId, tags = []) {
+  const player = state.players[owner]
+  const slot = player.board.indexOf(null)
+  const card = cards.find(entry => entry.id === cardId)
+  const unit = {
+    cardId, instanceId: state.nextInstanceId++, tags, attack: card.attack,
+    health: card.health, summonedTurn: 0, attacked: false,
+  }
+
+  player.board[slot] = unit
+
+  return unit
+}
+
+function plays(state) {
+  return legalBattleActions(state, 0).filter(action => ['cast', 'mana-token', 'summon'].includes(action.type))
+}
+
+test('공수 전환의 번역 선택지 ID와 실제 효과 및 대상 ID가 일치한다', () => {
+  const state = scenario('emp-stance-transition')
+  const ally = addUnit(state, 0, 'emp-recruit')
+  const card = cards.find(c => c.id === 'emp-stance-transition')
+  const effect = card.effects[0]
+  const copy = getGameText().cards[card.id]
+  const actions = plays(state)
+
+  assert.equal(actions.length, 2)
+
+  for (const action of actions) {
+    const mode = action.choices[effect.choiceId]
+    const option = optionText(copy, effect, mode)
+    const after = applyBattleAction(state, 0, action)
+    const unit = after.players[0].board[0]
+
+    assert.equal(action.choices.stanceTarget, ally.instanceId)
+    assert.equal(option.name, mode === 'attack' ? '공격 태세' : '방어 태세')
+    assert.deepEqual([unit.attack, unit.health], mode === 'attack' ? [3, 2] : [1, 5])
+    assert.equal(after.players[0].graveyard.at(-1).cardId, card.id)
+  }
+
+  const forged = { ...actions[0], choices: { ...actions[0].choices, stanceTarget: -1 } }
+
+  assert.throws(() => applyBattleAction(state, 0, forged), /Illegal battle action/)
+  assert.equal(state.players[0].mana, 10)
+})
+
+test('필수 대상이 없는 주문과 대상을 생략할 수 있는 하수인 출전', () => {
+  const spell = scenario('neutral-missile')
+  const minion = scenario('emp-general')
+
+  addUnit(spell, 1, 'emp-guard', ['stealth'])
+  addUnit(spell, 1, 'emp-guard', ['immune'])
+  assert.deepEqual(plays(spell), [])
+  assert.ok(applyBattleAction(minion, 0, plays(minion)[0]).players[0].board[0])
+
+  const victim = addUnit(spell, 1, 'emp-recruit')
+  const [action] = plays(spell)
+  const after = applyBattleAction(spell, 0, action)
+
+  assert.equal(after.players[1].graveyard.at(-1).instanceId, victim.instanceId)
+})
+
+test('광역 피해는 은신을 포함하고 보호막·면역을 존중하며 죽음 효과를 한 번 처리한다', () => {
+  const state = scenario('emp-volley')
+  const enemy = state.players[1]
+  const dead = addUnit(state, 1, 'bloodline-coffin-keeper', ['stealth'])
+  const shielded = addUnit(state, 1, 'emp-recruit', ['shield'])
+  const immune = addUnit(state, 1, 'emp-recruit', ['immune'])
+
+  dead.health = 1
+  enemy.health = 20
+
+  const after = applyBattleAction(state, 0, plays(state)[0]).players[1]
+
+  assert.equal(after.health, 23)
+  assert.deepEqual(after.graveyard.at(-1), { cardId: dead.cardId, instanceId: dead.instanceId })
+  assert.equal(after.board[1].health, shielded.health)
+  assert.ok(!after.board[1].tags.includes('shield'))
+  assert.equal(after.board[2].health, immune.health)
+})
+
+test('효과 배열 순서와 중간 승패 판정으로 후속 드로우가 결정된다', () => {
+  const state = scenario('bloodline-blood-oath')
+  const [action] = plays(state)
+  const after = applyBattleAction(state, 0, action)
+
+  assert.equal(after.players[0].health, 27)
+  assert.equal(after.players[0].hand.length, 2)
+  state.players[0].health = 3
+
+  const lethal = applyBattleAction(state, 0, action)
+
+  assert.equal(lethal.result.winner, 1)
+  assert.equal(lethal.players[0].deck.length, state.players[0].deck.length)
+})
+
+test('등장 피해와 전투 사망으로 유발된 드로우 및 탈진', () => {
+  const state = scenario('emp-emperor-arcane')
+  const defender = addUnit(state, 1, 'tower-archive-golem')
+
+  defender.health = 2
+  state.players[1].deck = []
+
+  const summoned = applyBattleAction(state, 0, plays(state)[0])
+  const attack = legalBattleActions(summoned, 0).find(a => a.type === 'attack' && a.target === defender.instanceId)
+  const after = applyBattleAction(summoned, 0, attack)
+
+  assert.equal(summoned.players[1].board[0].health, 1)
+  assert.equal(after.players[1].fatigue, 1)
+  assert.equal(after.players[1].health, 29)
+})
+
+test('손패 한도까지 뽑기는 주문을 손에서 뺀 뒤 계산하고 일반 드로우는 넘친 카드를 태운다', () => {
+  const refill = scenario('neutral-wandering-para')
+  const filled = applyBattleAction(refill, 0, plays(refill)[0])
+
+  assert.equal(filled.players[0].hand.length, 10)
+  assert.equal(filled.players[0].deck.length, refill.players[0].deck.length - 10)
+
+  const draw = scenario('neutral-deep-study')
+  const player = draw.players[0]
+
+  while (player.hand.length < 10) {
+    player.hand.push(player.deck.pop())
+  }
+
+  const action = plays(draw).find(a => a.instanceId === player.hand[0].instanceId)
+  const after = applyBattleAction(draw, 0, action).players[0]
+
+  assert.equal(after.hand.length, 10)
+  assert.deepEqual(after.graveyard.slice(-2), [player.deck.at(-2), player.deck.at(-3)])
+})
+
+test('지원 카드의 합법 선택지를 모두 실행하고 미지원 조합을 차단한다', () => {
+  const translated = getGameText().cards
+
+  for (const card of cards) {
+    assert.ok(translated[card.id]?.name)
+    if (!supportsCard(card)) continue
+
+    const state = scenario(card.id)
+
+    // 길거리 버스킹처럼 덱 안에 탐색 대상이 있어야 사용할 수 있는 카드도 검사한다.
+    state.players[0].deck.push({ cardId: 'principia-engineer-heart-code', instanceId: state.nextInstanceId++ })
+    addUnit(state, 0, 'emp-recruit')
+    addUnit(state, 1, 'emp-recruit')
+
+    const actions = plays(state)
+
+    assert.ok(actions.length, card.id)
+    for (const action of actions) applyBattleAction(state, 0, action)
+  }
+
+  for (const id of ['association-audit-notice', 'krapadila-undying-ember', 'neutral-reinforcement']) {
+    const state = scenario(id)
+
+    addUnit(state, 0, 'emp-recruit')
+    addUnit(state, 1, 'emp-recruit')
+    assert.deepEqual(plays(state), [], id)
+  }
+})
+
+test('규격 부품 상자는 별개의 부품을 생성하고 손패에서 넘친 사본만 무덤에 보낸다', () => {
+  const state = scenario('principia-parts-cache')
+  const player = state.players[0]
+  const source = player.hand[0]
+
+  while (player.hand.length < 10) {
+    player.hand.push(player.deck.pop())
+  }
+  addUnit(state, 0, 'emp-recruit')
+
+  const cast = plays(state).find(action => action.instanceId === source.instanceId)
+  const next = applyBattleAction(state, 0, cast)
+  const kept = next.players[0].hand.at(-1)
+  const burned = next.players[0].graveyard.at(-1)
+
+  assert.equal(next.players[0].hand.length, 10)
+  assert.equal(kept.cardId, 'principia-spare-part')
+  assert.equal(burned.cardId, kept.cardId)
+  assert.notEqual(kept.instanceId, burned.instanceId)
+  assert.equal(next.nextInstanceId, state.nextInstanceId + 2)
+
+  const usePart = plays(next).find(action => action.instanceId === kept.instanceId && action.choices['principia-spare-part'] === 'power')
+  const played = applyBattleAction(next, 0, usePart)
+
+  assert.equal(played.players[0].board[0].attack, 3)
+})
+
+test('황실 소집령은 덱을 우선해 기존 사본을 가져오고 실패하면 일반 드로우를 처리한다', () => {
+  const state = scenario('emp-royal-summons')
+  const player = state.players[0]
+  const inDeck = { instanceId: state.nextInstanceId++, cardId: 'emp-pyeonggang' }
+  const inGrave = { instanceId: state.nextInstanceId++, cardId: inDeck.cardId }
+
+  player.deck = [inDeck]
+  player.graveyard = [inGrave]
+
+  const fromDeck = applyBattleAction(state, 0, plays(state)[0])
+
+  assert.deepEqual(fromDeck.players[0].hand, [inDeck])
+  assert.deepEqual(fromDeck.players[0].graveyard[0], inGrave)
+  assert.equal(fromDeck.randomState, state.randomState)
+
+  player.deck = []
+
+  const fromGrave = applyBattleAction(state, 0, plays(state)[0])
+
+  assert.deepEqual(fromGrave.players[0].hand, [inGrave])
+  assert.equal(fromGrave.players[0].fatigue, 0)
+
+  player.graveyard = []
+
+  const missing = applyBattleAction(state, 0, plays(state)[0])
+
+  assert.equal(missing.players[0].fatigue, 1)
+})
+
+test('길거리 버스킹은 후보가 있어야 사용하며 난수는 실행 시에만 소비한다', () => {
+  const state = scenario('principia-engineer-heart-busking')
+  const player = state.players[0]
+
+  player.deck = []
+  assert.deepEqual(plays(state), [])
+
+  for (const cardId of ['principia-engineer-heart-code', 'principia-engineer-heart-rose']) {
+    player.deck.push({ instanceId: state.nextInstanceId++, cardId })
+  }
+
+  const seed = state.randomState
+  const [cast] = plays(state)
+
+  assert.equal(state.randomState, seed)
+
+  const next = applyBattleAction(state, 0, cast)
+
+  assert.deepEqual(new Set(next.players[0].hand), new Set(player.deck))
+  assert.notEqual(next.randomState, seed)
+  assert.deepEqual(applyBattleAction(state, 0, cast), next)
+
+  while (player.hand.length < 10) {
+    player.hand.push({ cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+  }
+
+  const full = applyBattleAction(state, 0, cast)
+
+  assert.equal(full.players[0].hand.length, 10)
+  assert.equal(full.players[0].deck.length, 1)
+  assert.equal(full.players[0].graveyard.length, 1)
+})
+
+test('사망한 회수 로봇의 생성과 메르카토르의 해골의 지속 공개', () => {
+  const state = scenario('neutral-missile')
+  const robot = addUnit(state, 1, 'principia-salvage-bot')
+
+  robot.health = 1
+
+  const next = applyBattleAction(state, 0, plays(state)[0])
+
+  assert.equal(next.players[1].hand.at(-1).cardId, 'principia-spare-part')
+
+  const skull = scenario('neutral-mercator-skull')
+  const revealed = applyBattleAction(skull, 0, plays(skull)[0])
+  const nextTurn = applyBattleAction(revealed, 0, { type: 'end-turn' })
+
+  assert.deepEqual(nextTurn.players.map(player => player.opponentHandRevealed), [true, false])
+  assert.equal(skull.players[0].opponentHandRevealed, false)
+})
+
+test('탐색으로 얻은 사본의 할인과 최저 비용이 사용 판정과 마나 지불에 같이 적용된다', () => {
+  const state = scenario('emp-arsenal-ledger')
+  const player = state.players[0]
+  const discounted = { cardId: 'emp-supply-quartermaster', instanceId: state.nextInstanceId++, costAdjustment: -3, minimumCost: 1 }
+
+  player.deck = [discounted]
+
+  const searched = applyBattleAction(state, 0, plays(state)[0])
+
+  assert.deepEqual(searched.players[0].hand, [discounted])
+  searched.players[0].mana = 0
+  assert.deepEqual(plays(searched), [])
+  searched.players[0].mana = 1
+
+  const played = applyBattleAction(searched, 0, plays(searched)[0])
+
+  assert.equal(played.players[0].mana, 0)
+  assert.equal(played.players[0].board[0].instanceId, discounted.instanceId)
+})

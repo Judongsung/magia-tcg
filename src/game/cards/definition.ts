@@ -4,6 +4,22 @@ type CardRule = Record<string, unknown>
 
 export interface CardEffect extends CardRule {
   type: string
+  trigger?: string
+  amount?: number
+  attack?: number
+  health?: number
+  targetKey?: string
+  optionalTarget?: boolean
+  cardId?: string
+  cardIds?: string[]
+  zone?: string
+  side?: string
+  to?: string
+  fromZones?: string[]
+  fallbackDraw?: number
+  costReduction?: number
+  minimumCost?: number
+  filter?: CardRule & { tag?: string; type?: string; collectible?: boolean }
   choiceId?: string
   textKey?: string
   target?: string

@@ -1,0 +1,42 @@
+import { COMBAT_TAGS } from '../../../constants/battle.ts'
+import { EFFECT_TARGET } from '../../../constants/effects.ts'
+import type { CardEffect } from '../../cards/definition.ts'
+import { opponent } from '../setup.ts'
+import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+import type { EffectContext } from './types.ts'
+
+const SELECTED_TARGETS: ReadonlySet<string> = new Set([
+  EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT, EFFECT_TARGET.CHOSEN_ENEMY_UNIT, EFFECT_TARGET.CHOSEN_ENEMY,
+])
+
+export function isChosenTarget(selector: string) {
+  return SELECTED_TARGETS.has(selector)
+}
+
+export function effectTargetKey(effect: CardEffect, path: string) {
+  return effect.targetKey ?? path
+}
+
+export function effectUnits(state: BattleState, owner: PlayerIndex, selector: string, sourceId: number): BattleUnit[] {
+  const enemy = selector === EFFECT_TARGET.ENEMY_UNITS || selector === EFFECT_TARGET.CHOSEN_ENEMY_UNIT
+    || selector === EFFECT_TARGET.CHOSEN_ENEMY
+  const chosen = isChosenTarget(selector)
+  const board = state.players[enemy ? opponent(owner) : owner].board
+
+  return board.filter((unit): unit is BattleUnit => {
+    if (!unit || unit.health <= 0) return false
+    if (selector === EFFECT_TARGET.SELF) return unit.instanceId === sourceId
+    if (unit.instanceId !== sourceId && unit.tags.includes(COMBAT_TAGS.IMMUNE)) return false
+    if (selector === EFFECT_TARGET.OTHER_FRIENDLY_UNITS && unit.instanceId === sourceId) return false
+
+    return !(enemy && chosen && unit.tags.includes(COMBAT_TAGS.STEALTH))
+  })
+}
+
+export function unitTargets({ state, owner, source, effect, choices, path }: EffectContext) {
+  const selector = effect.target!
+  const units = effectUnits(state, owner, selector, source.instanceId)
+  const selected = choices[effectTargetKey(effect, path)]
+
+  return isChosenTarget(selector) ? units.filter(unit => unit.instanceId === selected) : units
+}

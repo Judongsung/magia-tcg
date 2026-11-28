@@ -10,8 +10,18 @@ export const BATTLE_RULES = {
 } as const
 
 export const MANA_TOKEN_ID = 'system-second-mana'
+export const HERO_TARGET = 'hero'
+
+export const BATTLE_END_REASON = {
+  HERO_DEFEATED: 'hero-defeated',
+  SIMULTANEOUS_DEFEAT: 'simultaneous-defeat',
+  FATIGUE: 'fatigue',
+  SURRENDER: 'surrender',
+  TURN_LIMIT: 'turn-limit',
+} as const
 
 export const COMBAT_TAGS = {
+  IMMUNE: 'immune',
   CHARGE: 'charge',
   RUSH: 'rush',
   TAUNT: 'taunt',
@@ -29,6 +39,7 @@ export const BATTLE_PHASE = {
 export const BATTLE_ACTION = {
   MULLIGAN: 'mulligan',
   SUMMON: 'summon',
+  CAST: 'cast',
   MANA_TOKEN: 'mana-token',
   ATTACK: 'attack',
   END_TURN: 'end-turn',
