@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardFrame } from '../shared/CardFrame.tsx'
@@ -6,6 +6,7 @@ import { FilterTabs } from '../shared/FilterTabs.tsx'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import { cardOrder } from '../shared/cardOrder.ts'
+import { cardTagNames } from '../shared/cardTagNames.ts'
 import './card-catalog.css'
 
 type CardLibraryProps = { cards: CardDefinition[]; text: GameText } & (
@@ -13,23 +14,58 @@ type CardLibraryProps = { cards: CardDefinition[]; text: GameText } & (
   | { renderDetails: (card: CardDefinition) => ReactNode; onPick?: never }
 )
 
+function normalizeSearch(value: string) {
+  return value.normalize().trim().replace(/\s+/g, ' ').toLocaleLowerCase()
+}
+
+function cardSearchText(card: CardDefinition, text: GameText) {
+  const copy = text.cards[card.id]
+  const fields = [copy.name, copy.text, copy.project?.name, ...cardTagNames(card.tags, text)]
+
+  for (const effect of Object.values(copy.effects ?? {})) {
+    fields.push(effect.text)
+    for (const option of Object.values(effect.options ?? {})) fields.push(option.name, option.text)
+  }
+
+  return fields.filter((field): field is string => Boolean(field)).map(normalizeSearch).join('\n')
+}
+
 export function CardLibrary({ cards, text, onPick, renderDetails }: CardLibraryProps) {
   const [faction, setFaction] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [showGenerated, setShowGenerated] = useState(false)
+  const scroll = useRef<HTMLDivElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [hovered, setHovered] = useState<CardHoverTarget | null>(null)
   const dismiss = useCallback(() => setHovered(null), [])
-  const entries = useMemo(() => cards.filter(card => faction === null || card.faction === faction)
-    .sort(cardOrder(text.cards, document.documentElement.lang)), [cards, faction, text.cards])
+  const index = useMemo(() => cards.toSorted(cardOrder(text.cards, document.documentElement.lang))
+    .map(card => ({ card, searchText: cardSearchText(card, text) })), [cards, text])
+  const search = normalizeSearch(query)
+  const entries = useMemo(() => index
+    .filter(({ card, searchText }) => (showGenerated || card.collectible !== false)
+      && (faction === null || card.faction === faction) && searchText.includes(search))
+    .map(({ card }) => card), [index, faction, search, showGenerated])
   const factions = useMemo(() => new Set(cards.map(card => card.faction)), [cards])
   const selected = entries.find(card => card.id === selectedId) ?? entries[0]
   const tabs = [{ id: null, name: text.catalog.all }, ...Object.entries(text.catalog.factions)
     .filter(([id]) => factions.has(id)).map(([id, name]) => ({ id, name }))]
 
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0
+  }, [search, faction, showGenerated])
+
   return (
     <div className="card-library">
-      <FilterTabs label={text.catalog.faction} options={tabs} selected={faction} onSelect={setFaction} />
+      <div className="catalog-filters">
+        <input type="search" value={query} aria-label={text.catalog.search} placeholder={text.catalog.search}
+          onChange={event => { dismiss(); setQuery(event.target.value) }} />
+        {renderDetails && <label><input type="checkbox" checked={showGenerated}
+          onChange={event => setShowGenerated(event.target.checked)} />{text.catalog.showGenerated}</label>}
+      </div>
+      <FilterTabs label={text.catalog.faction} options={tabs} selected={faction} onSelect={id => { dismiss(); setFaction(id) }} />
       <div className={renderDetails ? 'catalog-body' : 'catalog-body catalog-body--list'}>
-        <div className="catalog-scroll" key={faction}>
+        <div className="catalog-scroll" ref={scroll}>
+          {entries.length === 0 && <p role="status">{text.catalog.noMatches}</p>}
           <div className="catalog-grid">
             {entries.map(card => (
               <div className="catalog-item" key={card.id}>
