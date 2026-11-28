@@ -30,6 +30,7 @@ export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, ow
       if (!notes || event.ctrlKey || !event.deltaY) return
 
       const max = notes.scrollHeight - notes.clientHeight
+
       if (event.deltaY > 0 ? notes.scrollTop >= max - 1 : notes.scrollTop <= 0) return
 
       const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? notes.clientHeight

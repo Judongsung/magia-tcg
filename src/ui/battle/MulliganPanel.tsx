@@ -1,3 +1,5 @@
+import { BATTLE_MESSAGE_KEY } from '../../constants/locales.ts'
+import { BATTLE_ACTION } from '../../constants/battle.ts'
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
@@ -7,7 +9,7 @@ import { battleMessage } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardFrame } from '../shared/CardFrame.tsx'
 
-type MulliganAction = Extract<BattleAction, { type: 'mulligan' }>
+type MulliganAction = Extract<BattleAction, { type: typeof BATTLE_ACTION.MULLIGAN }>
 
 interface MulliganPanelProps {
   hand: BattleCard[]
@@ -60,7 +62,7 @@ export function MulliganPanel({ hand, actions, text, headerAction, onConfirm }: 
         })}
       </div>
       <button type="button" className="menu-button" disabled={!action} onClick={() => { if (action) onConfirm(action) }}>
-        {selected.length ? battleMessage(text, 'replaceOpening', { count: selected.length }) : labels.keepOpening}
+        {selected.length ? battleMessage(text, BATTLE_MESSAGE_KEY.REPLACE_OPENING, { count: selected.length }) : labels.keepOpening}
       </button>
     </div>
     {hover && <CardHoverPreview {...hover} text={text} onDismiss={dismiss} notesOnly />}

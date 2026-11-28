@@ -37,6 +37,7 @@ test('표준 AI는 보호막이 있는 사본 대신 실제로 처치할 수 있
   const exposed = addUnit(state, 0, 'emp-recruit')
 
   shielded.health = exposed.health = 1
+
   const before = structuredClone(state)
   const action = chooseStandardAction(state, 1)
   const after = applyBattleAction(state, 1, action)
@@ -53,12 +54,14 @@ test('상대의 숨은 손패와 양쪽 덱 순서가 달라도 같은 수를 �
   const attacker = addUnit(state, 1, 'emp-recruit')
 
   state.players[0].health = attacker.attack
+
   const hidden = structuredClone(state)
 
   hidden.players[0].hand[0].cardId = 'emp-pyeonggang'
   for (const player of hidden.players) player.deck.reverse()
 
   assert.deepEqual(planningPosition(state, 1), planningPosition(hidden, 1))
+
   const action = chooseStandardAction(hidden, 1)
 
   assert.deepEqual(action, { type: 'attack', attackerId: attacker.instanceId, target: 'hero' })

@@ -1,3 +1,8 @@
+export const CARD_VARIANT = {
+  DETAILED: 'detailed',
+  COMPACT: 'compact',
+} as const
+
 export const CARD_TYPES = {
   UNIT: 'unit',
   SPELL: 'spell',
@@ -10,7 +15,23 @@ export const DECK_CARD_TAGS = {
   UNIQUE: 'unique',
 } as const
 
+export const CARD_TYPE_ORDER = {
+  [CARD_TYPES.PROJECT]: 0,
+  [CARD_TYPES.SPELL]: 1,
+  [CARD_TYPES.EQUIPMENT]: 2,
+  [CARD_TYPES.UNIT]: 3,
+} as const
+
+export const CARD_TAG = {
+  ASSOCIATION: 'association',
+  MACHINE: 'machine',
+  ENGINEER_HEART: 'engineer-heart',
+  UNDYING_EMBER: 'undying-ember',
+  FORBIDDEN_MAGIC: 'forbidden-magic',
+  SEARCH: 'search',
+} as const
+
 // Groups referenced by card effects or battle rules that players may need to identify.
 export const CARD_RULE_GROUPS = [
-  'association', 'automaton', 'bloodline', 'engineer-heart', 'forbidden-magic', 'keystone', 'machine', 'martial',
+  CARD_TAG.ASSOCIATION, 'automaton', 'bloodline', CARD_TAG.ENGINEER_HEART, CARD_TAG.FORBIDDEN_MAGIC, 'keystone', CARD_TAG.MACHINE, 'martial',
 ] as const

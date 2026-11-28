@@ -1,14 +1,17 @@
+import { BATTLE_MESSAGE_KEY } from '../../constants/locales.ts'
+import { BATTLE_ACTION, HERO_TARGET, BATTLE_FIELD } from '../../constants/battle.ts'
+import { RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import type { BattleAction, BattleState, EffectSelections } from '../../game/battle/types.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
-import { EFFECT } from '../../constants/effects.ts'
+import { EFFECT, STOP_SELECTION, EFFECT_TARGET } from '../../constants/effects.ts'
 import { offeredCardId } from '../../game/battle/effectPlan.ts'
 import type { CardEffect } from '../../game/cards/definition.ts'
 import type { AbilityText, GameText } from '../../locales/types.ts'
 import { battleMessage } from '../../locales/battleText.ts'
 
 export function actionChoices(action: BattleAction): EffectSelections {
-  return 'choices' in action ? action.choices ?? {} : {}
+  return BATTLE_FIELD.CHOICES in action ? action.choices ?? {} : {}
 }
 
 export interface EffectOption {
@@ -27,12 +30,14 @@ function createdCardChoice(effects: CardEffect[] | undefined, key: string, value
 
 function choiceEffects(state: BattleState, action: BattleAction | undefined) {
   const step = state.pendingChoice?.step
-  if (step?.kind === 'effect') return [step.effect]
-  if (step?.kind === 'trigger') return step.effects ?? cardsById.get(step.source.cardId)?.effects
+
+  if (step?.kind === RESOLUTION_STEP.EFFECT) return [step.effect]
+  if (step?.kind === RESOLUTION_STEP.TRIGGER) return step.effects ?? cardsById.get(step.source.cardId)?.effects
 
   const player = state.players[state.active]
-  if (action?.type === 'hero-power') return heroes.find(hero => hero.id === player.heroId)?.power.effects
-  if (!action || !('instanceId' in action)) return
+
+  if (action?.type === BATTLE_ACTION.POWER) return heroes.find(hero => hero.id === player.heroId)?.power.effects
+  if (!action || !(BATTLE_FIELD.INSTANCE_ID in action)) return
 
   const source = player.hand.find(entry => entry.instanceId === action.instanceId)
 
@@ -44,10 +49,10 @@ export function optionLabel(option: EffectOption, text: GameText, ability?: Abil
   const fuel = key.split('/').at(-1)!
 
   if (typeof value === 'number' && text.cards[fuel]) {
-    return { text: battleMessage(text, 'fuelItem', { name: text.cards[fuel].name, count: value }) }
+    return { text: battleMessage(text, BATTLE_MESSAGE_KEY.FUEL_ITEM, { name: text.cards[fuel].name, count: value }) }
   }
   if (cardId) return { text: text.cards[cardId].name }
-  if (value === 'stop') return { text: text.freeBattle.done }
+  if (value === STOP_SELECTION) return { text: text.freeBattle.done }
 
   const effect = ability?.effects?.[key] ?? Object.values(ability?.effects ?? {}).find(entry => entry.options?.[value])
   const label = effect?.options?.[value]
@@ -82,7 +87,7 @@ export function nextEffectChoices(actions: BattleAction[], picked: EffectSelecti
     if (options.some(option => option.key === key && option.value === value)) continue
 
     const isCount = cardsById.has(key.split('/').at(-1)!)
-    const isHero = value === 'hero' || value === 'friendlyHero'
+    const isHero = value === HERO_TARGET || value === EFFECT_TARGET.FRIENDLY_HERO
     const direct = isHero || (!isCount && state.players.some(player =>
       player.board.some(unit => unit?.instanceId === value) || player.hand.some(card => card.instanceId === value)))
     let cardId: string | undefined

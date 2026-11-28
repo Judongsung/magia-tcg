@@ -14,6 +14,7 @@ export function CardDetails({ card, text }: { card: CardDefinition; text: GameTe
   const deckTags = deckTagIds(card)
   const recommendations = decks.filter(deck => deck.official && !deck.retiredOfficial).flatMap(deck => {
     const row = deck.cards.find(entry => entry.cardId === card.id)
+
     return row ? [{ id: deck.id, count: row.count }] : []
   })
 

@@ -1,4 +1,6 @@
-import { BATTLE_RULES } from '../../constants/battle.ts'
+import { RESOLUTION_STEP, BATTLE_EVENT } from '../../constants/battleEvents.ts'
+import { CARD_TYPES } from '../../constants/cards.ts'
+import { BATTLE_RULES, PLAYER_INDICES } from '../../constants/battle.ts'
 import { MECHANICS } from '../../constants/battleMechanics.ts'
 import { STAT } from '../../constants/battleStats.ts'
 import { cardSubject, historySubject, recordBattleEvent } from './history.ts'
@@ -10,6 +12,8 @@ import { emptySlots, placeUnit } from './board.ts'
 import { addStat, conditionsMet } from './conditions.ts'
 import type { BattleCard, BattleState, BattleUnit, PlayerIndex } from './types.ts'
 
+const DESTROY_ON_EXILE = 'destroy'
+
 export const PILES = [CARD_ZONE.HAND, CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE] as const
 export type Pile = (typeof PILES)[number]
 
@@ -20,7 +24,7 @@ export function pileName(name: string): name is Pile {
 export function detach(state: BattleState, owner: PlayerIndex, host: BattleUnit, entry: BattleCard, discard = true) {
   host.equipment = host.equipment?.filter(card => card.instanceId !== entry.instanceId)
   if (discard) state.players[owner].graveyard.push(entry)
-  state.events.push({ kind: 'trigger', owner, source: entry, trigger: TRIGGER.UNEQUIP, context: { hostId: host.instanceId } })
+  state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source: entry, trigger: TRIGGER.UNEQUIP, context: { hostId: host.instanceId } })
 }
 
 export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number) {
@@ -31,7 +35,7 @@ export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number)
   if (unit.links?.length) {
     const targets = unit.links.map(id => historySubject(state, owner, id)).filter(subject => subject !== undefined)
 
-    recordBattleEvent(state, owner, { kind: 'disconnect' }, { source: cardSubject(owner, unit), targets })
+    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.DISCONNECT }, { source: cardSubject(owner, unit), targets })
   }
   for (const other of state.players.flatMap(side => side.board)) {
     if (other?.links?.includes(unit.instanceId)) other.links = other.links.filter(id => id !== unit.instanceId)
@@ -46,7 +50,7 @@ export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number)
 }
 
 export function moveCard(state: BattleState, controller: PlayerIndex, id: number | string, effect: CardEffect) {
-  for (const owner of [0, 1] as const) {
+  for (const owner of PLAYER_INDICES) {
     const player = state.players[owner]
     const slot = player.board.findIndex(unit => unit?.instanceId === id)
     const host = player.board.find(unit => unit?.equipment?.some(entry => entry.instanceId === id))
@@ -55,17 +59,17 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     const entry = unit ?? host?.equipment?.find(card => card.instanceId === id) ?? (from && player[from].find(card => card.instanceId === id))
 
     if (!entry) continue
-    if (from === effect.to || (from === 'exile' && !effect.allowExileRecovery)) return false
-    if (effect.to === 'hand' && player.hand.length >= BATTLE_RULES.handLimit) return false
+    if (from === effect.to || (from === CARD_ZONE.EXILE && !effect.allowExileRecovery)) return false
+    if (effect.to === CARD_ZONE.HAND && player.hand.length >= BATTLE_RULES.HAND_LIMIT) return false
 
     const card = cardsById.get(entry.cardId)!
 
-    if (effect.to === 'board') {
+    if (effect.to === CARD_ZONE.BOARD) {
       const fixed = designatedSlot(state, owner, card.id)
       const open = emptySlots(player)
       const replace = !open.length && effect.replaceIfBoardFull === true
 
-      if (card.type !== 'unit' || (!replace && !open.length) || !conditionsMet(state, owner, card.admissionConditions)) return false
+      if (card.type !== CARD_TYPES.UNIT || (!replace && !open.length) || !conditionsMet(state, owner, card.admissionConditions)) return false
       if (fixed !== undefined && !open.includes(fixed)) return false
       if (replace && !player.board.some(existing => existing && existing.cardId !== entry.cardId)) return false
 
@@ -75,7 +79,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
       return true
     }
     if (!effect.to || !pileName(effect.to)) throw new Error(`Invalid destination '${effect.to}'`)
-    if (effect.to === 'exile' && unit && card.exileReplacement === 'destroy' && controller !== owner) {
+    if (effect.to === CARD_ZONE.EXILE && unit && card.exileReplacement === DESTROY_ON_EXILE && controller !== owner) {
       unit.health = 0
       unit.lastDamagedBy = { owner: controller, instanceId: 0 }
 
@@ -91,14 +95,14 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     delete moved.returnTurn
     if (effect.nextUseCostReduction) moved.nextUseCostReduction = Math.max(moved.nextUseCostReduction ?? 0, effect.nextUseCostReduction)
     if (effect.nextUseMinimumCost) moved.nextUseMinimumCost = Math.max(moved.nextUseMinimumCost ?? 0, effect.nextUseMinimumCost)
-    if (effect.to === 'exile') {
+    if (effect.to === CARD_ZONE.EXILE) {
       if (effect.temporaryExile) {
-        moved.returnTurn = state.turn + MECHANICS.temporaryExileTurns
+        moved.returnTurn = state.turn + MECHANICS.TEMPORARY_EXILE_TURNS
         moved.lastSlot = slot
       }
       addStat(state.players[controller], STAT.EXILES)
-      recordBattleEvent(state, owner, { kind: 'exile' }, { targets: [cardSubject(owner, entry)] })
-      state.events.push({ kind: 'trigger', owner, source: moved, trigger: TRIGGER.EXILE })
+      recordBattleEvent(state, owner, { kind: BATTLE_EVENT.EXILE }, { targets: [cardSubject(owner, entry)] })
+      state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source: moved, trigger: TRIGGER.EXILE })
     }
     player[effect.to].push(moved)
     refreshAuras(state)

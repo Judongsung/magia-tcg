@@ -16,7 +16,9 @@ export function DeckCardList({ entries, text, onRemove, owner }: {
   const compare = cardOrder(text.cards, document.documentElement.lang)
   const rows = entries.map(({ cardId, count }) => {
     const card = cardsById.get(cardId)
+
     if (!card) throw new Error(`Unknown deck card: ${cardId}`)
+
     return { card, count }
   }).sort((a, b) => compare(a.card, b.card))
 

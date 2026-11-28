@@ -1,3 +1,4 @@
+import { TITLE_MENU } from '../../constants/title.ts'
 import type { GameText } from '../../locales/types.ts'
 import type { TitleMenuItem } from './types.ts'
 
@@ -15,7 +16,7 @@ export function TitleMenu({ items, labels, onSelect }: TitleMenuProps) {
           <button
             type="button"
             className="menu-button"
-            aria-haspopup={item === 'start' || item === 'previous' || item === 'tutorial' ? undefined : 'dialog'}
+            aria-haspopup={item === TITLE_MENU.START || item === TITLE_MENU.PREVIOUS || item === TITLE_MENU.TUTORIAL ? undefined : 'dialog'}
             onClick={() => onSelect(item)}
           >
             {labels[item]}

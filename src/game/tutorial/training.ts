@@ -1,4 +1,5 @@
-import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET } from '../../constants/battle.ts'
+import { PRESET_DECK_ID } from '../../constants/decks.ts'
+import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET, TUTORIAL_WIN_ACTION, BATTLE_FIELD } from '../../constants/battle.ts'
 import { decks } from '../../data/decks/index.ts'
 import type { TutorialChapter, TutorialStep } from '../../data/tutorial/chapters.ts'
 import { placeUnit } from '../battle/board.ts'
@@ -7,10 +8,10 @@ import type { BattleAction, BattleState } from '../battle/types.ts'
 import type { BattleDecks } from '../decks/definition.ts'
 
 const SEED_BASE = 61000
-export const trainingDecks: BattleDecks = [decks.find(deck => deck.id === 'deck-tower')!, decks.find(deck => deck.id === 'deck-empire')!]
+export const TRAINING_DECKS: BattleDecks = [decks.find(deck => deck.id === PRESET_DECK_ID.TOWER)!, decks.find(deck => deck.id === PRESET_DECK_ID.EMPIRE)!]
 
 export function createTrainingBattle(chapter: TutorialChapter) {
-  const state = createBattle(trainingDecks, { seed: SEED_BASE + chapter.number, startingPlayer: 1 })
+  const state = createBattle(TRAINING_DECKS, { seed: SEED_BASE + chapter.number, startingPlayer: 1 })
   const [player, enemy] = state.players
 
   state.phase = BATTLE_PHASE.PLAYING
@@ -38,12 +39,12 @@ export function createTrainingBattle(chapter: TutorialChapter) {
 }
 
 export function matchesTrainingStep(state: BattleState, step: TutorialStep, action: BattleAction) {
-  if (step.action === 'win' || step.action === BATTLE_ACTION.ATTACK) {
+  if (step.action === TUTORIAL_WIN_ACTION || step.action === BATTLE_ACTION.ATTACK) {
     return action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET
   }
   if (action.type !== step.action) return false
-  if (!('cardId' in step)) return true
-  if (!('instanceId' in action)) return false
+  if (!(BATTLE_FIELD.CARD_ID in step)) return true
+  if (!(BATTLE_FIELD.INSTANCE_ID in action)) return false
 
   const card = state.players[0].hand.find(entry => entry.instanceId === action.instanceId)
 
@@ -51,7 +52,7 @@ export function matchesTrainingStep(state: BattleState, step: TutorialStep, acti
   if (step.targetOwner === undefined) return true
 
   const board = state.players[step.targetOwner].board
-  const targets = 'choices' in action ? Object.values(action.choices ?? {}) : []
+  const targets = BATTLE_FIELD.CHOICES in action ? Object.values(action.choices ?? {}) : []
 
   return targets.some(id => board.some(unit => unit?.instanceId === id))
 }

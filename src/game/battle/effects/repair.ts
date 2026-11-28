@@ -1,3 +1,4 @@
+import { BATTLE_EVENT } from '../../../constants/battleEvents.ts'
 import { drawCards } from '../setup.ts'
 import { historySubject, recordBattleEvent } from '../history.ts'
 import type { BattleLogSubject } from '../types.ts'
@@ -19,7 +20,7 @@ export const repair: EffectHandler = {
     }
 
     state.players[owner].repairsPerformed += totalRepaired
-    if (totalRepaired > 0) recordBattleEvent(state, owner, { kind: 'repair', amount: totalRepaired }, { targets })
+    if (totalRepaired > 0) recordBattleEvent(state, owner, { kind: BATTLE_EVENT.REPAIR, amount: totalRepaired }, { targets })
     if (totalRepaired > 0 && effect.drawOnSuccess) {
       drawCards(state, owner, effect.drawOnSuccess)
     }

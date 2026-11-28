@@ -1,3 +1,4 @@
+import { RESOLUTION_STEP } from '../../../constants/battleEvents.ts'
 import { TRIGGER } from '../../../constants/effects.ts'
 import { automaticSelection, usesAutomaticChoices } from '../autoChoice.ts'
 import type { EffectContext } from './types.ts'
@@ -13,7 +14,7 @@ export function effectDecision(context: EffectContext, key: string, candidates: 
 
   if (usesAutomaticChoices(state, owner)) return automaticSelection(state, options)[key]
 
-  state.pendingChoice = { owner, options, step: { kind: 'effect', owner, source, effect: continuation,
+  state.pendingChoice = { owner, options, step: { kind: RESOLUTION_STEP.EFFECT, owner, source, effect: continuation,
     trigger: TRIGGER.PLAY, path, choices, targetIds, secondaryIds, context: context.context } }
 
   return undefined

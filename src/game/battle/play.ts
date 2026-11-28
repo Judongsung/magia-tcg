@@ -1,6 +1,9 @@
+import { heroPowerInstanceId } from './players.ts'
+import { RESOLUTION_STEP, BATTLE_EVENT } from '../../constants/battleEvents.ts'
+import { CARD_TYPES, CARD_TAG } from '../../constants/cards.ts'
 import { BATTLE_RULES } from '../../constants/battle.ts'
 import { STAT } from '../../constants/battleStats.ts'
-import { TRIGGER } from '../../constants/effects.ts'
+import { TRIGGER, EQUIPMENT_HOST_KEY } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
 import { refreshAuras } from './auras.ts'
@@ -15,43 +18,46 @@ import type { BattleCard, BattleState, EffectSelections, PlayerIndex } from './t
 import { detach } from './zones.ts'
 import { planSteps } from './planSteps.ts'
 
+const CLUE_RECORD_ID = 'neutral-clue-record'
+
 export function playEntry(state: BattleState, owner: PlayerIndex, source: BattleCard, choices: EffectSelections = {}, slot?: number, options: EffectSelections[] = []) {
   const player = state.players[owner]
   const card = cardsById.get(source.cardId)!
   const handIndex = player.hand.findIndex(entry => entry.instanceId === source.instanceId)
-  const trigger = { kind: 'trigger', owner, source, trigger: TRIGGER.PLAY } as const
+  const trigger = { kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger: TRIGGER.PLAY } as const
   const awaitingCard = options.some(option => Object.keys(option).length > 0)
   const steps = awaitingCard ? [] : planSteps(state, trigger, choices)
   const cost = effectiveCardCost(source, card, state, owner)
 
-  const hostId = card.type === 'equipment' ? choices[card.equip?.targetKey ?? 'host'] : undefined
+  const hostId = card.type === CARD_TYPES.EQUIPMENT ? choices[card.equip?.targetKey ?? EQUIPMENT_HOST_KEY] : undefined
   const historyIndex = state.history.length
 
-  recordBattleEvent(state, owner, { kind: 'play', cardId: card.id }, plannedTargets(state, owner, steps, hostId))
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.PLAY, cardId: card.id }, plannedTargets(state, owner, steps, hostId))
   player.mana -= cost
   player.hand.splice(handIndex, 1)
   delete source.nextUseCostReduction
   delete source.nextUseMinimumCost
 
-  if (card.type === 'unit' && slot !== undefined) {
+  if (card.type === CARD_TYPES.UNIT && slot !== undefined) {
     placeUnit(state, owner, slot, source)
     addStat(player, STAT.UNITS_PLAYED)
     queueTrigger(state, owner, source, TRIGGER.ENTER)
-  } else if (card.type === 'spell') {
+  } else if (card.type === CARD_TYPES.SPELL) {
     player.graveyard.push(source)
     addStat(player, STAT.SPELLS)
     addStat(player, STAT.TURN_SPELLS)
     addStat(player, STAT.SPELL_MANA, cost)
-  } else if (card.type === 'project') {
+  } else if (card.type === CARD_TYPES.PROJECT) {
     startProject(state, owner, source)
-  } else if (card.type === 'equipment') {
-    const host = boardUnit(state, choices[card.equip?.targetKey ?? 'host'])!
+  } else if (card.type === CARD_TYPES.EQUIPMENT) {
+    const host = boardUnit(state, choices[card.equip?.targetKey ?? EQUIPMENT_HOST_KEY])!
 
     host.equipment ??= []
-    while (host.equipment.length >= BATTLE_RULES.equipmentLimit) detach(state, owner, host, host.equipment[0])
+    while (host.equipment.length >= BATTLE_RULES.EQUIPMENT_LIMIT) detach(state, owner, host, host.equipment[0])
     host.equipment.push(source)
 
     const attached = cardsById.get(host.cardId)!.equipmentAttachedBuff
+
     if (attached && (!attached.once || !host.equipmentBonusUsed)) {
       host.attack += attached.attack ?? 0
       host.health += attached.health ?? 0
@@ -61,18 +67,18 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
     queueTrigger(state, owner, source, TRIGGER.EQUIP, { hostId: host.instanceId })
   } else throw new Error(`Invalid play for '${card.id}'`)
 
-  if (card.tags.includes('association')) addStat(player, STAT.ASSOCIATION)
-  if (card.tags.includes('undying-ember')) {
+  if (card.tags.includes(CARD_TAG.ASSOCIATION)) addStat(player, STAT.ASSOCIATION)
+  if (card.tags.includes(CARD_TAG.UNDYING_EMBER)) {
     addStat(player, STAT.EMBERS)
     addStat(player, STAT.TURN_EMBERS)
   }
-  if (card.id === 'neutral-clue-record') {
+  if (card.id === CLUE_RECORD_ID) {
     addStat(player, STAT.CLUES)
     addStat(player, STAT.TURN_CLUES)
   }
   refreshAuras(state)
   refreshProjects(state)
-  state.actionSteps.unshift(...steps, { kind: 'deaths' })
+  state.actionSteps.unshift(...steps, { kind: RESOLUTION_STEP.DEATHS })
   if (awaitingCard) {
     state.pendingChoice = { owner, step: trigger, options, committedPlay: { choices, historyIndex } }
   }
@@ -81,10 +87,10 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
 export function activateHeroPower(state: BattleState, owner: PlayerIndex, choices: EffectSelections) {
   const player = state.players[owner]
   const hero = heroes.find(hero => hero.id === player.heroId)!
-  const source = { instanceId: -1 - owner, cardId: hero.id }
-  const steps = planSteps(state, { kind: 'trigger', owner, source, trigger: TRIGGER.PLAY, effects: hero.power.effects }, choices)
+  const source = { instanceId: heroPowerInstanceId(owner), cardId: hero.id }
+  const steps = planSteps(state, { kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger: TRIGGER.PLAY, effects: hero.power.effects }, choices)
 
-  recordBattleEvent(state, owner, { kind: 'power', heroId: hero.id }, plannedTargets(state, owner, steps))
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.POWER, heroId: hero.id }, plannedTargets(state, owner, steps))
   player.mana -= hero.power.cost
   player.powerUsed = true
   addStat(player, STAT.HERO_POWERS)

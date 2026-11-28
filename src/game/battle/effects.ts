@@ -1,3 +1,4 @@
+import { RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { BATTLE_RULES } from '../../constants/battle.ts'
 import { TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
@@ -15,7 +16,7 @@ import { placeSummonedUnit } from './effects/summon.ts'
 import { refreshProjects } from './projects.ts'
 import { randomIndex } from './random.ts'
 import { checkHeroDefeats } from './result.ts'
-import type { BattleState, EffectSelections } from './types.ts'
+import type { BattleState, EffectSelections, ResolutionStep } from './types.ts'
 import { planSteps } from './planSteps.ts'
 import { turnStep } from './turnEffects.ts'
 import { cardSubject, plannedTargets } from './history.ts'
@@ -29,7 +30,8 @@ function finishPlacement(state: BattleState, slot: number) {
     victim.health = 0
     delete victim.lastDamagedBy
     state.pendingSummon = null
-    state.actionSteps.unshift({ kind: 'deaths' }, { kind: 'replace', pending: { ...pending, replace: false }, slot })
+    state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, { kind: RESOLUTION_STEP.REPLACE, pending: { ...pending, replace: false }, slot })
+
     return
   }
 
@@ -51,7 +53,7 @@ export function resumeChoice(state: BattleState, choices: EffectSelections) {
   const pending = state.pendingChoice!
 
   state.pendingChoice = null
-  if (pending.step.kind === 'trigger') {
+  if (pending.step.kind === RESOLUTION_STEP.TRIGGER) {
     const play = pending.committedPlay
     const steps = planSteps(state, pending.step, { ...play?.choices, ...choices })
 
@@ -66,15 +68,86 @@ export function resumeChoice(state: BattleState, choices: EffectSelections) {
       state.events.unshift(...steps)
     }
   }
-  if (pending.step.kind === 'effect') state.events.unshift({ ...pending.step, choices: { ...pending.step.choices, ...choices } })
+  if (pending.step.kind === RESOLUTION_STEP.EFFECT) state.events.unshift({ ...pending.step, choices: { ...pending.step.choices, ...choices } })
   runEffects(state)
+}
+
+type StepByKind = { [Step in ResolutionStep as Step['kind']]: Step }
+type StepHandlers = {
+  [Kind in keyof StepByKind]: (state: BattleState, step: StepByKind[Kind], queue: ResolutionStep[]) => void
+}
+
+const STEP_HANDLERS: StepHandlers = {
+  [RESOLUTION_STEP.AFTER_ATTACK]: (state, step) => afterAttack(state, step.owner, step.attackerId, step.killed),
+  [RESOLUTION_STEP.TURN]: turnStep,
+  [RESOLUTION_STEP.BLAST]: (state, step) => damageHero(state, step.owner, step.amount, false, step.damageSource),
+  [RESOLUTION_STEP.REPLACE](state, step) {
+    const slots = emptySlots(state.players[step.pending.boardOwner])
+
+    if (slots.length) {
+      state.pendingSummon = step.pending
+      if (slots.includes(step.slot)) finishPlacement(state, step.slot)
+    }
+  },
+  [RESOLUTION_STEP.DEATHS](state) {
+    collectDeaths(state)
+    if (!state.events.length) checkHeroDefeats(state)
+  },
+  [RESOLUTION_STEP.ROLL](state, step, queue) {
+    if (step.count <= 0) return
+
+    const options = step.effect.options!
+    const option = options[randomIndex(state, options.length)]
+
+    queue.unshift({ kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source, trigger: TRIGGER.PLAY, effects: option.effects },
+      { ...step, count: step.count - 1 })
+  },
+  [RESOLUTION_STEP.TRIGGER](state, step, queue) {
+    const effects = step.effects ?? cardsById.get(step.source.cardId)!.effects
+    const plans = effectSelections(state, step.owner, step.source.instanceId, effects,
+      step.effects ? undefined : step.trigger, step.context, true, {}, step.path)
+
+    if (!usesAutomaticChoices(state, step.owner) && plans[0] && Object.keys(plans[0]).length) {
+      state.pendingChoice = { owner: step.owner, step, options: plans }
+
+      return
+    }
+
+    const choices = usesAutomaticChoices(state, step.owner) ? automaticSelection(state, plans) : plans[0] ?? {}
+
+    queue.unshift(...planSteps(state, step, choices))
+  },
+  [RESOLUTION_STEP.EFFECT](state, step, queue) {
+    const handler = getEffectHandler(step.effect.type)
+
+    if (!handler) throw new Error(`Unsupported effect '${step.effect.type}' on ${step.source.cardId}`)
+
+    const historyStart = state.history.length
+    const branch = handler.apply({ state, ...step })
+    const source = cardSubject(step.owner, step.source)
+
+    for (const entry of state.history.slice(historyStart)) entry.source ??= source
+    if (state.pendingSummon) state.pendingSummon.source = source
+
+    if (branch) {
+      queue.unshift(...planSteps(state, { kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source,
+        trigger: step.trigger, effects: branch.effects, path: branch.path, context: branch.context ?? step.context }, step.choices))
+    }
+    if (handler.refreshAuras) refreshAuras(state)
+  },
+}
+
+function resolveStep<Kind extends keyof StepByKind>(
+  state: BattleState, step: StepByKind[Kind] & { kind: Kind }, queue: ResolutionStep[],
+) {
+  STEP_HANDLERS[step.kind](state, step, queue)
 }
 
 export function runEffects(state: BattleState) {
   let processed = 0
 
   while (!state.result && !state.pendingChoice) {
-    if (++processed > BATTLE_RULES.eventLimit) throw new Error('Battle resolution exceeded its event limit')
+    if (++processed > BATTLE_RULES.EVENT_LIMIT) throw new Error('Battle resolution exceeded its event limit')
     if (state.pendingSummon) {
       const pending = state.pendingSummon
       const fixed = designatedSlot(state, pending.boardOwner, pending.cardId)
@@ -89,62 +162,11 @@ export function runEffects(state: BattleState) {
     const step = queue.shift()
 
     if (!step) break
-    if (step.kind === 'after-attack') afterAttack(state, step.owner, step.attackerId, step.killed)
-    if (step.kind === 'turn') turnStep(state, step)
-    if (step.kind === 'blast') damageHero(state, step.owner, step.amount, false, step.damageSource)
-    if (step.kind === 'replace') {
-      const slots = emptySlots(state.players[step.pending.boardOwner])
+    if (step.kind === RESOLUTION_STEP.EFFECT && !conditionsMet(state, step.owner, step.effect.conditions)) continue
 
-      if (slots.length) {
-        state.pendingSummon = step.pending
-        if (slots.includes(step.slot)) finishPlacement(state, step.slot)
-      }
-    }
-    if (step.kind === 'deaths') {
-      collectDeaths(state)
-      if (!state.events.length) checkHeroDefeats(state)
-    }
-    if (step.kind === 'roll' && step.count > 0) {
-      const options = step.effect.options!
-      const option = options[randomIndex(state, options.length)]
+    resolveStep(state, step, queue)
+    if (step.kind === RESOLUTION_STEP.TRIGGER && state.pendingChoice) return
 
-      queue.unshift({ kind: 'trigger', owner: step.owner, source: step.source, trigger: TRIGGER.PLAY, effects: option.effects },
-        { ...step, count: step.count - 1 })
-    }
-    if (step.kind === 'trigger') {
-      const effects = step.effects ?? cardsById.get(step.source.cardId)!.effects
-      const plans = effectSelections(state, step.owner, step.source.instanceId, effects,
-        step.effects ? undefined : step.trigger, step.context, true, {}, step.path)
-
-      if (!usesAutomaticChoices(state, step.owner) && plans[0] && Object.keys(plans[0]).length) {
-        state.pendingChoice = { owner: step.owner, step, options: plans }
-        return
-      }
-
-      const choices = usesAutomaticChoices(state, step.owner) ? automaticSelection(state, plans) : plans[0] ?? {}
-
-      queue.unshift(...planSteps(state, step, choices))
-    }
-    if (step.kind === 'effect') {
-      if (!conditionsMet(state, step.owner, step.effect.conditions)) continue
-
-      const handler = getEffectHandler(step.effect.type)
-
-      if (!handler) throw new Error(`Unsupported effect '${step.effect.type}' on ${step.source.cardId}`)
-
-      const historyStart = state.history.length
-      const branch = handler.apply({ state, ...step })
-      const source = cardSubject(step.owner, step.source)
-
-      for (const entry of state.history.slice(historyStart)) entry.source ??= source
-      if (state.pendingSummon) state.pendingSummon.source = source
-
-      if (branch) {
-        queue.unshift(...planSteps(state, { kind: 'trigger', owner: step.owner, source: step.source,
-          trigger: step.trigger, effects: branch.effects, path: branch.path, context: branch.context ?? step.context }, step.choices))
-      }
-      if (handler.refreshAuras) refreshAuras(state)
-    }
     refreshProjects(state)
   }
   if (state.result) {

@@ -1,11 +1,12 @@
+import { opponent } from './players.ts'
+import { BATTLE_EVENT, RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, COMBAT_TAGS, HERO_TARGET } from '../../constants/battle.ts'
-import { HEART, MECHANICS } from '../../constants/battleMechanics.ts'
+import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../constants/battleMechanics.ts'
 import { STAT } from '../../constants/battleStats.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { grantTag, inFormation } from './auras.ts'
 import { addStat } from './conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
-import { opponent } from './setup.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from './history.ts'
 import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex } from './types.ts'
 
@@ -40,7 +41,7 @@ function beatAfterAttack(state: BattleState, owner: PlayerIndex, attacker: Battl
 
   if (!attacker.tags.includes(HEART.TAG) || !facing) return
 
-  const limit = (player.statuses.technologyProgress?.stacks ?? 0) >= MECHANICS.beatTechnology ? MECHANICS.upgradedBeatUses : MECHANICS.beatUses
+  const limit = (player.statuses[STATUS.TECHNOLOGY]?.stacks ?? 0) >= MECHANICS.BEAT_TECHNOLOGY ? MECHANICS.UPGRADED_BEAT_USES : MECHANICS.BEAT_USES
 
   for (const beat of player.board) {
     if (beat?.cardId !== HEART.BEAT || !inFormation(state, owner, beat)) continue
@@ -52,7 +53,7 @@ function beatAfterAttack(state: BattleState, owner: PlayerIndex, attacker: Battl
     if ((beat.beatUses ?? 0) >= limit) continue
 
     beat.beatUses = (beat.beatUses ?? 0) + 1
-    dealDamage(state, owner, beat.instanceId, facing.instanceId, MECHANICS.beatDamage)
+    dealDamage(state, owner, beat.instanceId, facing.instanceId, MECHANICS.BEAT_DAMAGE)
   }
 }
 
@@ -68,17 +69,17 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
   const enemy = opponent(owner)
   const victim = defender ? cardSubject(enemy, defender) : heroSubject(state, enemy)
 
-  recordBattleEvent(state, owner, { kind: 'attack', attackerId, attackPower: attack, target, cardId: card.id, defenderId: defender?.cardId }, { targets: [victim] })
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.ATTACK, attackerId, attackPower: attack, target, cardId: card.id, defenderId: defender?.cardId }, { targets: [victim] })
   addStat(player, STAT.ATTACKS)
   addStat(player, STAT.TURN_ATTACKS)
   attacker.attacked = true
   loseTag(attacker, COMBAT_TAGS.STEALTH)
 
-  const dealt = dealDamage(state, owner, attackerId, target, attack, 'combat')
+  const dealt = dealDamage(state, owner, attackerId, target, attack, DAMAGE_KIND.COMBAT)
   const killed = defender && defender.health <= 0
 
   if (attacker.tags.includes(COMBAT_TAGS.LIFESTEAL)) healHero(state, owner, dealt, cardSubject(owner, attacker))
-  if (defender && !rose) dealDamage(state, opponent(owner), defender.instanceId, attackerId, retaliation, 'combat')
+  if (defender && !rose) dealDamage(state, opponent(owner), defender.instanceId, attackerId, retaliation, DAMAGE_KIND.COMBAT)
   if (target === HERO_TARGET) {
     const weapon = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.heroAttackWinGoal)
 
@@ -91,7 +92,7 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
     }
   }
   beatAfterAttack(state, owner, attacker)
-  state.actionSteps.push({ kind: 'deaths' }, { kind: 'after-attack', owner, attackerId, killed: Boolean(killed) })
+  state.actionSteps.push({ kind: RESOLUTION_STEP.DEATHS }, { kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, killed: Boolean(killed) })
 }
 
 export function afterAttack(state: BattleState, owner: PlayerIndex, attackerId: number, killed: boolean) {

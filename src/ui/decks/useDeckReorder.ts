@@ -1,6 +1,6 @@
+import { DRAG_THRESHOLD_PX } from '../../constants/input.ts'
 import { useEffect, useRef, useState, type PointerEvent, type MouseEvent } from 'react'
 
-const DRAG_THRESHOLD = 6
 const SCROLL_EDGE = 36
 
 interface Gesture {
@@ -31,6 +31,7 @@ export function useDeckReorder(move?: (from: string, to: string) => void) {
     if (!event.isPrimary || event.button !== 0) return
 
     suppressClick.current = false
+
     const element = event.target as HTMLElement
     const tile = element.closest<HTMLElement>('[data-deck-id]')
     const id = tile?.dataset.deckId
@@ -55,15 +56,17 @@ export function useDeckReorder(move?: (from: string, to: string) => void) {
 
     current.x = event.clientX
     current.y = event.clientY
-    if (current.frame !== undefined || Math.hypot(current.x - current.startX, current.y - current.startY) < DRAG_THRESHOLD) return
+    if (current.frame !== undefined || Math.hypot(current.x - current.startX, current.y - current.startY) < DRAG_THRESHOLD_PX) return
 
     suppressClick.current = true
+
     const grid = event.currentTarget
 
     function update() {
       if (!current || gesture.current !== current) return
 
       const bounds = grid.getBoundingClientRect()
+
       if (current.x >= bounds.left && current.x <= bounds.right && current.y >= bounds.top && current.y <= bounds.bottom) {
         const top = Math.max(0, SCROLL_EDGE - (current.y - bounds.top))
         const bottom = Math.max(0, SCROLL_EDGE - (bounds.bottom - current.y))
@@ -85,6 +88,7 @@ export function useDeckReorder(move?: (from: string, to: string) => void) {
     if (event.type === 'pointerup' && current.frame !== undefined) {
       current.x = event.clientX
       current.y = event.clientY
+
       const target = targetAt(event.currentTarget, current)
 
       if (target && target !== current.id) move?.(current.id, target)

@@ -1,3 +1,4 @@
+import { BATTLE_EVENT } from '../../../constants/battleEvents.ts'
 import { STAT } from '../../../constants/battleStats.ts'
 import { STATUS } from '../../../constants/battleMechanics.ts'
 import { addStat } from '../conditions.ts'
@@ -32,7 +33,7 @@ export const applyStatus: EffectHandler = {
       if (added > 0 && (status === STATUS.POISON || status === STATUS.EXPLOSIVE || status === STATUS.LIFESTEAL)) {
         const victim = historySubject(state, owner, id)!
 
-        recordBattleEvent(state, target.side, { kind: 'poison' }, { targets: [victim] })
+        recordBattleEvent(state, target.side, { kind: BATTLE_EVENT.POISON }, { targets: [victim] })
       }
       if (status === STATUS.TECHNOLOGY && target.hero && owner === target.side) addStat(state.players[owner], STAT.TECHNOLOGY, added)
     }

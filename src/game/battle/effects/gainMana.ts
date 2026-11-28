@@ -5,6 +5,6 @@ export const gainMana: EffectHandler = {
   apply({ state, owner, effect }) {
     const player = state.players[owner]
 
-    player.mana = Math.min(BATTLE_RULES.manaLimit, player.mana + effect.amount!)
+    player.mana = Math.min(BATTLE_RULES.MANA_LIMIT, player.mana + effect.amount!)
   },
 }

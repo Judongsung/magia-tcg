@@ -1,3 +1,4 @@
+import { TITLE_MENU } from '../../constants/title.ts'
 import { lazy, Suspense, useRef, useState } from 'react'
 import type { BattleDecks } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -7,8 +8,8 @@ import { Encyclopedia } from '../collection/Encyclopedia.tsx'
 import './title.css'
 
 const FreeBattleSetup = lazy(() => import('../battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
-const menuItems: readonly TitleMenuItem[] = ['start', 'tutorial', 'encyclopedia', 'settings']
-const modeItems: readonly TitleMenuItem[] = ['roguelike', 'freeBattle', 'previous']
+const MENU_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.SETTINGS]
+const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
 const backgroundUrls = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
   .map(path => import.meta.env.BASE_URL + path.slice('/public/'.length))
 
@@ -32,19 +33,22 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
 
   function selectItem(item: TitleMenuItem) {
-    if (item === 'roguelike') {
+    if (item === TITLE_MENU.ROGUELIKE) {
       onAdventure()
+
       return
     }
-    if (item === 'tutorial') {
+    if (item === TITLE_MENU.TUTORIAL) {
       onTutorial()
+
       return
     }
-    if (item === 'start' || item === 'previous') {
-      setChoosingMode(item === 'start')
+    if (item === TITLE_MENU.START || item === TITLE_MENU.PREVIOUS) {
+      setChoosingMode(item === TITLE_MENU.START)
+
       return
     }
-    if (item === 'freeBattle') setBattleOpen(true)
+    if (item === TITLE_MENU.FREE_BATTLE) setBattleOpen(true)
     panels.current[item]?.showModal()
   }
 
@@ -54,7 +58,7 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
       <section className="title-content" aria-labelledby="game-title">
         <span className="card-mark" aria-hidden="true" />
         <h1 id="game-title">{text.name}</h1>
-        <TitleMenu items={choosingMode ? modeItems : menuItems} labels={text} onSelect={selectItem} />
+        <TitleMenu items={choosingMode ? MODE_ITEMS : MENU_ITEMS} labels={text} onSelect={selectItem} />
       </section>
       <dialog className="title-panel" aria-labelledby="heading-settings" ref={element => { panels.current.settings = element }}>
         <h2 id="heading-settings">{text.settings}</h2>

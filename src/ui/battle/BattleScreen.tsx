@@ -1,10 +1,15 @@
+import { BATTLE_MESSAGE_KEY } from '../../constants/locales.ts'
+import { DECK_FIELD } from '../../constants/decks.ts'
+import { BATTLE_SELECTION } from '../../constants/input.ts'
+import { LOG_SUBJECT } from '../../constants/battleEvents.ts'
+import { EFFECT_TARGET } from '../../constants/effects.ts'
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
 import type { BattleAction, BattleCard, BattleState, EffectSelections, PlayerIndex } from '../../game/battle/types.ts'
-import { battleMessage, progressText } from '../../locales/battleText.ts'
+import { battleMessage, battleResultText, progressText } from '../../locales/battleText.ts'
 import { cardProgress } from '../../game/battle/cardProgress.ts'
 import { CardProgressContext } from '../shared/cardProgressContext.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
@@ -20,7 +25,7 @@ import { BattleHistory } from './BattleHistory.tsx'
 import { MulliganPanel } from './MulliganPanel.tsx'
 import { chooseMulligan } from '../../game/ai/mulligan.ts'
 import { useOpponentTurn } from './useOpponentTurn.ts'
-import { BATTLE_ACTION, BATTLE_PHASE } from '../../constants/battle.ts'
+import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET, BATTLE_FIELD } from '../../constants/battle.ts'
 import { matchesTrainingStep } from '../../game/tutorial/training.ts'
 import type { TutorialStep } from '../../data/tutorial/chapters.ts'
 import { actionChoices, nextEffectChoices, optionLabel, type EffectOption } from './effectChoices.ts'
@@ -31,8 +36,8 @@ import { CardFace, FieldRow, HeroBanner, FieldResources } from './BattlePieces.t
 import { ZoneButtons, ZoneDialog, type ZoneSelection } from './BattleZones.tsx'
 import './battle-screen.css'
 
-type Selection = { kind: 'hand' | 'attack'; id: number; slot?: number }
-  | { kind: 'power'; placement?: BattleState }
+type Selection = { kind: typeof BATTLE_SELECTION.HAND | typeof BATTLE_SELECTION.ATTACK; id: number; slot?: number }
+  | { kind: typeof BATTLE_SELECTION.POWER; placement?: BattleState }
 
 export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, onFinish }: {
   decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
@@ -53,29 +58,38 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
 
     return step ? legal.filter(action => matchesTrainingStep(state, step, action)) : legal
   }, [state, step])
-  const powerPlacement = selection?.kind === 'power' ? selection.placement : undefined
+  const powerPlacement = selection?.kind === BATTLE_SELECTION.POWER ? selection.placement : undefined
   const placementActions = useMemo(() => powerPlacement ? legalBattleActions(powerPlacement, 0) : actions, [powerPlacement, actions])
   const pendingSummon = powerPlacement?.pendingSummon ?? state.pendingSummon
   const [me, enemy] = state.players
   const labels = text.battle
   const selectedActions = actions.filter(a => {
-    if (selection?.kind === 'hand') return 'instanceId' in a && a.instanceId === selection.id
-    if (selection?.kind === 'attack') return a.type === 'attack' && a.attackerId === selection.id
+    if (selection?.kind === BATTLE_SELECTION.HAND) return BATTLE_FIELD.INSTANCE_ID in a && a.instanceId === selection.id
+    if (selection?.kind === BATTLE_SELECTION.ATTACK) return a.type === BATTLE_ACTION.ATTACK && a.attackerId === selection.id
 
-    return selection?.kind === 'power' && a.type === 'hero-power'
+    return selection?.kind === BATTLE_SELECTION.POWER && a.type === BATTLE_ACTION.POWER
   })
-  const isPlacement = Boolean(pendingSummon) || (selection?.kind === 'hand' && selection.slot === undefined && selectedActions.some(a => a.type === 'summon'))
-  const choices = powerPlacement ? [] : state.pendingChoice ? actions : selectedActions.filter(a => a.type !== 'attack' &&
-    (a.type !== 'summon' || (selection?.kind === 'hand' && selection.slot === a.slot)))
+  const isPlacement = Boolean(pendingSummon) || (selection?.kind === BATTLE_SELECTION.HAND && selection.slot === undefined && selectedActions.some(a => a.type === BATTLE_ACTION.SUMMON))
+  let choices: BattleAction[] = []
+
+  if (!powerPlacement) {
+    choices = state.pendingChoice ? actions : selectedActions.filter(action => action.type !== BATTLE_ACTION.ATTACK &&
+      (action.type !== BATTLE_ACTION.SUMMON || (selection?.kind === BATTLE_SELECTION.HAND && selection.slot === action.slot)))
+  }
+
   const decision = nextEffectChoices(choices, picked, state)
   const directOption = (value: number | string | undefined) => decision.options.find(option => option.direct && option.value === value)
   const menuOptions = decision.options.filter(option => !option.direct)
-  const activeCard = selection?.kind === 'hand' ? me.hand.find(entry => entry.instanceId === selection.id)?.cardId
-    : state.pendingChoice && 'source' in state.pendingChoice.step ? state.pendingChoice.step.source.cardId : undefined
+  const activeCard = selection?.kind === BATTLE_SELECTION.HAND ? me.hand.find(entry => entry.instanceId === selection.id)?.cardId
+    : state.pendingChoice && BATTLE_FIELD.SOURCE in state.pendingChoice.step ? state.pendingChoice.step.source.cardId : undefined
   const ability = activeCard ? text.cards[activeCard] ?? text.heroes[activeCard]?.power : text.heroes[me.heroId].power
-  const end = actions.find(action => action.type === 'end-turn')
-  const turn = state.result ? labels[state.result.winner === null ? 'tie' : state.result.winner === 0 ? 'victory' : 'defeat']
-    : state.active === 0 ? labels.yourTurn : labels.theirTurn
+  const end = actions.find(action => action.type === BATTLE_ACTION.END_TURN)
+  const turnText = state.active === 0 ? labels.yourTurn : labels.theirTurn
+  let instruction = state.result ? battleResultText(text, state.result.winner) : turnText
+
+  if (isPlacement && pendingSummon?.controller !== 1) instruction = labels.chooseSlot
+  else if (selection?.kind === BATTLE_SELECTION.ATTACK) instruction = labels.attackTarget
+  else if (decision.options.some(option => option.direct)) instruction = labels.chooseTarget
 
   function select(next: Selection | null) {
     setPicked({})
@@ -98,16 +112,16 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
 
   useOpponentTurn(state, busy || Boolean(training), commit)
 
-  function preparePower(action: Extract<BattleAction, { type: 'hero-power' }>, confirmed: boolean) {
+  function preparePower(action: Extract<BattleAction, { type: typeof BATTLE_ACTION.POWER }>, confirmed: boolean) {
     const next = applyBattleAction(state, 0, action)
 
     if (next.pendingSummon?.controller === 0) {
       // Use the engine's placement options, but spend mana only when the player picks a slot.
-      select({ kind: 'power', placement: next })
+      select({ kind: BATTLE_SELECTION.POWER, placement: next })
     } else if (confirmed) {
       commit(next)
     } else {
-      select({ kind: 'power' })
+      select({ kind: BATTLE_SELECTION.POWER })
     }
   }
 
@@ -116,21 +130,23 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     if (training && action.type === BATTLE_ACTION.END_TURN) {
       // The original exercise ends at the button press, before the opponent draws.
       training.onResolved(state)
+
       return
     }
-    if (action.type === 'hero-power') {
+    if (action.type === BATTLE_ACTION.POWER) {
       preparePower(action, true)
+
       return
     }
 
-    const base = action.type === 'place-summon' && powerPlacement ? powerPlacement : state
+    const base = action.type === BATTLE_ACTION.PLACE_SUMMON && powerPlacement ? powerPlacement : state
 
     commit(applyBattleAction(base, owner, action))
   }
 
   function selectHand(id: number) {
     selectCard()
-    select({ kind: 'hand', id })
+    select({ kind: BATTLE_SELECTION.HAND, id })
   }
 
   function onHover(owner: PlayerIndex, entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) {
@@ -140,12 +156,12 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   function slotActions(owner: PlayerIndex, slot: number) {
     const unit = state.players[owner].board[slot]
 
-    if (pendingSummon?.boardOwner === owner) return placementActions.filter(a => a.type === 'place-summon' && a.slot === slot)
-    if (isPlacement && owner === 0) return selectedActions.filter(a => a.type === 'summon' && a.slot === slot)
-    if (owner === 1) return selectedActions.filter(a => a.type === 'attack' && a.target === unit?.instanceId)
-    if (selection?.kind === 'hand' || selection?.kind === 'power' || state.pendingChoice || state.pendingSummon) return []
+    if (pendingSummon?.boardOwner === owner) return placementActions.filter(a => a.type === BATTLE_ACTION.PLACE_SUMMON && a.slot === slot)
+    if (isPlacement && owner === 0) return selectedActions.filter(a => a.type === BATTLE_ACTION.SUMMON && a.slot === slot)
+    if (owner === 1) return selectedActions.filter(a => a.type === BATTLE_ACTION.ATTACK && a.target === unit?.instanceId)
+    if (selection?.kind === BATTLE_SELECTION.HAND || selection?.kind === BATTLE_SELECTION.POWER || state.pendingChoice || state.pendingSummon) return []
 
-    return actions.filter(a => a.type === 'attack' && a.attackerId === unit?.instanceId)
+    return actions.filter(a => a.type === BATTLE_ACTION.ATTACK && a.attackerId === unit?.instanceId)
   }
 
   function pickSlot(owner: PlayerIndex, slot: number) {
@@ -155,12 +171,13 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
 
     if (effect) {
       pickEffect(effect)
+
       return
     }
     if (!first) return
     dismissHover()
-    if (first.type === 'attack' && owner === 0) select({ kind: 'attack', id: first.attackerId })
-    else if (first.type === 'summon' && selection?.kind === 'hand' && (options.length > 1 || Object.keys(actionChoices(first)).length)) {
+    if (first.type === BATTLE_ACTION.ATTACK && owner === 0) select({ kind: BATTLE_SELECTION.ATTACK, id: first.attackerId })
+    else if (first.type === BATTLE_ACTION.SUMMON && selection?.kind === BATTLE_SELECTION.HAND && (options.length > 1 || Object.keys(actionChoices(first)).length)) {
       select({ ...selection, slot })
     } else act(first)
   }
@@ -173,30 +190,31 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     dismissHover()
   }
 
-  const heroAttack = selectedActions.find(action => action.type === 'attack' && action.target === 'hero')
-  const powers = actions.filter(action => action.type === 'hero-power')
-  const allyHero = directOption('friendlyHero')
-  const enemyHero = directOption('hero')
+  const heroAttack = selectedActions.find(action => action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET)
+  const powers = actions.filter(action => action.type === BATTLE_ACTION.POWER)
+  const allyHero = directOption(EFFECT_TARGET.FRIENDLY_HERO)
+  const enemyHero = directOption(HERO_TARGET)
 
   function selectPower() {
     const [only] = powers
 
     dismissHover()
     if (powers.length === 1 && !only.choices) preparePower(only, false)
-    else select({ kind: 'power' })
+    else select({ kind: BATTLE_SELECTION.POWER })
   }
 
   function beginDrag(source: HTMLElement) {
-    if (source.dataset.dragSource === 'power') {
-      if (selection?.kind !== 'power') selectPower()
+    if (source.dataset.dragSource === BATTLE_SELECTION.POWER) {
+      if (selection?.kind !== BATTLE_SELECTION.POWER) selectPower()
+
       return
     }
 
     const id = Number(source.dataset.instance)
 
     dismissHover()
-    if (source.dataset.dragSource === 'hand') selectHand(id)
-    else select({ kind: 'attack', id })
+    if (source.dataset.dragSource === BATTLE_SELECTION.HAND) selectHand(id)
+    else select({ kind: BATTLE_SELECTION.ATTACK, id })
   }
 
   function dropOn(target: Element | null) {
@@ -208,31 +226,36 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
       const owner = Number(slot.dataset.owner) as PlayerIndex
       const index = Number(slot.dataset.slot)
       const effect = directOption(state.players[owner].board[index]?.instanceId)
-      const destination = isPlacement || (selection?.kind === 'attack' && owner === 1)
+      const destination = isPlacement || (selection?.kind === BATTLE_SELECTION.ATTACK && owner === 1)
 
       if (effect || (destination && slotActions(owner, index).length)) {
         pickSlot(owner, index)
+
         return
       }
     }
+
     const option = hero ? (hero.dataset.hero === '0' ? allyHero : enemyHero)
       : card ? directOption(Number(card.dataset.hand)) : undefined
 
     if (option) {
       pickEffect(option)
+
       return
     }
     if (heroAttack && hero?.dataset.hero === '1') {
       act(heroAttack)
+
       return
     }
-    if (target?.closest('.arena-field') && !isPlacement && (selection?.kind === 'hand' || selection?.kind === 'power')) {
+    if (target?.closest('.arena-field') && !isPlacement && (selection?.kind === BATTLE_SELECTION.HAND || selection?.kind === BATTLE_SELECTION.POWER)) {
       if (decision.complete && !decision.options.length) {
         act(decision.complete)
+
         return
       }
       // A field drop opens mode selection. A targeted power requires its highlighted target.
-      if (menuOptions.length || (selection.kind === 'hand' && !slot)) return
+      if (menuOptions.length || (selection.kind === BATTLE_SELECTION.HAND && !slot)) return
     }
 
     select(null)
@@ -247,7 +270,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   const canCancel = selection !== null && !state.pendingChoice
   const selectionControls = (confirmAction || canCancel) && <div className="arena-divider__actions">
     {confirmAction && <button type="button" onClick={() => act(confirmAction)}>
-      {selection?.kind === 'hand' ? labels.useCard : confirmAction.type === 'hero-power' ? labels.usePower : text.freeBattle.done}
+      {selection?.kind === BATTLE_SELECTION.HAND ? labels.useCard : confirmAction.type === BATTLE_ACTION.POWER ? labels.usePower : text.freeBattle.done}
     </button>}
     {canCancel && <button type="button" onClick={() => select(null)}>{labels.cancel}</button>}
   </div>
@@ -264,13 +287,13 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
         if (hidden) return <span key={entry.instanceId} className="arena-cardback" aria-hidden="true"><i /></span>
 
         const card = cardsById.get(entry.cardId)!
-        const options = owner === 0 ? actions.filter(a => 'instanceId' in a && a.instanceId === entry.instanceId) : []
+        const options = owner === 0 ? actions.filter(a => BATTLE_FIELD.INSTANCE_ID in a && a.instanceId === entry.instanceId) : []
         const effect = directOption(entry.instanceId)
 
         return <button key={entry.instanceId} type="button" aria-label={text.cards[entry.cardId].name}
           data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)}
-          data-drag-source={options.length && !effect ? 'hand' : undefined}
-          aria-disabled={!options.length && !effect} data-selected={selection?.kind === 'hand' && selection.id === entry.instanceId}
+          data-drag-source={options.length && !effect ? BATTLE_SELECTION.HAND : undefined}
+          aria-disabled={!options.length && !effect} data-selected={selection?.kind === BATTLE_SELECTION.HAND && selection.id === entry.instanceId}
           onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(owner, entry, event.currentTarget) }}
           onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (options.length) selectHand(entry.instanceId) }}>
           <CardFace entry={entry} text={text} cost={effectiveCardCost(entry, card, state, owner)} />
@@ -285,7 +308,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   return <CardProgressContext value={progress}><main className="arena" {...drag.bindings} data-dragging={drag.dragging}
     style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms' } as CSSProperties}>
     <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
-      <h1>{training ? text.title.tutorial : 'mode' in decks[0] ? text.title.roguelike : text.title.freeBattle}</h1>
+      <h1>{training ? text.title.tutorial : DECK_FIELD.MODE in decks[0] ? text.title.roguelike : text.title.freeBattle}</h1>
       {(training || subtitle) && <span>{training?.title ?? subtitle}</span>}</div>
       <nav>{state.phase !== BATTLE_PHASE.MULLIGAN && autoWin}
         <button type="button" onClick={reset}>↻ <span>{training ? text.tutorial.restart : labels.resetSample}</span></button>
@@ -305,13 +328,13 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
           onSlot={i => pickSlot(1, i)} onHover={onHover.bind(null, 1)} />
         <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} onHover={onHover.bind(null, 1)} />
         <div className="arena-divider" role="status"><i />
-          <span>{isPlacement && pendingSummon?.controller !== 1 ? labels.chooseSlot : selection?.kind === 'attack' ? labels.attackTarget : decision.options.some(option => option.direct) ? labels.chooseTarget : turn}</span><i />
+          <span>{instruction}</span><i />
           {!drag.dragging && !busy && menuOptions.length === 0 && selectionControls}
         </div>
         <FieldRow owner={0} board={me.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
-          canDrag={i => !choices.length && slotActions(0, i).some(action => action.type === 'attack')}
+          canDrag={i => !choices.length && slotActions(0, i).some(action => action.type === BATTLE_ACTION.ATTACK)}
           enabled={i => Boolean(directOption(me.board[i]?.instanceId) || slotActions(0, i).length)}
-          selected={selection?.kind === 'attack' ? selection.id : undefined} onSlot={i => pickSlot(0, i)} onHover={onHover.bind(null, 0)} />
+          selected={selection?.kind === BATTLE_SELECTION.ATTACK ? selection.id : undefined} onSlot={i => pickSlot(0, i)} onHover={onHover.bind(null, 0)} />
         <FieldResources player={me} manaLabel={labels.myMana} text={text} onHover={onHover.bind(null, 0)} />
       </div>
       <div className="arena-band arena-band--mine">
@@ -324,7 +347,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
         {state.result && onFinish ? <button className="arena-end" type="button" onClick={() => onFinish(state.result!)}>
           {state.result.winner === 0 ? text.adventure.claimReward : text.title.back}
         </button> : <button className="arena-end" type="button" disabled={!end} onClick={() => { if (end) act(end) }}>
-          {battleMessage(text, state.active === 0 ? 'endTurn' : 'opponentTurnNumber', { turn: state.turn })} <span aria-hidden="true">›</span>
+          {battleMessage(text, state.active === 0 ? BATTLE_MESSAGE_KEY.END_TURN : BATTLE_MESSAGE_KEY.OPPONENT_TURN_NUMBER, { turn: state.turn })} <span aria-hidden="true">›</span>
         </button>}
         <ZoneButtons owner={0} player={me} text={text} open={setZone} />
       </aside>
@@ -356,8 +379,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
       })}
     </EffectChoiceDialog>}
     {opponentPlay && <aside className="arena-opponent-play" role="status">
-      <strong>{opponentPlay.type === 'power' ? labels.opponentUsedPower : labels.opponentPlayed}</strong>
-      {opponentPlay.type === 'power'
+      <strong>{opponentPlay.type === LOG_SUBJECT.POWER ? labels.opponentUsedPower : labels.opponentPlayed}</strong>
+      {opponentPlay.type === LOG_SUBJECT.POWER
         ? <HeroPowerDetails heroId={opponentPlay.id} text={text} />
         : <CardFrame card={cardsById.get(opponentPlay.id)!} text={text} />}
     </aside>}

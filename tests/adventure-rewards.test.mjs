@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ADVENTURE_ACT_COUNT, ADVENTURE_REWARDS } from '../src/constants/adventure.ts'
+import { ADVENTURE_ACT_COUNT, ADVENTURE_REWARDS, ADVENTURE_STEP } from '../src/constants/adventure.ts'
 import { CARD_TYPES, DECK_CARD_TAGS } from '../src/constants/cards.ts'
-import { DECK_LIMITS } from '../src/constants/decks.ts'
+import { DECK_LIMITS, DECK_ISSUES } from '../src/constants/decks.ts'
 import { cardsById } from '../src/data/cards/index.ts'
 import { heroes } from '../src/data/heroes/index.ts'
 import { decks } from '../src/data/decks/index.ts'
@@ -30,7 +30,7 @@ test('특정 유일 카드를 서치하는 카드는 모험 보상에서 제외�
 })
 
 function acceptFirstOptions(state) {
-  const { pick } = ADVENTURE_REWARDS[state.step.kind]
+  const { PICK: pick } = ADVENTURE_REWARDS[state.step.kind]
 
   return chooseAdventureReward(state, state.step.options.slice(0, pick))
 }
@@ -151,7 +151,7 @@ test('카드 제거는 실제 사본 10장을 제시하고 고른 두 사본만 
 test('모험의 첫 전투에 선택한 보상과 일반 카드 3번째 사본을 포함하고 자유 대전은 30장 규칙을 유지한다', () => {
   const start = startAdventureRewards('hero-pyeonggang', 44)
   const rewards = chooseAdventureReward(start, [start.step.options[0]])
-  const picks = rewards.step.options.slice(0, ADVENTURE_REWARDS.cards.pick)
+  const picks = rewards.step.options.slice(0, ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS].PICK)
   const run = chooseAdventureReward(rewards, picks)
   const player = { mode: 'adventure', id: 'adventure-test', heroId: run.heroId, faction: run.faction, cards: run.cards }
   const opponent = decks.find(deck => deck.id === 'deck-empire')
@@ -181,38 +181,41 @@ test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보�
     for (let act = 1; act <= ADVENTURE_ACT_COUNT; act++) {
       assert.equal(state.act, act)
       assert.equal(state.step.kind, 'lead')
-      assert.equal(new Set(state.step.options).size, ADVENTURE_REWARDS.lead.offer)
+      assert.equal(new Set(state.step.options).size, ADVENTURE_REWARDS[ADVENTURE_STEP.LEAD].OFFER)
       for (const id of state.step.options) {
         const card = cardsById.get(id)
+
         assert.ok(lead(card) && canBuildWith(card, hero.faction))
         assert.ok(!unique(card) || !state.cards.some(row => row.cardId === id))
       }
       state = chooseAdventureReward(state, [state.step.options[0]])
-      size += ADVENTURE_REWARDS.lead.pick
+      size += ADVENTURE_REWARDS[ADVENTURE_STEP.LEAD].PICK
 
       for (let reward = 0; reward <= 4; reward++) {
         assert.equal(state.step.kind, 'cards')
+
         const offer = state.step.options.map(id => cardsById.get(id))
         const owned = new Set(state.cards.map(row => row.cardId))
         const hasProject = state.cards.some(row => project(cardsById.get(row.cardId)))
         const availableUnique = adventureRewardCards.some(card => unique(card) && !lead(card) && !owned.has(card.id)
           && canBuildWith(card, hero.faction) && (!hasProject || !project(card)))
 
-        assert.equal(offer.length, ADVENTURE_REWARDS.cards.offer)
+        assert.equal(offer.length, ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS].OFFER)
         assert.equal(new Set(state.step.options).size, offer.length)
         assert.ok(offer.every(card => canBuildWith(card, hero.faction) && !lead(card)))
         assert.ok(offer.filter(unique).every(card => !owned.has(card.id)))
-        assert.ok(offer.filter(project).length <= (hasProject ? 0 : DECK_LIMITS.project))
+        assert.ok(offer.filter(project).length <= (hasProject ? 0 : DECK_LIMITS[DECK_ISSUES.PROJECT]))
         assert.equal(offer.some(unique), availableUnique)
         if (!availableUnique) exhaustedOffers++
 
         // Deliberately take every available unique to exercise pool exhaustion.
         const picks = offer.toSorted((a, b) => Number(unique(b)) - Number(unique(a)))
-          .slice(0, ADVENTURE_REWARDS.cards.pick).map(card => card.id)
+          .slice(0, ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS].PICK).map(card => card.id)
+
         state = chooseAdventureReward(state, picks)
         size += picks.length
         assert.equal(deckSize(state.cards), size)
-        repeatedCommon ||= state.cards.some(row => row.count > DECK_LIMITS.copies)
+        repeatedCommon ||= state.cards.some(row => row.count > DECK_LIMITS[DECK_ISSUES.COPIES])
 
         if (reward < 4) {
           if (reward === 2) {
@@ -236,7 +239,7 @@ test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보�
 
 test('보장된 유일 한 장 외의 칸은 설정한 낮은 확률로만 추가 유일을 제시한다', () => {
   const samples = 1000
-  const { offer, extraUniquePercent } = ADVENTURE_REWARDS.cards
+  const { OFFER: offer, EXTRA_UNIQUE_PERCENT: extraUniquePercent } = ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS]
   let extra = 0
 
   for (let seed = 1; seed <= samples; seed++) {

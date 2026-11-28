@@ -9,6 +9,7 @@ test('효과와 공격이 같은 피격 대상을 사용하고 같은 카드의 
   const state = scenario('emp-recruit')
 
   state.players[0].heroId = 'hero-moses'
+
   const attacker = addUnit(state, 0, 'emp-recruit')
   const target = addUnit(state, 1, 'emp-recruit')
   const twin = addUnit(state, 1, 'emp-recruit')
@@ -47,6 +48,7 @@ test('갈래 선택 후 가능한 대상만 남기고 영웅 피해는 해당 �
   const state = scenario('emp-recruit')
 
   state.players[0].heroId = 'hero-sigmund'
+
   const ally = addUnit(state, 0, 'emp-recruit')
   const powers = legalBattleActions(state, 0).filter(action => action.type === 'hero-power')
   const { options } = nextEffectChoices(powers, {}, state)
@@ -60,6 +62,7 @@ test('갈래 선택 후 가능한 대상만 남기고 영웅 피해는 해당 �
   assert.equal(targets.complete, undefined)
 
   state.players[0].heroId = 'hero-serpentia'
+
   const resolved = applyBattleAction(state, 0, { type: 'hero-power' })
   const motion = battleMotion(resolved.history.slice(state.history.length))
 
@@ -75,6 +78,7 @@ test('발견과 칼라딘의 보물 선택은 실제 카드 ID를 표시하고 �
     const plays = legalBattleActions(state, 0).filter(action => action.instanceId === source.instanceId)
 
     assert.ok(plays.every(play => !play.choices))
+
     const pending = applyBattleAction(state, 0, plays[0])
     const actions = legalBattleActions(pending, 0)
     const { options } = nextEffectChoices(actions, {}, pending)

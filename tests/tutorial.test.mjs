@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { tutorialChapters } from '../src/data/tutorial/chapters.ts'
+import { TUTORIAL_CHAPTERS } from '../src/data/tutorial/chapters.ts'
 import { emptyProgress, finishChapter } from '../src/data/tutorial/progress.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { createTrainingBattle, matchesTrainingStep } from '../src/game/tutorial/training.ts'
@@ -10,11 +10,12 @@ function options(state, step) {
 }
 
 test('손패와 마나 훈련은 마나 결정, 빈칸 소환, 턴 종료 순으로만 진행된다', () => {
-  const [chapter] = tutorialChapters
+  const [chapter] = TUTORIAL_CHAPTERS
   const initial = createTrainingBattle(chapter)
   const token = options(initial, chapter.steps[0])
 
   assert.deepEqual(token.map(action => action.type), ['mana-token'])
+
   const funded = applyBattleAction(initial, 0, token[0])
   const placements = options(funded, chapter.steps[1])
 
@@ -29,7 +30,7 @@ test('손패와 마나 훈련은 마나 결정, 빈칸 소환, 턴 종료 순으
 })
 
 test('전투와 주문 훈련은 도발 제거, 연구 메모 생성과 마나 환급, 영웅 공격을 해결한다', () => {
-  const chapter = tutorialChapters[1]
+  const chapter = TUTORIAL_CHAPTERS[1]
   let state = createTrainingBattle(chapter)
 
   assert.equal(state.players[1].board[2].health, 2)
@@ -46,7 +47,7 @@ test('전투와 주문 훈련은 도발 제거, 연구 메모 생성과 마나 �
 })
 
 test('승리 계산 훈련은 어느 아군을 강화하든 두 공격 순서 모두 두 번째 공격에서 승리한다', () => {
-  const chapter = tutorialChapters[2]
+  const chapter = TUTORIAL_CHAPTERS[2]
   const state = createTrainingBattle(chapter)
   const buffs = options(state, chapter.steps[0])
 

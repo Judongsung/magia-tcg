@@ -1,41 +1,60 @@
+import { SOUND_CUE } from '../constants/sound.ts'
+import { BATTLE_EVENT } from '../constants/battleEvents.ts'
+import { CARD_TYPES, CARD_TAG } from '../constants/cards.ts'
 import { cardsById } from '../data/cards/index.ts'
 import type { BattleLogEntry } from '../game/battle/types.ts'
 import type { SoundCue } from './soundCues.ts'
 
-export function soundForEvent(event: BattleLogEntry): SoundCue | undefined {
-  switch (event.kind) {
-    case 'attack': return { name: 'attack', amount: event.attackPower }
-    case 'shield': return { name: 'shield', amount: event.amount }
-    case 'unitDamage':
-    case 'heroDamage':
-      if (event.poison) return { name: 'poison' }
+type EventByKind = { [Event in BattleLogEntry as Event['kind']]: Event }
+type SoundHandlers = {
+  [Kind in keyof EventByKind]: (event: EventByKind[Kind]) => SoundCue | undefined
+}
 
-      return { name: 'damage', amount: event.amount, hero: event.kind === 'heroDamage', lethal: event.kind === 'heroDamage' && event.lethal }
-    case 'fatigue': return { name: 'damage', amount: event.amount, hero: true }
-    case 'play': {
-      const card = cardsById.get(event.cardId)!
+function damageSound(event: EventByKind[typeof BATTLE_EVENT.UNIT_DAMAGE | typeof BATTLE_EVENT.HERO_DAMAGE]): SoundCue {
+  if (event.poison) return { name: SOUND_CUE.POISON }
 
-      if (card.type === 'unit') return
-      if (card.tags.includes('forbidden-magic')) return { name: 'forbidden' }
+  const hero = event.kind === BATTLE_EVENT.HERO_DAMAGE
 
-      return { name: card.type === 'equipment' ? 'equipment' : 'spell' }
-    }
-    case 'repair':
-    case 'heroHeal': return { name: 'heal' }
-    case 'projectProgress':
-    case 'disconnect':
-    case 'linkSpread': return { name: 'connect' }
-    case 'projectComplete': return { name: 'victory' }
-    case 'result': return { name: event.winner === null ? 'turn' : event.winner === 0 ? 'victory' : 'defeat' }
-    case 'burn': return { name: 'draw' }
-    case 'turn':
-    case 'draw':
-    case 'summon':
-    case 'poison':
-    case 'connect':
-    case 'exile':
-    case 'death': return { name: event.kind }
-    case 'sample':
-    case 'power': return undefined
-  }
+  return { name: SOUND_CUE.DAMAGE, amount: event.amount, hero, lethal: hero && event.lethal }
+}
+
+const EVENT_SOUNDS: SoundHandlers = {
+  [BATTLE_EVENT.ATTACK]: event => ({ name: SOUND_CUE.ATTACK, amount: event.attackPower }),
+  [BATTLE_EVENT.SHIELD]: event => ({ name: SOUND_CUE.SHIELD, amount: event.amount }),
+  [BATTLE_EVENT.UNIT_DAMAGE]: damageSound,
+  [BATTLE_EVENT.HERO_DAMAGE]: damageSound,
+  [BATTLE_EVENT.FATIGUE]: event => ({ name: SOUND_CUE.DAMAGE, amount: event.amount, hero: true }),
+  [BATTLE_EVENT.PLAY](event) {
+    const card = cardsById.get(event.cardId)!
+
+    if (card.type === CARD_TYPES.UNIT) return
+    if (card.tags.includes(CARD_TAG.FORBIDDEN_MAGIC)) return { name: SOUND_CUE.FORBIDDEN }
+
+    return { name: card.type === CARD_TYPES.EQUIPMENT ? SOUND_CUE.EQUIPMENT : SOUND_CUE.SPELL }
+  },
+  [BATTLE_EVENT.REPAIR]: () => ({ name: SOUND_CUE.HEAL }),
+  [BATTLE_EVENT.HERO_HEAL]: () => ({ name: SOUND_CUE.HEAL }),
+  [BATTLE_EVENT.PROJECT_PROGRESS]: () => ({ name: SOUND_CUE.CONNECT }),
+  [BATTLE_EVENT.DISCONNECT]: () => ({ name: SOUND_CUE.CONNECT }),
+  [BATTLE_EVENT.LINK_SPREAD]: () => ({ name: SOUND_CUE.CONNECT }),
+  [BATTLE_EVENT.PROJECT_COMPLETE]: () => ({ name: SOUND_CUE.VICTORY }),
+  [BATTLE_EVENT.RESULT](event) {
+    if (event.winner === null) return { name: SOUND_CUE.TURN }
+
+    return { name: event.winner === 0 ? SOUND_CUE.VICTORY : SOUND_CUE.DEFEAT }
+  },
+  [BATTLE_EVENT.BURN]: () => ({ name: SOUND_CUE.DRAW }),
+  [BATTLE_EVENT.TURN]: () => ({ name: SOUND_CUE.TURN }),
+  [BATTLE_EVENT.DRAW]: () => ({ name: SOUND_CUE.DRAW }),
+  [BATTLE_EVENT.SUMMON]: () => ({ name: SOUND_CUE.SUMMON }),
+  [BATTLE_EVENT.POISON]: () => ({ name: SOUND_CUE.POISON }),
+  [BATTLE_EVENT.CONNECT]: () => ({ name: SOUND_CUE.CONNECT }),
+  [BATTLE_EVENT.EXILE]: () => ({ name: SOUND_CUE.EXILE }),
+  [BATTLE_EVENT.DEATH]: () => ({ name: SOUND_CUE.DEATH }),
+  [BATTLE_EVENT.SAMPLE]: () => undefined,
+  [BATTLE_EVENT.POWER]: () => undefined,
+}
+
+export function soundForEvent<Kind extends keyof EventByKind>(event: EventByKind[Kind] & { kind: Kind }) {
+  return EVENT_SOUNDS[event.kind](event)
 }

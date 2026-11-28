@@ -1,11 +1,11 @@
-import { EFFECT, ROOT_EFFECT_PATH, TRIGGER } from '../../constants/effects.ts'
+import { RESOLUTION_STEP } from '../../constants/battleEvents.ts'
+import { EFFECT, ROOT_EFFECT_PATH, TRIGGER, TARGET_PREFIX, CHOICE_SUFFIX } from '../../constants/effects.ts'
 import { chooseOne } from './effects/chooseOne.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { emptySlots } from './board.ts'
 import { conditionsMet } from './conditions.ts'
-import { effectTargetKey, isChosenTarget, targetCandidates } from './effects/targets.ts'
+import { effectOwner, effectTargetKey, isChosenTarget, targetCandidates } from './effects/targets.ts'
 import { randomIndex } from './random.ts'
-import { opponent } from './setup.ts'
 import type { BattleState, EffectSelections, ResolutionStep, TriggerStep } from './types.ts'
 
 export function planSteps(state: BattleState, event: TriggerStep, choices: EffectSelections): ResolutionStep[] {
@@ -15,7 +15,7 @@ export function planSteps(state: BattleState, event: TriggerStep, choices: Effec
 
   for (const [index, effect] of effects.entries()) {
     if (!event.effects && effect.trigger !== trigger) continue
-    if (effect.type === EFFECT.SUMMON && !emptySlots(state.players[effect.side === 'enemy' ? opponent(owner) : owner]).length) continue
+    if (effect.type === EFFECT.SUMMON && !emptySlots(state.players[effectOwner(owner, effect.side)]).length) continue
     if (effect.requiresTargetKey && choices[effect.requiresTargetKey] === undefined) continue
     if ((effect.target || effect.secondaryTarget || effect.type === EFFECT.CHOOSE_ONE) && !conditionsMet(state, owner, effect.conditions)) continue
 
@@ -25,12 +25,12 @@ export function planSteps(state: BattleState, event: TriggerStep, choices: Effec
 
       const ids = targetCandidates(state, owner, source.instanceId, selector, effect, context)
 
-      if (selector?.startsWith('random') && ids.length) return [ids[randomIndex(state, ids.length)]]
+      if (selector?.startsWith(TARGET_PREFIX.RANDOM) && ids.length) return [ids[randomIndex(state, ids.length)]]
 
       return ids
     }
     const targetIds = select(effect.target, effectTargetKey(effect, path))
-    const secondaryIds = select(effect.secondaryTarget, effect.secondaryTargetKey ?? path + '/secondary')
+    const secondaryIds = select(effect.secondaryTarget, effect.secondaryTargetKey ?? path + CHOICE_SUFFIX.SECONDARY)
 
     if (effect.type === EFFECT.CHOOSE_ONE) {
       const branch = chooseOne.apply({ state, owner, source, effect, choices, path })
@@ -38,10 +38,10 @@ export function planSteps(state: BattleState, event: TriggerStep, choices: Effec
       if (branch) steps.push(...planSteps(state, { ...event, effects: branch.effects, path: branch.path }, choices))
       continue
     }
-    steps.push({ kind: 'effect', owner, source, trigger, choices, effect, path, targetIds, secondaryIds, context })
-    if (trigger !== TRIGGER.ENTER) steps.push({ kind: 'deaths' })
+    steps.push({ kind: RESOLUTION_STEP.EFFECT, owner, source, trigger, choices, effect, path, targetIds, secondaryIds, context })
+    if (trigger !== TRIGGER.ENTER) steps.push({ kind: RESOLUTION_STEP.DEATHS })
   }
-  if (trigger === TRIGGER.ENTER) steps.push({ kind: 'deaths' })
+  if (trigger === TRIGGER.ENTER) steps.push({ kind: RESOLUTION_STEP.DEATHS })
 
   return steps
 }

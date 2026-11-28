@@ -1,19 +1,32 @@
+export const BATTLE_FIELD = {
+  INSTANCE_ID: 'instanceId',
+  ATTACKER_ID: 'attackerId',
+  CARD_ID: 'cardId',
+  CHOICES: 'choices',
+  REPLACE: 'replace',
+  SLOT: 'slot',
+  SOURCE: 'source',
+  AMOUNT: 'amount',
+} as const
+
 export const BATTLE_RULES = {
-  boardSlots: 6,
-  equipmentLimit: 1,
-  linkLimit: 2,
-  eventLimit: 500,
-  firstHand: 3,
-  secondHand: 4,
-  handLimit: 10,
-  manaLimit: 10,
-  manaGrowth: 1,
-  fatigueGrowth: 1,
-  turnLimit: 240,
+  BOARD_SLOTS: 6,
+  EQUIPMENT_LIMIT: 1,
+  LINK_LIMIT: 2,
+  EVENT_LIMIT: 500,
+  FIRST_HAND: 3,
+  SECOND_HAND: 4,
+  DRAWS_PER_TURN: 1,
+  HAND_LIMIT: 10,
+  MANA_LIMIT: 10,
+  MANA_GROWTH: 1,
+  FATIGUE_GROWTH: 1,
+  TURN_LIMIT: 240,
 } as const
 
 export const MANA_TOKEN_ID = 'system-second-mana'
 export const HERO_TARGET = 'hero'
+export const PLAYER_INDICES = [0, 1] as const
 
 export const BATTLE_END_REASON = {
   HERO_DEFEATED: 'hero-defeated',
@@ -54,3 +67,5 @@ export const BATTLE_ACTION = {
   END_TURN: 'end-turn',
   SURRENDER: 'surrender',
 } as const
+
+export const TUTORIAL_WIN_ACTION = 'win'

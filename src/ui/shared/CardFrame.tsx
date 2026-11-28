@@ -1,19 +1,24 @@
 import { KeywordText } from './KeywordText.tsx'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { CARD_TYPES } from '../../constants/cards.ts'
+import { CARD_TYPES, CARD_VARIANT } from '../../constants/cards.ts'
 import { cardGroupNames, deckTagIds } from './cardTagNames.ts'
 import './card-frame.css'
 
-const sigils = { unit: '⚔', spell: '✦', equipment: '◆', project: '▣' }
+const CARD_SIGILS = {
+  [CARD_TYPES.UNIT]: '⚔',
+  [CARD_TYPES.SPELL]: '✦',
+  [CARD_TYPES.EQUIPMENT]: '◆',
+  [CARD_TYPES.PROJECT]: '▣',
+}
 
 interface CardFrameProps {
   card: CardDefinition
   text: GameText
-  variant?: 'detailed' | 'compact'
+  variant?: (typeof CARD_VARIANT)[keyof typeof CARD_VARIANT]
 }
 
-export function CardFrame({ card, text, variant = 'detailed' }: CardFrameProps) {
+export function CardFrame({ card, text, variant = CARD_VARIANT.DETAILED }: CardFrameProps) {
   const copy = text.cards[card.id]
   const labels = text.cardFrame
   const crop = card.artCrop
@@ -25,7 +30,7 @@ export function CardFrame({ card, text, variant = 'detailed' }: CardFrameProps) 
         <span className="game-card__cost" aria-label={`${labels.cost} ${card.cost}`}>{card.cost}</span>
         <strong className="game-card__name" title={copy.name}>{copy.name}</strong>
         <span className="game-card__sigil" role="img" aria-label={labels.types[card.type]} title={labels.types[card.type]}>
-          {sigils[card.type]}
+          {CARD_SIGILS[card.type]}
         </span>
       </header>
       <div className="game-card__crop">
@@ -36,7 +41,7 @@ export function CardFrame({ card, text, variant = 'detailed' }: CardFrameProps) 
           }} />
         )}
       </div>
-      {variant === 'detailed' && <div className="game-card__rules"><KeywordText {...copy} /></div>}
+      {variant === CARD_VARIANT.DETAILED && <div className="game-card__rules"><KeywordText {...copy} /></div>}
       <footer className="game-card__stats">
         {tags.length > 0 && <span className="game-card__tags">{tags.join(' · ')}</span>}
         {card.type === CARD_TYPES.UNIT && <span className="game-card__attributes">

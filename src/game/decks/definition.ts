@@ -1,3 +1,4 @@
+import { DECK_MODE, DECK_DIFFICULTY, DECK_FIELD } from '../../constants/decks.ts'
 import type { DECK_ISSUES } from '../../constants/decks.ts'
 import type { HeroDefinition } from '../heroes/definition.ts'
 
@@ -14,7 +15,7 @@ export interface DeckDefinition {
   faction: string
   heroId: string
   cards: DeckCardEntry[]
-  difficulty: 'easy' | 'normal' | 'hard' | 'hellfire'
+  difficulty: (typeof DECK_DIFFICULTY)[keyof typeof DECK_DIFFICULTY]
   official: boolean
   starterRecommended: boolean
   aiOpponent: boolean
@@ -25,7 +26,7 @@ export interface DeckDefinition {
 }
 
 export interface AdventureDeck extends Pick<DeckDefinition, 'id' | 'heroId' | 'faction' | 'cards' | 'heroPresentation'> {
-  mode: 'adventure'
+  mode: typeof DECK_MODE.ADVENTURE
   maxHealth?: number
   openingHandBonus?: number
 }
@@ -34,7 +35,7 @@ export type BattleDeck = DeckDefinition | AdventureDeck
 export type BattleDecks = readonly [BattleDeck, BattleDeck]
 
 export function battleHeroHealth(hero: HeroDefinition, deck?: BattleDeck) {
-  return deck && 'mode' in deck ? deck.maxHealth ?? hero.maxHealth : hero.maxHealth
+  return deck && DECK_FIELD.MODE in deck ? deck.maxHealth ?? hero.maxHealth : hero.maxHealth
 }
 
 export interface UserDeck extends DeckDefinition {

@@ -68,6 +68,7 @@ test('시드 44의 발견 후보 세 장과 순서는 원본 두 주문과 일�
     assert.equal(casts.length, 1)
     assert.equal(casts[0].choices, undefined)
     assert.equal(state.randomState, beforeRoll)
+
     const pending = applyBattleAction(state, 0, casts[0])
     const actions = legalBattleActions(pending, 0)
     const rolled = pending.randomState
@@ -95,7 +96,9 @@ test('기록 회수는 무덤 대상이 있어야 쓸 수 있고, 비용 지불 
   const spell = player.hand[0]
 
   assert.ok(!legalBattleActions(state, 0).some(action => action.instanceId === spell.instanceId))
+
   const target = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
+
   player.graveyard.push(target)
 
   const pending = play(state)

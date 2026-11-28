@@ -1,5 +1,6 @@
+import { CARD_TYPES } from '../../constants/cards.ts'
 import { BATTLE_RULES } from '../../constants/battle.ts'
-import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER } from '../../constants/effects.ts'
+import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, CARD_ZONE, EQUIPMENT_HOST_KEY, CHOICE_SUFFIX } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
 import { conditionsMet } from './conditions.ts'
@@ -24,7 +25,7 @@ const CARD_TARGETS = new Set<string>([EFFECT_TARGET.GRAVEYARD_UNIT, EFFECT_TARGE
 export function offeredCardId(option: NonNullable<CardEffect['options']>[number]) {
   const reward = option.effects[0]
 
-  if (option.effects.length === 1 && reward.type === EFFECT.CREATE_CARD && reward.zone === 'hand') return reward.cardId
+  if (option.effects.length === 1 && reward.type === EFFECT.CREATE_CARD && reward.zone === CARD_ZONE.HAND) return reward.cardId
 }
 
 function alternatives(plans: EffectSelections[], key: string, values: (string | number)[]) {
@@ -71,11 +72,13 @@ export function effectSelections(
       if (!selector || !isChosenTarget(selector)) continue
 
       const primaryKey = effectTargetKey(effect, path)
-      const key = secondary ? effect.secondaryTargetKey ?? path + '/secondary' : primaryKey
+      const key = secondary ? effect.secondaryTargetKey ?? path + CHOICE_SUFFIX.SECONDARY : primaryKey
+
       if (CARD_TARGETS.has(selector)) cardChoices?.add(key)
+
       let values = targetCandidates(state, owner, sourceId, selector, effect, context)
 
-      if (effect.type === EFFECT.MOVE_CARD && effect.to === 'board') {
+      if (effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.BOARD) {
         const capacity = summonCapacity(state.players[owner])
         const reserved = unitPlay && trigger === TRIGGER.PLAY && !boardUnit(state, sourceId) ? 1 : 0
 
@@ -83,7 +86,7 @@ export function effectSelections(
           const entry = [...state.players[owner].graveyard, ...state.players[owner].exile].find(card => card.instanceId === id)
           const card = entry && cardsById.get(entry.cardId)
 
-          return capacity > reserved && card?.type === 'unit' && conditionsMet(state, owner, card.admissionConditions)
+          return capacity > reserved && card?.type === CARD_TYPES.UNIT && conditionsMet(state, owner, card.admissionConditions)
         })
       }
       plans = plans.flatMap(plan => {
@@ -98,7 +101,7 @@ export function effectSelections(
             const links = boardUnit(state, primary)?.links ?? []
             const other = boardUnit(state, id)?.links ?? []
 
-            return links.length < BATTLE_RULES.linkLimit && other.length < BATTLE_RULES.linkLimit && !links.includes(Number(id))
+            return links.length < BATTLE_RULES.LINK_LIMIT && other.length < BATTLE_RULES.LINK_LIMIT && !links.includes(Number(id))
           })
           : values
         const optional = secondary ? effect.optionalSecondaryTarget : effect.optionalTarget
@@ -119,13 +122,13 @@ export function playSelections(state: BattleState, owner: PlayerIndex, card: Car
   let plans: EffectSelections[] = [{}]
 
   if (card.equip) {
-    const hosts = targetCandidates(state, owner, sourceId, card.equip.target, { type: 'equip', filter: card.equip.filter })
+    const hosts = targetCandidates(state, owner, sourceId, card.equip.target, { filter: card.equip.filter })
 
-    plans = alternatives(plans, card.equip.targetKey ?? 'host', hosts)
+    plans = alternatives(plans, card.equip.targetKey ?? EQUIPMENT_HOST_KEY, hosts)
   }
 
   return plans.flatMap(plan => effectSelections(state, owner, sourceId, card.effects, TRIGGER.PLAY,
-    undefined, card.type === 'unit', plan, ROOT_EFFECT_PATH, cardChoices))
+    undefined, card.type === CARD_TYPES.UNIT, plan, ROOT_EFFECT_PATH, cardChoices))
 }
 
 export function playCommitments(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number) {
@@ -135,6 +138,7 @@ export function playCommitments(state: BattleState, owner: PlayerIndex, card: Ca
   if (!cardChoices.size) return plans
 
   const commitments = new Map<string, EffectSelections>()
+
   for (const plan of plans) {
     const visible = Object.fromEntries(Object.entries(plan).filter(([key]) => !cardChoices.has(key)))
 

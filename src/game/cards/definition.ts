@@ -99,9 +99,34 @@ export interface CardDefinition {
   artCrop?: { x: number; y: number; zoom: number }
   attack?: number
   health?: number
-  project?: { stat: string; goal: number; cardId?: string; retroactive?: boolean; boardUnitLimit?: number; grantTagsToFriendlyUnits?: string[]; engineerHeartProject?: boolean }
-  equip?: { target: string; targetKey?: string; attack?: number; health?: number; grantTags?: string[]; filter?: CardFilter }
-  auras?: { type: string; target: string; attack?: number; health?: number; tag?: string; conditions?: CardCondition[]; filter?: CardFilter; attackScale?: number; healthScale?: number }[]
+  project?: {
+    stat: string
+    goal: number
+    cardId?: string
+    retroactive?: boolean
+    boardUnitLimit?: number
+    grantTagsToFriendlyUnits?: string[]
+    engineerHeartProject?: boolean
+  }
+  equip?: {
+    target: string
+    targetKey?: string
+    attack?: number
+    health?: number
+    grantTags?: string[]
+    filter?: CardFilter
+  }
+  auras?: {
+    type: string
+    target: string
+    attack?: number
+    health?: number
+    tag?: string
+    conditions?: CardCondition[]
+    filter?: CardFilter
+    attackScale?: number
+    healthScale?: number
+  }[]
   forcedPlayFromHand?: boolean
   preventLethalOnce?: boolean
   preventAttackRetaliation?: boolean

@@ -1,3 +1,4 @@
+import { CONDITION } from '../../constants/effects.ts'
 import { STAT } from '../../constants/battleStats.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
@@ -37,34 +38,29 @@ export function matchesUnit(unit: BattleUnit, filter: CardFilter = {}) {
     && (!filter.status || Boolean(unit.statuses?.[filter.status]?.stacks))
 }
 
+type ConditionReader = (player: BattlePlayer, condition: CardCondition) => number
+
+const CONDITION_READERS = {
+  [CONDITION.UNIT_COUNT]: (player, condition) => player.board.filter(unit => unit && matchesUnit(unit, condition.filter)).length,
+  [CONDITION.HAND_CARD]: (player, condition) => player.hand.filter(entry => matchesCard(cardsById.get(entry.cardId)!, condition.filter)).length,
+  [CONDITION.HERO_STATUS]: (player, condition) => player.statuses[condition.status!]?.stacks ?? 0,
+  [CONDITION.GAME_STAT]: (player, condition) => statValue(player, condition.stat!, condition.cardId),
+  [CONDITION.PROJECT_STARTED]: (player, condition) => Number(player.project?.cardId === condition.cardId),
+  [CONDITION.PLAYER_FACTION]: (player, condition) => Number(heroes.find(hero => hero.id === player.heroId)?.faction === condition.faction),
+} satisfies Record<(typeof CONDITION)[keyof typeof CONDITION], ConditionReader>
+
+export function conditionValue(player: BattlePlayer, condition: CardCondition) {
+  if (!Object.hasOwn(CONDITION_READERS, condition.type)) throw new Error(`Unknown battle condition '${condition.type}'`)
+
+  const read = CONDITION_READERS[condition.type as keyof typeof CONDITION_READERS]
+
+  return read(player, condition)
+}
+
 export function conditionsMet(state: BattleState, owner: PlayerIndex, conditions: CardCondition[] = []) {
   return conditions.every(condition => {
     const player = state.players[effectOwner(owner, condition.side)]
-    let value: number
-
-    switch (condition.type) {
-      case 'unitCount':
-        value = player.board.filter(unit => unit && matchesUnit(unit, condition.filter)).length
-        break
-      case 'handCard':
-        value = player.hand.filter(entry => matchesCard(cardsById.get(entry.cardId)!, condition.filter)).length
-        break
-      case 'heroStatus':
-        value = player.statuses[condition.status!]?.stacks ?? 0
-        break
-      case 'gameStat':
-        value = statValue(player, condition.stat!, condition.cardId)
-        break
-      case 'projectStarted':
-        value = Number(player.project?.cardId === condition.cardId)
-        break
-      case 'playerFaction':
-        value = Number(heroes.find(hero => hero.id === player.heroId)?.faction === condition.faction)
-        break
-      default:
-        throw new Error(`Unknown battle condition '${condition.type}'`)
-    }
-
+    const value = conditionValue(player, condition)
     const matches = value >= (condition.min ?? 1) && (condition.max === undefined || value <= condition.max)
 
     return condition.not ? !matches : matches

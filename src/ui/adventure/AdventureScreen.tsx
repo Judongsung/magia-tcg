@@ -1,9 +1,21 @@
+import { DECK_MODE } from '../../constants/decks.ts'
 import { useState } from 'react'
-import { ADVENTURE_HEALTH, ADVENTURE_REWARDS, ACT_ONE_ENCOUNTERS, OPENING_HAND_REWARD, REST_REWARDS } from '../../constants/adventure.ts'
+import {
+  ADVENTURE_HEALTH,
+  ADVENTURE_REWARDS,
+  ACT_ONE_ENCOUNTERS,
+  OPENING_HAND_REWARD,
+  REST_REWARDS,
+  ENCOUNTER_STAGE,
+  ADVENTURE_STEP,
+} from '../../constants/adventure.ts'
 import { adventureStartingCards } from '../../data/adventure/starting-decks/index.ts'
 import { encounterDeck } from '../../game/adventure/encounter.ts'
 import { heroes } from '../../data/heroes/index.ts'
-import { chooseAdventureReward, chooseRestReward, chooseRewardFaction, finishAdventureBattle, startAdventureRewards, type AdventureRewards } from '../../game/adventure/rewards.ts'
+import {
+  chooseAdventureReward, chooseRestReward, chooseRewardFaction, finishAdventureBattle,
+  isCardRewardStep, startAdventureRewards, type AdventureRewards,
+} from '../../game/adventure/rewards.ts'
 import type { AdventureDeck, BattleDecks } from '../../game/decks/definition.ts'
 import { deckSize } from '../../game/decks/rules.ts'
 import type { HeroDefinition } from '../../game/heroes/definition.ts'
@@ -17,6 +29,7 @@ import { RewardPicker } from './RewardPicker.tsx'
 import '../battle/free-battle.css'
 import './adventure.css'
 
+const PLAYER_DECK_PREFIX = 'adventure-'
 const encounters = ACT_ONE_ENCOUNTERS.map(settings => {
   const deck = encounterDeck(settings)
   const hero = heroes.find(entry => entry.id === deck.heroId)
@@ -41,24 +54,28 @@ export default function AdventureScreen({ text, onBack }: { text: GameText; onBa
       onFinish={result => {
         if (result.winner !== 0) {
           onBack()
+
           return
         }
 
-        setRun(finishAdventureBattle(run, result, encounter.stage === 'boss'))
+        setRun(finishAdventureBattle(run, result, encounter.stage === ENCOUNTER_STAGE.BOSS))
         setBattle(null)
       }} />
   }
 
   const player: AdventureDeck = {
-    mode: 'adventure', id: 'adventure-' + hero.id, heroId: hero.id, faction: hero.faction,
+    mode: DECK_MODE.ADVENTURE, id: PLAYER_DECK_PREFIX + hero.id, heroId: hero.id, faction: hero.faction,
     cards: run?.cards ?? adventureStartingCards(hero.id),
-    maxHealth: run?.maxHealth ?? ADVENTURE_HEALTH.starting,
+    maxHealth: run?.maxHealth ?? ADVENTURE_HEALTH.STARTING,
     openingHandBonus: run?.openingHandBonus,
   }
   const step = run?.step
-  const reward = step?.kind === 'lead' || step?.kind === 'cards' || step?.kind === 'unique' || step?.kind === 'remove' ? step : null
-  const heading = !step ? text.freeBattle.chooseHero : step.kind === 'battle' ? labels.opponent
-    : step.kind === 'betweenActs' || step.kind === 'ended' ? labels.actComplete : labels[step.kind]
+  const reward = step && isCardRewardStep(step) ? step : null
+  let heading = text.freeBattle.chooseHero
+
+  if (step?.kind === ADVENTURE_STEP.BATTLE) heading = labels.opponent
+  else if (step?.kind === ADVENTURE_STEP.BETWEEN_ACTS || step?.kind === ADVENTURE_STEP.ENDED) heading = labels.actComplete
+  else if (step) heading = labels[step.kind]
 
   return <main className="adventure-screen">
     <header className="adventure-header">
@@ -75,19 +92,19 @@ export default function AdventureScreen({ text, onBack }: { text: GameText; onBa
             onClick={() => selectedHero && setRun(startAdventureRewards(selectedHero.id))}>{labels.start}</button>
         </>}
         {run && reward && <RewardPicker key={reward.kind} text={text} options={reward.options}
-          count={ADVENTURE_REWARDS[reward.kind].pick} onConfirm={ids => setRun(chooseAdventureReward(run, ids))} />}
-        {run && step?.kind === 'rest' && <div className="adventure-menu">
+          count={ADVENTURE_REWARDS[reward.kind].PICK} onConfirm={ids => setRun(chooseAdventureReward(run, ids))} />}
+        {run && step?.kind === ADVENTURE_STEP.REST && <div className="adventure-menu">
           {REST_REWARDS.map(option => <button key={option} className="menu-button" type="button"
             disabled={!step.options.includes(option)} onClick={() => setRun(chooseRestReward(run, option))}>
-            {labels.restRewards[option].replace('{amount}', String(ADVENTURE_HEALTH.bonus)).replace('{count}', String(OPENING_HAND_REWARD))}
+            {labels.restRewards[option].replace('{amount}', String(ADVENTURE_HEALTH.BONUS)).replace('{count}', String(OPENING_HAND_REWARD))}
           </button>)}
-          {!step.options.includes('unique') && <small>{labels.uniqueUnavailable.replace('{count}', String(ADVENTURE_REWARDS.unique.offer))}</small>}
+          {!step.options.includes(ADVENTURE_STEP.UNIQUE) && <small>{labels.uniqueUnavailable.replace('{count}', String(ADVENTURE_REWARDS[ADVENTURE_STEP.UNIQUE].OFFER))}</small>}
         </div>}
-        {run && step?.kind === 'faction' && <div className="adventure-menu">
+        {run && step?.kind === ADVENTURE_STEP.FACTION && <div className="adventure-menu">
           {step.options.map(faction => <button key={faction} className="menu-button" type="button"
             onClick={() => setRun(chooseRewardFaction(run, faction))}>{text.catalog.factions[faction]}</button>)}
         </div>}
-        {step?.kind === 'battle' && <>
+        {step?.kind === ADVENTURE_STEP.BATTLE && <>
           <div className="catalog-detail adventure-opponent">
             <p>{labels[encounter.stage]} · {labels.deckCount.replace('{count}', String(deckSize(encounter.deck.cards)))}</p>
             <HeroDetails hero={encounter.hero} deck={encounter.deck} text={text} />

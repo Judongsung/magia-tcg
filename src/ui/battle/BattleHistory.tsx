@@ -1,43 +1,47 @@
+import { BATTLE_MESSAGE_KEY } from '../../constants/locales.ts'
+import { BATTLE_FIELD } from '../../constants/battle.ts'
+import { BATTLE_EVENT, LOG_SUBJECT } from '../../constants/battleEvents.ts'
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { useCallback, useRef, useState, type CSSProperties } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import { HoverPopup } from '../shared/HoverPopup.tsx'
 import { CardFrame } from '../shared/CardFrame.tsx'
 import type { BattleLogEntry, BattleLogSubject } from '../../game/battle/types.ts'
-import { battleMessage } from '../../locales/battleText.ts'
+import { battleMessage, battleResultText } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'
 
+const HISTORY_PREFIX = 'history_'
 const RECENT_ENTRY_COUNT = 3
 
 function describe(entry: BattleLogEntry, text: GameText) {
   const labels = text.battle
   const side = entry.owner === 0 ? labels.player : labels.opponent
-  const card = 'cardId' in entry ? text.cards[entry.cardId].name : ''
+  const card = BATTLE_FIELD.CARD_ID in entry ? text.cards[entry.cardId].name : ''
 
-  if (entry.kind === 'result') {
-    return entry.winner === null ? labels.tie : entry.winner === 0 ? labels.victory : labels.defeat
+  if (entry.kind === BATTLE_EVENT.RESULT) {
+    return battleResultText(text, entry.winner)
   }
 
-  return battleMessage(text, 'history_' + entry.kind, {
+  return battleMessage(text, HISTORY_PREFIX + entry.kind, {
     side, card,
-    power: entry.kind === 'power' ? text.heroes[entry.heroId].power.name : '',
-    target: entry.kind === 'attack' && entry.defenderId ? text.cards[entry.defenderId].name : labels.hero,
-    amount: 'amount' in entry ? entry.amount : 0,
+    power: entry.kind === BATTLE_EVENT.POWER ? text.heroes[entry.heroId].power.name : '',
+    target: entry.kind === BATTLE_EVENT.ATTACK && entry.defenderId ? text.cards[entry.defenderId].name : labels.hero,
+    amount: BATTLE_FIELD.AMOUNT in entry ? entry.amount : 0,
   })
 }
 
 function sourceOf(entry: BattleLogEntry): BattleLogSubject | undefined {
   if (entry.source) return entry.source
-  if (entry.kind === 'power') return { type: 'power', owner: entry.owner, id: entry.heroId }
-  if (entry.kind === 'play' || entry.kind === 'attack' || entry.kind === 'summon') {
-    return { type: 'card', owner: entry.owner, id: entry.cardId }
+  if (entry.kind === BATTLE_EVENT.POWER) return { type: LOG_SUBJECT.POWER, owner: entry.owner, id: entry.heroId }
+  if (entry.kind === BATTLE_EVENT.PLAY || entry.kind === BATTLE_EVENT.ATTACK || entry.kind === BATTLE_EVENT.SUMMON) {
+    return { type: LOG_SUBJECT.CARD, owner: entry.owner, id: entry.cardId }
   }
 }
 
 function HistorySubject({ subject, text, detailed }: { subject: BattleLogSubject; text: GameText; detailed?: boolean }) {
   const side = subject.owner === 0 ? text.battle.player : text.battle.opponent
 
-  if (subject.type === 'card') {
+  if (subject.type === LOG_SUBJECT.CARD) {
     const card = cardsById.get(subject.id)!
 
     if (detailed) return <CardFrame card={card} text={text} />
@@ -50,8 +54,8 @@ function HistorySubject({ subject, text, detailed }: { subject: BattleLogSubject
 
   const hero = text.heroes[subject.id]
 
-  return <div>{side} · {subject.type === 'power' ? hero.power.name : hero.name}
-    {subject.type === 'power' && <p><KeywordText {...hero.power} /></p>}
+  return <div>{side} · {subject.type === LOG_SUBJECT.POWER ? hero.power.name : hero.name}
+    {subject.type === LOG_SUBJECT.POWER && <p><KeywordText {...hero.power} /></p>}
   </div>
 }
 
@@ -69,7 +73,7 @@ function HistoryList({ entries, text, recent }: { entries: BattleLogEntry[]; tex
       return <li key={index} tabIndex={0}
         onPointerEnter={event => { if (event.pointerType !== 'touch') setHover({ index, anchor: event.currentTarget }) }}
         onPointerLeave={dismiss} onFocus={event => setHover({ index, anchor: event.currentTarget })} onBlur={dismiss}>
-        <small>{battleMessage(text, 'turnNumber', { turn: item.turn })}</small>
+        <small>{battleMessage(text, BATTLE_MESSAGE_KEY.TURN_NUMBER, { turn: item.turn })}</small>
         <span>{describe(item, text)}</span>
       </li>
     })}</ol>

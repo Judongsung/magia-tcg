@@ -1,11 +1,27 @@
 export const STAT = {
-  ATTACKS: 'attacksMade', TURN_ATTACKS: 'attacksThisTurn', HERO_POWERS: 'heroPowerUses',
-  UNITS_PLAYED: 'unitsPlayed', SUMMONS: 'unitsSummoned', KILLS: 'unitsDestroyed',
-  SPELLS: 'spellsPlayed', TURN_SPELLS: 'spellsThisTurn', SPELL_MANA: 'spellManaSpent',
-  ASSOCIATION: 'associationCardsPlayed', EMBERS: 'eternalFlamesCast', TURN_EMBERS: 'eternalFlamesThisTurn',
-  CLUES: 'clueRecordsUsed', TURN_CLUES: 'clueRecordsThisTurn', HERO_HEALING: 'heroHealingDone',
-  REPAIRS: 'repairsPerformed', LINKS: 'linksCreated', TECHNOLOGY: 'technologyProgressGained',
-  POISON: 'poisonApplied', EXILES: 'cardsExiledByPlayer',
+  ATTACKS: 'attacksMade',
+  TURN_ATTACKS: 'attacksThisTurn',
+  HERO_POWERS: 'heroPowerUses',
+  UNITS_PLAYED: 'unitsPlayed',
+  SUMMONS: 'unitsSummoned',
+  KILLS: 'unitsDestroyed',
+  SPELLS: 'spellsPlayed',
+  TURN_SPELLS: 'spellsThisTurn',
+  SPELL_MANA: 'spellManaSpent',
+  ASSOCIATION: 'associationCardsPlayed',
+  EMBERS: 'eternalFlamesCast',
+  TURN_EMBERS: 'eternalFlamesThisTurn',
+  CLUES: 'clueRecordsUsed',
+  TURN_CLUES: 'clueRecordsThisTurn',
+  HERO_HEALING: 'heroHealingDone',
+  REPAIRS: 'repairsPerformed',
+  LINKS: 'linksCreated',
+  TECHNOLOGY: 'technologyProgressGained',
+  ARMOR_RESERVE: 'heavyMachineArmorReserve',
+  POISON: 'poisonApplied',
+  EXILES: 'cardsExiledByPlayer',
 } as const
 
 export const TURN_STATS = [STAT.TURN_ATTACKS, STAT.TURN_SPELLS, STAT.TURN_EMBERS, STAT.TURN_CLUES]
+
+export const PROJECT_PROGRESS_METRIC = 'project'

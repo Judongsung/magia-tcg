@@ -1,10 +1,11 @@
+import { opponent } from '../battle/players.ts'
+import { RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { AI_SETTINGS as SCORE } from '../../constants/battleAi.ts'
-import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET } from '../../constants/battle.ts'
+import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET, BATTLE_FIELD } from '../../constants/battle.ts'
 import { EFFECT } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { effectiveCardCost } from '../battle/cardCost.ts'
 import { legalBattleActions, previewBattleActions } from '../battle/index.ts'
-import { opponent } from '../battle/setup.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../battle/types.ts'
 import { evaluatePosition } from './evaluate.ts'
 import { chooseMulligan } from './mulligan.ts'
@@ -22,7 +23,7 @@ function shortlist(actions: BattleAction[]) {
   for (const action of actions) {
     if (action.type === BATTLE_ACTION.END_TURN || action.type === BATTLE_ACTION.SURRENDER) continue
 
-    const source = 'instanceId' in action ? action.instanceId : 'attackerId' in action ? action.attackerId : ''
+    const source = BATTLE_FIELD.INSTANCE_ID in action ? action.instanceId : BATTLE_FIELD.ATTACKER_ID in action ? action.attackerId : ''
     const key = action.type + source
     const group = groups.get(key)
 
@@ -30,7 +31,7 @@ function shortlist(actions: BattleAction[]) {
     else groups.set(key, [action])
   }
 
-  const limit = Math.max(1, Math.floor(SCORE.maxPreviews / groups.size))
+  const limit = Math.max(1, Math.floor(SCORE.MAX_PREVIEWS / groups.size))
   const selected = new Set<string>()
 
   for (const group of groups.values()) {
@@ -50,12 +51,13 @@ function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strateg
   const choice = state.pendingChoice
 
   if (choice?.owner !== owner || !(choice.committedPlay ||
-    (choice.step.kind === 'effect' && choice.step.effect.type === EFFECT.DISCOVER_CARD))) {
+    (choice.step.kind === RESOLUTION_STEP.EFFECT && choice.step.effect.type === EFFECT.DISCOVER_CARD))) {
     return evaluatePosition(state, owner, profile)
   }
 
   // Compare the completed outcomes using only the simulation's offers and RNG.
   let best = -Infinity
+
   for (const { next } of previewBattleActions(state, owner, state.randomState, () => true)) {
     best = Math.max(best, evaluatePosition(next, owner, profile))
   }
@@ -92,17 +94,17 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
     let score = scoreAfterPlay(next, owner, profile)
 
     if (facePower >= enemy.health && action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET && !next.result) {
-      score += SCORE.win / 2
+      score += SCORE.WIN * SCORE.LETHAL_ATTACK_FRACTION
     }
     if (action.type === BATTLE_ACTION.MANA_TOKEN && own.hand.some(entry => {
       const cost = effectiveCardCost(entry, cardsById.get(entry.cardId)!, state, owner)
 
       return cost > own.mana && cost <= next.players[owner].mana
-    })) score += SCORE.tokenSetup
-    if ('instanceId' in action) {
+    })) score += SCORE.TOKEN_SETUP
+    if (BATTLE_FIELD.INSTANCE_ID in action) {
       const cardId = own.hand.find(entry => entry.instanceId === action.instanceId)?.cardId
 
-      if (cardId && profile.mulligan.coreIds.includes(cardId)) score += SCORE.coreCard
+      if (cardId && profile.mulligan.coreIds.includes(cardId)) score += SCORE.CORE_CARD
     }
     if (score > bestScore) {
       best = action

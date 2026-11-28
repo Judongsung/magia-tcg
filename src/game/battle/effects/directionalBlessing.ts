@@ -1,7 +1,7 @@
+import { opponent } from '../players.ts'
 import { COMBAT_TAGS } from '../../../constants/battle.ts'
 import { MECHANICS, STATUS } from '../../../constants/battleMechanics.ts'
 import { buffUnit, grantTag } from '../auras.ts'
-import { opponent } from '../setup.ts'
 import { addStatus } from '../status.ts'
 import type { EffectHandler } from './types.ts'
 
@@ -28,7 +28,7 @@ export const directionalBlessing: EffectHandler = {
       grantTag(rightAlly, COMBAT_TAGS.TAUNT)
     }
     if (facing && !facing.tags.includes(COMBAT_TAGS.IMMUNE)) {
-      addStatus(facing.statuses ??= {}, STATUS.COOLING, owner, source.instanceId, 1, effect.coolingDuration ?? MECHANICS.coolingDuration)
+      addStatus(facing.statuses ??= {}, STATUS.COOLING, owner, source.instanceId, 1, effect.coolingDuration ?? MECHANICS.COOLING_DURATION)
     }
   },
 }

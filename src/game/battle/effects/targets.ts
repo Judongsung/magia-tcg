@@ -1,15 +1,16 @@
+import { opponent } from '../players.ts'
+import { CARD_TYPES } from '../../../constants/cards.ts'
 import { STATUS } from '../../../constants/battleMechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle.ts'
-import { EFFECT_SIDE, EFFECT_TARGET } from '../../../constants/effects.ts'
+import { EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, CHOICE_SUFFIX } from '../../../constants/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { matchesCard, matchesUnit } from '../conditions.ts'
-import { opponent } from '../setup.ts'
 import type { BattleState, BattleUnit, PlayerIndex, TriggerContext } from '../types.ts'
 import type { EffectContext } from './types.ts'
 
 export function isChosenTarget(selector: string) {
-  return selector.startsWith('chosen') && selector !== EFFECT_TARGET.FRIENDLY_EMPTY_SLOT
+  return selector.startsWith(TARGET_PREFIX.CHOSEN) && selector !== EFFECT_TARGET.FRIENDLY_EMPTY_SLOT
 }
 
 export function effectOwner(owner: PlayerIndex, side?: string) {
@@ -28,60 +29,104 @@ export function boardUnit(state: BattleState, id: string | number | undefined) {
   }
 }
 
-export function targetCandidates(
-  state: BattleState, owner: PlayerIndex, sourceId: number, selector?: string,
-  effect?: CardEffect, context?: TriggerContext,
-): (number | string)[] {
-  if (!selector) return []
-
+function targetQuery(
+  state: BattleState, owner: PlayerIndex, sourceId: number, selector: string,
+  effect?: Pick<CardEffect, 'filter'>, context?: TriggerContext,
+) {
   const player = state.players[owner]
-  const source = boardUnit(state, sourceId)
   const allies = player.board.filter(unit => unit && unit.health > 0) as BattleUnit[]
   const enemies = state.players[opponent(owner)].board.filter(unit => unit && unit.health > 0) as BattleUnit[]
   const eligible = (units: BattleUnit[]) => units.filter(unit =>
     (unit.instanceId === sourceId || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) && matchesUnit(unit, effect?.filter))
   const friendly = eligible(allies)
   const enemy = eligible(enemies).filter(unit => !isChosenTarget(selector) || !unit.tags.includes(COMBAT_TAGS.STEALTH))
-  const ids = (units: BattleUnit[]) => units.map(unit => unit.instanceId)
-  const wounded = (unit: BattleUnit) => unit.health < unit.maxHealth
 
-  switch (selector) {
-    case EFFECT_TARGET.SELF: case EFFECT_TARGET.SELF_CARD: return [sourceId]
-    case EFFECT_TARGET.EQUIPPED_HOST: return context?.hostId === undefined ? [] : [context.hostId]
-    case EFFECT_TARGET.EVENT_SOURCE_UNIT: {
-      const unit = boardUnit(state, context?.eventSourceId)
+  return { state, sourceId, context, player, friendly, enemy, enemies, eligible, selector, effect }
+}
 
-      return unit && (unit.instanceId === sourceId || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) ? [unit.instanceId] : []
-    }
-    case EFFECT_TARGET.BRANCH_TARGET: return context?.branchTarget === undefined ? [] : [context.branchTarget]
-    case EFFECT_TARGET.FRIENDLY_HERO: return [EFFECT_TARGET.FRIENDLY_HERO]
-    case EFFECT_TARGET.ENEMY_HERO: return [HERO_TARGET]
-    case EFFECT_TARGET.FRIENDLY_UNITS: case EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT: return ids(friendly)
-    case EFFECT_TARGET.OTHER_FRIENDLY_UNIT: case EFFECT_TARGET.OTHER_FRIENDLY_UNITS: return ids(friendly.filter(u => u.instanceId !== sourceId))
-    case EFFECT_TARGET.ENEMY_UNITS: case EFFECT_TARGET.CHOSEN_ENEMY_UNIT: case EFFECT_TARGET.RANDOM_ENEMY_UNIT: return ids(enemy)
-    case EFFECT_TARGET.RANDOM_ENEMY: case EFFECT_TARGET.CHOSEN_ENEMY: return [...ids(enemy), HERO_TARGET]
-    case EFFECT_TARGET.ENEMY_OR_DAMAGED_HERO: return player.health < player.maxHealth ? [...ids(enemy), EFFECT_TARGET.FRIENDLY_HERO] : ids(enemy)
-    case EFFECT_TARGET.CHOSEN_DAMAGED_FRIENDLY_UNIT: case EFFECT_TARGET.DAMAGED_FRIENDLY_UNITS: return ids(friendly.filter(wounded))
-    case EFFECT_TARGET.RECOVERABLE_FRIENDLY: return ids(friendly.filter(u => wounded(u) || Object.keys(u.statuses ?? {}).some(key => key !== STATUS.TECHNOLOGY)))
-    case EFFECT_TARGET.POISONED_FRIENDLY: return ids(friendly.filter(u => u.statuses?.poison))
-    case EFFECT_TARGET.POISONED_ENEMY: return ids(enemy.filter(u => u.statuses?.poison))
-    case EFFECT_TARGET.CONNECTED_ENEMY: return ids(enemy.filter(u => u.links?.length))
-    case EFFECT_TARGET.OTHER_UNIT: return ids([...friendly, ...enemy].filter(u => u.instanceId !== sourceId))
-    case EFFECT_TARGET.CONNECTED_ALLIES: return ids(friendly.filter(u => source?.links?.includes(u.instanceId)))
-    case EFFECT_TARGET.ENEMY_EQUIPMENT: return eligible(enemies).flatMap(u => u.equipment?.map(e => e.instanceId) ?? [])
-    case EFFECT_TARGET.FRIENDLY_EQUIPMENT: return friendly.flatMap(u => u.equipment?.map(e => e.instanceId) ?? [])
-    case EFFECT_TARGET.GRAVEYARD_UNIT: case EFFECT_TARGET.RANDOM_GRAVEYARD_CARD: case EFFECT_TARGET.EXILED_CARD: {
-      const zone = selector === EFFECT_TARGET.EXILED_CARD ? player.exile : player.graveyard
+type TargetQuery = ReturnType<typeof targetQuery>
+type TargetFinder = (query: TargetQuery) => (number | string)[]
+type TargetKey = (typeof EFFECT_TARGET)[keyof typeof EFFECT_TARGET]
 
-      return zone.filter(entry => {
-        const card = cardsById.get(entry.cardId)!
+function ids(units: BattleUnit[]) {
+  return units.map(unit => unit.instanceId)
+}
 
-        return (selector !== EFFECT_TARGET.GRAVEYARD_UNIT || card.type === 'unit') && matchesCard(card, effect?.filter)
-      }).map(entry => entry.instanceId)
-    }
-    case EFFECT_TARGET.FRIENDLY_EMPTY_SLOT: return []
-    default: throw new Error(`Unknown target selector '${selector}'`)
-  }
+function wounded(unit: BattleUnit) {
+  return unit.health < unit.maxHealth
+}
+
+const self: TargetFinder = ({ sourceId }) => [sourceId]
+const friendlyUnits: TargetFinder = ({ friendly }) => ids(friendly)
+const otherFriendlyUnits: TargetFinder = ({ friendly, sourceId }) => ids(friendly.filter(unit => unit.instanceId !== sourceId))
+const enemyUnits: TargetFinder = ({ enemy }) => ids(enemy)
+const enemyCharacters: TargetFinder = ({ enemy }) => [...ids(enemy), HERO_TARGET]
+const woundedAllies: TargetFinder = ({ friendly }) => ids(friendly.filter(wounded))
+
+const pileTargets: TargetFinder = ({ player, selector, effect }) => {
+  const pile = selector === EFFECT_TARGET.EXILED_CARD ? player.exile : player.graveyard
+
+  return pile.filter(entry => {
+    const card = cardsById.get(entry.cardId)!
+
+    return (selector !== EFFECT_TARGET.GRAVEYARD_UNIT || card.type === CARD_TYPES.UNIT) && matchesCard(card, effect?.filter)
+  }).map(entry => entry.instanceId)
+}
+
+const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
+  [EFFECT_TARGET.SELF]: self,
+  [EFFECT_TARGET.SELF_CARD]: self,
+  [EFFECT_TARGET.EQUIPPED_HOST]: ({ context }) => context?.hostId === undefined ? [] : [context.hostId],
+  [EFFECT_TARGET.EVENT_SOURCE_UNIT]({ state, context, sourceId }) {
+    const unit = boardUnit(state, context?.eventSourceId)
+
+    return unit && (unit.instanceId === sourceId || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) ? [unit.instanceId] : []
+  },
+  [EFFECT_TARGET.BRANCH_TARGET]: ({ context }) => context?.branchTarget === undefined ? [] : [context.branchTarget],
+  [EFFECT_TARGET.FRIENDLY_HERO]: () => [EFFECT_TARGET.FRIENDLY_HERO],
+  [EFFECT_TARGET.ENEMY_HERO]: () => [HERO_TARGET],
+  [EFFECT_TARGET.FRIENDLY_UNITS]: friendlyUnits,
+  [EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT]: friendlyUnits,
+  [EFFECT_TARGET.OTHER_FRIENDLY_UNIT]: otherFriendlyUnits,
+  [EFFECT_TARGET.OTHER_FRIENDLY_UNITS]: otherFriendlyUnits,
+  [EFFECT_TARGET.ENEMY_UNITS]: enemyUnits,
+  [EFFECT_TARGET.CHOSEN_ENEMY_UNIT]: enemyUnits,
+  [EFFECT_TARGET.RANDOM_ENEMY_UNIT]: enemyUnits,
+  [EFFECT_TARGET.RANDOM_ENEMY]: enemyCharacters,
+  [EFFECT_TARGET.CHOSEN_ENEMY]: enemyCharacters,
+  [EFFECT_TARGET.ENEMY_OR_DAMAGED_HERO]: ({ player, enemy }) =>
+    player.health < player.maxHealth ? [...ids(enemy), EFFECT_TARGET.FRIENDLY_HERO] : ids(enemy),
+  [EFFECT_TARGET.CHOSEN_DAMAGED_FRIENDLY_UNIT]: woundedAllies,
+  [EFFECT_TARGET.DAMAGED_FRIENDLY_UNITS]: woundedAllies,
+  [EFFECT_TARGET.RECOVERABLE_FRIENDLY]: ({ friendly }) =>
+    ids(friendly.filter(unit => wounded(unit) || Object.keys(unit.statuses ?? {}).some(key => key !== STATUS.TECHNOLOGY))),
+  [EFFECT_TARGET.POISONED_FRIENDLY]: ({ friendly }) => ids(friendly.filter(unit => unit.statuses?.[STATUS.POISON])),
+  [EFFECT_TARGET.POISONED_ENEMY]: ({ enemy }) => ids(enemy.filter(unit => unit.statuses?.[STATUS.POISON])),
+  [EFFECT_TARGET.CONNECTED_ENEMY]: ({ enemy }) => ids(enemy.filter(unit => unit.links?.length)),
+  [EFFECT_TARGET.OTHER_UNIT]: ({ friendly, enemy, sourceId }) => ids([...friendly, ...enemy].filter(unit => unit.instanceId !== sourceId)),
+  [EFFECT_TARGET.CONNECTED_ALLIES]({ state, sourceId, friendly }) {
+    const source = boardUnit(state, sourceId)
+
+    return ids(friendly.filter(unit => source?.links?.includes(unit.instanceId)))
+  },
+  [EFFECT_TARGET.ENEMY_EQUIPMENT]: ({ eligible, enemies }) => eligible(enemies).flatMap(unit => unit.equipment?.map(card => card.instanceId) ?? []),
+  [EFFECT_TARGET.FRIENDLY_EQUIPMENT]: ({ friendly }) => friendly.flatMap(unit => unit.equipment?.map(card => card.instanceId) ?? []),
+  [EFFECT_TARGET.GRAVEYARD_UNIT]: pileTargets,
+  [EFFECT_TARGET.RANDOM_GRAVEYARD_CARD]: pileTargets,
+  [EFFECT_TARGET.EXILED_CARD]: pileTargets,
+  [EFFECT_TARGET.FRIENDLY_EMPTY_SLOT]: () => [],
+}
+
+export function targetCandidates(
+  state: BattleState, owner: PlayerIndex, sourceId: number, selector?: string,
+  effect?: Pick<CardEffect, 'filter'>, context?: TriggerContext,
+): (number | string)[] {
+  if (!selector) return []
+  if (!Object.hasOwn(TARGET_FINDERS, selector)) throw new Error(`Unknown target selector '${selector}'`)
+
+  const query = targetQuery(state, owner, sourceId, selector, effect, context)
+
+  return TARGET_FINDERS[selector as TargetKey](query)
 }
 
 export function resolvedIds(context: EffectContext, secondary = false) {
@@ -91,7 +136,7 @@ export function resolvedIds(context: EffectContext, secondary = false) {
 
   if (planned) return planned
   if (selector && isChosenTarget(selector)) {
-    const key = secondary ? effect.secondaryTargetKey ?? path + '/secondary' : effectTargetKey(effect, path)
+    const key = secondary ? effect.secondaryTargetKey ?? path + CHOICE_SUFFIX.SECONDARY : effectTargetKey(effect, path)
 
     return choices[key] === undefined ? [] : [choices[key]]
   }

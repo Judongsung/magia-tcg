@@ -1,3 +1,25 @@
+export const DECK_FIELD = {
+  MODE: 'mode',
+  USER_NAME: 'userName',
+} as const
+
+export const PRESET_DECK_ID = {
+  EMPIRE: 'deck-empire',
+  TOWER: 'deck-tower',
+  SUWUME: 'deck-suwume',
+  PRINCIPIA_AUTOMATA: 'deck-principia-automata',
+  HELLFIRE_ABRAHAM: 'hellfire-abraham',
+} as const
+
+export const DECK_DIFFICULTY = {
+  EASY: 'easy',
+  NORMAL: 'normal',
+  HARD: 'hard',
+  HELLFIRE: 'hellfire',
+} as const
+
+export const DECK_MODE = { STANDARD: 'standard', ADVENTURE: 'adventure' } as const
+
 export const DECK_ISSUES = {
   SIZE: 'size',
   COPIES: 'copies',

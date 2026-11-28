@@ -1,3 +1,7 @@
+import { CARD_TYPES } from '../constants/cards.ts'
+import { PRESET_DECK_ID } from '../constants/decks.ts'
+import { BATTLE_EVENT } from '../constants/battleEvents.ts'
+import { PLAYER_INDICES, BATTLE_ACTION } from '../constants/battle.ts'
 import { cardsById } from '../data/cards/index.ts'
 import { decks } from '../data/decks/index.ts'
 import { applyBattleAction, createBattle } from '../game/battle/index.ts'
@@ -5,15 +9,15 @@ import { placeUnit } from '../game/battle/board.ts'
 import { refreshAuras } from '../game/battle/auras.ts'
 import type { BattleDecks } from '../game/decks/definition.ts'
 
-export const sampleDecks: BattleDecks = [decks.find(deck => deck.id === 'deck-empire')!, decks.find(deck => deck.id === 'deck-suwume')!]
+export const SAMPLE_DECKS: BattleDecks = [decks.find(deck => deck.id === PRESET_DECK_ID.EMPIRE)!, decks.find(deck => deck.id === PRESET_DECK_ID.SUWUME)!]
 
 export function createBattleSample(pair: BattleDecks) {
   let state = createBattle(pair, { seed: 44, startingPlayer: 0, deferOpponentChoices: true })
 
-  for (const owner of [0, 1] as const) state = applyBattleAction(state, owner, { type: 'mulligan', replace: [] })
+  for (const owner of PLAYER_INDICES) state = applyBattleAction(state, owner, { type: BATTLE_ACTION.MULLIGAN, replace: [] })
 
   state.turn = 9
-  for (const owner of [0, 1] as const) {
+  for (const owner of PLAYER_INDICES) {
     const player = state.players[owner]
     const slots = owner === 0 ? [1, 2, 3] : [2, 3]
     const placed = new Set<string>()
@@ -21,7 +25,7 @@ export function createBattleSample(pair: BattleDecks) {
     player.mana = player.maxMana = owner === 0 ? 5 : 4
     player.health = player.maxHealth - (owner === 0 ? 3 : 6)
     for (const slot of slots) {
-      const index = player.deck.findIndex(entry => cardsById.get(entry.cardId)?.type === 'unit' && !placed.has(entry.cardId))
+      const index = player.deck.findIndex(entry => cardsById.get(entry.cardId)?.type === CARD_TYPES.UNIT && !placed.has(entry.cardId))
 
       if (index < 0) break
 
@@ -35,7 +39,7 @@ export function createBattleSample(pair: BattleDecks) {
     player.exile.push(...player.deck.splice(0, 1))
   }
   refreshAuras(state)
-  state.history = [{ kind: 'sample', turn: state.turn, owner: state.active }]
+  state.history = [{ kind: BATTLE_EVENT.SAMPLE, turn: state.turn, owner: state.active }]
 
   return state
 }

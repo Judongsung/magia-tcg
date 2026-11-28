@@ -1,3 +1,4 @@
+import { CARD_ZONE } from '../../../constants/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { matchesCard } from '../conditions.ts'
 import type { EffectHandler } from './types.ts'
@@ -8,7 +9,7 @@ export const transformZoneCards: EffectHandler = {
     const player = state.players[owner]
 
     for (const zone of effect.fromZones ?? []) {
-      if (zone !== 'hand' && zone !== 'deck') throw new Error(`Unsupported transform zone '${zone}'`)
+      if (zone !== CARD_ZONE.HAND && zone !== CARD_ZONE.DECK) throw new Error(`Unsupported transform zone '${zone}'`)
 
       player[zone] = player[zone].map(entry => matchesCard(cardsById.get(entry.cardId)!, effect.filter)
         ? { instanceId: entry.instanceId, cardId: effect.toCardId! } : entry)

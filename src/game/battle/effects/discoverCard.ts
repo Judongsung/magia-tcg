@@ -1,4 +1,4 @@
-import { EFFECT } from '../../../constants/effects.ts'
+import { EFFECT, CARD_ZONE } from '../../../constants/effects.ts'
 import { MECHANICS } from '../../../constants/battleMechanics.ts'
 import { cards } from '../../../data/cards/index.ts'
 import type { CardDefinition, CardEffect } from '../../cards/definition.ts'
@@ -14,7 +14,7 @@ function eligible(card: CardDefinition, effect: CardEffect) {
 
 export const discoverCard: EffectHandler = {
   canPlay(_state, _owner, effect) {
-    return (effect.offerCount ?? MECHANICS.discoverCount) > 0 && cards.some(card => eligible(card, effect))
+    return (effect.offerCount ?? MECHANICS.DISCOVER_COUNT) > 0 && cards.some(card => eligible(card, effect))
   },
   apply(context) {
     const { choices, effect, path, state } = context
@@ -25,7 +25,7 @@ export const discoverCard: EffectHandler = {
         .sort((a, b) => (a.discoveryOrder ?? Infinity) - (b.discoveryOrder ?? Infinity))
       const offers: string[] = []
 
-      while (pool.length && offers.length < (effect.offerCount ?? MECHANICS.discoverCount)) {
+      while (pool.length && offers.length < (effect.offerCount ?? MECHANICS.DISCOVER_COUNT)) {
         offers.push(pool.splice(randomIndex(state, pool.length), 1)[0].id)
       }
 
@@ -35,6 +35,6 @@ export const discoverCard: EffectHandler = {
 
     if (typeof picked !== 'string') throw new Error('Invalid discovery selection')
 
-    createCard.apply({ ...context, effect: { type: EFFECT.CREATE_CARD, cardId: picked, zone: 'hand' } })
+    createCard.apply({ ...context, effect: { type: EFFECT.CREATE_CARD, cardId: picked, zone: CARD_ZONE.HAND } })
   },
 }

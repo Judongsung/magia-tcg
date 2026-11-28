@@ -1,12 +1,13 @@
+import { opponent } from './players.ts'
+import { BATTLE_EVENT, RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { BATTLE_RULES } from '../../constants/battle.ts'
 import { STAT } from '../../constants/battleStats.ts'
 import { MECHANICS, STATUS } from '../../constants/battleMechanics.ts'
-import { TRIGGER } from '../../constants/effects.ts'
+import { TRIGGER, CARD_ZONE } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { refreshAuras } from './auras.ts'
 import { addStat } from './conditions.ts'
 import { queueTrigger } from './events.ts'
-import { opponent } from './setup.ts'
 import { cardSubject, historySubject, recordBattleEvent } from './history.ts'
 import type { BattleState } from './types.ts'
 import { detach, leaveBoard } from './zones.ts'
@@ -22,7 +23,7 @@ export function collectDeaths(state: BattleState) {
 
       detach(state, owner, unit, armor)
       refreshAuras(state)
-      unit.health = MECHANICS.lethalSurvivalHealth
+      unit.health = MECHANICS.LETHAL_SURVIVAL_HEALTH
       delete unit.lastDamagedBy
     }
   }
@@ -39,31 +40,30 @@ export function collectDeaths(state: BattleState) {
     const source = damage && historySubject(state, damage.owner, damage.instanceId)
     const targets = [cardSubject(owner, unit)]
 
-    recordBattleEvent(state, owner, { kind: 'death', cardId: card.id }, { source, targets })
+    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.DEATH, cardId: card.id }, { source, targets })
     if (card.evolvesOnDeathTo) {
-      const pile = player.hand.length < BATTLE_RULES.handLimit ? player.hand : player.exile
+      const pile = player.hand.length < BATTLE_RULES.HAND_LIMIT ? player.hand : player.exile
 
       pile.push({ instanceId: entry.instanceId, cardId: card.evolvesOnDeathTo })
-    } else if (card.deathReplacement === 'exile') {
+    } else if (card.deathReplacement === CARD_ZONE.EXILE) {
       player.exile.push(entry)
       addStat(player, STAT.EXILES)
-      recordBattleEvent(state, owner, { kind: 'exile' }, { targets })
+      recordBattleEvent(state, owner, { kind: BATTLE_EVENT.EXILE }, { targets })
     } else player.graveyard.push(entry)
 
     if (unit.lastDamagedBy && unit.lastDamagedBy.owner !== owner) addStat(state.players[unit.lastDamagedBy.owner], STAT.KILLS)
-    if (card.heavyMachineArmorReserveOnDeath) addStat(player, 'heavyMachineArmorReserve', card.heavyMachineArmorReserveOnDeath)
+    if (card.heavyMachineArmorReserveOnDeath) addStat(player, STAT.ARMOR_RESERVE, card.heavyMachineArmorReserveOnDeath)
   }
   if (dead.length) refreshAuras(state)
 
   for (const { owner, unit } of dead) {
     const poison = unit.statuses?.[STATUS.POISON]?.stacks
-
     const explosive = unit.statuses?.[STATUS.EXPLOSIVE]
 
-    if (poison && explosive) state.events.push({ kind: 'blast', owner, amount: poison,
+    if (poison && explosive) state.events.push({ kind: RESOLUTION_STEP.BLAST, owner, amount: poison,
       damageSource: historySubject(state, explosive.applier, explosive.sourceId) })
     queueTrigger(state, owner, unit, TRIGGER.DEATH)
-    if (cardsById.get(unit.cardId)?.deathReplacement === 'exile') queueTrigger(state, owner, unit, TRIGGER.EXILE)
+    if (cardsById.get(unit.cardId)?.deathReplacement === CARD_ZONE.EXILE) queueTrigger(state, owner, unit, TRIGGER.EXILE)
   }
-  if (dead.length) state.events.push({ kind: 'deaths' })
+  if (dead.length) state.events.push({ kind: RESOLUTION_STEP.DEATHS })
 }

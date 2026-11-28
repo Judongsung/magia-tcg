@@ -1,3 +1,4 @@
+import { CARD_ZONE } from '../../../constants/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { emptySlots } from '../board.ts'
@@ -27,7 +28,7 @@ export const searchCard: EffectHandler = {
 
     if (!found) return Boolean(effect.fallbackDraw)
 
-    return effect.to !== 'board' || Boolean(emptySlots(player).length || effect.replaceIfBoardFull)
+    return effect.to !== CARD_ZONE.BOARD || Boolean(emptySlots(player).length || effect.replaceIfBoardFull)
   },
   apply({ state, owner, effect }) {
     for (const found of candidates(state.players[owner], effect)) {
