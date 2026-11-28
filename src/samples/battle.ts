@@ -8,7 +8,7 @@ import type { BattleDecks } from '../game/decks/definition.ts'
 export const sampleDecks: BattleDecks = [decks.find(deck => deck.id === 'deck-empire')!, decks.find(deck => deck.id === 'deck-suwume')!]
 
 export function createBattleSample(pair: BattleDecks) {
-  let state = createBattle(pair, { seed: 44, startingPlayer: 0 })
+  let state = createBattle(pair, { seed: 44, startingPlayer: 0, deferOpponentChoices: true })
 
   for (const owner of [0, 1] as const) state = applyBattleAction(state, owner, { type: 'mulligan', replace: [] })
 

@@ -141,6 +141,7 @@ export type BattleLogEvent =
 export type BattleLogEntry = BattleLogEvent & { turn: number; owner: PlayerIndex }
 
 export interface BattleState {
+  deferOpponentChoices?: boolean
   history: BattleLogEntry[]
   phase: (typeof BATTLE_PHASE)[keyof typeof BATTLE_PHASE]
   turn: number

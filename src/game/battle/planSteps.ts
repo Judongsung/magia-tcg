@@ -7,6 +7,7 @@ import { discoveryOffers } from './effectPlan.ts'
 import { effectTargetKey, isChosenTarget, targetCandidates } from './effects/targets.ts'
 import { randomIndex } from './random.ts'
 import { opponent } from './setup.ts'
+import { usesAutomaticChoices } from './autoChoice.ts'
 import type { BattleState, EffectSelections, ResolutionStep, TriggerStep } from './types.ts'
 
 export function planSteps(state: BattleState, event: TriggerStep, choices: EffectSelections): ResolutionStep[] {
@@ -30,7 +31,7 @@ export function planSteps(state: BattleState, event: TriggerStep, choices: Effec
 
       return ids
     }
-    if (effect.type === EFFECT.DISCOVER_CARD && owner === 0) discoveryOffers(state, effect)
+    if (effect.type === EFFECT.DISCOVER_CARD && !usesAutomaticChoices(state, owner)) discoveryOffers(state, effect)
 
     const targetIds = select(effect.target, effectTargetKey(effect, path))
     const secondaryIds = select(effect.secondaryTarget, effect.secondaryTargetKey ?? path + '/secondary')

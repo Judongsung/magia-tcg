@@ -1,5 +1,6 @@
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
+import { COMBAT_TAGS } from '../../constants/battle.ts'
 import type { BattleCard, BattlePlayer, BattleUnit, PlayerIndex } from '../../game/battle/types.ts'
 import type { DeckDefinition } from '../../game/decks/definition.ts'
 import { battleMessage } from '../../locales/battleText.ts'
@@ -93,9 +94,12 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
       const position = owner === 0 ? index + 1 : board.length - index
       const label = battleMessage(text, 'slot', { side, slot: position })
       const available = enabled(index)
+      const shielded = unit?.tags.includes(COMBAT_TAGS.SHIELD)
 
       return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
         data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
+        data-shielded={shielded || undefined}
+        aria-description={shielded ? text.keywords[COMBAT_TAGS.SHIELD].name : undefined}
         data-drag-source={unit && canDrag?.(index) ? 'attack' : undefined}
         data-attacking={unit && unit.instanceId === attacker ? true : undefined}
         data-hit={unit && hitUnits?.has(unit.instanceId) ? true : undefined}

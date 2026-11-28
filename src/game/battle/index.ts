@@ -2,7 +2,7 @@ import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, MANA_TOKEN_ID } from '.
 import { EFFECT, TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
-import { automaticSelection } from './autoChoice.ts'
+import { automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
 import { emptySlots } from './board.ts'
 import { effectiveCardCost } from './cardCost.ts'
 import { attackActions, resolveAttack } from './combat.ts'
@@ -36,8 +36,8 @@ function powerSelections(state: BattleState, owner: PlayerIndex) {
   return effectSelections(state, owner, -1 - owner, power.effects)
 }
 
-function visiblePlans(owner: PlayerIndex, plans: EffectSelections[]) {
-  return owner === 1 && plans.length ? [{}] : plans
+function visiblePlans(state: BattleState, owner: PlayerIndex, plans: EffectSelections[]) {
+  return usesAutomaticChoices(state, owner) && plans.length ? [{}] : plans
 }
 
 export function legalBattleActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
@@ -67,7 +67,7 @@ export function legalBattleActions(state: BattleState, owner: PlayerIndex): Batt
       actions.push({ type: BATTLE_ACTION.MANA_TOKEN, instanceId: entry.instanceId })
       continue
     }
-    for (const choices of visiblePlans(owner, playSelections(state, owner, card, entry.instanceId))) {
+    for (const choices of visiblePlans(state, owner, playSelections(state, owner, card, entry.instanceId))) {
       const selection = Object.keys(choices).length ? { choices } : {}
 
       if (card.type === 'unit') {
@@ -80,7 +80,7 @@ export function legalBattleActions(state: BattleState, owner: PlayerIndex): Batt
     }
   }
 
-  for (const choices of visiblePlans(owner, powerSelections(state, owner))) {
+  for (const choices of visiblePlans(state, owner, powerSelections(state, owner))) {
     actions.push(Object.keys(choices).length ? { type: BATTLE_ACTION.POWER, choices } : { type: BATTLE_ACTION.POWER })
   }
 
@@ -110,6 +110,19 @@ export function applyBattleAction(state: BattleState, owner: PlayerIndex, action
     throw new Error(`Illegal battle action '${action.type}' for player ${owner} in ${state.phase}, turn ${state.turn}`)
   }
 
+  return resolveLegalAction(state, owner, action)
+}
+
+// Enumerate and validate candidates once, then resolve independent copies with a planning-only RNG.
+export function* previewBattleActions(state: BattleState, owner: PlayerIndex, simulationSeed: number, include: (action: BattleAction) => boolean) {
+  const simulation = { ...state, randomState: simulationSeed }
+
+  for (const action of legalBattleActions(state, owner)) {
+    if (include(action)) yield { action, next: resolveLegalAction(simulation, owner, action) }
+  }
+}
+
+function resolveLegalAction(state: BattleState, owner: PlayerIndex, action: BattleAction): BattleState {
   const next = structuredClone(state)
   const player = next.players[owner]
 
@@ -131,7 +144,7 @@ export function applyBattleAction(state: BattleState, owner: PlayerIndex, action
       next.actionSteps.push({ kind: 'turn', owner, phase: 'end' })
       break
     case BATTLE_ACTION.POWER:
-      activateHeroPower(next, owner, owner === 1 ? automaticSelection(next, powerSelections(next, owner)) : action.choices ?? {})
+      activateHeroPower(next, owner, usesAutomaticChoices(next, owner) ? automaticSelection(next, powerSelections(next, owner)) : action.choices ?? {})
       break
     case BATTLE_ACTION.SURRENDER:
       next.phase = BATTLE_PHASE.FINISHED
@@ -141,7 +154,7 @@ export function applyBattleAction(state: BattleState, owner: PlayerIndex, action
       const entry = player.hand.find(card => card.instanceId === action.instanceId)!
       let choices = 'choices' in action ? action.choices : {}
 
-      if (owner === 1) {
+      if (usesAutomaticChoices(next, owner)) {
         const card = cardsById.get(entry.cardId)!
         const plans = playSelections(next, owner, card, entry.instanceId)
 
