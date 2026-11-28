@@ -18,7 +18,7 @@ This file defines stable agent behavior, independent of task progress. Modify it
 
 - Use Conventional Commits with Korean descriptions.
 - Check the working tree for existing changes at the start of a task. Before committing, review the staged diff and include only changes that belong to the task, even when edits share a file.
-- Commit at major task milestones after relevant validation.
+- Choose commit boundaries by meaningful, validated milestones. Group related edits across turns when they serve one milestone. A single turn may produce several commits when it completes distinct milestones.
 
 ## Design and Contracts
 
