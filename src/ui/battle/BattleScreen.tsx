@@ -123,8 +123,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training }: {
     select({ kind: 'hand', id })
   }
 
-  function onHover(entry?: BattleCard, anchor?: HTMLElement) {
-    setHover(entry && anchor ? { card: cardsById.get(entry.cardId)!, anchor } : null)
+  function onHover(entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) {
+    setHover(entry && anchor ? { card: cardsById.get(entry.cardId)!, anchor, activeTags } : null)
   }
 
   function slotActions(owner: PlayerIndex, slot: number) {

@@ -12,3 +12,23 @@
   grid-template-rows: 2.45rem minmax(0, auto) auto 1.6rem;
 }
 .card-hover-preview .game-card__crop { aspect-ratio: 1.5; max-height: 26dvh; }
+.card-hover-preview--keywords {
+  display: grid;
+  grid-template-columns: minmax(0, 15fr) minmax(0, 18fr);
+  gap: .4rem;
+  align-items: start;
+  width: min(33.4rem, calc(100vw - 1rem));
+}
+.card-hover-keywords {
+  display: grid;
+  gap: .3rem;
+  margin: 0;
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  font: .82rem/1.45 system-ui, sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.card-hover-keywords > div { padding: .45rem .65rem; border: 1px solid #655448; border-radius: .4rem; background: #211b1a; }
+.card-hover-keywords dt { color: #efce91; font-weight: 700; }
+.card-hover-keywords dd { margin: .12rem 0 0; color: #eee6d9; }

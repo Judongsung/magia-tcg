@@ -73,9 +73,13 @@ export function CardLibrary({ cards, text, onPick, renderDetails }: CardLibraryP
                 <button className="catalog-select" type="button" aria-label={text.cards[card.id].name}
                   aria-pressed={renderDetails ? card.id === selected?.id : undefined}
                   onPointerEnter={event => {
-                    if (onPick && event.pointerType !== 'touch') setHovered({ card, anchor: event.currentTarget })
+                    if (event.pointerType !== 'touch') setHovered({ card, anchor: event.currentTarget })
                   }} onPointerLeave={dismiss}
-                  onClick={() => onPick ? onPick(card) : setSelectedId(card.id)} />
+                  onClick={() => {
+                    dismiss()
+                    if (onPick) onPick(card)
+                    else setSelectedId(card.id)
+                  }} />
               </div>
             ))}
           </div>
