@@ -1,0 +1,37 @@
+{
+  "heroId": "hero-sigmund",
+  "cards": [
+    {
+      "cardId": "association-apprentice",
+      "count": 2
+    },
+    {
+      "cardId": "association-examiner",
+      "count": 2
+    },
+    {
+      "cardId": "association-training",
+      "count": 1
+    },
+    {
+      "cardId": "association-clerk",
+      "count": 1
+    },
+    {
+      "cardId": "association-initiate",
+      "count": 1
+    },
+    {
+      "cardId": "association-rapid-dispatch",
+      "count": 1
+    },
+    {
+      "cardId": "association-task-supervisor",
+      "count": 1
+    },
+    {
+      "cardId": "association-veteran",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "heroId": "hero-huxley",
+  "cards": [
+    {
+      "cardId": "principia-prototype-drone",
+      "count": 2
+    },
+    {
+      "cardId": "principia-armored-riveter",
+      "count": 2
+    },
+    {
+      "cardId": "principia-prototype-turret",
+      "count": 1
+    },
+    {
+      "cardId": "principia-field-test",
+      "count": 1
+    },
+    {
+      "cardId": "principia-boiler-golem",
+      "count": 1
+    },
+    {
+      "cardId": "principia-overpressure-shot",
+      "count": 1
+    },
+    {
+      "cardId": "principia-precision-walker",
+      "count": 1
+    },
+    {
+      "cardId": "principia-siege-walker",
+      "count": 1
+    }
+  ]
+}

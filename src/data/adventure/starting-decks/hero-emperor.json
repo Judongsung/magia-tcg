@@ -1,0 +1,37 @@
+{
+  "heroId": "hero-emperor",
+  "cards": [
+    {
+      "cardId": "emp-arms-bearer",
+      "count": 2
+    },
+    {
+      "cardId": "emp-blade",
+      "count": 2
+    },
+    {
+      "cardId": "emp-formation-trainee",
+      "count": 1
+    },
+    {
+      "cardId": "emp-stance-transition",
+      "count": 1
+    },
+    {
+      "cardId": "emp-armorer",
+      "count": 1
+    },
+    {
+      "cardId": "emp-supply-quartermaster",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-reinforcement",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-pursuer",
+      "count": 1
+    }
+  ]
+}

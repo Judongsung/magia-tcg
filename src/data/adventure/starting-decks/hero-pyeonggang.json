@@ -1,0 +1,37 @@
+{
+  "heroId": "hero-pyeonggang",
+  "cards": [
+    {
+      "cardId": "emp-formation-trainee",
+      "count": 2
+    },
+    {
+      "cardId": "emp-guard",
+      "count": 2
+    },
+    {
+      "cardId": "emp-recruit",
+      "count": 1
+    },
+    {
+      "cardId": "emp-smith",
+      "count": 1
+    },
+    {
+      "cardId": "emp-rider",
+      "count": 1
+    },
+    {
+      "cardId": "emp-standard",
+      "count": 1
+    },
+    {
+      "cardId": "emp-command",
+      "count": 1
+    },
+    {
+      "cardId": "emp-general",
+      "count": 1
+    }
+  ]
+}

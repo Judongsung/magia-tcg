@@ -1,0 +1,37 @@
+{
+  "heroId": "hero-aurelio",
+  "cards": [
+    {
+      "cardId": "principia-line-apprentice",
+      "count": 2
+    },
+    {
+      "cardId": "principia-automaton-assembler",
+      "count": 2
+    },
+    {
+      "cardId": "principia-prototype-drone",
+      "count": 1
+    },
+    {
+      "cardId": "principia-salvage-bot",
+      "count": 1
+    },
+    {
+      "cardId": "principia-parts-cache",
+      "count": 1
+    },
+    {
+      "cardId": "principia-assembly-shift",
+      "count": 1
+    },
+    {
+      "cardId": "principia-production-supervisor",
+      "count": 1
+    },
+    {
+      "cardId": "principia-scrap-hauler",
+      "count": 1
+    }
+  ]
+}

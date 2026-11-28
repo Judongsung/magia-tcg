@@ -1,0 +1,37 @@
+{
+  "heroId": "hero-serpentia",
+  "cards": [
+    {
+      "cardId": "suwume-larva",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-inoculator",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-drop",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-viper",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-cultist",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-venom-bramble",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-alchemist",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-burst",
+      "count": 1
+    }
+  ]
+}
