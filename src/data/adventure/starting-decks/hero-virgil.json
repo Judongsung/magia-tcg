@@ -1,0 +1,37 @@
+{
+  "heroId": "hero-virgil",
+  "cards": [
+    {
+      "cardId": "tower-apprentice",
+      "count": 2
+    },
+    {
+      "cardId": "tower-spark",
+      "count": 2
+    },
+    {
+      "cardId": "tower-warder",
+      "count": 1
+    },
+    {
+      "cardId": "tower-assistant",
+      "count": 1
+    },
+    {
+      "cardId": "tower-theorist",
+      "count": 1
+    },
+    {
+      "cardId": "tower-safety-officer",
+      "count": 1
+    },
+    {
+      "cardId": "tower-variable-adjustment",
+      "count": 1
+    },
+    {
+      "cardId": "tower-measuring-golem",
+      "count": 1
+    }
+  ]
+}

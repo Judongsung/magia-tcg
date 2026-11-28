@@ -1,0 +1,37 @@
+{
+  "heroId": "hero-seria-weaver",
+  "cards": [
+    {
+      "cardId": "seria-threadling",
+      "count": 2
+    },
+    {
+      "cardId": "seria-broodkeeper",
+      "count": 2
+    },
+    {
+      "cardId": "seria-knotclaw-spiderling",
+      "count": 1
+    },
+    {
+      "cardId": "seria-hunting-thread",
+      "count": 1
+    },
+    {
+      "cardId": "seria-silk-bastion",
+      "count": 1
+    },
+    {
+      "cardId": "seria-cross-stitcher",
+      "count": 1
+    },
+    {
+      "cardId": "seria-knot-hunter",
+      "count": 1
+    },
+    {
+      "cardId": "seria-cocoon-sentinel",
+      "count": 1
+    }
+  ]
+}

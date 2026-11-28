@@ -1,0 +1,37 @@
+{
+  "heroId": "hero-arakin",
+  "cards": [
+    {
+      "cardId": "association-apprentice",
+      "count": 2
+    },
+    {
+      "cardId": "association-field-order",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-missile",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-first-aid",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-shieldbearer",
+      "count": 1
+    },
+    {
+      "cardId": "association-audit-notice",
+      "count": 1
+    },
+    {
+      "cardId": "association-enforcement-officer",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-field-healer",
+      "count": 1
+    }
+  ]
+}
