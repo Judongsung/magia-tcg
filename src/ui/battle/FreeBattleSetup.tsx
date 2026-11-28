@@ -32,7 +32,7 @@ function compareDecks(a: DeckDefinition, b: DeckDefinition) {
 }
 const heroChoices = [...heroes].sort((a, b) => factionRank(a.faction) - factionRank(b.faction))
 
-export function FreeBattleSetup({ text, onBack, onPreview }: { text: GameText; onBack: () => void; onPreview: (decks: BattleDecks) => void }) {
+export function FreeBattleSetup({ text, onBack, onPreview }: { text: GameText; onBack: () => void; onPreview: (decks: BattleDecks, fromOpening: boolean) => void }) {
   const labels = text.freeBattle
   const [{ library, loadFailed }, setLibrary] = useState(() =>
     loadDeckLibrary(deck => labels.editedDeckName.replace('{name}', deckName(deck, text))))
@@ -101,10 +101,16 @@ export function FreeBattleSetup({ text, onBack, onPreview }: { text: GameText; o
       </div>
       <div className="free-battle__rail" data-preview={screen === 'match'}>
         {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} />}
-        {screen === 'match' && <button className="menu-button" type="button" disabled={!chosen.player || !chosen.opponent}
-          onClick={() => { if (chosen.player && chosen.opponent) onPreview([chosen.player, chosen.opponent]) }}>
-          {text.battle.preview}
-        </button>}
+        {screen === 'match' && <>
+          <button className="menu-button" type="button" disabled={!chosen.player || !chosen.opponent}
+            onClick={() => { if (chosen.player && chosen.opponent) onPreview([chosen.player, chosen.opponent], true) }}>
+            {text.battle.startFromOpening}
+          </button>
+          <button className="menu-button" type="button" disabled={!chosen.player || !chosen.opponent}
+            onClick={() => { if (chosen.player && chosen.opponent) onPreview([chosen.player, chosen.opponent], false) }}>
+            {text.battle.preview}
+          </button>
+        </>}
         {screen !== 'match' ? (
           <button type="button" className="menu-button" disabled={!picking || !current || !isUserDeck(current)}
             onClick={() => { if (picking && current && isUserDeck(current)) setDraft(current) }}>{labels.edit}</button>

@@ -84,7 +84,15 @@
 .arena-divider span { color: #d1d3c8; }
 .arena-divider button, .arena-choice button { border: 1px solid #5d6256; background: #31352d; border-radius: 3px; font-size: .75rem; padding: .25rem .55rem; }
 .arena button.arena-cancel { min-width: 4.2rem; min-height: 2.25rem; padding: .35rem .85rem; font-size: .88rem; }
-.arena-mana { align-self: center; justify-self: end; width: 100%; padding-left: .5rem; border-left: 1px solid var(--line); }
+.arena-resources { align-self: center; display: grid; gap: .6rem; min-width: 0; padding-left: .5rem; border-left: 1px solid var(--line); }
+.arena-project { display: grid; gap: .2rem; color: var(--brass); overflow-wrap: anywhere; font-size: .76rem; }
+.arena-project progress { width: 100%; height: .3rem; accent-color: var(--brass); }
+.arena-mulligan { min-height: 75svh; display: grid; align-content: center; justify-items: center; gap: 1rem; }
+.arena-mulligan__cards { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; }
+.arena-mulligan__cards > button { position: relative; width: clamp(8.5rem, 20vw, 13rem); background: transparent; padding: 0; border: 0; border-radius: .9rem; }
+.arena-mulligan__cards > button[aria-pressed="true"] { outline: 2px solid var(--brass); }
+.arena-mulligan__mark { position: absolute; inset: 40% 0 auto; background: #211a12ed; color: var(--brass); padding: .35rem; }
+.arena-mulligan > .menu-button { width: auto; min-width: 8rem; color: #111; }
 .arena-mana small { display: block; margin-bottom: .25rem; }
 .arena-mana strong { font: 500 1.6rem Georgia,serif; color: #c2dce0; }
 .arena-mana em { font: normal .95rem Georgia,serif; color: #a8b8ba; }
@@ -152,7 +160,9 @@
   .arena-hand { grid-column: 2; }
   .arena-power__tip { right: auto; left: 0; }
   .arena-field { grid-template-columns: minmax(0,1fr) 2.65rem; column-gap: .25rem; }
-  .arena-mana { padding-left: .25rem; }
+  .arena-field:has(.arena-project) { grid-template-columns: minmax(0,1fr) 4.5rem; }
+  .arena-resources { padding-left: .25rem; }
+  .arena-project { font-size: .65rem; }
   .arena-mana strong { font-size: 1.2rem; }
   .arena-mana small { font-size: .63rem; }
   .arena-mana div { gap: .17rem; }

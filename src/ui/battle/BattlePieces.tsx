@@ -30,12 +30,26 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
   </section>
 }
 
-export function ManaDisplay({ player, label }: { player: BattlePlayer; label: string }) {
-  return <section className="arena-mana" aria-label={label}>
-    <small>{label}</small>
-    <strong>{player.mana}<em> / {player.maxMana}</em></strong>
-    <div aria-hidden="true">{Array.from({ length: player.maxMana }, (_, i) => <i key={i} data-full={i < player.mana} />)}</div>
+function ProjectStatus({ project, text }: { project: NonNullable<BattlePlayer['project']>; text: GameText }) {
+  const goal = cardsById.get(project.cardId)!.project!.goal
+  const copy = text.cards[project.cardId]
+
+  return <section className="arena-project" aria-label={copy.name}>
+    <strong>{copy.name}</strong>
+    <span>{project.progress} / {goal}{project.completed && <> · {text.battle.projectComplete}</>}</span>
+    <progress value={project.progress} max={goal} aria-label={copy.project?.name ?? copy.name} />
   </section>
+}
+
+export function FieldResources({ player, manaLabel, text }: { player: BattlePlayer; manaLabel: string; text: GameText }) {
+  return <div className="arena-resources">
+    {player.project && <ProjectStatus project={player.project} text={text} />}
+    <section className="arena-mana" aria-label={manaLabel}>
+      <small>{manaLabel}</small>
+      <strong>{player.mana}<em> / {player.maxMana}</em></strong>
+      <div aria-hidden="true">{Array.from({ length: player.maxMana }, (_, i) => <i key={i} data-full={i < player.mana} />)}</div>
+    </section>
+  </div>
 }
 
 export function CardFace({ entry, text, battlefield, cost }: {
