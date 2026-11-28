@@ -6,6 +6,7 @@ import type { BattleAction, BattleCard, BattleState, EffectSelections, PlayerInd
 import { battleMessage } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'
 import type { BattleDecks } from '../../game/decks/definition.ts'
+import { CardFrame } from '../shared/CardFrame.tsx'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import { BattleHistory } from './BattleHistory.tsx'
@@ -27,7 +28,7 @@ type Selection = { kind: 'hand' | 'attack'; id: number; slot?: number }
 export function BattleScreen({ decks, createInitial, text, onBack }: {
   decks: BattleDecks; createInitial: () => BattleState; text: GameText; onBack: () => void
 }) {
-  const { state, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(createInitial)
+  const { state, busy, opponentCard, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(createInitial)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [picked, setPicked] = useState<EffectSelections>({})
   const [zone, setZone] = useState<ZoneSelection | null>(null)
@@ -77,7 +78,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
     dismissHover()
   }
 
-  useOpponentTurn(state, Boolean(motion), commit)
+  useOpponentTurn(state, busy, commit)
 
   function preparePower(action: Extract<BattleAction, { type: 'hero-power' }>, confirmed: boolean) {
     const next = applyBattleAction(state, 0, action)
@@ -93,7 +94,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   }
 
   function act(action: BattleAction, owner: PlayerIndex = 0) {
-    if (motion) return
+    if (busy) return
     if (action.type === 'hero-power') {
       preparePower(action, true)
       return
@@ -104,16 +105,9 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
     commit(applyBattleAction(base, owner, action))
   }
 
-  function choose(next: Selection, options: BattleAction[]) {
-    const [only] = options
-
-    if (next.kind === 'hand') selectCard()
-    dismissHover()
-    if (next.kind === 'power') {
-      if (options.length === 1 && only.type === 'hero-power' && !only.choices) preparePower(only, false)
-      else select(next)
-    } else if (options.length === 1 && only.type !== 'summon' && only.type !== 'attack' && !Object.keys(actionChoices(only)).length) act(only)
-    else select(next)
+  function selectHand(id: number) {
+    selectCard()
+    select({ kind: 'hand', id })
   }
 
   function onHover(entry?: BattleCard, anchor?: HTMLElement) {
@@ -161,7 +155,11 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   const enemyHero = directOption('hero')
 
   function selectPower() {
-    choose({ kind: 'power' }, powers)
+    const [only] = powers
+
+    dismissHover()
+    if (powers.length === 1 && !only.choices) preparePower(only, false)
+    else select({ kind: 'power' })
   }
 
   function beginDrag(source: HTMLElement) {
@@ -170,9 +168,11 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
       return
     }
 
-    if (source.dataset.dragSource === 'hand') selectCard()
+    const id = Number(source.dataset.instance)
+
     dismissHover()
-    select({ kind: source.dataset.dragSource === 'hand' ? 'hand' : 'attack', id: Number(source.dataset.instance) })
+    if (source.dataset.dragSource === 'hand') selectHand(id)
+    else select({ kind: 'attack', id })
   }
 
   function dropOn(target: Element | null) {
@@ -215,6 +215,8 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   }
 
   const drag = useBattleDrag(beginDrag, dropOn, () => select(null))
+  const confirmAction = decision.complete
+  const canCancel = selection !== null && !state.pendingChoice
 
   const hand = (owner: PlayerIndex) => {
     const player = state.players[owner]
@@ -236,7 +238,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
           data-drag-source={options.length && !effect ? 'hand' : undefined}
           aria-disabled={!options.length && !effect} data-selected={selection?.kind === 'hand' && selection.id === entry.instanceId}
           onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(entry, event.currentTarget) }}
-          onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (options.length) choose({ kind: 'hand', id: entry.instanceId }, options) }}>
+          onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (options.length) selectHand(entry.instanceId) }}>
           <CardFace entry={entry} text={text} cost={effectiveCardCost(entry, card, state, owner)} />
         </button>
       })}</div>
@@ -250,7 +252,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
       <nav><button type="button" onClick={reset}>↻ <span>{labels.resetSample}</span></button>
         <button type="button" onClick={onBack}>{labels.leaveBoard} ↗</button></nav>
     </header>
-    <div className="arena-layout" inert={Boolean(motion)}>
+    <div className="arena-layout" inert={busy}>
       <div className="arena-band arena-band--enemy">
         <HeroBanner deck={decks[1]} player={enemy} side={1} text={text} hit={motion?.heroes.has(1)}
           target={enemyHero ? labels.chooseTarget : heroAttack ? labels.attackTarget : undefined}
@@ -262,9 +264,14 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
           enabled={i => Boolean(directOption(enemy.board[i]?.instanceId) || slotActions(1, i).length)}
           onSlot={i => pickSlot(1, i)} onHover={onHover} />
         <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} onHover={onHover} />
-        <div className="arena-divider" role="status"><i /><b>{battleMessage(text, 'turnNumber', { turn: state.turn })}</b>
+        <div className="arena-divider" role="status"><i />
           <span>{isPlacement && pendingSummon?.controller !== 1 ? labels.chooseSlot : selection?.kind === 'attack' ? labels.attackTarget : decision.options.some(option => option.direct) ? labels.chooseTarget : turn}</span><i />
-          {selection && !menuOptions.length && !decision.complete && <button type="button" className="arena-cancel" onClick={() => select(null)}>{labels.cancel}</button>}
+          {!drag.dragging && !busy && (confirmAction || canCancel) && <div className="arena-divider__actions">
+            {confirmAction && <button type="button" onClick={() => act(confirmAction)}>
+              {selection?.kind === 'hand' ? labels.useCard : confirmAction.type === 'hero-power' ? labels.usePower : text.freeBattle.done}
+            </button>}
+            {canCancel && <button type="button" onClick={() => select(null)}>{labels.cancel}</button>}
+          </div>}
         </div>
         <FieldRow owner={0} board={me.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
           canDrag={i => !choices.length && slotActions(0, i).some(action => action.type === 'attack')}
@@ -280,7 +287,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
       <aside className="arena-rail">
         <ZoneButtons owner={1} player={enemy} text={text} open={setZone} />
         <button className="arena-end" type="button" disabled={!end} onClick={() => { if (end) act(end) }}>
-          {state.active === 0 ? labels.endTurn : labels.theirTurn} <span aria-hidden="true">›</span>
+          {battleMessage(text, state.active === 0 ? 'endTurn' : 'opponentTurnNumber', { turn: state.turn })} <span aria-hidden="true">›</span>
         </button>
         <ZoneButtons owner={0} player={me} text={text} open={setZone} />
       </aside>
@@ -293,18 +300,19 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
 
         commit(applyBattleAction(confirmed, 1, chooseMulligan(confirmed.players[1])))
       }} />}
-    {!drag.dragging && !motion && (menuOptions.length > 0 || decision.complete) && <div className="arena-choice" aria-label={labels.chooseMode}>
+    {!drag.dragging && !busy && menuOptions.length > 0 && <div className="arena-choice" aria-label={labels.chooseMode}
+      data-card-options={menuOptions.some(option => option.cardId !== undefined) || undefined}>
       <strong>{ability?.name}</strong>
       {menuOptions.map(option => <button type="button" key={option.key + ':' + option.value} onClick={() => pickEffect(option)}>
         {option.cardId && <img className="arena-option-art" alt="" src={import.meta.env.BASE_URL + cardsById.get(option.cardId)!.artUrl} />}
         {optionLabel(option, text, ability)}
       </button>)}
-      {decision.complete && <button type="button" onClick={() => act(decision.complete!)}>
-        {decision.complete.type === 'hero-power' ? labels.usePower : text.freeBattle.done}
-      </button>}
-      {!state.pendingChoice && <button type="button" className="arena-cancel" onClick={() => select(null)}>{labels.cancel}</button>}
     </div>}
+    {opponentCard && <aside className="arena-opponent-play" role="status">
+      <strong>{labels.opponentPlayed}</strong>
+      <CardFrame card={cardsById.get(opponentCard)!} text={text} />
+    </aside>}
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
-    {hover && !motion && !drag.dragging && <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />}
+    {hover && !busy && !drag.dragging && <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />}
   </main>
 }
