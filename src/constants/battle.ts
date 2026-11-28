@@ -1,0 +1,36 @@
+export const BATTLE_RULES = {
+  boardSlots: 6,
+  firstHand: 3,
+  secondHand: 4,
+  handLimit: 10,
+  manaLimit: 10,
+  manaGrowth: 1,
+  fatigueGrowth: 1,
+  turnLimit: 240,
+} as const
+
+export const MANA_TOKEN_ID = 'system-second-mana'
+
+export const COMBAT_TAGS = {
+  CHARGE: 'charge',
+  RUSH: 'rush',
+  TAUNT: 'taunt',
+  STEALTH: 'stealth',
+  SHIELD: 'shield',
+  LIFESTEAL: 'lifesteal',
+} as const
+
+export const BATTLE_PHASE = {
+  MULLIGAN: 'mulligan',
+  PLAYING: 'playing',
+  FINISHED: 'finished',
+} as const
+
+export const BATTLE_ACTION = {
+  MULLIGAN: 'mulligan',
+  SUMMON: 'summon',
+  MANA_TOKEN: 'mana-token',
+  ATTACK: 'attack',
+  END_TURN: 'end-turn',
+  SURRENDER: 'surrender',
+} as const
