@@ -1,0 +1,12 @@
+.filter-tabs { display: flex; gap: .2rem; overflow-x: auto; padding-inline: .4rem; }
+.filter-tabs button {
+  flex: none;
+  padding: .55rem .9rem;
+  border: 1px solid #888;
+  border-radius: .45rem .45rem 0 0;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.filter-tabs button[aria-pressed="true"] { background: #fff; color: #000; border-bottom-color: #fff; }

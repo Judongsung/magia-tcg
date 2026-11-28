@@ -1,50 +1,52 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
-import { DECK_PICKER_GRID, DECK_PICKER_PAGE_SIZE } from '../../constants/deckPicker.ts'
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { HoverPopup } from '../shared/HoverPopup.tsx'
+import { useDeckReorder } from './useDeckReorder.ts'
 import type { GameText } from '../../locales/types.ts'
 import './deck-picker.css'
 
-const gridStyle = {
-  '--deck-picker-columns': DECK_PICKER_GRID.columns,
-  '--deck-picker-rows': DECK_PICKER_GRID.rows,
-} as CSSProperties
-
 interface DeckPickerProps {
-  options: { id: string; name: string; art: ReactNode; select: () => void }[]
+  options: { id: string; name: string; art: ReactNode; preview?: ReactNode; select: () => void }[]
   currentId?: string
   text: GameText
   onAdd?: () => void
+  onReorder?: (from: string, to: string) => void
 }
 
-export function DeckPicker({ options, currentId, text, onAdd }: DeckPickerProps) {
-  const [page, setPage] = useState(() => Math.floor(Math.max(0, options.findIndex(item => item.id === currentId)) / DECK_PICKER_PAGE_SIZE))
-  const pages = Math.ceil((options.length + Number(Boolean(onAdd))) / DECK_PICKER_PAGE_SIZE)
+export function DeckPicker({ options, currentId, text, onAdd, onReorder }: DeckPickerProps) {
+  const grid = useRef<HTMLDivElement>(null)
+  const [hover, setHover] = useState<{ anchor: HTMLElement; content: ReactNode } | null>(null)
+  const dismiss = useCallback(() => setHover(null), [])
+  const reorder = useDeckReorder(onReorder)
+
+  useLayoutEffect(() => {
+    grid.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [])
 
   return (
     <div className="deck-picker">
-      <div className="deck-picker__grid" style={gridStyle}>
-        {options.slice(page * DECK_PICKER_PAGE_SIZE, (page + 1) * DECK_PICKER_PAGE_SIZE).map(item => (
+      <div className="deck-picker__grid" ref={grid} {...reorder.bindings}>
+        {options.map(item => (
           <button className="deck-picker__tile" type="button" key={item.id}
+            data-deck-id={onReorder ? item.id : undefined} data-drop-target={item.id === reorder.targetId || undefined}
+            onDragStart={event => event.preventDefault()}
+            onPointerEnter={event => {
+              if (item.preview && event.pointerType !== 'touch') setHover({ anchor: event.currentTarget, content: item.preview })
+            }} onPointerLeave={dismiss}
+            onFocus={event => { if (item.preview) setHover({ anchor: event.currentTarget, content: item.preview }) }} onBlur={dismiss}
             aria-pressed={currentId ? item.id === currentId : undefined} onClick={item.select}>
             {item.art}
+            {onReorder && <span className="deck-picker__grip" title={text.freeBattle.reorder} aria-hidden="true">⠿</span>}
             <span className="deck-picker__name">{item.name}</span>
           </button>
         ))}
-        {onAdd && page === pages - 1 && (
+        {onAdd && (
           <button className="deck-picker__tile deck-picker__add" type="button" onClick={onAdd}>
             <span className="deck-picker__plus" aria-hidden="true" />
             <span className="deck-picker__name">{text.freeBattle.addDeck}</span>
           </button>
         )}
       </div>
-      {pages > 1 && (
-        <div className="deck-picker__pages">
-          <button type="button" aria-label={text.freeBattle.prevPage} disabled={page === 0}
-            onClick={() => setPage(page - 1)}>‹</button>
-          <span>{page + 1} / {pages}</span>
-          <button type="button" aria-label={text.freeBattle.nextPage} disabled={page + 1 >= pages}
-            onClick={() => setPage(page + 1)}>›</button>
-        </div>
-      )}
+      {hover && <HoverPopup anchor={hover.anchor} className="deck-picker__tooltip" onDismiss={dismiss}>{hover.content}</HoverPopup>}
     </div>
   )
 }

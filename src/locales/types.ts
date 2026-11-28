@@ -24,7 +24,7 @@ export interface GameText {
   }
   freeBattle: {
     player: string; opponent: string; change: string; edit: string; viewCards: string
-    prevPage: string; nextPage: string; addDeck: string
+    presets: string; userDecks: string; deckGroup: string; reorder: string; addDeck: string
     chooseHero: string; deckName: string; newDeckName: string; editedDeckName: string
     cardCount: string; versus: string; noDecks: string
     done: string; removeCard: string; saveError: string; loadError: string; issues: Record<DeckIssue, string>
