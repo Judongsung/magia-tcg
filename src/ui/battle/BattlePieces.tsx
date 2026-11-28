@@ -1,5 +1,6 @@
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
+import { STATUS } from '../../constants/battleMechanics.ts'
 import { COMBAT_TAGS } from '../../constants/battle.ts'
 import type { BattleCard, BattlePlayer, BattleUnit, PlayerIndex } from '../../game/battle/types.ts'
 import type { DeckDefinition } from '../../game/decks/definition.ts'
@@ -9,6 +10,8 @@ import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { deckName } from '../decks/deckName.ts'
 
 type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement) => void
+
+const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH]
 
 export function HeroBanner({ deck, player, side, text, target, hit, onTarget, onPower, canPower }: {
   deck: DeckDefinition; player: BattlePlayer; side: PlayerIndex; text: GameText
@@ -26,7 +29,7 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
       <button type="button" className="arena-power-orb" aria-disabled={!canPower} onClick={canPower ? onPower : undefined}
         data-drag-source={canPower ? 'power' : undefined}
         aria-label={text.battle.power + ' · ' + copy.power.name} aria-describedby={'arena-power-' + side}>
-        <span aria-hidden="true">✦</span><b>{power.cost}</b>
+        <span className="arena-power-crown" aria-hidden="true" /><b>{power.cost}</b>
       </button>
       <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">
         <strong>{copy.power.name} · {text.cardFrame.cost} {power.cost}</strong>{copy.power.text}
@@ -62,6 +65,15 @@ export function FieldResources({ player, manaLabel, text, onHover }: {
   </div>
 }
 
+function UnitDebuffs({ unit, text }: { unit: BattleUnit; text: GameText }) {
+  const active = Object.entries(unit.statuses ?? {}).filter(([id, status]) => id !== STATUS.TECHNOLOGY && status.stacks > 0)
+
+  if (!active.length) return null
+
+  return <span className="arena-debuffs">{active.map(([id, status]) =>
+    <span key={id}>{text.keywords[id].name}{status.stacks > 1 && ` ×${status.stacks}`}</span>)}</span>
+}
+
 export function CardFace({ entry, text, battlefield, cost }: {
   entry: BattleCard; text: GameText; battlefield?: BattleUnit; cost?: number
 }) {
@@ -72,7 +84,9 @@ export function CardFace({ entry, text, battlefield, cost }: {
     {card.artUrl && <img draggable={false} src={import.meta.env.BASE_URL + card.artUrl} alt=""
       style={{ objectPosition: `${(card.artCrop?.x ?? .5) * 100}% ${(card.artCrop?.y ?? .5) * 100}%` }} />}
     {cost !== undefined && <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>}
-    <span className="arena-face__foot"><strong>{name}</strong>
+    <span className="arena-face__foot">
+      {battlefield && <UnitDebuffs unit={battlefield} text={text} />}
+      <strong>{name}</strong>
       {card.type === 'unit' && <span className="arena-stats">
         <span aria-label={text.cardFrame.attack + ' ' + (battlefield?.attack ?? card.attack)}>⚔ {battlefield?.attack ?? card.attack}</span>
         <span aria-label={text.cardFrame.health + ' ' + (battlefield?.health ?? card.health)}>♥ {battlefield?.health ?? card.health}</span>
@@ -94,12 +108,12 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
       const position = owner === 0 ? index + 1 : board.length - index
       const label = battleMessage(text, 'slot', { side, slot: position })
       const available = enabled(index)
-      const shielded = unit?.tags.includes(COMBAT_TAGS.SHIELD)
+      const keywords = FIELD_KEYWORDS.filter(tag => unit?.tags.includes(tag))
 
       return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
         data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
-        data-shielded={shielded || undefined}
-        aria-description={shielded ? text.keywords[COMBAT_TAGS.SHIELD].name : undefined}
+        data-keywords={keywords.join(' ') || undefined}
+        aria-description={keywords.map(tag => text.keywords[tag].name).join(' · ') || undefined}
         data-drag-source={unit && canDrag?.(index) ? 'attack' : undefined}
         data-attacking={unit && unit.instanceId === attacker ? true : undefined}
         data-hit={unit && hitUnits?.has(unit.instanceId) ? true : undefined}
