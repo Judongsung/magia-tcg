@@ -1,5 +1,6 @@
 {
   "id": "association-chairman-call",
+  "discoveryOrder": 11,
   "faction": "neutral",
   "type": "spell",
   "cost": 1,

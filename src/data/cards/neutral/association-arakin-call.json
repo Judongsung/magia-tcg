@@ -1,5 +1,6 @@
 {
   "id": "association-arakin-call",
+  "discoveryOrder": 12,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

@@ -1,5 +1,6 @@
 {
   "id": "neutral-first-aid",
+  "discoveryOrder": 49,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

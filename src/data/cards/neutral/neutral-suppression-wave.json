@@ -1,5 +1,6 @@
 {
   "id": "neutral-suppression-wave",
+  "discoveryOrder": 47,
   "faction": "neutral",
   "type": "spell",
   "cost": 5,

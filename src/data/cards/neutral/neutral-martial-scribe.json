@@ -1,5 +1,6 @@
 {
   "id": "neutral-martial-scribe",
+  "discoveryOrder": 27,
   "faction": "neutral",
   "type": "unit",
   "cost": 3,

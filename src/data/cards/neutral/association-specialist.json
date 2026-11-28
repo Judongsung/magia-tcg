@@ -1,5 +1,6 @@
 {
   "id": "association-specialist",
+  "discoveryOrder": 6,
   "faction": "neutral",
   "type": "unit",
   "cost": 4,

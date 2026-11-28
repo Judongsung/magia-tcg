@@ -1,5 +1,6 @@
 {
   "id": "neutral-shieldbearer",
+  "discoveryOrder": 28,
   "faction": "neutral",
   "type": "unit",
   "cost": 2,

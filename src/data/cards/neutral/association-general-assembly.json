@@ -1,5 +1,6 @@
 {
   "id": "association-general-assembly",
+  "discoveryOrder": 25,
   "faction": "neutral",
   "type": "spell",
   "cost": 9,

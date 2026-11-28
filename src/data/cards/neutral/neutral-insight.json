@@ -1,5 +1,6 @@
 {
   "id": "neutral-insight",
+  "discoveryOrder": 58,
   "faction": "neutral",
   "type": "spell",
   "cost": 3,

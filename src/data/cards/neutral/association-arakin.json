@@ -1,5 +1,6 @@
 {
   "id": "association-arakin",
+  "discoveryOrder": 9,
   "faction": "neutral",
   "type": "unit",
   "cost": 6,

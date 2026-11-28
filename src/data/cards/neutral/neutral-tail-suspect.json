@@ -1,5 +1,6 @@
 {
   "id": "neutral-tail-suspect",
+  "discoveryOrder": 78,
   "faction": "neutral",
   "type": "spell",
   "cost": 3,

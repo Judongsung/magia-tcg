@@ -1,5 +1,6 @@
 {
   "id": "neutral-sever-link",
+  "discoveryOrder": 62,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

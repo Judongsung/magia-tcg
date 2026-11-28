@@ -1,5 +1,6 @@
 {
   "id": "neutral-clarification-cooling",
+  "discoveryOrder": 41,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

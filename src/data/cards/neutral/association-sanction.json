@@ -1,5 +1,6 @@
 {
   "id": "association-sanction",
+  "discoveryOrder": 17,
   "faction": "neutral",
   "type": "spell",
   "cost": 4,

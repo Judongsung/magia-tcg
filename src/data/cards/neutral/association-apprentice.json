@@ -1,5 +1,6 @@
 {
   "id": "association-apprentice",
+  "discoveryOrder": 2,
   "faction": "neutral",
   "type": "unit",
   "cost": 1,

@@ -1,5 +1,6 @@
 {
   "id": "neutral-pursuer",
+  "discoveryOrder": 32,
   "faction": "neutral",
   "type": "unit",
   "cost": 4,

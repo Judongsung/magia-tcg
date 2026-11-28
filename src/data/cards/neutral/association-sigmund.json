@@ -1,5 +1,6 @@
 {
   "id": "association-sigmund",
+  "discoveryOrder": 8,
   "faction": "neutral",
   "type": "unit",
   "cost": 7,

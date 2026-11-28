@@ -1,5 +1,6 @@
 {
   "id": "association-review-chief",
+  "discoveryOrder": 21,
   "faction": "neutral",
   "type": "unit",
   "cost": 4,

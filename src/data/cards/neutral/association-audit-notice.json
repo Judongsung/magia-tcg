@@ -1,5 +1,6 @@
 {
   "id": "association-audit-notice",
+  "discoveryOrder": 23,
   "faction": "neutral",
   "type": "spell",
   "cost": 3,

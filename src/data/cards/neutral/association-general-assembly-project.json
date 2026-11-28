@@ -1,5 +1,6 @@
 {
   "id": "association-general-assembly-project",
+  "discoveryOrder": 0,
   "faction": "neutral",
   "type": "project",
   "cost": 2,

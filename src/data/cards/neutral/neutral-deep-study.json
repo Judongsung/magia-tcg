@@ -1,5 +1,6 @@
 {
   "id": "neutral-deep-study",
+  "discoveryOrder": 50,
   "faction": "neutral",
   "type": "spell",
   "cost": 5,

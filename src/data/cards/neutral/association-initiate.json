@@ -1,5 +1,6 @@
 {
   "id": "association-initiate",
+  "discoveryOrder": 1,
   "faction": "neutral",
   "type": "unit",
   "cost": 3,

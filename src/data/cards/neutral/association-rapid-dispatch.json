@@ -1,5 +1,6 @@
 {
   "id": "association-rapid-dispatch",
+  "discoveryOrder": 22,
   "faction": "neutral",
   "type": "spell",
   "cost": 3,

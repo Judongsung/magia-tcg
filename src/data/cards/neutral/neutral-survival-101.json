@@ -1,5 +1,6 @@
 {
   "id": "neutral-survival-101",
+  "discoveryOrder": 81,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

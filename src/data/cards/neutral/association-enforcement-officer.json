@@ -1,5 +1,6 @@
 {
   "id": "association-enforcement-officer",
+  "discoveryOrder": 20,
   "faction": "neutral",
   "type": "unit",
   "cost": 4,

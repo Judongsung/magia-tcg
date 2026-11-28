@@ -1,5 +1,6 @@
 {
   "id": "neutral-witness-interview",
+  "discoveryOrder": 77,
   "faction": "neutral",
   "type": "spell",
   "cost": 3,

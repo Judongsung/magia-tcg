@@ -1,5 +1,6 @@
 {
   "id": "neutral-salvage-merchant",
+  "discoveryOrder": 26,
   "faction": "neutral",
   "type": "unit",
   "cost": 3,

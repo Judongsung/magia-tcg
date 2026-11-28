@@ -1,5 +1,6 @@
 {
   "id": "neutral-disjunction",
+  "discoveryOrder": 53,
   "faction": "neutral",
   "type": "spell",
   "cost": 3,

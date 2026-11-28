@@ -1,5 +1,6 @@
 {
   "id": "neutral-iron-talisman",
+  "discoveryOrder": 55,
   "faction": "neutral",
   "type": "equipment",
   "cost": 2,
