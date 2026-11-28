@@ -4,6 +4,7 @@ import { gainTechnology } from './status.ts'
 import { STAT } from '../../constants/battleStats.ts'
 import { addStat } from './conditions.ts'
 import { cardsById } from '../../data/cards/index.ts'
+import { recordBattleEvent } from './history.ts'
 import type { CardEffect } from '../cards/definition.ts'
 import type { BattleCard, BattlePlayer, BattleState, PlayerIndex } from './types.ts'
 
@@ -33,6 +34,7 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
   const tags = [...new Set([...card.tags, ...(transform?.grantTags ?? [])])]
 
   if (count) {
+    recordBattleEvent(state, owner, { kind: 'summon', cardId: card.id })
     addStat(player, STAT.SUMMONS)
     player.summonedByCard[card.id] = (player.summonedByCard[card.id] ?? 0) + 1
   }

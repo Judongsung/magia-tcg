@@ -14,6 +14,25 @@ function start(startingPlayer = 0) {
   return applyBattleAction(applyBattleAction(opening, 0, keep), 1, keep)
 }
 
+test('능력의 소환 위치를 고르는 동안 원래 기록을 보존하고 확정 순서로 기록한다', () => {
+  const board = start()
+
+  board.players[0].mana = 2
+  const preview = applyBattleAction(board, 0, { type: 'hero-power' })
+  const placed = applyBattleAction(preview, 0, { type: 'place-summon', slot: 0 })
+  const nextTurn = applyBattleAction(placed, 0, pass)
+
+  assert.deepEqual(board.history.map(event => event.kind), ['turn', 'draw'])
+  assert.deepEqual(placed.history.slice(board.history.length), [
+    { turn: 1, owner: 0, kind: 'power', heroId: board.players[0].heroId },
+    { turn: 1, owner: 0, kind: 'summon', cardId: 'emp-recruit' },
+  ])
+  assert.deepEqual(nextTurn.history.slice(placed.history.length), [
+    { turn: 2, owner: 1, kind: 'turn' },
+    { turn: 2, owner: 1, kind: 'draw' },
+  ])
+})
+
 test('원본 시드 44의 시작 패와 양쪽 멀리건', () => {
   const opening = createBattle(pair, { seed: 44 })
 

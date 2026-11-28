@@ -16,14 +16,25 @@ export function HeroBanner({ deck, player, side, text, target, onAttack, onPower
   const power = heroes.find(hero => hero.id === player.heroId)!.power
 
   return <section className="arena-hero" data-side={side} aria-label={name}>
-    <DeckHeroArt deck={deck} />
+    <div className="arena-hero__art"><DeckHeroArt deck={deck} /></div>
     <div className="arena-hero__identity"><small>{deckName(deck, text)}</small><strong>{name}</strong></div>
     <span className="arena-hero__hp" aria-label={text.cardFrame.health + ' ' + player.health}>♥ {player.health}</span>
-    {side === 0 && <button type="button" className="arena-power" disabled={!canPower} onClick={onPower}
-      title={copy.power.name + ' · ' + copy.power.text} aria-label={text.battle.power + ' · ' + copy.power.name}>
-      <span aria-hidden="true">✧</span> {copy.power.name} <b>{power.cost}</b>
-    </button>}
+    <div className="arena-power">
+      <button type="button" aria-disabled={!canPower} onClick={canPower ? onPower : undefined}
+        aria-label={text.battle.power + ' · ' + copy.power.name} aria-describedby={'arena-power-' + side}>
+        <span aria-hidden="true">✧</span> {copy.power.name} <b>{power.cost}</b>
+      </button>
+      <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">{copy.power.text}</span>
+    </div>
     {target && <button type="button" className="arena-hit" onClick={onAttack} aria-label={name + ' · ' + text.battle.attackTarget} />}
+  </section>
+}
+
+export function ManaDisplay({ player, label }: { player: BattlePlayer; label: string }) {
+  return <section className="arena-mana" aria-label={label}>
+    <small>{label}</small>
+    <strong>{player.mana}<em> / {player.maxMana}</em></strong>
+    <div aria-hidden="true">{Array.from({ length: player.maxMana }, (_, i) => <i key={i} data-full={i < player.mana} />)}</div>
   </section>
 }
 

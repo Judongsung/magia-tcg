@@ -6,6 +6,7 @@ import { TURN_STATS } from '../../constants/battleStats.ts'
 import { CARD_TYPES } from '../../constants/cards.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
+import { recordBattleEvent } from './history.ts'
 import type { DeckDefinition } from '../decks/definition.ts'
 import { isCompleteDeck } from '../decks/rules.ts'
 import { checkHeroDefeats } from './result.ts'
@@ -77,6 +78,7 @@ export function createBattle(
   const state: BattleState = {
     phase: BATTLE_PHASE.MULLIGAN,
     turn: 0,
+    history: [],
     startingPlayer,
     active: startingPlayer,
     seed,
@@ -128,6 +130,7 @@ export function beginTurn(state: BattleState, owner: PlayerIndex) {
 
   state.active = owner
   state.turn++
+  recordBattleEvent(state, owner, { kind: 'turn' })
 
   const player = state.players[owner]
 
@@ -153,10 +156,12 @@ export function drawCards(state: BattleState, owner: PlayerIndex, count: number)
       const destination = player.hand.length < BATTLE_RULES.handLimit ? player.hand : player.graveyard
 
       destination.push(drawn)
+      recordBattleEvent(state, owner, { kind: destination === player.hand ? 'draw' : 'burn' })
       if (destination === player.hand) queueTrigger(state, owner, drawn, TRIGGER.DRAW)
       continue
     }
     player.fatigue += BATTLE_RULES.fatigueGrowth
+    recordBattleEvent(state, owner, { kind: 'fatigue', amount: player.fatigue })
     player.health = Math.max(0, player.health - player.fatigue)
   }
 
