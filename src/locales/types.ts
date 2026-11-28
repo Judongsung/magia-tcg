@@ -1,14 +1,18 @@
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { DeckDefinition, DeckIssue } from '../game/decks/definition.ts'
 
+export type RuleTextPart = string | { keywordId: string; name: string }
+
 interface NamedText {
   name: string
   text: string
+  textParts?: RuleTextPart[]
 }
 
 interface EffectText {
   text?: string
-  options?: Record<string, { name: string; text?: string }>
+  textParts?: RuleTextPart[]
+  options?: Record<string, { name: string; text?: string; nameParts?: RuleTextPart[]; textParts?: RuleTextPart[] }>
 }
 
 export interface AbilityText extends NamedText {

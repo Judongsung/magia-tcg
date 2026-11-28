@@ -1,3 +1,4 @@
+import { KeywordText } from './KeywordText.tsx'
 import { useEffect, useMemo, useRef } from 'react'
 import { HoverPopup } from './HoverPopup.tsx'
 import type { CardHoverTarget } from './cardHoverTarget.ts'
@@ -46,7 +47,7 @@ export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags }: 
     {keywords.length > 0 && <dl ref={list} className="card-hover-keywords" aria-label={text.catalog.keywords}>
       {keywords.map(keyword => <div key={keyword.id}>
         <dt>{keyword.name}</dt>
-        <dd>{keyword.text}</dd>
+        <dd><KeywordText {...keyword} /></dd>
       </div>)}
     </dl>}
   </HoverPopup>

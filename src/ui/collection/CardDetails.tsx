@@ -1,3 +1,4 @@
+import { KeywordText } from '../shared/KeywordText.tsx'
 import { useRef } from 'react'
 import { decks } from '../../data/decks/index.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
@@ -38,7 +39,7 @@ export function CardDetails({ card, text }: { card: CardDefinition; text: GameTe
         <li>{grade}</li>
         <li>{card.collectible === false ? labels.generated : labels.collectible}</li>
       </ul>
-      <p className="catalog-full-effect">{copy.text || labels.noEffect}</p>
+      <p className="catalog-full-effect">{copy.text ? <KeywordText {...copy} /> : labels.noEffect}</p>
       {tags.length > 0 && <p>{labels.keywords} · {tags.join(' · ')}</p>}
       <h4>{labels.recipes}</h4>
       {recommendations.length > 0 ? (

@@ -1,3 +1,4 @@
+import { KeywordText } from '../shared/KeywordText.tsx'
 import { useCallback, useRef, useState, type CSSProperties } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import { HoverPopup } from '../shared/HoverPopup.tsx'
@@ -50,7 +51,7 @@ function HistorySubject({ subject, text, detailed }: { subject: BattleLogSubject
   const hero = text.heroes[subject.id]
 
   return <div>{side} · {subject.type === 'power' ? hero.power.name : hero.name}
-    {subject.type === 'power' && <p>{hero.power.text}</p>}
+    {subject.type === 'power' && <p><KeywordText {...hero.power} /></p>}
   </div>
 }
 

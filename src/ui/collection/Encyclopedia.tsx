@@ -1,3 +1,4 @@
+import { KeywordText } from '../shared/KeywordText.tsx'
 import { useState, type Ref } from 'react'
 import type { GameText } from '../../locales/types.ts'
 import { CardCatalog } from './CardCatalog.tsx'
@@ -17,7 +18,7 @@ export function Encyclopedia({ text, ref }: { text: GameText; ref: Ref<HTMLDialo
             {Object.entries(text.keywords).map(([id, keyword]) => (
               <div key={id}>
                 <dt>{keyword.name}</dt>
-                <dd>{keyword.text}</dd>
+                <dd><KeywordText {...keyword} /></dd>
               </div>
             ))}
           </dl>

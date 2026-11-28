@@ -71,7 +71,7 @@ export function getGameText(locale = BASE_LOCALE): GameText {
     keywords[id] = { ...keyword, text: keyword.text.replaceAll('{limit}', String(DECK_LIMITS[id])) }
   }
   for (const [id, keyword] of Object.entries(keywords)) {
-    keywords[id] = { ...keyword, text: renderRuleText(keyword.text, undefined, keywords, `keywords.${id}.text`) }
+    keywords[id] = { ...keyword, ...renderRuleText(keyword.text, undefined, keywords, `keywords.${id}.text`) }
   }
   const cards = Object.fromEntries(Object.entries(text.cards).map(([id, copy]) => {
     const card = cardsById.get(id)

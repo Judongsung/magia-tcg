@@ -1,3 +1,4 @@
+import { KeywordText } from '../shared/KeywordText.tsx'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
 import { STATUS } from '../../constants/battleMechanics.ts'
@@ -32,7 +33,7 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
         <span className="arena-power-crown" aria-hidden="true" /><b>{power.cost}</b>
       </button>
       <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">
-        <strong>{copy.power.name} · {text.cardFrame.cost} {power.cost}</strong>{copy.power.text}
+        <strong>{copy.power.name} · {text.cardFrame.cost} {power.cost}</strong><KeywordText {...copy.power} />
       </span>
     </div>
     {target && <button type="button" className="arena-hit" onClick={onTarget} aria-label={name + ' · ' + target} />}
