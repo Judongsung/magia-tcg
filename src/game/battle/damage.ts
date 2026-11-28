@@ -25,18 +25,25 @@ export function loseTag(unit: BattleUnit, tag: string) {
   if (unit.permanentTags) unit.permanentTags = unit.permanentTags.filter(candidate => candidate !== tag)
 }
 
+export function damageHero(state: BattleState, owner: PlayerIndex, amount: number) {
+  const player = state.players[owner]
+  const actual = Math.min(amount, player.health)
+
+  if (actual > 0) {
+    player.health -= actual
+    recordBattleEvent(state, owner, { kind: 'heroDamage', amount: actual })
+  }
+
+  return actual
+}
+
 export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
   amount: number, kind: 'effect' | 'combat' | typeof STATUS.POISON = 'effect', spread = true): number {
   if (amount <= 0) return 0
   if (target === HERO_TARGET || target === EFFECT_TARGET.FRIENDLY_HERO) {
     const side = target === HERO_TARGET ? opponent(owner) : owner
-    const player = state.players[side]
-    const actual = Math.min(amount, player.health)
 
-    if (actual > 0) recordBattleEvent(state, side, { kind: 'heroDamage', amount: actual })
-    player.health -= actual
-
-    return actual
+    return damageHero(state, side, amount)
   }
 
   const unit = boardUnit(state, target)
@@ -72,7 +79,7 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
   if (dealt === 0) return 0
 
   unit.health -= dealt
-  recordBattleEvent(state, side, { kind: 'unitDamage', cardId: unit.cardId, amount: dealt })
+  recordBattleEvent(state, side, { kind: 'unitDamage', instanceId: unit.instanceId, cardId: unit.cardId, amount: dealt })
   unit.lastDamagedBy = { owner, instanceId: sourceId }
   state.events.push({ kind: 'trigger', owner: side, source: unit, trigger: TRIGGER.TAKE_DAMAGE, context: { eventSourceId: sourceId } })
   if (kind === STATUS.POISON && unit.statuses?.[STATUS.LIFESTEAL]) {
