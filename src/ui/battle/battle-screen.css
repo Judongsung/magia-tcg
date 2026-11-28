@@ -114,6 +114,26 @@
 .arena-dialog p { font-size: .85rem; }
 .arena-choice { position: fixed; z-index: 3; bottom: 1rem; left: 50%; transform: translateX(-50%); padding: .8rem; display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; max-height: 40dvh; overflow: auto; width: max-content; max-width: 90vw; background: #1b231d; border: 1px solid #ac9d7c; box-shadow: 0 4px 24px #0009; border-radius: 5px; }
 .arena-choice strong { font-size: .85rem; }
+.arena [data-drag-source] { cursor: grab; user-select: none; touch-action: none; }
+.arena-hand [data-drag-source] { touch-action: pan-x; }
+.arena [data-target="true"] { outline: 2px solid var(--brass); outline-offset: -2px; }
+.arena-hero:has(.arena-hit) .arena-power { pointer-events: none; }
+.arena .arena-drag-ghost { position: fixed; z-index: 10; margin: 0; padding: 0; transform: translate(-50%,-55%) rotate(-3deg); overflow: hidden; opacity: .82; border: 1px solid var(--brass); border-radius: 5px; pointer-events: none; }
+.arena-option-art { display: block; width: 3.4rem; height: 2.6rem; object-fit: cover; margin: 0 auto .25rem; }
+.arena [data-attacking] { z-index: 2; animation: arena-attack var(--battle-motion-duration) ease-in-out; }
+.arena [data-hit]:not([data-attacking]), .arena [data-attacking][data-hit] .arena-face { animation: arena-hit var(--battle-motion-duration) ease-out; }
+@keyframes arena-attack {
+  0%, 100% { transform: translateY(0); }
+  42% { transform: translateY(-22%); }
+}
+@keyframes arena-hit {
+  0%, 36%, 100% { transform: translateX(0); }
+  48%, 72% { transform: translateX(-5%); }
+  60%, 84% { transform: translateX(4%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena [data-attacking], .arena [data-hit], .arena [data-hit] .arena-face { animation: none !important; }
+}
 .arena-history { grid-area: 3 / 2; align-self: end; min-width: 0; margin-block: .65rem; padding: .65rem; background: #191e1a; border: 1px solid var(--line); border-radius: .4rem; }
 .arena-history > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem; }
 .arena-history > header h2 { margin: 0; font-size: .76rem; }

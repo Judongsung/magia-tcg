@@ -7,15 +7,15 @@ import type { GameText } from '../../locales/types.ts'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { deckName } from '../decks/deckName.ts'
 
-export function HeroBanner({ deck, player, side, text, target, onAttack, onPower, canPower }: {
+export function HeroBanner({ deck, player, side, text, target, hit, onTarget, onPower, canPower }: {
   deck: DeckDefinition; player: BattlePlayer; side: PlayerIndex; text: GameText
-  target?: boolean; onAttack?: () => void; onPower?: () => void; canPower?: boolean
+  target?: string; hit?: boolean; onTarget?: () => void; onPower?: () => void; canPower?: boolean
 }) {
   const copy = text.heroes[player.heroId]
   const name = text.decks[deck.id]?.heroName ?? copy.name
   const power = heroes.find(hero => hero.id === player.heroId)!.power
 
-  return <section className="arena-hero" data-side={side} aria-label={name}>
+  return <section className="arena-hero" data-side={side} data-hero={side} data-hit={hit || undefined} aria-label={name}>
     <div className="arena-hero__art"><DeckHeroArt deck={deck} /></div>
     <div className="arena-hero__identity"><small>{deckName(deck, text)}</small><strong>{name}</strong></div>
     <span className="arena-hero__hp" aria-label={text.cardFrame.health + ' ' + player.health}>♥ {player.health}</span>
@@ -26,7 +26,7 @@ export function HeroBanner({ deck, player, side, text, target, onAttack, onPower
       </button>
       <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">{copy.power.text}</span>
     </div>
-    {target && <button type="button" className="arena-hit" onClick={onAttack} aria-label={name + ' · ' + text.battle.attackTarget} />}
+    {target && <button type="button" className="arena-hit" onClick={onTarget} aria-label={name + ' · ' + target} />}
   </section>
 }
 
@@ -45,7 +45,7 @@ export function CardFace({ entry, text, battlefield, cost }: {
   const name = text.cards[card.id].name
 
   return <span className="arena-face">
-    {card.artUrl && <img src={import.meta.env.BASE_URL + card.artUrl} alt=""
+    {card.artUrl && <img draggable={false} src={import.meta.env.BASE_URL + card.artUrl} alt=""
       style={{ objectPosition: `${(card.artCrop?.x ?? .5) * 100}% ${(card.artCrop?.y ?? .5) * 100}%` }} />}
     {cost !== undefined && <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>}
     <span className="arena-face__foot"><strong>{name}</strong>
@@ -57,9 +57,10 @@ export function CardFace({ entry, text, battlefield, cost }: {
   </span>
 }
 
-export function FieldRow({ board, owner, text, enabled, selected, onSlot, onHover }: {
+export function FieldRow({ board, owner, text, enabled, selected, attacker, hitUnits, canDrag, onSlot, onHover }: {
   board: BattlePlayer['board']; owner: PlayerIndex; text: GameText
   enabled: (index: number) => boolean; selected?: number; onSlot: (index: number) => void
+  attacker?: number; hitUnits?: ReadonlySet<number>; canDrag?: (index: number) => boolean
   onHover: (entry?: BattleCard, anchor?: HTMLElement) => void
 }) {
   const side = owner === 0 ? text.battle.myField : text.battle.enemyField
@@ -71,6 +72,10 @@ export function FieldRow({ board, owner, text, enabled, selected, onSlot, onHove
       const available = enabled(index)
 
       return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
+        data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
+        data-drag-source={unit && canDrag?.(index) ? 'attack' : undefined}
+        data-attacking={unit && unit.instanceId === attacker ? true : undefined}
+        data-hit={unit && hitUnits?.has(unit.instanceId) ? true : undefined}
         data-occupied={Boolean(unit)} data-selected={unit !== null && selected === unit.instanceId}
         data-available={available} onClick={() => { if (available) onSlot(index) }}
         onPointerEnter={event => { if (unit && event.pointerType !== 'touch') onHover(unit, event.currentTarget) }}

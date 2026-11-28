@@ -7,6 +7,7 @@ import { emptySlots } from './board.ts'
 import { afterAttack } from './combat.ts'
 import { conditionsMet } from './conditions.ts'
 import { collectDeaths } from './deaths.ts'
+import { damageHero } from './damage.ts'
 import { effectSelections } from './effectPlan.ts'
 import { queueTrigger } from './events.ts'
 import { getEffectHandler } from './effects/registry.ts'
@@ -75,11 +76,7 @@ export function runEffects(state: BattleState) {
     if (!step) break
     if (step.kind === 'after-attack') afterAttack(state, step.owner, step.attackerId, step.killed)
     if (step.kind === 'turn') turnStep(state, step)
-    if (step.kind === 'blast') {
-      const player = state.players[step.owner]
-
-      player.health = Math.max(0, player.health - step.amount)
-    }
+    if (step.kind === 'blast') damageHero(state, step.owner, step.amount)
     if (step.kind === 'replace') {
       const slots = emptySlots(state.players[step.pending.boardOwner])
 

@@ -1,14 +1,18 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type CSSProperties } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import { applyBattleAction, legalBattleActions } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
 import type { BattleAction, BattleCard, BattleState, EffectSelections, PlayerIndex } from '../../game/battle/types.ts'
 import { battleMessage } from '../../locales/battleText.ts'
-import type { AbilityText, GameText } from '../../locales/types.ts'
+import type { GameText } from '../../locales/types.ts'
 import type { BattleDecks } from '../../game/decks/definition.ts'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import { BattleHistory } from './BattleHistory.tsx'
+import { actionChoices, nextEffectChoices, optionLabel, type EffectOption } from './effectChoices.ts'
+import { useBattleDrag } from './useBattleDrag.ts'
+import { BATTLE_MOTION_MS } from './battleMotion.ts'
+import { useBattlePresentation } from './useBattlePresentation.ts'
 import { CardFace, FieldRow, HeroBanner, ManaDisplay } from './BattlePieces.tsx'
 import { ZoneButtons, ZoneDialog, type ZoneSelection } from './BattleZones.tsx'
 import './battle-screen.css'
@@ -16,35 +20,12 @@ import './battle-screen.css'
 type Selection = { kind: 'hand' | 'attack'; id: number; slot?: number }
   | { kind: 'power'; placement?: BattleState }
 
-function describeChoices(choices: EffectSelections, state: BattleState, text: GameText, ability?: AbilityText) {
-  return Object.entries(choices).map(([key, value]) => {
-    if (typeof value === 'number') {
-      const fuel = key.split('/').at(-1)!
-      if (text.cards[fuel]) return text.cards[fuel].name + ' ×' + value
-
-      for (const [owner, player] of state.players.entries()) {
-        const slot = player.board.findIndex(unit => unit?.instanceId === value)
-        const unit = player.board[slot]
-        if (unit) return text.cards[unit.cardId].name + ' · ' + battleMessage(text, 'slot', {
-          side: owner === 0 ? text.battle.myField : text.battle.enemyField, slot: owner === 0 ? slot + 1 : player.board.length - slot,
-        })
-        const entry = [...player.hand, ...player.graveyard, ...player.exile, ...player.board.flatMap(u => u?.equipment ?? [])].find(card => card.instanceId === value)
-        if (entry) return text.cards[entry.cardId].name
-      }
-    }
-    if (value === 'hero' || value === 'friendlyHero') return text.heroes[state.players[value === 'hero' ? 1 : 0].heroId].name
-    if (value === 'stop') return text.freeBattle.done
-    const option = Object.values(ability?.effects ?? {}).find(effect => effect.options?.[value])?.options?.[value]
-
-    return option?.name ?? text.cards[value]?.name ?? String(value)
-  }).join(' · ')
-}
-
 export function BattleScreen({ decks, createInitial, text, onBack }: {
   decks: BattleDecks; createInitial: () => BattleState; text: GameText; onBack: () => void
 }) {
-  const [state, setState] = useState(createInitial)
-  const [selection, select] = useState<Selection | null>(null)
+  const { state, motion, present, reset: resetBattle } = useBattlePresentation(createInitial)
+  const [selection, setSelection] = useState<Selection | null>(null)
+  const [picked, setPicked] = useState<EffectSelections>({})
   const [zone, setZone] = useState<ZoneSelection | null>(null)
   const [hover, setHover] = useState<CardHoverTarget | null>(null)
   const dismissHover = useCallback(() => setHover(null), [])
@@ -63,16 +44,32 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   const isPlacement = Boolean(pendingSummon) || (selection?.kind === 'hand' && selection.slot === undefined && selectedActions.some(a => a.type === 'summon'))
   const choices = powerPlacement ? [] : state.pendingChoice ? actions : selectedActions.filter(a => a.type !== 'attack' &&
     (a.type !== 'summon' || (selection?.kind === 'hand' && selection.slot === a.slot)))
+  const decision = nextEffectChoices(choices, picked, state)
+  const directOption = (value: number | string | undefined) => decision.options.find(option => option.direct && option.value === value)
+  const menuOptions = decision.options.filter(option => !option.direct)
   const activeCard = selection?.kind === 'hand' ? me.hand.find(entry => entry.instanceId === selection.id)?.cardId
     : state.pendingChoice && 'source' in state.pendingChoice.step ? state.pendingChoice.step.source.cardId : undefined
-  const ability = activeCard ? text.cards[activeCard] : text.heroes[me.heroId].power
+  const ability = activeCard ? text.cards[activeCard] ?? text.heroes[activeCard]?.power : text.heroes[me.heroId].power
   const activeActions = useMemo(() => state.active === 0 ? actions : legalBattleActions(state, state.active), [actions, state])
   const end = activeActions.find(action => action.type === 'end-turn')
   const turn = state.result ? labels[state.result.winner === null ? 'tie' : state.result.winner === 0 ? 'victory' : 'defeat']
     : state.active === 0 ? labels.yourTurn : labels.theirTurn
 
+  function select(next: Selection | null) {
+    setPicked({})
+    setSelection(next)
+  }
+
+  function pickEffect(option: EffectOption) {
+    const next = { ...picked, [option.key]: option.value }
+    const remaining = nextEffectChoices(choices, next, state)
+
+    if (remaining.complete && !remaining.options.length) act(remaining.complete)
+    else setPicked(next)
+  }
+
   function commit(next: BattleState) {
-    setState(next)
+    present(next)
     select(null)
     dismissHover()
   }
@@ -91,6 +88,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   }
 
   function act(action: BattleAction, owner: PlayerIndex = 0) {
+    if (motion) return
     if (action.type === 'hero-power') {
       preparePower(action, true)
       return
@@ -108,7 +106,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
     if (next.kind === 'power') {
       if (options.length === 1 && only.type === 'hero-power' && !only.choices) preparePower(only, false)
       else select(next)
-    } else if (options.length === 1 && only.type !== 'summon' && only.type !== 'attack') act(only)
+    } else if (options.length === 1 && only.type !== 'summon' && only.type !== 'attack' && !Object.keys(actionChoices(only)).length) act(only)
     else select(next)
   }
 
@@ -128,18 +126,24 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   }
 
   function pickSlot(owner: PlayerIndex, slot: number) {
+    const effect = directOption(state.players[owner].board[slot]?.instanceId)
     const options = slotActions(owner, slot)
     const first = options[0]
 
+    if (effect) {
+      pickEffect(effect)
+      return
+    }
     if (!first) return
     dismissHover()
     if (first.type === 'attack' && owner === 0) select({ kind: 'attack', id: first.attackerId })
-    else if (options.length === 1) act(first)
-    else if (selection?.kind === 'hand') select({ ...selection, slot })
+    else if (first.type === 'summon' && selection?.kind === 'hand' && (options.length > 1 || Object.keys(actionChoices(first)).length)) {
+      select({ ...selection, slot })
+    } else act(first)
   }
 
   function reset() {
-    setState(createInitial())
+    resetBattle()
     setZone(null)
     select(null)
     dismissHover()
@@ -147,6 +151,54 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
 
   const heroAttack = selectedActions.find(action => action.type === 'attack' && action.target === 'hero')
   const powers = actions.filter(action => action.type === 'hero-power')
+  const allyHero = directOption('friendlyHero')
+  const enemyHero = directOption('hero')
+  function beginDrag(source: HTMLElement) {
+    dismissHover()
+    select({ kind: source.dataset.dragSource === 'hand' ? 'hand' : 'attack', id: Number(source.dataset.instance) })
+  }
+
+  function dropOn(target: Element | null) {
+    const slot = target?.closest<HTMLElement>('[data-slot]')
+    const hero = target?.closest<HTMLElement>('[data-hero]')
+    const card = target?.closest<HTMLElement>('[data-hand]')
+
+    if (slot) {
+      const owner = Number(slot.dataset.owner) as PlayerIndex
+      const index = Number(slot.dataset.slot)
+      const effect = directOption(state.players[owner].board[index]?.instanceId)
+      const destination = isPlacement || (selection?.kind === 'attack' && owner === 1)
+
+      if (effect || (destination && slotActions(owner, index).length)) {
+        pickSlot(owner, index)
+        return
+      }
+    }
+    const option = hero ? (hero.dataset.hero === '0' ? allyHero : enemyHero)
+      : card ? directOption(Number(card.dataset.hand)) : undefined
+
+    if (option) {
+      pickEffect(option)
+      return
+    }
+    if (heroAttack && hero?.dataset.hero === '1') {
+      act(heroAttack)
+      return
+    }
+    if (target?.closest('.arena-field') && selection?.kind === 'hand' && !isPlacement) {
+      if (decision.complete && !decision.options.length) {
+        act(decision.complete)
+        return
+      }
+      // A drop on the field can initiate a spell that still needs a mode or target.
+      if (!slot || menuOptions.length) return
+    }
+
+    select(null)
+  }
+
+  const drag = useBattleDrag(beginDrag, dropOn, () => select(null))
+
   const hand = (owner: PlayerIndex) => {
     const player = state.players[owner]
     const hidden = owner === 1 && !me.opponentHandRevealed
@@ -159,42 +211,52 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
 
         const card = cardsById.get(entry.cardId)!
         const options = owner === 0 ? actions.filter(a => 'instanceId' in a && a.instanceId === entry.instanceId) : []
+        const effect = directOption(entry.instanceId)
 
         return <button key={entry.instanceId} type="button" aria-label={text.cards[entry.cardId].name}
-          aria-disabled={!options.length} data-selected={selection?.kind === 'hand' && selection.id === entry.instanceId}
+          data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)}
+          data-drag-source={options.length && !effect ? 'hand' : undefined}
+          aria-disabled={!options.length && !effect} data-selected={selection?.kind === 'hand' && selection.id === entry.instanceId}
           onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(entry, event.currentTarget) }}
-          onPointerLeave={dismissHover} onClick={() => { if (options.length) choose({ kind: 'hand', id: entry.instanceId }, options) }}>
+          onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (options.length) choose({ kind: 'hand', id: entry.instanceId }, options) }}>
           <CardFace entry={entry} text={text} cost={effectiveCardCost(entry, card, state, owner)} />
         </button>
       })}</div>
     </section>
   }
 
-  return <main className="arena">
+  return <main className="arena" {...drag.bindings} data-dragging={drag.dragging}
+    style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms' } as CSSProperties}>
     <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
       <h1>{text.title.freeBattle}</h1><span>{labels.preview}</span></div>
       <nav><button type="button" onClick={reset}>↻ <span>{labels.resetSample}</span></button>
         <button type="button" onClick={onBack}>{labels.leaveBoard} ↗</button></nav>
     </header>
-    <div className="arena-layout">
+    <div className="arena-layout" inert={Boolean(motion)}>
       <div className="arena-band arena-band--enemy">
-        <HeroBanner deck={decks[1]} player={enemy} side={1} text={text} target={Boolean(heroAttack)} onAttack={() => { if (heroAttack) act(heroAttack) }} />
+        <HeroBanner deck={decks[1]} player={enemy} side={1} text={text} hit={motion?.heroes.has(1)}
+          target={enemyHero ? labels.chooseTarget : heroAttack ? labels.attackTarget : undefined}
+          onTarget={() => { if (enemyHero) pickEffect(enemyHero); else if (heroAttack) act(heroAttack) }} />
         {hand(1)}
       </div>
       <div className="arena-field">
-        <FieldRow owner={1} board={enemy.board} text={text} enabled={i => Boolean(slotActions(1, i).length)}
+        <FieldRow owner={1} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
+          enabled={i => Boolean(directOption(enemy.board[i]?.instanceId) || slotActions(1, i).length)}
           onSlot={i => pickSlot(1, i)} onHover={onHover} />
         <ManaDisplay player={enemy} label={labels.enemyMana} />
         <div className="arena-divider" role="status"><i /><b>{battleMessage(text, 'turnNumber', { turn: state.turn })}</b>
-          <span>{isPlacement ? labels.chooseSlot : selection?.kind === 'attack' ? labels.attackTarget : turn}</span><i />
-          {selection && choices.length === 0 && <button type="button" className="arena-cancel" onClick={() => select(null)}>{labels.cancel}</button>}
+          <span>{isPlacement ? labels.chooseSlot : selection?.kind === 'attack' ? labels.attackTarget : decision.options.some(option => option.direct) ? labels.chooseTarget : turn}</span><i />
+          {selection && !menuOptions.length && !decision.complete && <button type="button" className="arena-cancel" onClick={() => select(null)}>{labels.cancel}</button>}
         </div>
-        <FieldRow owner={0} board={me.board} text={text} enabled={i => Boolean(slotActions(0, i).length)}
+        <FieldRow owner={0} board={me.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
+          canDrag={i => !choices.length && slotActions(0, i).some(action => action.type === 'attack')}
+          enabled={i => Boolean(directOption(me.board[i]?.instanceId) || slotActions(0, i).length)}
           selected={selection?.kind === 'attack' ? selection.id : undefined} onSlot={i => pickSlot(0, i)} onHover={onHover} />
         <ManaDisplay player={me} label={labels.myMana} />
       </div>
       <div className="arena-band arena-band--mine">
-        <HeroBanner deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)}
+        <HeroBanner deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)} hit={motion?.heroes.has(0)}
+          target={allyHero ? labels.chooseTarget : undefined} onTarget={() => { if (allyHero) pickEffect(allyHero) }}
           onPower={() => choose({ kind: 'power' }, powers)} />{hand(0)}
       </div>
       <aside className="arena-rail">
@@ -206,14 +268,18 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
       </aside>
       <BattleHistory entries={state.history} text={text} />
     </div>
-    {choices.length > 0 && <div className="arena-choice" aria-label={labels.chooseMode}>
-      <strong>{activeCard ? text.cards[activeCard]?.name : ability?.name}</strong>
-      {choices.map((action, i) => <button type="button" key={i} onClick={() => act(action)}>
-        {describeChoices('choices' in action ? action.choices ?? {} : {}, state, text, ability) || (action.type === 'hero-power' ? labels.usePower : labels.chooseTarget)}
+    {!drag.dragging && !motion && (menuOptions.length > 0 || decision.complete) && <div className="arena-choice" aria-label={labels.chooseMode}>
+      <strong>{ability?.name}</strong>
+      {menuOptions.map(option => <button type="button" key={option.key + ':' + option.value} onClick={() => pickEffect(option)}>
+        {option.cardId && <img className="arena-option-art" alt="" src={import.meta.env.BASE_URL + cardsById.get(option.cardId)!.artUrl} />}
+        {optionLabel(option, text, ability)}
       </button>)}
+      {decision.complete && <button type="button" onClick={() => act(decision.complete!)}>
+        {decision.complete.type === 'hero-power' ? labels.usePower : text.freeBattle.done}
+      </button>}
       {!state.pendingChoice && <button type="button" className="arena-cancel" onClick={() => select(null)}>{labels.cancel}</button>}
     </div>}
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
-    {hover && <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />}
+    {hover && !motion && !drag.dragging && <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />}
   </main>
 }

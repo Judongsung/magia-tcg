@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { battleMotion } from '../src/ui/battle/battleMotion.ts'
+import { nextEffectChoices } from '../src/ui/battle/effectChoices.ts'
+import { addUnit, scenario } from './scenario.mjs'
+
+test('효과와 공격이 같은 피격 대상을 사용하고 같은 카드의 다른 사본을 구분한다', () => {
+  const state = scenario('emp-recruit')
+
+  state.players[0].heroId = 'hero-moses'
+  const attacker = addUnit(state, 0, 'emp-recruit')
+  const target = addUnit(state, 1, 'emp-recruit')
+  const twin = addUnit(state, 1, 'emp-recruit')
+  const powers = legalBattleActions(state, 0).filter(action => action.type === 'hero-power')
+  const options = nextEffectChoices(powers, {}, state).options
+
+  assert.deepEqual(options.filter(option => option.direct).map(option => option.value), [target.instanceId, twin.instanceId])
+
+  const hit = options[0]
+  const selected = nextEffectChoices(powers, { [hit.key]: hit.value }, state).complete
+  const spell = applyBattleAction(state, 0, selected)
+  const effectMotion = battleMotion(spell.history.slice(state.history.length))
+
+  assert.deepEqual(effectMotion.units, new Set([target.instanceId]))
+  assert.equal(effectMotion.attacker, undefined)
+
+  const combat = applyBattleAction(spell, 0, { type: 'attack', attackerId: attacker.instanceId, target: target.instanceId })
+  const attackMotion = battleMotion(combat.history.slice(spell.history.length))
+
+  assert.equal(attackMotion.attacker, attacker.instanceId)
+  assert.deepEqual(attackMotion.units, new Set([target.instanceId, attacker.instanceId]))
+  assert.equal(combat.players[1].board[0], null)
+})
+
+test('갈래 선택 후 가능한 대상만 남기고 영웅 피해는 해당 진영에만 표시한다', () => {
+  const state = scenario('emp-recruit')
+
+  state.players[0].heroId = 'hero-sigmund'
+  const ally = addUnit(state, 0, 'emp-recruit')
+  const powers = legalBattleActions(state, 0).filter(action => action.type === 'hero-power')
+  const { options } = nextEffectChoices(powers, {}, state)
+  const support = options.find(option => option.value === 'support')
+  const branch = { [support.key]: support.value }
+  const targets = nextEffectChoices(powers, branch, state)
+
+  assert.equal(targets.options.length, 1)
+  assert.equal(targets.options[0].value, ally.instanceId)
+  assert.equal(targets.options[0].direct, true)
+  assert.equal(targets.complete, undefined)
+
+  state.players[0].heroId = 'hero-serpentia'
+  const resolved = applyBattleAction(state, 0, { type: 'hero-power' })
+  const motion = battleMotion(resolved.history.slice(state.history.length))
+
+  assert.deepEqual(motion.heroes, new Set([1]))
+  assert.equal(motion.units.size, 0)
+  assert.equal(battleMotion([]), null)
+})
