@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { localeFiles } from '#locale-files'
+import { cardsById } from '../src/data/cards/index.ts'
+import { resolveAbilityText } from '../src/locales/abilityTemplate.ts'
+import { getGameText } from '../src/locales/index.ts'
+import { cardKeywords } from '../src/ui/shared/cardKeywords.ts'
+
+const text = getGameText('ko')
+
+function render(card, keywords = text.keywords) {
+  const template = localeFiles[`./ko/cards/${card.faction}.json`][card.id]
+
+  return resolveAbilityText(template, card, keywords, card.id)
+}
+
+test('피해·드로우 수치를 독립적으로 조정하고 효과 순서를 바꿔도 올바른 값을 표시한다', () => {
+  const card = structuredClone(cardsById.get('bloodline-blood-oath'))
+
+  card.effects.find(effect => effect.type === 'damage').amount = 4
+  card.effects.find(effect => effect.type === 'draw').amount = 5
+  card.effects.reverse()
+
+  assert.equal(render(card).text, '내 영웅에게 4 피해를 주고 카드 5장을 뽑는다.')
+})
+
+test('독가시 번데기는 번역된 이름 대신 명시된 키워드 ID로 설명을 연결한다', () => {
+  const card = cardsById.get('suwume-venom-bramble')
+  const keywords = { ...text.keywords, poison: { ...text.keywords.poison, name: '독성' } }
+  const copy = render(card, keywords)
+
+  assert.equal(copy.text, '도발. 피해를 받을 때 피해를 준 하수인에게 독성을 부여한다.')
+  assert.deepEqual(copy.keywordIds, ['taunt', 'poison'])
+  assert.deepEqual(cardKeywords(card, text, ['taunt', 'shield']).map(keyword => keyword.id), ['taunt', 'poison', 'shield'])
+  assert.deepEqual(resolveAbilityText({ name: '', text: '중독' }, card, keywords, card.id).keywordIds, [])
+})
+
+test('분기 선택지와 본문이 같은 규칙을 참조하며 미등록 키와 숫자가 아닌 경로를 거부한다', () => {
+  const card = structuredClone(cardsById.get('neutral-sever-link'))
+  const options = card.effects[0].options.reverse()
+  options.find(option => option.id === 'pressure').effects[0].amount = 7
+
+  const copy = render(card)
+
+  assert.match(copy.text, /7 피해/)
+  assert.match(copy.effects['neutral-sever-link'].options.pressure.text, /7 피해/)
+  for (const value of ['{typo}', '{effects.chooseOne.type}', '{poison']) {
+    assert.throws(() => resolveAbilityText({ name: '', text: value }, card, text.keywords, card.id), /neutral-sever-link.text/)
+  }
+})
+
+test('서로 다른 피해량과 소환 수량을 숫자로 표시한다', () => {
+  const flame = structuredClone(cardsById.get('krapadila-heartflame'))
+  const summon = structuredClone(cardsById.get('principia-automaton-assembler'))
+
+  flame.effects[1].amount = 4
+  summon.effects[0].amount = 2
+
+  assert.match(render(flame).text, /2\/4 피해/)
+  assert.match(render(summon).text, /2기를 소환/)
+})

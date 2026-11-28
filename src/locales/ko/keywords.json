@@ -101,7 +101,7 @@
   },
   "tower-research-note": {
     "name": "연구 메모",
-    "text": "1마나로 카드 한 장을 뽑는 생성 전용 주문입니다."
+    "text": "{cards.tower-research-note.cost}마나로 카드 {cards.tower-research-note.effects.draw.amount}장을 뽑는 생성 전용 주문입니다."
   },
   "krapadila-undying-ember": {
     "name": "불씨",
@@ -137,7 +137,7 @@
   },
   "openingEffect": {
     "name": "개문 효과",
-    "text": "정해진 7개 효과 가운데 하나를 매회 독립적으로 추첨합니다. 같은 효과가 반복될 수 있습니다."
+    "text": "정해진 {cards.tower-forbidden-opening.effects.randomEffect.options.length}개 효과 가운데 하나를 매회 독립적으로 추첨합니다. 같은 효과가 반복될 수 있습니다."
   },
   "onDeath": {
     "name": "죽음",

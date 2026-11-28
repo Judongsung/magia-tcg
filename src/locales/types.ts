@@ -58,7 +58,7 @@ export interface GameText {
     back: string
   }
   keywords: Record<string, NamedText>
-  cards: Record<string, AbilityText & { project?: { name: string } }>
+  cards: Record<string, AbilityText & { keywordIds: string[]; project?: { name: string } }>
   heroes: Record<string, { name: string; dialogues: string[]; power: AbilityText }>
   battle: Record<string, string>
 }

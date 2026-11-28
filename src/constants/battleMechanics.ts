@@ -3,6 +3,7 @@ export const MECHANICS = {
   heavyMachineCost: 5, formationTechnology: 3, codeFormation: 3, codeDraw: 2,
   beatDamage: 2, beatTechnology: 2, beatUses: 1, upgradedBeatUses: 2,
   starSummons: 2, starDamage: 8, starHealing: 5, starAreaDamage: 4, starDraw: 3, heartBuff: 2,
+  anchorReduction: 1, neonAttack: 1, roseBuff: 1, sparkAttack: 1, formationTechGain: 1, lethalSurvivalHealth: 1,
 } as const
 
 export const HEART = {

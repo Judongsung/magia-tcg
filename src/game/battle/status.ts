@@ -37,7 +37,7 @@ export function addStatus(store: StatusStore, id: string, applier: PlayerIndex, 
 
 export function gainTechnology(state: BattleState, owner: PlayerIndex, sourceId: number) {
   const player = state.players[owner]
-  const gain = addStatus(player.statuses, STATUS.TECHNOLOGY, owner, sourceId)
+  const gain = addStatus(player.statuses, STATUS.TECHNOLOGY, owner, sourceId, MECHANICS.formationTechGain)
 
   addStat(player, STAT.TECHNOLOGY, gain)
 }

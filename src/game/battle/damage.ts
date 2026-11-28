@@ -1,5 +1,5 @@
 import { COMBAT_TAGS, HERO_TARGET } from '../../constants/battle.ts'
-import { HEART, STATUS } from '../../constants/battleMechanics.ts'
+import { HEART, MECHANICS, STATUS } from '../../constants/battleMechanics.ts'
 import { STAT } from '../../constants/battleStats.ts'
 import { EFFECT_TARGET, TRIGGER } from '../../constants/effects.ts'
 import { inFormation } from './auras.ts'
@@ -81,7 +81,8 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
 
   const protectedByAnchor = board.some((ally, index) => ally?.cardId === HEART.ANCHOR
     && Math.abs(index - board.indexOf(unit)) === 1 && inFormation(state, side, ally))
-  const dealt = Math.min(unit.health, Math.max(0, amount - Number(protectedByAnchor)))
+  const reduction = protectedByAnchor ? MECHANICS.anchorReduction : 0
+  const dealt = Math.min(unit.health, Math.max(0, amount - reduction))
 
   if (dealt === 0) return 0
 
