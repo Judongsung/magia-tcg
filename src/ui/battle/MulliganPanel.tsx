@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import type { BattleAction, BattleCard } from '../../game/battle/types.ts'
 import { battleMessage } from '../../locales/battleText.ts'
@@ -12,25 +12,33 @@ interface MulliganPanelProps {
   actions: MulliganAction[]
   text: GameText
   onConfirm: (action: MulliganAction) => void
-  onBack: () => void
 }
 
-export function MulliganPanel({ hand, actions, text, onConfirm, onBack }: MulliganPanelProps) {
+export function MulliganPanel({ hand, actions, text, onConfirm }: MulliganPanelProps) {
+  const ref = useRef<HTMLDialogElement>(null)
   const [selected, setSelected] = useState<number[]>([])
   const action = actions.find(option => option.replace.length === selected.length && option.replace.every(id => selected.includes(id)))
   const labels = text.battle
+
+  useLayoutEffect(() => {
+    const dialog = ref.current!
+
+    dialog.showModal()
+
+    return () => dialog.close()
+  }, [])
 
   function toggle(id: number) {
     setSelected(previous => previous.includes(id) ? previous.filter(value => value !== id) : [...previous, id])
   }
 
-  return <main className="arena">
-    <header className="arena-top">
-      <div className="arena-title"><h1>{labels.openingHand}</h1></div>
-      <button type="button" onClick={onBack}>{labels.leaveBoard}</button>
+  return <dialog ref={ref} className="arena-dialog arena-mulligan" aria-labelledby="mulligan-title"
+    aria-describedby="mulligan-prompt" onCancel={event => event.preventDefault()}>
+    <header>
+      <h2 id="mulligan-title">{labels.openingHand}</h2>
     </header>
-    <section className="arena-mulligan" aria-label={labels.openingHand}>
-      <p>{labels.mulliganPrompt}</p>
+    <div className="arena-mulligan__body">
+      <p id="mulligan-prompt">{labels.mulliganPrompt}</p>
       <div className="arena-mulligan__cards">
         {hand.map(entry => {
           const replacing = selected.includes(entry.instanceId)
@@ -45,6 +53,6 @@ export function MulliganPanel({ hand, actions, text, onConfirm, onBack }: Mullig
       <button type="button" className="menu-button" disabled={!action} onClick={() => { if (action) onConfirm(action) }}>
         {selected.length ? battleMessage(text, 'replaceOpening', { count: selected.length }) : labels.keepOpening}
       </button>
-    </section>
-  </main>
+    </div>
+  </dialog>
 }

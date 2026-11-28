@@ -34,7 +34,8 @@ export function useBattleDrag(begin: (source: HTMLElement) => void, drop: (targe
     if (!current.ghost) {
       if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < DRAG_THRESHOLD) return
 
-      const bounds = current.source.getBoundingClientRect()
+      const face = current.source.querySelector('.arena-face')
+      const bounds = (face ?? current.source).getBoundingClientRect()
       const ghost = current.source.cloneNode(true) as HTMLElement
 
       ghost.removeAttribute('data-drag-source')

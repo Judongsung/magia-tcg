@@ -7,6 +7,8 @@ import type { GameText } from '../../locales/types.ts'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { deckName } from '../decks/deckName.ts'
 
+type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement) => void
+
 export function HeroBanner({ deck, player, side, text, target, hit, onTarget, onPower, canPower }: {
   deck: DeckDefinition; player: BattlePlayer; side: PlayerIndex; text: GameText
   target?: string; hit?: boolean; onTarget?: () => void; onPower?: () => void; canPower?: boolean
@@ -30,20 +32,24 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
   </section>
 }
 
-function ProjectStatus({ project, text }: { project: NonNullable<BattlePlayer['project']>; text: GameText }) {
+function ProjectStatus({ project, text, onHover }: { project: NonNullable<BattlePlayer['project']>; text: GameText; onHover: CardHoverHandler }) {
   const goal = cardsById.get(project.cardId)!.project!.goal
   const copy = text.cards[project.cardId]
 
-  return <section className="arena-project" aria-label={copy.name}>
+  return <section className="arena-project" aria-label={copy.name}
+    onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(project, event.currentTarget) }}
+    onPointerLeave={() => onHover()}>
     <strong>{copy.name}</strong>
     <span>{project.progress} / {goal}{project.completed && <> · {text.battle.projectComplete}</>}</span>
     <progress value={project.progress} max={goal} aria-label={copy.project?.name ?? copy.name} />
   </section>
 }
 
-export function FieldResources({ player, manaLabel, text }: { player: BattlePlayer; manaLabel: string; text: GameText }) {
+export function FieldResources({ player, manaLabel, text, onHover }: {
+  player: BattlePlayer; manaLabel: string; text: GameText; onHover: CardHoverHandler
+}) {
   return <div className="arena-resources">
-    {player.project && <ProjectStatus project={player.project} text={text} />}
+    {player.project && <ProjectStatus project={player.project} text={text} onHover={onHover} />}
     <section className="arena-mana" aria-label={manaLabel}>
       <small>{manaLabel}</small>
       <strong>{player.mana}<em> / {player.maxMana}</em></strong>
@@ -75,7 +81,7 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
   board: BattlePlayer['board']; owner: PlayerIndex; text: GameText
   enabled: (index: number) => boolean; selected?: number; onSlot: (index: number) => void
   attacker?: number; hitUnits?: ReadonlySet<number>; canDrag?: (index: number) => boolean
-  onHover: (entry?: BattleCard, anchor?: HTMLElement) => void
+  onHover: CardHoverHandler
 }) {
   const side = owner === 0 ? text.battle.myField : text.battle.enemyField
 

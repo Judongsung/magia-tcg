@@ -210,7 +210,8 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
     return <section className={'arena-hand ' + (owner === 0 ? 'arena-hand--mine' : 'arena-hand--enemy')}
       aria-label={owner === 0 ? labels.myHand : labels.enemyHand}>
       <h2>{owner === 0 ? labels.myHand : labels.enemyHand} <b>{player.hand.length}</b></h2>
-      <div className="arena-hand__cards">{player.hand.map(entry => {
+      <div className="arena-hand__cards" data-hidden={hidden}
+        style={{ '--hand-intervals': Math.max(1, player.hand.length - 1) } as CSSProperties}>{player.hand.map(entry => {
         if (hidden) return <span key={entry.instanceId} className="arena-cardback" aria-hidden="true"><i /></span>
 
         const card = cardsById.get(entry.cardId)!
@@ -227,15 +228,6 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
         </button>
       })}</div>
     </section>
-  }
-
-  if (state.phase === BATTLE_PHASE.MULLIGAN) {
-    return <MulliganPanel hand={me.hand} actions={actions.filter(action => action.type === BATTLE_ACTION.MULLIGAN)}
-      text={text} onBack={onBack} onConfirm={action => {
-        const confirmed = applyBattleAction(state, 0, action)
-
-        commit(applyBattleAction(confirmed, 1, { type: BATTLE_ACTION.MULLIGAN, replace: [] }))
-      }} />
   }
 
   return <main className="arena" {...drag.bindings} data-dragging={drag.dragging}
@@ -256,7 +248,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
         <FieldRow owner={1} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
           enabled={i => Boolean(directOption(enemy.board[i]?.instanceId) || slotActions(1, i).length)}
           onSlot={i => pickSlot(1, i)} onHover={onHover} />
-        <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} />
+        <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} onHover={onHover} />
         <div className="arena-divider" role="status"><i /><b>{battleMessage(text, 'turnNumber', { turn: state.turn })}</b>
           <span>{isPlacement ? labels.chooseSlot : selection?.kind === 'attack' ? labels.attackTarget : decision.options.some(option => option.direct) ? labels.chooseTarget : turn}</span><i />
           {selection && !menuOptions.length && !decision.complete && <button type="button" className="arena-cancel" onClick={() => select(null)}>{labels.cancel}</button>}
@@ -265,7 +257,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
           canDrag={i => !choices.length && slotActions(0, i).some(action => action.type === 'attack')}
           enabled={i => Boolean(directOption(me.board[i]?.instanceId) || slotActions(0, i).length)}
           selected={selection?.kind === 'attack' ? selection.id : undefined} onSlot={i => pickSlot(0, i)} onHover={onHover} />
-        <FieldResources player={me} manaLabel={labels.myMana} text={text} />
+        <FieldResources player={me} manaLabel={labels.myMana} text={text} onHover={onHover} />
       </div>
       <div className="arena-band arena-band--mine">
         <HeroBanner deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)} hit={motion?.heroes.has(0)}
@@ -281,6 +273,13 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
       </aside>
       <BattleHistory entries={state.history} text={text} />
     </div>
+    {state.phase === BATTLE_PHASE.MULLIGAN && <MulliganPanel hand={me.hand}
+      actions={actions.filter(action => action.type === BATTLE_ACTION.MULLIGAN)}
+      text={text} onConfirm={action => {
+        const confirmed = applyBattleAction(state, 0, action)
+
+        commit(applyBattleAction(confirmed, 1, { type: BATTLE_ACTION.MULLIGAN, replace: [] }))
+      }} />}
     {!drag.dragging && !motion && (menuOptions.length > 0 || decision.complete) && <div className="arena-choice" aria-label={labels.chooseMode}>
       <strong>{ability?.name}</strong>
       {menuOptions.map(option => <button type="button" key={option.key + ':' + option.value} onClick={() => pickEffect(option)}>
