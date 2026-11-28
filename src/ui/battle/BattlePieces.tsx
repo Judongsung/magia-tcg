@@ -22,11 +22,14 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
     <div className="arena-hero__identity"><small>{deckName(deck, text)}</small><strong>{name}</strong></div>
     <span className="arena-hero__hp" aria-label={text.cardFrame.health + ' ' + player.health}>♥ {player.health}</span>
     <div className="arena-power">
-      <button type="button" aria-disabled={!canPower} onClick={canPower ? onPower : undefined}
+      <button type="button" className="arena-power-orb" aria-disabled={!canPower} onClick={canPower ? onPower : undefined}
+        data-drag-source={canPower ? 'power' : undefined}
         aria-label={text.battle.power + ' · ' + copy.power.name} aria-describedby={'arena-power-' + side}>
-        <span aria-hidden="true">✧</span> {copy.power.name} <b>{power.cost}</b>
+        <span aria-hidden="true">✦</span><b>{power.cost}</b>
       </button>
-      <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">{copy.power.text}</span>
+      <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">
+        <strong>{copy.power.name} · {text.cardFrame.cost} {power.cost}</strong>{copy.power.text}
+      </span>
     </div>
     {target && <button type="button" className="arena-hit" onClick={onTarget} aria-label={name + ' · ' + target} />}
   </section>
