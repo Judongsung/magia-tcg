@@ -35,6 +35,7 @@ export function createBattleSample(pair: BattleDecks) {
     player.exile.push(...player.deck.splice(0, 1))
   }
   refreshAuras(state)
+  state.history = [{ kind: 'sample', turn: state.turn, owner: state.active }]
 
   return state
 }

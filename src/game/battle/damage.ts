@@ -6,12 +6,14 @@ import { inFormation } from './auras.ts'
 import { addStat } from './conditions.ts'
 import { boardUnit } from './effects/targets.ts'
 import { opponent } from './setup.ts'
+import { recordBattleEvent } from './history.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from './types.ts'
 
 export function healHero(state: BattleState, owner: PlayerIndex, amount: number) {
   const player = state.players[owner]
   const healed = Math.min(player.maxHealth - player.health, amount)
 
+  if (healed > 0) recordBattleEvent(state, owner, { kind: 'heroHeal', amount: healed })
   player.health += healed
   addStat(player, STAT.HERO_HEALING, healed)
 
@@ -27,9 +29,11 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
   amount: number, kind: 'effect' | 'combat' | typeof STATUS.POISON = 'effect', spread = true): number {
   if (amount <= 0) return 0
   if (target === HERO_TARGET || target === EFFECT_TARGET.FRIENDLY_HERO) {
-    const player = state.players[target === HERO_TARGET ? opponent(owner) : owner]
+    const side = target === HERO_TARGET ? opponent(owner) : owner
+    const player = state.players[side]
     const actual = Math.min(amount, player.health)
 
+    if (actual > 0) recordBattleEvent(state, side, { kind: 'heroDamage', amount: actual })
     player.health -= actual
 
     return actual
@@ -68,6 +72,7 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
   if (dealt === 0) return 0
 
   unit.health -= dealt
+  recordBattleEvent(state, side, { kind: 'unitDamage', cardId: unit.cardId, amount: dealt })
   unit.lastDamagedBy = { owner, instanceId: sourceId }
   state.events.push({ kind: 'trigger', owner: side, source: unit, trigger: TRIGGER.TAKE_DAMAGE, context: { eventSourceId: sourceId } })
   if (kind === STATUS.POISON && unit.statuses?.[STATUS.LIFESTEAL]) {

@@ -13,6 +13,7 @@ import { activateHeroPower, playEntry } from './play.ts'
 import { summonPlacementActions } from './effects/summon.ts'
 import { queueTrigger } from './events.ts'
 import { opponent, resolveMulligan } from './setup.ts'
+import { recordBattleEvent } from './history.ts'
 import type { BattleAction, BattleCard, BattleState, EffectSelections, PlayerIndex } from './types.ts'
 
 export { createBattle } from './setup.ts'
@@ -156,6 +157,8 @@ export function applyBattleAction(state: BattleState, owner: PlayerIndex, action
     next.actionSteps.push({ kind: 'turn', phase: 'forced', owner: next.active })
     runEffects(next)
   }
+
+  if (next.result) recordBattleEvent(next, owner, { kind: 'result', winner: next.result.winner })
 
   return next
 }

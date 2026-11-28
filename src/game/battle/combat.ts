@@ -6,6 +6,7 @@ import { grantTag, inFormation } from './auras.ts'
 import { addStat } from './conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
 import { opponent } from './setup.ts'
+import { recordBattleEvent } from './history.ts'
 import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex } from './types.ts'
 
 export function attackActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
@@ -64,6 +65,7 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
   const defender = state.players[opponent(owner)].board.find(unit => unit?.instanceId === target)
   const retaliation = defender?.attack ?? 0
 
+  recordBattleEvent(state, owner, { kind: 'attack', cardId: card.id, defenderId: defender?.cardId })
   addStat(player, STAT.ATTACKS)
   addStat(player, STAT.TURN_ATTACKS)
   attacker.attacked = true

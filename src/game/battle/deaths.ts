@@ -7,6 +7,7 @@ import { refreshAuras } from './auras.ts'
 import { addStat } from './conditions.ts'
 import { queueTrigger } from './events.ts'
 import { opponent } from './setup.ts'
+import { recordBattleEvent } from './history.ts'
 import type { BattleState } from './types.ts'
 import { detach, leaveBoard } from './zones.ts'
 
@@ -34,6 +35,7 @@ export function collectDeaths(state: BattleState) {
     const card = cardsById.get(unit.cardId)!
     const entry = leaveBoard(state, owner, slot)
 
+    recordBattleEvent(state, owner, { kind: 'death', cardId: card.id })
     if (card.evolvesOnDeathTo) {
       const pile = player.hand.length < BATTLE_RULES.handLimit ? player.hand : player.exile
 

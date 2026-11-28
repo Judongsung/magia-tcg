@@ -126,7 +126,19 @@ export interface BattlePlayer {
   graveyard: BattleCard[]
 }
 
+export type BattleLogEvent =
+  | { kind: 'turn' | 'draw' | 'burn' | 'sample' }
+  | { kind: 'play' | 'summon' | 'death'; cardId: string }
+  | { kind: 'power'; heroId: string }
+  | { kind: 'unitDamage'; cardId: string; amount: number }
+  | { kind: 'attack'; cardId: string; defenderId?: string }
+  | { kind: 'fatigue' | 'heroDamage' | 'heroHeal'; amount: number }
+  | { kind: 'result'; winner: PlayerIndex | null }
+
+export type BattleLogEntry = BattleLogEvent & { turn: number; owner: PlayerIndex }
+
 export interface BattleState {
+  history: BattleLogEntry[]
   phase: (typeof BATTLE_PHASE)[keyof typeof BATTLE_PHASE]
   turn: number
   active: PlayerIndex
