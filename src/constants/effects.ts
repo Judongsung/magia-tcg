@@ -1,6 +1,7 @@
 export const EFFECT = {
   DAMAGE: 'damage',
   HEAL: 'heal',
+  REPAIR: 'repair',
   BUFF: 'buff',
   DRAW: 'draw',
   DRAW_TO_HAND_LIMIT: 'drawToHandLimit',
@@ -37,9 +38,11 @@ export const EFFECT_TARGET = {
   ENEMY_HERO: 'enemyHero',
   SELF: 'self',
   FRIENDLY_UNITS: 'allFriendlyUnits',
+  DAMAGED_FRIENDLY_UNITS: 'allDamagedFriendlyUnits',
   OTHER_FRIENDLY_UNITS: 'allOtherFriendlyUnits',
   ENEMY_UNITS: 'allEnemyUnits',
   CHOSEN_FRIENDLY_UNIT: 'chosenFriendlyUnit',
+  CHOSEN_DAMAGED_FRIENDLY_UNIT: 'chosenDamagedFriendlyUnit',
   CHOSEN_ENEMY_UNIT: 'chosenEnemyUnit',
   CHOSEN_ENEMY: 'chosenEnemy',
 } as const

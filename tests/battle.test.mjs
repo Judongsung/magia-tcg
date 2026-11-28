@@ -81,7 +81,7 @@ test('하수인 비용·개별 ID·빈칸과 소환 턴 공격 제한', () => {
 })
 
 function unit(id, attack, health, tags) {
-  return { instanceId: id, cardId: 'emp-recruit', attack, health, tags, summonedTurn: 0, attacked: false }
+  return { instanceId: id, cardId: 'emp-recruit', attack, health, maxHealth: health, tags, summonedTurn: 0, attacked: false }
 }
 
 test('도발·은신, 치명상을 입은 방어자의 반격과 공격자 흡혈', () => {

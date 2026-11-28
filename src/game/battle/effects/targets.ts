@@ -7,6 +7,7 @@ import type { EffectContext } from './types.ts'
 
 const SELECTED_TARGETS: ReadonlySet<string> = new Set([
   EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT, EFFECT_TARGET.CHOSEN_ENEMY_UNIT, EFFECT_TARGET.CHOSEN_ENEMY,
+  EFFECT_TARGET.CHOSEN_DAMAGED_FRIENDLY_UNIT,
 ])
 
 export function isChosenTarget(selector: string) {
@@ -29,10 +30,12 @@ export function effectUnits(state: BattleState, owner: PlayerIndex, selector: st
   const enemy = selector === EFFECT_TARGET.ENEMY_UNITS || selector === EFFECT_TARGET.CHOSEN_ENEMY_UNIT
     || selector === EFFECT_TARGET.CHOSEN_ENEMY
   const chosen = isChosenTarget(selector)
+  const damagedOnly = selector === EFFECT_TARGET.CHOSEN_DAMAGED_FRIENDLY_UNIT || selector === EFFECT_TARGET.DAMAGED_FRIENDLY_UNITS
   const board = state.players[enemy ? opponent(owner) : owner].board
 
   return board.filter((unit): unit is BattleUnit => {
     if (!unit || unit.health <= 0) return false
+    if (damagedOnly && unit.health >= unit.maxHealth) return false
     if (selector === EFFECT_TARGET.SELF) return unit.instanceId === sourceId
     if (unit.instanceId !== sourceId && unit.tags.includes(COMBAT_TAGS.IMMUNE)) return false
     if (selector === EFFECT_TARGET.OTHER_FRIENDLY_UNITS && unit.instanceId === sourceId) return false
@@ -48,7 +51,9 @@ export function unitTargets({ state, owner, source, effect, choices, path, plann
 
   if (isChosenTarget(selector)) return units.filter(unit => unit.instanceId === selected)
   if (plannedUnits && selector !== EFFECT_TARGET.SELF) {
-    return units.filter(unit => plannedUnits.includes(unit.instanceId))
+    const eligible = plannedUnits.filter(unit => selector !== EFFECT_TARGET.DAMAGED_FRIENDLY_UNITS || unit.damaged)
+
+    return units.filter(unit => eligible.some(target => target.instanceId === unit.instanceId))
   }
 
   return units

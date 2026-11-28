@@ -6,6 +6,7 @@ export interface CardEffect extends CardRule {
   type: string
   trigger?: string
   amount?: number
+  drawOnSuccess?: number
   attack?: number
   health?: number
   targetKey?: string

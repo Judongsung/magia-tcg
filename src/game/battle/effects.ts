@@ -6,11 +6,11 @@ import { getEffectHandler } from './effects/registry.ts'
 import { placeSummonedUnit } from './effects/summon.ts'
 import { opponent } from './setup.ts'
 import { checkHeroDefeats } from './result.ts'
-import type { BattleCard, BattleState, EffectSelections, EffectTrigger, PlayerIndex, ResolutionStep } from './types.ts'
+import type { BattleCard, BattleState, EffectSelections, EffectTrigger, PlannedUnit, PlayerIndex, ResolutionStep } from './types.ts'
 
 function effectSteps(
   owner: PlayerIndex, source: BattleCard, trigger: EffectTrigger, choices: EffectSelections,
-  effects: CardEffect[], prefix: string, plannedUnits?: number[],
+  effects: CardEffect[], prefix: string, plannedUnits?: PlannedUnit[],
 ): ResolutionStep[] {
   const steps: ResolutionStep[] = []
 
@@ -25,7 +25,7 @@ function effectSteps(
 }
 
 function triggerSteps(
-  owner: PlayerIndex, source: BattleCard, trigger: EffectTrigger, choices: EffectSelections = {}, plannedUnits?: number[],
+  owner: PlayerIndex, source: BattleCard, trigger: EffectTrigger, choices: EffectSelections = {}, plannedUnits?: PlannedUnit[],
 ) {
   const card = cardsById.get(source.cardId)!
   const steps = effectSteps(owner, source, trigger, choices, card.effects, ROOT_EFFECT_PATH, plannedUnits)
@@ -86,7 +86,9 @@ function resolvePendingEffects(state: BattleState) {
 export function resolvePlayedCard(
   state: BattleState, owner: PlayerIndex, source: BattleCard, choices: EffectSelections = {}, slot?: number,
 ) {
-  const plannedUnits = state.players.flatMap(player => player.board.flatMap(unit => unit ? [unit.instanceId] : []))
+  const plannedUnits = state.players.flatMap(player => player.board
+    .filter(unit => unit !== null)
+    .map(unit => ({ instanceId: unit.instanceId, damaged: unit.health < unit.maxHealth })))
 
   state.actionSteps.push(...triggerSteps(owner, source, TRIGGER.PLAY, choices, plannedUnits))
 

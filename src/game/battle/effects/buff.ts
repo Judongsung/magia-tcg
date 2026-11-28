@@ -28,6 +28,7 @@ export const buff: EffectHandler = {
 
       unit.attack += effect.attack ?? 0
       unit.health += effect.health ?? 0
+      unit.maxHealth += effect.health ?? 0
     }
   },
 }

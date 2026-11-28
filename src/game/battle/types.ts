@@ -7,6 +7,11 @@ export type AttackTarget = number | typeof HERO_TARGET
 export type EffectSelections = Record<string, string | number>
 export type EffectTrigger = (typeof TRIGGER)[keyof typeof TRIGGER]
 
+export interface PlannedUnit {
+  instanceId: number
+  damaged: boolean
+}
+
 export type ResolutionStep =
   | { kind: 'deaths' }
   | {
@@ -17,7 +22,7 @@ export type ResolutionStep =
     choices: EffectSelections
     path: string
     trigger: EffectTrigger
-    plannedUnits?: number[]
+    plannedUnits?: PlannedUnit[]
   }
 
 export interface PendingSummon {
@@ -38,6 +43,7 @@ export interface BattleCard {
 export interface BattleUnit extends BattleCard {
   attack: number
   health: number
+  maxHealth: number
   tags: string[]
   summonedTurn: number
   attacked: boolean
@@ -51,6 +57,7 @@ export interface BattlePlayer {
   mana: number
   maxMana: number
   fatigue: number
+  repairsPerformed: number
   mulliganDone: boolean
   opponentHandRevealed: boolean
   usedSummonKeys: string[]
