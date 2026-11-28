@@ -31,6 +31,16 @@ test('효과와 공격이 같은 피격 대상을 사용하고 같은 카드의 
   assert.equal(attackMotion.attacker, attacker.instanceId)
   assert.deepEqual(attackMotion.units, new Set([target.instanceId, attacker.instanceId]))
   assert.equal(combat.players[1].board[0], null)
+
+  const damage = combat.history.slice(spell.history.length).filter(entry => entry.kind === 'unitDamage')
+  const friendly = { type: 'card', owner: 0, id: attacker.cardId }
+  const enemy = { type: 'card', owner: 1, id: target.cardId }
+
+  assert.deepEqual(damage.map(entry => [entry.source, entry.targets]), [
+    [friendly, [enemy]],
+    [enemy, [friendly]],
+  ])
+  assert.deepEqual(spell.history.findLast(entry => entry.kind === 'power').targets, [enemy])
 })
 
 test('갈래 선택 후 가능한 대상만 남기고 영웅 피해는 해당 진영에만 표시한다', () => {

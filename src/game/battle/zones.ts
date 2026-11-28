@@ -1,7 +1,7 @@
 import { BATTLE_RULES } from '../../constants/battle.ts'
 import { MECHANICS } from '../../constants/battleMechanics.ts'
 import { STAT } from '../../constants/battleStats.ts'
-import { recordBattleEvent } from './history.ts'
+import { cardSubject, historySubject, recordBattleEvent } from './history.ts'
 import { CARD_ZONE, TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import type { CardEffect } from '../cards/definition.ts'
@@ -28,7 +28,11 @@ export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number)
   const unit = player.board[slot]!
 
   player.board[slot] = null
-  if (unit.links?.length) recordBattleEvent(state, owner, { kind: 'disconnect' })
+  if (unit.links?.length) {
+    const targets = unit.links.map(id => historySubject(state, owner, id)).filter(subject => subject !== undefined)
+
+    recordBattleEvent(state, owner, { kind: 'disconnect' }, { source: cardSubject(owner, unit), targets })
+  }
   for (const other of state.players.flatMap(side => side.board)) {
     if (other?.links?.includes(unit.instanceId)) other.links = other.links.filter(id => id !== unit.instanceId)
   }
@@ -93,7 +97,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
         moved.lastSlot = slot
       }
       addStat(state.players[controller], STAT.EXILES)
-      recordBattleEvent(state, owner, { kind: 'exile' })
+      recordBattleEvent(state, owner, { kind: 'exile' }, { targets: [cardSubject(owner, entry)] })
       state.events.push({ kind: 'trigger', owner, source: moved, trigger: TRIGGER.EXILE })
     }
     player[effect.to].push(moved)

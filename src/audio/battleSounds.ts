@@ -15,6 +15,7 @@ export function soundForEvent(event: BattleLogEntry): SoundCue | undefined {
     case 'play': {
       const card = cardsById.get(event.cardId)!
 
+      if (card.type === 'unit') return
       if (card.tags.includes('forbidden-magic')) return { name: 'forbidden' }
 
       return { name: card.type === 'equipment' ? 'equipment' : 'spell' }

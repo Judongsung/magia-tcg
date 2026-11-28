@@ -25,7 +25,9 @@ test('능력의 소환 위치를 고르는 동안 원래 기록을 보존하고 
   assert.deepEqual(board.history.map(event => event.kind), ['turn', 'draw'])
   assert.deepEqual(placed.history.slice(board.history.length), [
     { turn: 1, owner: 0, kind: 'power', heroId: board.players[0].heroId },
-    { turn: 1, owner: 0, kind: 'summon', cardId: 'emp-recruit' },
+    { turn: 1, owner: 0, kind: 'summon', cardId: 'emp-recruit',
+      source: { type: 'power', id: board.players[0].heroId, owner: 0 },
+      targets: [{ type: 'card', id: 'emp-recruit', owner: 0 }] },
   ])
   assert.deepEqual(nextTurn.history.slice(placed.history.length), [
     { turn: 2, owner: 1, kind: 'turn' },

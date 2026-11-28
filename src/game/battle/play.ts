@@ -10,7 +10,7 @@ import { addStat } from './conditions.ts'
 import { queueTrigger } from './events.ts'
 import { boardUnit } from './effects/targets.ts'
 import { refreshProjects, startProject } from './projects.ts'
-import { recordBattleEvent } from './history.ts'
+import { plannedTargets, recordBattleEvent } from './history.ts'
 import type { BattleCard, BattleState, EffectSelections, PlayerIndex } from './types.ts'
 import { detach } from './zones.ts'
 import { planSteps } from './planSteps.ts'
@@ -22,7 +22,9 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
   const steps = planSteps(state, { kind: 'trigger', owner, source, trigger: TRIGGER.PLAY }, choices)
   const cost = effectiveCardCost(source, card, state, owner)
 
-  if (card.type !== 'unit') recordBattleEvent(state, owner, { kind: 'play', cardId: card.id })
+  const hostId = card.type === 'equipment' ? choices[card.equip?.targetKey ?? 'host'] : undefined
+
+  recordBattleEvent(state, owner, { kind: 'play', cardId: card.id }, plannedTargets(state, owner, steps, hostId))
   player.mana -= cost
   player.hand.splice(handIndex, 1)
   delete source.nextUseCostReduction
@@ -76,7 +78,7 @@ export function activateHeroPower(state: BattleState, owner: PlayerIndex, choice
   const source = { instanceId: -1 - owner, cardId: hero.id }
   const steps = planSteps(state, { kind: 'trigger', owner, source, trigger: TRIGGER.PLAY, effects: hero.power.effects }, choices)
 
-  recordBattleEvent(state, owner, { kind: 'power', heroId: hero.id })
+  recordBattleEvent(state, owner, { kind: 'power', heroId: hero.id }, plannedTargets(state, owner, steps))
   player.mana -= hero.power.cost
   player.powerUsed = true
   addStat(player, STAT.HERO_POWERS)
