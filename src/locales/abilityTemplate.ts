@@ -3,7 +3,7 @@ import { MECHANICS } from '../constants/battleMechanics.ts'
 import { cardsById } from '../data/cards/index.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
-import type { AbilityText, GameText } from './types.ts'
+import type { AbilityText, GameText, RuleTextPart } from './types.ts'
 
 type Rules = CardDefinition | HeroDefinition['power'] | undefined
 
@@ -54,11 +54,20 @@ function numericExpression(expression: string, rules: Rules, location: string) {
 }
 
 export function renderRuleText(source: string, rules: Rules, keywords: GameText['keywords'], location: string, ids?: Set<string>) {
-  const result = source.replace(/\{([^{}:]+)(?::([^{}]+))?\}/g, (_, key: string, format?: string) => {
+  const parts: RuleTextPart[] = []
+  let cursor = 0
+
+  for (const match of source.matchAll(/\{([^{}:]+)(?::([^{}]+))?\}/g)) {
+    const [, key, format] = match
+    const start = match.index
+
+    if (start > cursor) parts.push(source.slice(cursor, start))
+    cursor = start + match[0].length
+
     if (!format && Object.hasOwn(keywords, key)) {
       ids?.add(key)
-
-      return keywords[key].name
+      parts.push({ keywordId: key, name: keywords[key].name })
+      continue
     }
 
     if (format && format !== 'abs') throw new Error(`Unknown number format ${format} at ${location}`)
@@ -69,12 +78,16 @@ export function renderRuleText(source: string, rules: Rules, keywords: GameText[
       return format === 'abs' ? Math.abs(value) : value
     })
 
-    return values.every(value => value === values[0]) ? String(values[0]) : values.join('/')
-  })
+    parts.push(values.every(value => value === values[0]) ? String(values[0]) : values.join('/'))
+  }
 
-  if (/[{}]/.test(result)) throw new Error(`Malformed template at ${location}: ${source}`)
+  if (cursor < source.length) parts.push(source.slice(cursor))
 
-  return result
+  const text = parts.map(part => typeof part === 'string' ? part : part.name).join('')
+
+  if (/[{}]/.test(text)) throw new Error(`Malformed template at ${location}: ${source}`)
+
+  return parts.some(part => typeof part !== 'string') ? { text, textParts: parts } : { text }
 }
 
 export function resolveAbilityText<T extends AbilityText>(template: T, rules: Rules, keywords: GameText['keywords'], ownerId: string) {
@@ -82,13 +95,16 @@ export function resolveAbilityText<T extends AbilityText>(template: T, rules: Ru
   const ids = new Set<string>()
   const render = (source: string, field: string) => renderRuleText(source, rules, keywords, `${ownerId}.${field}`, ids)
 
-  copy.text = render(copy.text, 'text')
+  Object.assign(copy, render(copy.text, 'text'))
   for (const [key, effect] of Object.entries(copy.effects ?? {})) {
-    if (effect.text !== undefined) effect.text = render(effect.text, `effects.${key}.text`)
+    if (effect.text !== undefined) Object.assign(effect, render(effect.text, `effects.${key}.text`))
     for (const [id, option] of Object.entries(effect.options ?? {})) {
       const field = `effects.${key}.options.${id}`
-      option.name = render(option.name, field + '.name')
-      if (option.text !== undefined) option.text = render(option.text, field + '.text')
+      const name = render(option.name, field + '.name')
+
+      option.name = name.text
+      if (name.textParts) option.nameParts = name.textParts
+      if (option.text !== undefined) Object.assign(option, render(option.text, field + '.text'))
     }
   }
 

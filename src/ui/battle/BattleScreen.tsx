@@ -1,3 +1,4 @@
+import { KeywordText } from '../shared/KeywordText.tsx'
 import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import { applyBattleAction, legalBattleActions } from '../../game/battle/index.ts'
@@ -320,7 +321,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training }: {
       <strong>{ability?.name}</strong>
       {menuOptions.map(option => <button type="button" key={option.key + ':' + option.value} onClick={() => pickEffect(option)}>
         {option.cardId && <img className="arena-option-art" alt="" src={import.meta.env.BASE_URL + cardsById.get(option.cardId)!.artUrl} />}
-        {optionLabel(option, text, ability)}
+        <KeywordText {...optionLabel(option, text, ability)} />
       </button>)}
     </div>}
     {opponentCard && <aside className="arena-opponent-play" role="status">

@@ -19,14 +19,15 @@ export function optionLabel(option: EffectOption, text: GameText, ability?: Abil
   const fuel = key.split('/').at(-1)!
 
   if (typeof value === 'number' && text.cards[fuel]) {
-    return battleMessage(text, 'fuelItem', { name: text.cards[fuel].name, count: value })
+    return { text: battleMessage(text, 'fuelItem', { name: text.cards[fuel].name, count: value }) }
   }
-  if (cardId) return text.cards[cardId].name
-  if (value === 'stop') return text.freeBattle.done
+  if (cardId) return { text: text.cards[cardId].name }
+  if (value === 'stop') return { text: text.freeBattle.done }
 
   const effect = ability?.effects?.[key] ?? Object.values(ability?.effects ?? {}).find(entry => entry.options?.[value])
+  const label = effect?.options?.[value]
 
-  return effect?.options?.[value]?.name ?? text.cards[value]?.name ?? String(value)
+  return { text: label?.name ?? text.cards[value]?.name ?? String(value), textParts: label?.nameParts }
 }
 
 // Each remaining plan is a complete legal action. Expose only its next decision.

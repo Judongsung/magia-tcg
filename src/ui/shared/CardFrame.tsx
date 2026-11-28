@@ -1,3 +1,4 @@
+import { KeywordText } from './KeywordText.tsx'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { cardTagNames } from './cardTagNames.ts'
@@ -35,7 +36,7 @@ export function CardFrame({ card, text, variant = 'detailed' }: CardFrameProps) 
         )}
       </div>
       <div className="game-card__rules">
-        {variant === 'detailed' && <div>{copy.text}</div>}
+        {variant === 'detailed' && <div><KeywordText {...copy} /></div>}
         {tags.length > 0 && <div className="game-card__tags">{tags.join(' · ')}</div>}
       </div>
       <footer className="game-card__stats" aria-hidden={card.type !== 'unit'}>

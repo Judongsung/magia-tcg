@@ -72,7 +72,7 @@
   background: #292422;
 }
 .game-card__crop img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.game-card__rules { min-height: 0; overflow-y: auto; padding: .3rem .42rem; font-weight: 600; }
+.game-card__rules { min-height: 0; overflow-y: auto; padding: .3rem .42rem; font-weight: 400; }
 .game-card__tags { margin-top: .15rem; color: #c9b8a3; font-size: .7rem; font-weight: 400; }
 .game-card__stats {
   padding: .15rem .45rem;
