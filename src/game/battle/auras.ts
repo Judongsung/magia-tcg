@@ -1,5 +1,5 @@
 import { COMBAT_TAGS } from '../../constants/battle.ts'
-import { HEART } from '../../constants/battleMechanics.ts'
+import { HEART, MECHANICS } from '../../constants/battleMechanics.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { conditionsMet, matchesUnit } from './conditions.ts'
 import { opponent } from './setup.ts'
@@ -91,17 +91,17 @@ export function refreshAuras(state: BattleState) {
         const controllerNumber = owner === 0 ? position + 1 : player.board.length - position
 
         if (source.cardId === HEART.NEON && unit.tags.includes(HEART.TAG) && controllerNumber >= card.engineerHeartSlot!) {
-          bonus.attack++
+          bonus.attack += MECHANICS.neonAttack
         }
         if (source.cardId === HEART.ROSE && number === controllerNumber) {
-          bonus.attack++
-          bonus.health++
+          bonus.attack += MECHANICS.roseBuff
+          bonus.health += MECHANICS.roseBuff
         }
       }
       const own = bonuses.get(source)!
 
       if (card.id === HEART.SPARK) {
-        own.attack++
+        own.attack += MECHANICS.sparkAttack
         own.tags.add(COMBAT_TAGS.RUSH)
       }
       if (card.id === HEART.ANCHOR) own.tags.add(COMBAT_TAGS.TAUNT)

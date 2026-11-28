@@ -1,6 +1,6 @@
 import { BATTLE_RULES } from '../../constants/battle.ts'
 import { STAT } from '../../constants/battleStats.ts'
-import { STATUS } from '../../constants/battleMechanics.ts'
+import { MECHANICS, STATUS } from '../../constants/battleMechanics.ts'
 import { TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { refreshAuras } from './auras.ts'
@@ -22,7 +22,7 @@ export function collectDeaths(state: BattleState) {
 
       detach(state, owner, unit, armor)
       refreshAuras(state)
-      unit.health = 1
+      unit.health = MECHANICS.lethalSurvivalHealth
       delete unit.lastDamagedBy
     }
   }

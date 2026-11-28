@@ -1,196 +1,196 @@
 {
   "emp-armorer": {
     "name": "제국 군수관",
-    "text": "이 하수인이 전장에 있는 동안 내 장비 카드의 비용이 1 감소한다."
+    "text": "이 하수인이 전장에 있는 동안 내 장비 카드의 비용이 {costModifiers.0.amount:abs} 감소한다."
   },
   "emp-arms-bearer": {
     "name": "병기 운반병",
-    "text": "이 하수인에게 처음 장비가 장착되면 생명력 +1."
+    "text": "이 하수인에게 처음 장비가 {onEquip}되면 생명력 +{equipmentAttachedBuff.health}."
   },
   "emp-arsenal-ledger": {
     "name": "군수 병기대장",
-    "text": "내 덱에서 제국 군수관 또는 황실 병참장교 중 무작위 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다."
+    "text": "내 덱에서 제국 군수관 또는 황실 병참장교 중 무작위 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
   },
   "emp-bishin-master": {
     "name": "비신강술 사범",
-    "text": "출전: 상처 입은 다른 아군 하수인이 있다면 +1/+1."
+    "text": "{onPlay}: 상처 입은 다른 아군 하수인이 있다면 +{effects.buff.attack}/+{effects.buff.health}."
   },
   "emp-blade": {
     "name": "수월검",
-    "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 공격력 +2와 속공을 얻는다."
+    "text": "선택한 아군 하수인에게 {onEquip}한다. {onEquip}된 하수인은 공격력 +{equip.attack}와 {rush}을 얻는다."
   },
   "emp-cheonha-general": {
     "name": "천하대장군",
-    "text": "속공. 출전: 장비가 장착된 아군 하수인이 있다면 자신에게 공격력 +1. 지하여장군과 함께 전장에 있는 동안 공격력 +3, 생명력 +1."
+    "text": "{rush}. {onPlay}: 장비가 {onEquip}된 아군 하수인이 있다면 자신에게 공격력 +{effects.buff.attack}. 지하여장군과 함께 전장에 있는 동안 공격력 +{auras.stat.attack}, 생명력 +{auras.stat.health}."
   },
   "emp-command": {
     "name": "진군 명령",
-    "text": "모든 아군 하수인에게 +1/+1."
+    "text": "모든 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health}."
   },
   "emp-continental-campaign": {
     "name": "대륙 원정 계획",
-    "text": "착수 후 아군 하수인이 5회 공격하면 완료: 카드 2장을 뽑는다.",
+    "text": "{projectStart} 후 아군 하수인이 {project.goal}회 공격하면 {onProjectComplete}: 카드 {effects.draw.amount}장을 뽑는다.",
     "project": {
       "name": "아군 공격"
     }
   },
   "emp-emperor-arcane": {
     "name": "제국 황제 · 마공",
-    "text": "속공. 등장: 모든 적 하수인에게 1 피해를 준다."
+    "text": "{rush}. {onEnter}: 모든 적 하수인에게 {effects.damage.amount} 피해를 준다."
   },
   "emp-emperor-incarnate": {
     "name": "제국 황제",
-    "text": "도발. 처음 죽을 때 제국 황제 · 무투를 소환한다."
+    "text": "{taunt}. 처음 죽을 때 제국 황제 · 무투를 소환한다."
   },
   "emp-emperor-martial": {
     "name": "제국 황제 · 무투",
-    "text": "속공. 처음 죽을 때 제국 황제 · 마공을 소환한다."
+    "text": "{rush}. 처음 죽을 때 제국 황제 · 마공을 소환한다."
   },
   "emp-final-march": {
     "name": "결전의 진군",
-    "text": "모든 아군 하수인에게 공격력 +2."
+    "text": "모든 아군 하수인에게 공격력 +{effects.buff.attack}."
   },
   "emp-flowing-step-swordswoman": {
     "name": "유보검 보법가",
-    "text": "돌진. 연계: +1/+1."
+    "text": "{charge}. {combo}: +{effects.buff.attack}/+{effects.buff.health}."
   },
   "emp-following-disciple": {
     "name": "앞장서지 않는 수련생",
-    "text": "이 하수인이 공격할 때, 이번 턴에 다른 아군 하수인이 먼저 공격했다면 이번 전투 동안 공격력 +1."
+    "text": "이 하수인이 공격할 때, 이번 턴에 다른 아군 하수인이 먼저 공격했다면 이번 전투 동안 공격력 +{comboAttackBonus}."
   },
   "emp-formation-trainee": {
     "name": "방진 수습병",
-    "text": "도발."
+    "text": "{taunt}."
   },
   "emp-general": {
     "name": "무장 장군",
-    "text": "출전: 선택한 적 하수인에게 2 피해를 준다."
+    "text": "{onPlay}: 선택한 적 하수인에게 {effects.damage.amount} 피해를 준다."
   },
   "emp-grand-tournament": {
     "name": "천하 무인대회",
-    "text": "무인회 수련생 둘을 소환하고 모든 아군 무인에게 +1/+1."
+    "text": "무인회 수련생 {effects.summon.amount}명을 소환하고 모든 아군 무인에게 +{effects.buff.attack}/+{effects.buff.health}."
   },
   "emp-guard-rotation": {
     "name": "친위대 교대",
-    "text": "황실 친위대 하나를 소환한다. 장비가 장착된 아군 하수인이 있다면 내 영웅을 1 회복한다."
+    "text": "황실 친위대 {effects.summon.amount}명을 소환한다. 장비가 {onEquip}된 아군 하수인이 있다면 내 영웅을 {effects.heal.amount} 회복한다."
   },
   "emp-guard": {
     "name": "황실 친위대",
-    "text": "도발."
+    "text": "{taunt}."
   },
   "emp-haran-escort": {
     "name": "외길의 검객",
-    "text": "내 전장에 다른 아군 하수인이 없는 동안 +3/+3."
+    "text": "내 전장에 다른 아군 하수인이 없는 동안 +{auras.stat.attack}/+{auras.stat.health}."
   },
   "emp-haran-hellscape": {
     "name": "지옥도",
-    "text": "이 카드를 사용한 이후, 이번 대전에서 내 전장에는 하수인이 동시에 둘 이상 존재할 수 없으며 내 하수인은 도발을 얻는다. 착수 후 검객 하란을 소환하면 완료: 붉은 꽃밭 1장을 손에 생성한다.",
+    "text": "이 카드를 사용한 이후, 이번 대전에서 내 전장에는 하수인이 동시에 {project.boardUnitLimit + 1}마리 이상 존재할 수 없으며 내 하수인은 {taunt}을 얻는다. {projectStart} 후 검객 하란을 소환하면 {onProjectComplete}: 붉은 꽃밭 {effects.createCard.amount}장을 손에 생성한다.",
     "project": {
       "name": "검객 하란 소환"
     }
   },
   "emp-haran-page": {
     "name": "외길의 수련자",
-    "text": "출전: 내 전장에 다른 아군 하수인이 없다면 카드 1장을 뽑는다."
+    "text": "{onPlay}: 내 전장에 다른 아군 하수인이 없다면 카드 {effects.draw.amount}장을 뽑는다."
   },
   "emp-haran-retainer": {
     "name": "비바람의 도전자",
-    "text": "속공. 출전: 내 전장에 다른 아군 하수인이 없다면 +2/+1. 적 전장에도 하수인이 정확히 하나 있다면 추가로 +1/+1."
+    "text": "{rush}. {onPlay}: 내 전장에 다른 아군 하수인이 없다면 +{effects.0.attack}/+{effects.0.health}. 적 전장에도 하수인이 정확히 {effects.1.conditions.1.min}마리 있다면 추가로 +{effects.1.attack}/+{effects.1.health}."
   },
   "emp-haran-victory-road": {
     "name": "검객의 승부행",
-    "text": "내 덱 또는 무덤에서 검객 하란을 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다."
+    "text": "내 덱 또는 무덤에서 검객 하란을 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
   },
   "emp-haran": {
     "name": "검객 하란",
-    "text": "속공. 내 전장에 다른 아군 하수인이 없는 동안 8/8과 도발이 된다. 적 전장에 하수인이 정확히 하나 있다면 그 하수인의 공격력만큼 공격력과 생명력을 추가로 얻는다."
+    "text": "{rush}. 내 전장에 다른 아군 하수인이 없는 동안 {attack + auras.stat.attack}/{health + auras.stat.health}과 {taunt}이 된다. 적 전장에 하수인이 정확히 {auras.statFromSoleEnemyAttack.conditions.unitCount.min}마리 있다면 그 하수인의 공격력만큼 공격력과 생명력을 추가로 얻는다."
   },
   "emp-imperial-campaign": {
     "name": "황제 친정",
-    "text": "황실 친위대 둘을 소환하고 모든 아군 하수인에게 +1/+1을 부여한 뒤 카드 1장을 뽑는다."
+    "text": "황실 친위대 {effects.summon.amount}명을 소환하고 모든 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health}을 부여한 뒤 카드 {effects.draw.amount}장을 뽑는다."
   },
   "emp-incheok-fist": {
     "name": "인척의 권각",
-    "text": "선택한 아군 하수인에게 공격력 +2. 연계: +1/+1을 추가로 부여한다."
+    "text": "선택한 아군 하수인에게 공격력 +{effects.0.attack}. {combo}: +{effects.1.attack}/+{effects.1.health}을 추가로 부여한다."
   },
   "emp-iron-body-practitioner": {
     "name": "비신강술 수행자",
-    "text": "도발. 연계: 생명력 +1."
+    "text": "{taunt}. {combo}: 생명력 +{effects.buff.health}."
   },
   "emp-jiha-general": {
     "name": "지하여장군",
-    "text": "도발. 천하대장군과 함께 전장에 있는 동안 공격력 +1, 생명력 +3."
+    "text": "{taunt}. 천하대장군과 함께 전장에 있는 동안 공격력 +{auras.stat.attack}, 생명력 +{auras.stat.health}."
   },
   "emp-martial-disciple": {
     "name": "무인회 수련생",
-    "text": "연계: 이번 턴에 다른 아군이 공격했다면 공격력 +1."
+    "text": "{combo}: 이번 턴에 다른 아군이 공격했다면 공격력 +{effects.buff.attack}."
   },
   "emp-martial-instructor": {
     "name": "제국 무인회 교두",
-    "text": "다른 아군 무인은 공격력 +1. 연계: 카드 1장을 뽑는다."
+    "text": "다른 아군 무인은 공격력 +{auras.stat.attack}. {combo}: 카드 {effects.draw.amount}장을 뽑는다."
   },
   "emp-medic": {
     "name": "전선 의무관",
-    "text": "출전: 내 영웅을 2 회복한다."
+    "text": "{onPlay}: 내 영웅을 {effects.heal.amount} 회복한다."
   },
   "emp-moonlit-final-duel": {
     "name": "월하의 결전",
-    "text": "이번 게임에서 지옥도에 착수했어야 사용할 수 있다. 내 전장에 아군 하수인이 정확히 하나 있다면 그 하수인에게 +3/+3을 부여하고 모든 적 하수인에게 3 피해를 준다. 적 전장에도 하수인이 정확히 하나 있다면 내 하수인에게 공격력 +3을 추가로 부여한다."
+    "text": "이번 게임에서 지옥도에 {projectStart}했어야 사용할 수 있다. 내 전장에 아군 하수인이 정확히 {effects.0.conditions.unitCount.min}마리 있다면 그 하수인에게 +{effects.0.attack}/+{effects.0.health}을 부여하고 모든 적 하수인에게 {effects.damage.amount} 피해를 준다. 적 전장에도 하수인이 정확히 {effects.2.conditions.1.min}마리 있다면 내 하수인에게 공격력 +{effects.2.attack}을 추가로 부여한다."
   },
   "emp-needle-adept": {
     "name": "침도 수련자",
-    "text": "출전: 선택한 적 하수인에게 1 피해를 줄 수 있다. 연계: 같은 대상에게 1 피해를 추가로 준다."
+    "text": "{onPlay}: 선택한 적 하수인에게 {effects.0.amount} 피해를 줄 수 있다. {combo}: 같은 대상에게 {effects.1.amount} 피해를 추가로 준다."
   },
   "emp-princess-escort": {
     "name": "황녀의 선도 친위대",
-    "text": "도발. 출전: 내 덱 또는 무덤에서 황녀 평강을 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다."
+    "text": "{taunt}. {onPlay}: 내 덱 또는 무덤에서 황녀 평강을 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
   },
   "emp-pyeonggang": {
     "name": "황녀 평강",
-    "text": "출전: 황실 친위대 하나를 소환한다. 내 황실 친위대의 공격력은 이 하수인의 현재 공격력과 같다."
+    "text": "{onPlay}: 황실 친위대 {effects.summon.amount}명을 소환한다. 내 황실 친위대의 공격력은 이 하수인의 현재 공격력과 같다."
   },
   "emp-recruit": {
     "name": "제국 신병",
-    "text": "출전: 내 영웅을 1 회복한다."
+    "text": "{onPlay}: 내 영웅을 {effects.heal.amount} 회복한다."
   },
   "emp-red-flower-field": {
     "name": "붉은 꽃밭",
-    "text": "내 무덤 또는 유폐 공간의 검객 하란을 전장에 소환한다. 이 효과로 소환된 하란은 돌진을 얻고, 단독 결투 효과 대신 능력치가 15/1이 된다."
+    "text": "내 무덤 또는 {exile} 공간의 검객 하란을 전장에 소환한다. 이 효과로 소환된 하란은 {charge}을 얻고, 단독 결투 효과 대신 능력치가 {effects.searchCard.summonTransform.baseAttack}/{effects.searchCard.summonTransform.baseHealth}이 된다."
   },
   "emp-rider": {
     "name": "평원 기마병",
-    "text": "돌진."
+    "text": "{charge}."
   },
   "emp-royal-summons": {
     "name": "황실 소집령",
-    "text": "내 덱 또는 무덤에서 황녀 평강을 찾아 손으로 가져온다. 찾지 못했다면 카드 1장을 뽑는다."
+    "text": "내 덱 또는 무덤에서 황녀 평강을 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
   },
   "emp-sheathed-momentum": {
     "name": "납검의 기세",
-    "text": "선택한 아군 하수인에게 장착한다. 장착된 하수인은 +1/+2. 내 전장에 그 하수인 외의 다른 아군 하수인이 없다면 추가로 +1/+1."
+    "text": "선택한 아군 하수인에게 {onEquip}한다. {onEquip}된 하수인은 +{equip.attack}/+{equip.health}. 내 전장에 그 하수인 외의 다른 아군 하수인이 없다면 추가로 +{effects.buff.attack}/+{effects.buff.health}."
   },
   "emp-single-stroke-challenge": {
     "name": "일합 승부장",
-    "text": "내 전장에 아군 하수인이 정확히 하나 있다면 모든 적 하수인에게 2 피해를 주고 그 하수인에게 +1/+2. 적 전장에도 하수인이 정확히 하나 있다면 공격력 +2를 추가로 부여한다."
+    "text": "내 전장에 아군 하수인이 정확히 {effects.damage.conditions.unitCount.min}마리 있다면 모든 적 하수인에게 {effects.damage.amount} 피해를 주고 그 하수인에게 +{effects.1.attack}/+{effects.1.health}. 적 전장에도 하수인이 정확히 {effects.2.conditions.1.min}마리 있다면 공격력 +{effects.2.attack}를 추가로 부여한다."
   },
   "emp-smith": {
     "name": "제국 대장장이",
-    "text": "출전: 선택한 아군 하수인에게 공격력 +1."
+    "text": "{onPlay}: 선택한 아군 하수인에게 공격력 +{effects.buff.attack}."
   },
   "emp-stance-transition": {
     "name": "공수 전환",
-    "text": "선택한 아군 하수인에게 공격 태세 또는 방어 태세를 부여한다.",
+    "text": "선택한 아군 하수인에게 공격 {stance} 또는 방어 {stance}를 부여한다.",
     "effects": {
       "emp-stance-transition": {
-        "text": "무인이 취할 태세를 선택하세요.",
+        "text": "무인이 취할 {stance}를 선택하세요.",
         "options": {
           "attack": {
-            "name": "공격 태세",
-            "text": "선택한 아군 하수인에게 공격력 +2."
+            "name": "공격 {stance}",
+            "text": "선택한 아군 하수인에게 공격력 +{effects.chooseOne.options.attack.effects.buff.attack}."
           },
           "defense": {
-            "name": "방어 태세",
-            "text": "선택한 아군 하수인에게 생명력 +3."
+            "name": "방어 {stance}",
+            "text": "선택한 아군 하수인에게 생명력 +{effects.chooseOne.options.defense.effects.buff.health}."
           }
         }
       }
@@ -198,18 +198,18 @@
   },
   "emp-standard": {
     "name": "황금 군기수",
-    "text": "출전: 다른 모든 아군 하수인에게 공격력 +1."
+    "text": "{onPlay}: 다른 모든 아군 하수인에게 공격력 +{effects.buff.attack}."
   },
   "emp-supply-quartermaster": {
     "name": "황실 병참장교",
-    "text": "출전: 수월검 1장을 손에 생성한다."
+    "text": "{onPlay}: 수월검 {effects.createCard.amount}장을 손에 생성한다."
   },
   "emp-volley": {
     "name": "제국식 일제사격",
-    "text": "모든 적 하수인에게 3 피해를 준다."
+    "text": "모든 적 하수인에게 {effects.damage.amount} 피해를 준다."
   },
   "emp-watermoon-swordmaster": {
     "name": "수월검의 달인",
-    "text": "속공. 연계: 공격력 +2."
+    "text": "{rush}. {combo}: 공격력 +{effects.buff.attack}."
   }
 }

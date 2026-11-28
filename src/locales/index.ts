@@ -2,6 +2,9 @@ import { localeFiles } from '#locale-files'
 import { DECK_CARD_TAGS } from '../constants/cards.ts'
 import { DECK_LIMITS } from '../constants/decks.ts'
 import { BASE_LOCALE } from '../constants/locales.ts'
+import { cardsById } from '../data/cards/index.ts'
+import { heroes } from '../data/heroes/index.ts'
+import { renderRuleText, resolveAbilityText } from './abilityTemplate.ts'
 import type { GameText } from './types.ts'
 
 export { BASE_LOCALE }
@@ -15,7 +18,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 function overlay(base: unknown, translation: unknown, path: string): unknown {
   if (translation === undefined) return base
   if (typeof base === 'string' && typeof translation === 'string') {
-    const parameters = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map(match => match[1])
+    const parameters = (value: string) => [...value.matchAll(/\{([^{}:]+)(?::[^{}]+)?\}/g)].map(match => match[1])
     const expected = [...new Set(parameters(base))].sort()
     const actual = [...new Set(parameters(translation))].sort()
     if (expected.join(',') !== actual.join(',')) throw new Error(`Template parameters differ at ${path}`)
@@ -67,5 +70,21 @@ export function getGameText(locale = BASE_LOCALE): GameText {
     const keyword = keywords[id]
     keywords[id] = { ...keyword, text: keyword.text.replaceAll('{limit}', String(DECK_LIMITS[id])) }
   }
-  return { ...text, keywords }
+  for (const [id, keyword] of Object.entries(keywords)) {
+    keywords[id] = { ...keyword, text: renderRuleText(keyword.text, undefined, keywords, `keywords.${id}.text`) }
+  }
+  const cards = Object.fromEntries(Object.entries(text.cards).map(([id, copy]) => {
+    const card = cardsById.get(id)
+    if (!card) throw new Error(`Unknown localized card: ${id}`)
+
+    return [id, resolveAbilityText(copy, card, keywords, id)]
+  }))
+  const heroText = Object.fromEntries(Object.entries(text.heroes).map(([id, copy]) => {
+    const hero = heroes.find(entry => entry.id === id)
+    if (!hero) throw new Error(`Unknown localized hero: ${id}`)
+
+    return [id, { ...copy, power: resolveAbilityText(copy.power, hero.power, keywords, id) }]
+  }))
+
+  return { ...text, keywords, cards, heroes: heroText }
 }
