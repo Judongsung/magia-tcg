@@ -5,6 +5,7 @@ import { unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
 export const connect: EffectHandler = {
+  refreshAuras: true,
   apply(context) {
     for (const unit of unitTargets(context)) {
       for (const other of unitTargets(context, true)) {

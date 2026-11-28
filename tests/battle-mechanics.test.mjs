@@ -130,6 +130,46 @@ test('폭독은 하수인이 죽을 때 남아 있는 중독 중첩만큼 조종
   assert.equal(done.players[1].graveyard.at(-1).instanceId, victim.instanceId)
 })
 
+test('세리아 출전 직후 연결된 신병은 2/3이 되고 곧바로 2피해를 준다', () => {
+  const state = scenario('seria-goddess')
+  const recruit = addUnit(state, 0, 'emp-recruit')
+  const summoned = play(state)
+  const [ally, seria] = summoned.players[0].board
+
+  assert.deepEqual(ally.links, [seria.instanceId])
+  assert.deepEqual([ally.attack, ally.health, ally.maxHealth], [2, 3, 3])
+  assert.deepEqual([seria.attack, seria.maxHealth], [5, 9])
+
+  const attacked = applyBattleAction(summoned, 0, { type: 'attack', attackerId: recruit.instanceId, target: 'hero' })
+
+  assert.equal(attacked.players[1].health, summoned.players[1].health - 2)
+})
+
+test('세리아 출전 후 적과 연결된 아군도 즉시 강화되며 세리아가 죽으면 강화가 해제된다', () => {
+  const state = scenario('seria-duel-web')
+  const seria = addUnit(state, 0, 'seria-goddess', ['taunt'])
+  const ally = addUnit(state, 0, 'emp-recruit')
+  const enemy = addUnit(state, 1, 'emp-recruit')
+  const guard = addUnit(state, 1, 'emp-guard')
+
+  seria.health = 1
+
+  const web = legalBattleActions(state, 0).find(action => action.type === 'cast'
+    && action.choices.ally === ally.instanceId && action.choices.enemy === enemy.instanceId)
+  const linked = applyBattleAction(state, 0, web)
+  const linkedAlly = linked.players[0].board[1]
+
+  assert.deepEqual([linkedAlly.attack, linkedAlly.maxHealth], [2, 3])
+  assert.deepEqual([linked.players[1].board[0].attack, linked.players[1].board[0].maxHealth], [1, 2])
+
+  const after = applyBattleAction(pass(linked), 1, { type: 'attack', attackerId: guard.instanceId, target: seria.instanceId })
+  const survivingAlly = after.players[0].board[1]
+
+  assert.equal(after.players[0].board[0], null)
+  assert.deepEqual(survivingAlly.links, [enemy.instanceId])
+  assert.deepEqual([survivingAlly.attack, survivingAlly.health, survivingAlly.maxHealth], [1, 2, 2])
+})
+
 test('연결 분산은 치명상을 막을 수 있을 때만 적용하고 죽은 하수인의 연결을 제거한다', () => {
   const state = scenario('neutral-missile')
   const guard = addUnit(state, 1, 'emp-guard')
