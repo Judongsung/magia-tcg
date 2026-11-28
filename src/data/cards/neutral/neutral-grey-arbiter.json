@@ -1,5 +1,6 @@
 {
   "id": "neutral-grey-arbiter",
+  "discoveryOrder": 68,
   "faction": "neutral",
   "type": "unit",
   "cost": 9,

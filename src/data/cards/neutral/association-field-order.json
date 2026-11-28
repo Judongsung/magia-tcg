@@ -1,5 +1,6 @@
 {
   "id": "association-field-order",
+  "discoveryOrder": 15,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

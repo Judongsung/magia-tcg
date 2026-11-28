@@ -1,5 +1,6 @@
 {
   "id": "neutral-evidence-locker",
+  "discoveryOrder": 79,
   "faction": "neutral",
   "type": "unit",
   "cost": 3,

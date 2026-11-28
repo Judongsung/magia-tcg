@@ -1,5 +1,6 @@
 {
   "id": "neutral-missile",
+  "discoveryOrder": 40,
   "faction": "neutral",
   "type": "spell",
   "cost": 1,

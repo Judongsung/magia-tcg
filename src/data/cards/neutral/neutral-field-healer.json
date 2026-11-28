@@ -1,5 +1,6 @@
 {
   "id": "neutral-field-healer",
+  "discoveryOrder": 34,
   "faction": "neutral",
   "type": "unit",
   "cost": 4,

@@ -1,5 +1,6 @@
 {
   "id": "association-recommendation",
+  "discoveryOrder": 13,
   "faction": "neutral",
   "type": "spell",
   "cost": 1,

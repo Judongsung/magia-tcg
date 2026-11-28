@@ -1,5 +1,6 @@
 {
   "id": "neutral-priscilla",
+  "discoveryOrder": 65,
   "faction": "neutral",
   "type": "unit",
   "cost": 5,

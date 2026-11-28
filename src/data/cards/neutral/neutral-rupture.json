@@ -1,5 +1,6 @@
 {
   "id": "neutral-rupture",
+  "discoveryOrder": 46,
   "faction": "neutral",
   "type": "spell",
   "cost": 3,

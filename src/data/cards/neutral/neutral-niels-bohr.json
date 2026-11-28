@@ -1,5 +1,6 @@
 {
   "id": "neutral-niels-bohr",
+  "discoveryOrder": 82,
   "faction": "neutral",
   "type": "unit",
   "cost": 6,

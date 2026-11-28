@@ -1,5 +1,6 @@
 {
   "id": "neutral-rift",
+  "discoveryOrder": 60,
   "faction": "neutral",
   "type": "spell",
   "cost": 6,

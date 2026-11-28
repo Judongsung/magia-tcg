@@ -1,5 +1,6 @@
 {
   "id": "neutral-case-board",
+  "discoveryOrder": 74,
   "faction": "neutral",
   "type": "project",
   "cost": 2,

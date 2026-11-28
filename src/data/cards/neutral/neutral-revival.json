@@ -1,5 +1,6 @@
 {
   "id": "neutral-revival",
+  "discoveryOrder": 64,
   "faction": "neutral",
   "type": "spell",
   "cost": 4,

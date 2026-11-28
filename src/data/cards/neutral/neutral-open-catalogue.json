@@ -1,5 +1,6 @@
 {
   "id": "neutral-open-catalogue",
+  "discoveryOrder": 45,
   "faction": "neutral",
   "type": "spell",
   "cost": 3,

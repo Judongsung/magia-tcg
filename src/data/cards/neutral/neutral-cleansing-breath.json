@@ -1,5 +1,6 @@
 {
   "id": "neutral-cleansing-breath",
+  "discoveryOrder": 54,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

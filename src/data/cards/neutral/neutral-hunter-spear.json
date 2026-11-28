@@ -1,5 +1,6 @@
 {
   "id": "neutral-hunter-spear",
+  "discoveryOrder": 57,
   "faction": "neutral",
   "type": "equipment",
   "cost": 3,

@@ -1,5 +1,6 @@
 {
   "id": "neutral-library-golem",
+  "discoveryOrder": 38,
   "faction": "neutral",
   "type": "unit",
   "cost": 5,

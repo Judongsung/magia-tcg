@@ -1,5 +1,6 @@
 {
   "id": "neutral-street-informant",
+  "discoveryOrder": 75,
   "faction": "neutral",
   "type": "unit",
   "cost": 1,

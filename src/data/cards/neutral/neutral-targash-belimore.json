@@ -1,5 +1,6 @@
 {
   "id": "neutral-targash-belimore",
+  "discoveryOrder": 43,
   "faction": "neutral",
   "type": "unit",
   "cost": 6,

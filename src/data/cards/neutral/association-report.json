@@ -1,5 +1,6 @@
 {
   "id": "association-report",
+  "discoveryOrder": 16,
   "faction": "neutral",
   "type": "spell",
   "cost": 4,

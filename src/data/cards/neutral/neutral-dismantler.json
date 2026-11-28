@@ -1,5 +1,6 @@
 {
   "id": "neutral-dismantler",
+  "discoveryOrder": 36,
   "faction": "neutral",
   "type": "unit",
   "cost": 3,

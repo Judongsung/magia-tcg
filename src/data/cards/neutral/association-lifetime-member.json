@@ -1,5 +1,6 @@
 {
   "id": "association-lifetime-member",
+  "discoveryOrder": 24,
   "faction": "neutral",
   "type": "unit",
   "cost": 7,

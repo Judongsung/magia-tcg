@@ -1,5 +1,6 @@
 {
   "id": "neutral-battlemage",
+  "discoveryOrder": 33,
   "faction": "neutral",
   "type": "unit",
   "cost": 4,

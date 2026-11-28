@@ -1,5 +1,6 @@
 {
   "id": "neutral-lupon-storm",
+  "discoveryOrder": 42,
   "faction": "neutral",
   "type": "spell",
   "cost": 5,

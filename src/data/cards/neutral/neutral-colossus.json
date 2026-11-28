@@ -1,5 +1,6 @@
 {
   "id": "neutral-colossus",
+  "discoveryOrder": 39,
   "faction": "neutral",
   "type": "unit",
   "cost": 7,

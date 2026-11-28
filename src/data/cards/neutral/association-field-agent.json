@@ -1,5 +1,6 @@
 {
   "id": "association-field-agent",
+  "discoveryOrder": 5,
   "faction": "neutral",
   "type": "unit",
   "cost": 3,

@@ -1,5 +1,6 @@
 {
   "id": "neutral-coalition-commander",
+  "discoveryOrder": 72,
   "faction": "neutral",
   "type": "unit",
   "cost": 9,

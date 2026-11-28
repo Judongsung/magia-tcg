@@ -1,5 +1,6 @@
 {
   "id": "association-clerk",
+  "discoveryOrder": 3,
   "faction": "neutral",
   "type": "unit",
   "cost": 2,

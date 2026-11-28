@@ -1,5 +1,6 @@
 {
   "id": "neutral-ward-apprentice",
+  "discoveryOrder": 30,
   "faction": "neutral",
   "type": "unit",
   "cost": 3,

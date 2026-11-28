@@ -1,5 +1,6 @@
 {
   "id": "neutral-salvage",
+  "discoveryOrder": 51,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

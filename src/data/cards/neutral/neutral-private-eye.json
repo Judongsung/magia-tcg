@@ -1,5 +1,6 @@
 {
   "id": "neutral-private-eye",
+  "discoveryOrder": 76,
   "faction": "neutral",
   "type": "unit",
   "cost": 2,

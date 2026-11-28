@@ -1,5 +1,6 @@
 {
   "id": "neutral-grand-archivist",
+  "discoveryOrder": 70,
   "faction": "neutral",
   "type": "unit",
   "cost": 8,

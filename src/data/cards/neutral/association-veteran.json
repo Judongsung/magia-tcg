@@ -1,5 +1,6 @@
 {
   "id": "association-veteran",
+  "discoveryOrder": 7,
   "faction": "neutral",
   "type": "unit",
   "cost": 5,

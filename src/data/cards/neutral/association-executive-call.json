@@ -1,5 +1,6 @@
 {
   "id": "association-executive-call",
+  "discoveryOrder": 10,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

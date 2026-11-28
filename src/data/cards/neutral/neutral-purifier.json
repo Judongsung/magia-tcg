@@ -1,5 +1,6 @@
 {
   "id": "neutral-purifier",
+  "discoveryOrder": 37,
   "faction": "neutral",
   "type": "unit",
   "cost": 3,

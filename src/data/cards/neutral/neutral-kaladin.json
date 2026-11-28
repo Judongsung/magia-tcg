@@ -1,5 +1,6 @@
 {
   "id": "neutral-kaladin",
+  "discoveryOrder": 66,
   "faction": "neutral",
   "type": "unit",
   "cost": 7,

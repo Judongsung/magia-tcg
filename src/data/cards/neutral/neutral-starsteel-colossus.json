@@ -1,5 +1,6 @@
 {
   "id": "neutral-starsteel-colossus",
+  "discoveryOrder": 73,
   "faction": "neutral",
   "type": "unit",
   "cost": 8,

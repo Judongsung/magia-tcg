@@ -1,5 +1,6 @@
 {
   "id": "neutral-retreat",
+  "discoveryOrder": 52,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

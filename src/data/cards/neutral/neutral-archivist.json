@@ -1,5 +1,6 @@
 {
   "id": "neutral-archivist",
+  "discoveryOrder": 29,
   "faction": "neutral",
   "type": "unit",
   "cost": 3,

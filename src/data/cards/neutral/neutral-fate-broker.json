@@ -1,5 +1,6 @@
 {
   "id": "neutral-fate-broker",
+  "discoveryOrder": 67,
   "faction": "neutral",
   "type": "unit",
   "cost": 6,

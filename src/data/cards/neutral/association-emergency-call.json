@@ -1,5 +1,6 @@
 {
   "id": "association-emergency-call",
+  "discoveryOrder": 18,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

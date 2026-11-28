@@ -1,5 +1,6 @@
 {
   "id": "neutral-echo-lord",
+  "discoveryOrder": 69,
   "faction": "neutral",
   "type": "unit",
   "cost": 8,

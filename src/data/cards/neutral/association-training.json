@@ -1,5 +1,6 @@
 {
   "id": "association-training",
+  "discoveryOrder": 14,
   "faction": "neutral",
   "type": "spell",
   "cost": 2,

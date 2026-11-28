@@ -1,5 +1,6 @@
 {
   "id": "neutral-warden",
+  "discoveryOrder": 59,
   "faction": "neutral",
   "type": "unit",
   "cost": 4,
