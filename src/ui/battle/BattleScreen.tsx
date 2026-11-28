@@ -156,7 +156,17 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   const powers = actions.filter(action => action.type === 'hero-power')
   const allyHero = directOption('friendlyHero')
   const enemyHero = directOption('hero')
+
+  function selectPower() {
+    choose({ kind: 'power' }, powers)
+  }
+
   function beginDrag(source: HTMLElement) {
+    if (source.dataset.dragSource === 'power') {
+      if (selection?.kind !== 'power') selectPower()
+      return
+    }
+
     if (source.dataset.dragSource === 'hand') selectCard()
     dismissHover()
     select({ kind: source.dataset.dragSource === 'hand' ? 'hand' : 'attack', id: Number(source.dataset.instance) })
@@ -189,13 +199,13 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
       act(heroAttack)
       return
     }
-    if (target?.closest('.arena-field') && selection?.kind === 'hand' && !isPlacement) {
+    if (target?.closest('.arena-field') && !isPlacement && (selection?.kind === 'hand' || selection?.kind === 'power')) {
       if (decision.complete && !decision.options.length) {
         act(decision.complete)
         return
       }
-      // A drop on the field can initiate a spell that still needs a mode or target.
-      if (!slot || menuOptions.length) return
+      // A field drop opens mode selection. A targeted power requires its highlighted target.
+      if (menuOptions.length || (selection.kind === 'hand' && !slot)) return
     }
 
     select(null)
@@ -262,7 +272,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
       <div className="arena-band arena-band--mine">
         <HeroBanner deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)} hit={motion?.heroes.has(0)}
           target={allyHero ? labels.chooseTarget : undefined} onTarget={() => { if (allyHero) pickEffect(allyHero) }}
-          onPower={() => choose({ kind: 'power' }, powers)} />{hand(0)}
+          onPower={selectPower} />{hand(0)}
       </div>
       <aside className="arena-rail">
         <ZoneButtons owner={1} player={enemy} text={text} open={setZone} />

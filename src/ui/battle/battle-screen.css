@@ -40,11 +40,13 @@
 .arena-hero__identity strong { font: 600 clamp(.95rem,1.55vw,1.65rem) 'Nanum Myeongjo', Batang, serif; }
 .arena-hero__hp { position: absolute; z-index: 1; right: .6rem; bottom: .65rem; color: #f3d9cf; font-size: .83rem; font-weight: 700; background: #311f1fe6; border: 1px solid #795856; border-radius: 1rem; padding: .08rem .45rem; }
 .arena-power { position: absolute; z-index: 4; top: .45rem; right: .45rem; }
-.arena .arena-power button { background: #14211ee8; border: 1px solid #7f8c7d; padding: .19rem .43rem; font-size: .66rem; border-radius: .25rem; }
-.arena-power b { color: #9dd8e4; }
-.arena-power button[aria-disabled="true"] { background: #232824ed; border-color: #73766d; }
+.arena .arena-power-orb { position: relative; display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1; border-radius: 50%; padding: 0; border: 1px solid #bea2d6; background: radial-gradient(circle at 35% 28%, #77578d, #2d213c 70%, #191420); box-shadow: inset 0 0 .35rem #ffffff26, 0 .1rem .35rem #0007; color: #f2e2ff; line-height: 1; }
+.arena-power-orb b { position: absolute; right: -.2rem; top: -.2rem; display: grid; place-items: center; min-width: 1.15rem; height: 1.15rem; border: 1px solid #adcde0; border-radius: 50%; background: #315e78; color: #fff; font-size: .68rem; }
+.arena-power-orb[aria-disabled="true"] { filter: saturate(.55); }
 .arena-power__tip { display: none; position: absolute; right: 0; top: calc(100% + .3rem); width: max-content; max-width: min(17rem, 65vw); padding: .55rem .7rem; border: 1px solid #797664; border-radius: .3rem; background: #181d1a; color: var(--paper); font: .8rem/1.45 system-ui,sans-serif; box-shadow: 0 .25rem 1rem #0007; pointer-events: none; }
 .arena-power:hover .arena-power__tip, .arena-power:has(button:focus-visible) .arena-power__tip { display: block; }
+.arena-power__tip strong { display: block; margin-bottom: .15rem; }
+.arena[data-dragging="true"] .arena-power__tip { display: none; }
 .arena-hero[data-side="0"] .arena-power__tip { top: auto; bottom: calc(100% + .3rem); }
 .arena-hit { position: absolute; z-index: 3; inset: 0; background: transparent; border: 2px solid var(--brass); }
 .arena-hand { min-width: 0; grid-column: 3; }
@@ -148,6 +150,7 @@
 .arena [data-target="true"] { outline: 2px solid var(--brass); outline-offset: -2px; }
 .arena-hero:has(.arena-hit) .arena-power { pointer-events: none; }
 .arena .arena-drag-ghost { position: fixed; z-index: 10; margin: 0; padding: 0; transform: translate(-50%,-55%) rotate(-3deg); overflow: hidden; opacity: .82; border: 1px solid var(--brass); border-radius: 5px; pointer-events: none; }
+.arena .arena-power-orb.arena-drag-ghost { overflow: visible; border-radius: 50%; transform: translate(-50%, -50%); }
 .arena-option-art { display: block; width: 3.4rem; height: 2.6rem; object-fit: cover; margin: 0 auto .25rem; }
 .arena [data-attacking] { z-index: 2; animation: arena-attack var(--battle-motion-duration) ease-in-out; }
 .arena [data-hit]:not([data-attacking]), .arena [data-attacking][data-hit] .arena-face { animation: arena-hit var(--battle-motion-duration) ease-out; }
