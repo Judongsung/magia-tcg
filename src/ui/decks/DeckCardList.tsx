@@ -2,13 +2,14 @@ import { useCallback, useState } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import type { DeckCardEntry } from '../../game/decks/definition.ts'
+import type { PlayerIndex } from '../../game/battle/types.ts'
 import type { GameText } from '../../locales/types.ts'
 import { cardOrder } from '../shared/cardOrder.ts'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import './deck-card-list.css'
 
-export function DeckCardList({ entries, text, onRemove }: {
-  entries: DeckCardEntry[]; text: GameText; onRemove?: (cardId: string) => void
+export function DeckCardList({ entries, text, onRemove, owner }: {
+  entries: DeckCardEntry[]; text: GameText; onRemove?: (cardId: string) => void; owner?: PlayerIndex
 }) {
   const [hovered, setHovered] = useState<CardHoverTarget | null>(null)
   const dismiss = useCallback(() => setHovered(null), [])
@@ -37,7 +38,7 @@ export function DeckCardList({ entries, text, onRemove }: {
           </li>
         ))}
       </ul>
-      {hovered && <CardHoverPreview card={hovered.card} anchor={hovered.anchor} text={text} onDismiss={dismiss} />}
+      {hovered && <CardHoverPreview card={hovered.card} anchor={hovered.anchor} owner={owner} text={text} onDismiss={dismiss} />}
     </>
   )
 }

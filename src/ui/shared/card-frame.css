@@ -56,10 +56,8 @@
 .game-card__sigil {
   display: grid;
   place-items: center;
-  min-width: 1.15rem;
-  min-height: 1.15rem;
-  padding-inline: .15rem;
-  white-space: nowrap;
+  width: 1.15rem;
+  height: 1.15rem;
   border: 1px solid #635242;
   border-radius: 1rem;
   background: #1b1718;
@@ -75,20 +73,24 @@
 }
 .game-card__crop img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .game-card__rules { min-height: 0; overflow-y: auto; padding: .3rem .42rem; font-weight: 400; }
-.game-card__deck-tags { float: left; color: #c9b8a3; font-size: .7rem; }
+.game-card__tags { color: #c9b8a3; font-size: .7rem; line-height: 1.2; word-break: keep-all; }
+.game-card__attributes { margin-left: auto; white-space: nowrap; }
 .game-card__stats:empty { visibility: hidden; }
 .game-card__stats {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
   padding: .15rem .45rem;
   background: #100e10;
   color: #f1ce8f;
   font-size: .85rem;
   font-weight: 700;
-  text-align: right;
+  text-align: left;
 }
 
 .game-card[data-variant="compact"] {
   width: min(100%, 10rem);
-  grid-template-rows: 3.1rem minmax(0, 1fr) 1.6rem;
+  grid-template-rows: 3.1rem minmax(0, 1fr) 2.15rem;
   gap: .22rem;
   padding: .4rem;
 }

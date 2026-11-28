@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
+import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import type { BattleAction, BattleCard } from '../../game/battle/types.ts'
 import { battleMessage } from '../../locales/battleText.ts'
@@ -11,12 +13,15 @@ interface MulliganPanelProps {
   hand: BattleCard[]
   actions: MulliganAction[]
   text: GameText
+  headerAction?: ReactNode
   onConfirm: (action: MulliganAction) => void
 }
 
-export function MulliganPanel({ hand, actions, text, onConfirm }: MulliganPanelProps) {
+export function MulliganPanel({ hand, actions, text, headerAction, onConfirm }: MulliganPanelProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const [selected, setSelected] = useState<number[]>([])
+  const [hover, setHover] = useState<CardHoverTarget | null>(null)
+  const dismiss = useCallback(() => setHover(null), [])
   const action = actions.find(option => option.replace.length === selected.length && option.replace.every(id => selected.includes(id)))
   const labels = text.battle
 
@@ -36,16 +41,20 @@ export function MulliganPanel({ hand, actions, text, onConfirm }: MulliganPanelP
     aria-describedby="mulligan-prompt" onCancel={event => event.preventDefault()}>
     <header>
       <h2 id="mulligan-title">{labels.openingHand}</h2>
+      {headerAction}
     </header>
     <div className="arena-mulligan__body">
       <p id="mulligan-prompt">{labels.mulliganPrompt}</p>
       <div className="arena-mulligan__cards">
         {hand.map(entry => {
           const replacing = selected.includes(entry.instanceId)
+          const card = cardsById.get(entry.cardId)!
 
           return <button type="button" key={entry.instanceId} aria-label={text.cards[entry.cardId].name}
+            onPointerEnter={event => { if (event.pointerType !== 'touch') setHover({ card, anchor: event.currentTarget }) }}
+            onPointerLeave={dismiss}
             aria-pressed={replacing} onClick={() => toggle(entry.instanceId)}>
-            <CardFrame card={cardsById.get(entry.cardId)!} text={text} />
+            <CardFrame card={card} text={text} />
             {replacing && <span className="arena-mulligan__mark">{labels.replaceCard}</span>}
           </button>
         })}
@@ -54,5 +63,6 @@ export function MulliganPanel({ hand, actions, text, onConfirm }: MulliganPanelP
         {selected.length ? battleMessage(text, 'replaceOpening', { count: selected.length }) : labels.keepOpening}
       </button>
     </div>
+    {hover && <CardHoverPreview {...hover} text={text} onDismiss={dismiss} notesOnly />}
   </dialog>
 }

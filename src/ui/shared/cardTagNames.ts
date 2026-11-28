@@ -13,8 +13,7 @@ export function deckTagIds(card: CardDefinition) {
 }
 
 export function cardGroupNames(card: CardDefinition, text: GameText) {
-  const copy = text.cards[card.id]
   const groups = CARD_RULE_GROUPS.filter(id => card.tags.includes(id))
 
-  return cardTagNames(groups, text).filter(name => !copy.name.includes(name) && !copy.text.includes(name))
+  return cardTagNames(groups, text)
 }

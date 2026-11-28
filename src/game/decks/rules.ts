@@ -16,7 +16,7 @@ export function deckSize(entries: DeckCardEntry[]) {
 }
 
 // The editor also validates partially built decks. Finishing requires exactly the target size.
-export function deckIssue(entries: DeckCardEntry[], faction: string, cards: ReadonlyMap<string, CardDefinition>): DeckIssue | null {
+export function deckIssue(entries: DeckCardEntry[], faction: string, cards: ReadonlyMap<string, CardDefinition>, mode: 'standard' | 'adventure' = 'standard'): DeckIssue | null {
   const seen = new Set<string>()
   let leads = 0
   let projects = 0
@@ -24,15 +24,16 @@ export function deckIssue(entries: DeckCardEntry[], faction: string, cards: Read
     if (!row || !Number.isInteger(row.count) || row.count < 1 || seen.has(row.cardId)) return DECK_ISSUES.INVALID
     seen.add(row.cardId)
     const card = cards.get(row.cardId)
-    if (!card || !canBuildWith(card, faction)) return DECK_ISSUES.INELIGIBLE
+    // Adventure rewards can add collectible cards from another faction.
+    if (!card || !canBuildWith(card, mode === 'adventure' ? card.faction : faction)) return DECK_ISSUES.INELIGIBLE
     if (card.tags.includes(DECK_CARD_TAGS.UNIQUE) && row.count > DECK_LIMITS.unique) return DECK_ISSUES.UNIQUE
-    if (row.count > DECK_LIMITS.copies) return DECK_ISSUES.COPIES
+    if (mode === 'standard' && row.count > DECK_LIMITS.copies) return DECK_ISSUES.COPIES
     if (card.tags.includes(DECK_CARD_TAGS.LEAD)) leads += row.count
     if (card.type === CARD_TYPES.PROJECT) projects += row.count
   }
   if (projects > DECK_LIMITS.project) return DECK_ISSUES.PROJECT
   if (leads > DECK_LIMITS.lead) return DECK_ISSUES.LEAD
-  if (deckSize(entries) > DECK_LIMITS.size) return DECK_ISSUES.SIZE
+  if (mode === 'standard' && deckSize(entries) > DECK_LIMITS.size) return DECK_ISSUES.SIZE
   return null
 }
 

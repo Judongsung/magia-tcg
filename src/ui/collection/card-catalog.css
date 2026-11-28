@@ -75,6 +75,7 @@
 .catalog-detail h3 { font-size: 1.15rem; margin: .9rem 0 .6rem; }
 .catalog-detail h4 { margin: 1.25rem 0 .6rem; }
 .catalog-detail p { margin: .8rem 0; font-size: .875rem; }
+.catalog-detail .hero-power-details p { margin: 0; }
 .catalog-badges { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; margin: 0; list-style: none; }
 .catalog-badges li { border: 1px solid #63574d; border-radius: .8rem; padding: .12rem .5rem; font-size: .75rem; }
 .catalog-full-effect { background: #241d20; padding: .7rem; border-radius: .45rem; }

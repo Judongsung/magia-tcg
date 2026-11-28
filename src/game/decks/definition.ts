@@ -24,7 +24,18 @@ export interface DeckDefinition {
   heroPresentation?: Pick<HeroDefinition, 'portraitUrl' | 'portraitCrop'>
 }
 
-export type BattleDecks = readonly [DeckDefinition, DeckDefinition]
+export interface AdventureDeck extends Pick<DeckDefinition, 'id' | 'heroId' | 'faction' | 'cards' | 'heroPresentation'> {
+  mode: 'adventure'
+  maxHealth?: number
+  openingHandBonus?: number
+}
+
+export type BattleDeck = DeckDefinition | AdventureDeck
+export type BattleDecks = readonly [BattleDeck, BattleDeck]
+
+export function battleHeroHealth(hero: HeroDefinition, deck?: BattleDeck) {
+  return deck && 'mode' in deck ? deck.maxHealth ?? hero.maxHealth : hero.maxHealth
+}
 
 export interface UserDeck extends DeckDefinition {
   userName: string

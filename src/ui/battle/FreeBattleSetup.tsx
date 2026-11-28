@@ -19,7 +19,9 @@ import './free-battle.css'
 const sides = ['player', 'opponent'] as const
 type Side = typeof sides[number]
 
-export function FreeBattleSetup({ text, onBack, onPreview }: { text: GameText; onBack: () => void; onPreview: (decks: BattleDecks, fromOpening: boolean) => void }) {
+export function FreeBattleSetup({ text, onBack, onStart, onSample }: {
+  text: GameText; onBack: () => void; onStart: (decks: BattleDecks) => void; onSample?: (decks: BattleDecks) => void
+}) {
   const labels = text.freeBattle
   const [{ library, loadFailed }, setLibrary] = useState(() =>
     loadDeckLibrary(deck => labels.editedDeckName.replace('{name}', deckName(deck, text))))
@@ -105,14 +107,14 @@ export function FreeBattleSetup({ text, onBack, onPreview }: { text: GameText; o
           </div>
         ) : <p>{labels.noDecks}</p>}
         {screen === 'match' && <button className="menu-button free-battle__start" type="button" disabled={!chosen.player || !chosen.opponent}
-          onClick={() => { if (chosen.player && chosen.opponent) onPreview([chosen.player, chosen.opponent], true) }}>
+          onClick={() => { if (chosen.player && chosen.opponent) onStart([chosen.player, chosen.opponent]) }}>
           {text.battle.startFromOpening}
         </button>}
       </div>
-      <div className="free-battle__rail" data-preview={screen === 'match'}>
+      <div className="free-battle__rail" data-preview={screen === 'match' && Boolean(onSample)}>
         {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} showPower={screen !== 'hero'} />}
-        {screen === 'match' && <button className="menu-button" type="button" disabled={!chosen.player || !chosen.opponent}
-            onClick={() => { if (chosen.player && chosen.opponent) onPreview([chosen.player, chosen.opponent], false) }}>
+        {screen === 'match' && onSample && <button className="menu-button" type="button" disabled={!chosen.player || !chosen.opponent}
+            onClick={() => { if (chosen.player && chosen.opponent) onSample([chosen.player, chosen.opponent]) }}>
           {text.battle.preview}
         </button>}
         {screen !== 'match' ? (

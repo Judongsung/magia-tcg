@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { DeckDefinition } from '../../game/decks/definition.ts'
+import type { BattleDeck } from '../../game/decks/definition.ts'
 import { DECK_LIMITS } from '../../constants/decks.ts'
 import { deckSize } from '../../game/decks/rules.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -8,7 +8,7 @@ import { HeroPowerDetails } from './HeroPowerDetails.tsx'
 import { deckName } from './deckName.ts'
 
 interface DeckSidebarProps {
-  deck: DeckDefinition
+  deck: BattleDeck
   sideLabel: string
   text: GameText
   onRemove?: (cardId: string) => void

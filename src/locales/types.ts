@@ -20,6 +20,10 @@ export interface AbilityText extends NamedText {
 }
 
 export interface GameText {
+  adventure: { start: string; lead: string; cards: string; confirm: string; opponent: string; startingDeck: string
+    firstBattle: string; secondBattle: string; elite: string; boss: string; actComplete: string; claimReward: string; deckCount: string
+    rest: string; faction: string; unique: string; remove: string; playerHealth: string; uniqueUnavailable: string
+    restRewards: { health: string; openingHand: string; cards: string; foreign: string; remove: string; unique: string } }
   tutorial: {
     title: string; chapter: string; progress: string; start: string; replay: string; completed: string; unfinished: string
     chapterComplete: string; list: string; next: string; leave: string; restart: string; hint: string
@@ -57,7 +61,6 @@ export interface GameText {
     tutorial: string
     encyclopedia: string
     settings: string
-    startNotice: string
     largeText: string
     back: string
   }

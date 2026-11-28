@@ -1,0 +1,47 @@
+.adventure-screen {
+  width: min(100%, 80rem);
+  height: 100dvh;
+  margin-inline: auto;
+  padding: clamp(.8rem, 3vw, 2rem);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1rem;
+}
+.adventure-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.adventure-header h1 { margin: 0; font-size: 1.4rem; }
+.adventure-header .menu-button { width: auto; min-height: 2.3rem; }
+.adventure-layout .free-battle__match { gap: .85rem; }
+.adventure-layout h2 { margin: 0; }
+.adventure-menu { display: grid; gap: .65rem; width: min(100%, 19rem); margin: auto; overflow-y: auto; }
+.adventure-menu .menu-button { width: 100%; }
+.adventure-menu .menu-button:disabled { opacity: .45; cursor: default; }
+.adventure-action { align-self: center; width: min(100%, 15rem); margin-top: auto; }
+.adventure-action:disabled { opacity: .45; cursor: default; }
+.adventure-rewards {
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  align-content: start;
+  justify-items: center;
+  gap: .7rem;
+  padding: .3rem;
+}
+.adventure-rewards button {
+  width: min(100%, 10rem);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: .9rem;
+  cursor: pointer;
+}
+.adventure-rewards button:is([aria-pressed="true"], :focus-visible) { outline: 2px solid #ecd7ac; outline-offset: 1px; }
+.adventure-rewards button[aria-disabled="true"] { opacity: .6; cursor: default; }
+.adventure-opponent { width: min(100%, 26rem); margin: auto; text-align: left; }
+.adventure-opponent .hero-power-details { margin-top: .8rem; }
+@media (max-width: 43rem) {
+  .adventure-screen { height: auto; min-height: 100dvh; }
+  .free-battle.adventure-layout { grid-template-rows: auto auto; }
+  .adventure-layout .free-battle__sidebar { max-height: 22rem; }
+  .adventure-layout .deck-picker__grid, .adventure-rewards { max-height: 62dvh; }
+}

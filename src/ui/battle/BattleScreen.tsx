@@ -1,13 +1,19 @@
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
-import { applyBattleAction, legalBattleActions } from '../../game/battle/index.ts'
+import { applyBattleAction, createBattle, legalBattleActions } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
 import type { BattleAction, BattleCard, BattleState, EffectSelections, PlayerIndex } from '../../game/battle/types.ts'
-import { battleMessage } from '../../locales/battleText.ts'
+import { battleMessage, progressText } from '../../locales/battleText.ts'
+import { cardProgress } from '../../game/battle/cardProgress.ts'
+import { CardProgressContext } from '../shared/cardProgressContext.ts'
+import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import type { BattleDecks } from '../../game/decks/definition.ts'
 import { CardFrame } from '../shared/CardFrame.tsx'
+import { CardChoiceButton } from '../shared/CardChoiceButton.tsx'
+import { EffectChoiceDialog } from './EffectChoiceDialog.tsx'
+import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import { BattleHistory } from './BattleHistory.tsx'
@@ -28,11 +34,14 @@ import './battle-screen.css'
 type Selection = { kind: 'hand' | 'attack'; id: number; slot?: number }
   | { kind: 'power'; placement?: BattleState }
 
-export function BattleScreen({ decks, createInitial, text, onBack, training }: {
-  decks: BattleDecks; createInitial: () => BattleState; text: GameText; onBack: () => void
+export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, onFinish }: {
+  decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
+  subtitle?: string
+  onFinish?: (result: NonNullable<BattleState['result']>) => void
   training?: { step: TutorialStep; title: string; guide: ReactNode; onResolved: (state: BattleState) => void; onRestart: () => void }
 }) {
-  const { state, busy, opponentCard, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(createInitial, training?.onResolved)
+  const startBattle = createInitial ?? (() => createBattle(decks, { deferOpponentChoices: true }))
+  const { state, busy, opponentPlay, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(startBattle, training?.onResolved)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [picked, setPicked] = useState<EffectSelections>({})
   const [zone, setZone] = useState<ZoneSelection | null>(null)
@@ -124,8 +133,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training }: {
     select({ kind: 'hand', id })
   }
 
-  function onHover(entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) {
-    setHover(entry && anchor ? { card: cardsById.get(entry.cardId)!, anchor, activeTags } : null)
+  function onHover(owner: PlayerIndex, entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) {
+    setHover(entry && anchor ? { card: cardsById.get(entry.cardId)!, anchor, activeTags, owner } : null)
   }
 
   function slotActions(owner: PlayerIndex, slot: number) {
@@ -230,8 +239,18 @@ export function BattleScreen({ decks, createInitial, text, onBack, training }: {
   }
 
   const drag = useBattleDrag(beginDrag, dropOn, () => select(null))
+  const autoWin = import.meta.env.DEV && !training && !state.result && (
+    <button className="arena-icon-button" type="button" disabled={busy || Boolean(state.pendingSummon || state.pendingChoice)}
+      onClick={() => act({ type: BATTLE_ACTION.SURRENDER }, 1)}>{labels.autoWin}</button>
+  )
   const confirmAction = decision.complete
   const canCancel = selection !== null && !state.pendingChoice
+  const selectionControls = (confirmAction || canCancel) && <div className="arena-divider__actions">
+    {confirmAction && <button type="button" onClick={() => act(confirmAction)}>
+      {selection?.kind === 'hand' ? labels.useCard : confirmAction.type === 'hero-power' ? labels.usePower : text.freeBattle.done}
+    </button>}
+    {canCancel && <button type="button" onClick={() => select(null)}>{labels.cancel}</button>}
+  </div>
 
   const hand = (owner: PlayerIndex) => {
     const player = state.players[owner]
@@ -252,7 +271,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training }: {
           data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)}
           data-drag-source={options.length && !effect ? 'hand' : undefined}
           aria-disabled={!options.length && !effect} data-selected={selection?.kind === 'hand' && selection.id === entry.instanceId}
-          onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(entry, event.currentTarget) }}
+          onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(owner, entry, event.currentTarget) }}
           onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (options.length) selectHand(entry.instanceId) }}>
           <CardFace entry={entry} text={text} cost={effectiveCardCost(entry, card, state, owner)} />
         </button>
@@ -260,11 +279,16 @@ export function BattleScreen({ decks, createInitial, text, onBack, training }: {
     </section>
   }
 
-  return <main className="arena" {...drag.bindings} data-dragging={drag.dragging}
+  const progress = useCallback((card: CardDefinition, owner: PlayerIndex) =>
+    cardProgress(card, state, owner).map(counter => progressText(text, card.id, counter)), [state, text])
+
+  return <CardProgressContext value={progress}><main className="arena" {...drag.bindings} data-dragging={drag.dragging}
     style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms' } as CSSProperties}>
     <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
-      <h1>{training ? text.title.tutorial : text.title.freeBattle}</h1><span>{training?.title ?? labels.preview}</span></div>
-      <nav><button type="button" onClick={reset}>↻ <span>{training ? text.tutorial.restart : labels.resetSample}</span></button>
+      <h1>{training ? text.title.tutorial : 'mode' in decks[0] ? text.title.roguelike : text.title.freeBattle}</h1>
+      {(training || subtitle) && <span>{training?.title ?? subtitle}</span>}</div>
+      <nav>{state.phase !== BATTLE_PHASE.MULLIGAN && autoWin}
+        <button type="button" onClick={reset}>↻ <span>{training ? text.tutorial.restart : labels.resetSample}</span></button>
         <button type="button" onClick={onBack}>{training ? text.tutorial.leave : labels.leaveBoard} ↗</button></nav>
     </header>
     {training?.guide}
@@ -278,22 +302,17 @@ export function BattleScreen({ decks, createInitial, text, onBack, training }: {
       <div className="arena-field">
         <FieldRow owner={1} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
           enabled={i => Boolean(directOption(enemy.board[i]?.instanceId) || slotActions(1, i).length)}
-          onSlot={i => pickSlot(1, i)} onHover={onHover} />
-        <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} onHover={onHover} />
+          onSlot={i => pickSlot(1, i)} onHover={onHover.bind(null, 1)} />
+        <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} onHover={onHover.bind(null, 1)} />
         <div className="arena-divider" role="status"><i />
           <span>{isPlacement && pendingSummon?.controller !== 1 ? labels.chooseSlot : selection?.kind === 'attack' ? labels.attackTarget : decision.options.some(option => option.direct) ? labels.chooseTarget : turn}</span><i />
-          {!drag.dragging && !busy && (confirmAction || canCancel) && <div className="arena-divider__actions">
-            {confirmAction && <button type="button" onClick={() => act(confirmAction)}>
-              {selection?.kind === 'hand' ? labels.useCard : confirmAction.type === 'hero-power' ? labels.usePower : text.freeBattle.done}
-            </button>}
-            {canCancel && <button type="button" onClick={() => select(null)}>{labels.cancel}</button>}
-          </div>}
+          {!drag.dragging && !busy && menuOptions.length === 0 && selectionControls}
         </div>
         <FieldRow owner={0} board={me.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
           canDrag={i => !choices.length && slotActions(0, i).some(action => action.type === 'attack')}
           enabled={i => Boolean(directOption(me.board[i]?.instanceId) || slotActions(0, i).length)}
-          selected={selection?.kind === 'attack' ? selection.id : undefined} onSlot={i => pickSlot(0, i)} onHover={onHover} />
-        <FieldResources player={me} manaLabel={labels.myMana} text={text} onHover={onHover} />
+          selected={selection?.kind === 'attack' ? selection.id : undefined} onSlot={i => pickSlot(0, i)} onHover={onHover.bind(null, 0)} />
+        <FieldResources player={me} manaLabel={labels.myMana} text={text} onHover={onHover.bind(null, 0)} />
       </div>
       <div className="arena-band arena-band--mine">
         <HeroBanner deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)} hit={motion?.heroes.has(0)}
@@ -302,33 +321,47 @@ export function BattleScreen({ decks, createInitial, text, onBack, training }: {
       </div>
       <aside className="arena-rail">
         <ZoneButtons owner={1} player={enemy} text={text} open={setZone} />
-        <button className="arena-end" type="button" disabled={!end} onClick={() => { if (end) act(end) }}>
+        {state.result && onFinish ? <button className="arena-end" type="button" onClick={() => onFinish(state.result!)}>
+          {state.result.winner === 0 ? text.adventure.claimReward : text.title.back}
+        </button> : <button className="arena-end" type="button" disabled={!end} onClick={() => { if (end) act(end) }}>
           {battleMessage(text, state.active === 0 ? 'endTurn' : 'opponentTurnNumber', { turn: state.turn })} <span aria-hidden="true">›</span>
-        </button>
+        </button>}
         <ZoneButtons owner={0} player={me} text={text} open={setZone} />
       </aside>
       <BattleHistory entries={state.history} text={text} />
     </div>
-    {state.phase === BATTLE_PHASE.MULLIGAN && <MulliganPanel hand={me.hand}
+    {state.phase === BATTLE_PHASE.MULLIGAN && <MulliganPanel hand={me.hand} headerAction={autoWin}
       actions={actions.filter(action => action.type === BATTLE_ACTION.MULLIGAN)}
       text={text} onConfirm={action => {
         const confirmed = applyBattleAction(state, 0, action)
 
         commit(applyBattleAction(confirmed, 1, chooseMulligan(confirmed.players[1])))
       }} />}
-    {!drag.dragging && !busy && menuOptions.length > 0 && <div className="arena-choice" aria-label={labels.chooseMode}
-      data-card-options={menuOptions.some(option => option.cardId !== undefined) || undefined}>
-      <strong>{ability?.name}</strong>
-      {menuOptions.map(option => <button type="button" key={option.key + ':' + option.value} onClick={() => pickEffect(option)}>
-        {option.cardId && <img className="arena-option-art" alt="" src={import.meta.env.BASE_URL + cardsById.get(option.cardId)!.artUrl} />}
-        <KeywordText {...optionLabel(option, text, ability)} />
-      </button>)}
-    </div>}
-    {opponentCard && <aside className="arena-opponent-play" role="status">
-      <strong>{labels.opponentPlayed}</strong>
-      <CardFrame card={cardsById.get(opponentCard)!} text={text} />
+    {!drag.dragging && !busy && menuOptions.length > 0 && <EffectChoiceDialog title={ability?.name ?? labels.chooseMode}
+      modal={!decision.options.some(option => option.direct)} onCancel={canCancel ? () => select(null) : undefined}
+      actions={selectionControls}>
+      {menuOptions.map(option => {
+        const key = option.key + ':' + option.value
+
+        if (option.cardId) {
+          return <CardChoiceButton key={key} card={cardsById.get(option.cardId)!} text={text} onPick={() => pickEffect(option)} />
+        }
+
+        const label = optionLabel(option, text, ability)
+
+        return <button className="arena-effect-option" key={key} type="button" onClick={() => pickEffect(option)}>
+          <strong><KeywordText {...label} /></strong>
+          {label.description && <span><KeywordText {...label.description} /></span>}
+        </button>
+      })}
+    </EffectChoiceDialog>}
+    {opponentPlay && <aside className="arena-opponent-play" role="status">
+      <strong>{opponentPlay.type === 'power' ? labels.opponentUsedPower : labels.opponentPlayed}</strong>
+      {opponentPlay.type === 'power'
+        ? <HeroPowerDetails heroId={opponentPlay.id} text={text} />
+        : <CardFrame card={cardsById.get(opponentPlay.id)!} text={text} />}
     </aside>}
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
     {hover && !busy && !drag.dragging && <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />}
-  </main>
+  </main></CardProgressContext>
 }

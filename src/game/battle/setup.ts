@@ -7,8 +7,8 @@ import { CARD_TYPES } from '../../constants/cards.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from './history.ts'
-import type { DeckDefinition } from '../decks/definition.ts'
-import { isCompleteDeck } from '../decks/rules.ts'
+import { battleHeroHealth, type BattleDeck, type BattleDecks } from '../decks/definition.ts'
+import { deckIssue, deckSize, isCompleteDeck } from '../decks/rules.ts'
 import { checkHeroDefeats } from './result.ts'
 import { NONZERO_SEED, shuffle } from './random.ts'
 import type { BattlePlayer, BattleState, PlayerIndex } from './types.ts'
@@ -19,18 +19,28 @@ export function opponent(player: PlayerIndex): PlayerIndex {
   return player === 0 ? 1 : 0
 }
 
-function createPlayer(deck: DeckDefinition): BattlePlayer {
+function createPlayer(deck: BattleDeck): BattlePlayer {
   const hero = heroes.find(candidate => candidate.id === deck.heroId)
+  const handBonus = openingHandBonus(deck)
 
-  if (!hero || hero.faction !== deck.faction || !isCompleteDeck(deck.cards, deck.faction, cardsById)) {
+  // Adventure decks must have enough cards to replace an entire opening hand.
+  const validDeck = 'mode' in deck && deck.mode === 'adventure'
+    ? deckIssue(deck.cards, deck.faction, cardsById, 'adventure') === null
+      && Number.isSafeInteger(handBonus) && handBonus >= 0
+      && deckSize(deck.cards) >= 2 * (Math.max(BATTLE_RULES.firstHand, BATTLE_RULES.secondHand) + handBonus)
+    : isCompleteDeck(deck.cards, deck.faction, cardsById)
+
+  if (!hero || hero.faction !== deck.faction || !validDeck) {
     throw new Error(`Invalid battle deck: ${deck.id}`)
   }
+
+  const maxHealth = battleHeroHealth(hero, deck)
 
   return {
     deckId: deck.id,
     heroId: hero.id,
-    health: hero.maxHealth,
-    maxHealth: hero.maxHealth,
+    health: maxHealth,
+    maxHealth,
     mana: 0,
     maxMana: 0,
     fatigue: 0,
@@ -51,8 +61,12 @@ function createPlayer(deck: DeckDefinition): BattlePlayer {
   }
 }
 
+function openingHandBonus(deck: BattleDeck) {
+  return 'mode' in deck ? deck.openingHandBonus ?? 0 : 0
+}
+
 export function createBattle(
-  decks: readonly [DeckDefinition, DeckDefinition],
+  decks: BattleDecks,
   options: { seed?: number; startingPlayer?: PlayerIndex; deferOpponentChoices?: boolean } = {},
 ): BattleState {
   const startingPlayer = options.startingPlayer ?? 0
@@ -101,7 +115,8 @@ export function createBattle(
       player.hand.push(project)
     }
 
-    const handSize = index === startingPlayer ? BATTLE_RULES.firstHand : BATTLE_RULES.secondHand
+    const baseHandSize = index === startingPlayer ? BATTLE_RULES.firstHand : BATTLE_RULES.secondHand
+    const handSize = baseHandSize + openingHandBonus(definition)
 
     while (player.hand.length < handSize) {
       player.hand.push(player.deck.pop()!)

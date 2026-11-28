@@ -5,12 +5,12 @@ import type { SoundCue } from '../../audio/soundCues.ts'
 import type { BattleState } from '../../game/battle/types.ts'
 import { battleMotion, BATTLE_MOTION_MS } from './battleMotion.ts'
 
-const OPPONENT_CARD_HOLD_MS = 1200
+const OPPONENT_PLAY_HOLD_MS = 1200
 const CUE_SPACING_SECONDS = 0.065
 const ATTACK_CONTACT_SECONDS = BATTLE_MOTION_MS * 0.42 / 1000
 
 interface Transition {
-  cards: string[]
+  plays: { type: 'card' | 'power'; id: string }[]
   motion: ReturnType<typeof battleMotion>
   cues: SoundCue[]
   next: BattleState
@@ -58,10 +58,10 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
   }
 
   const advance = useEffectEvent((pending: Transition) => {
-    if (pending.cards.length > 0) {
-      const remaining = { ...pending, cards: pending.cards.slice(1) }
+    if (pending.plays.length > 0) {
+      const remaining = { ...pending, plays: pending.plays.slice(1) }
 
-      if (remaining.cards.length) setTransition(remaining)
+      if (remaining.plays.length) setTransition(remaining)
       else resolve(remaining)
     } else {
       finish(pending.next)
@@ -71,7 +71,7 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
   useEffect(() => {
     if (!transition) return
 
-    const duration = transition.cards.length ? OPPONENT_CARD_HOLD_MS : BATTLE_MOTION_MS
+    const duration = transition.plays.length ? OPPONENT_PLAY_HOLD_MS : BATTLE_MOTION_MS
     const timer = window.setTimeout(() => advance(transition), duration)
 
     return () => window.clearTimeout(timer)
@@ -79,11 +79,18 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
 
   function present(next: BattleState) {
     const events = next.history.slice(state.history.length)
-    const cards = events.flatMap(entry => entry.owner === 1 && entry.kind === 'play' ? [entry.cardId] : [])
+    const plays: Transition['plays'] = []
     const cues = events.map(soundForEvent).filter(cue => cue !== undefined)
-    const pending = { next, cards, cues, motion: battleMotion(events) }
 
-    if (cards.length) setTransition(pending)
+    for (const entry of events) {
+      if (entry.owner !== 1) continue
+      if (entry.kind === 'play') plays.push({ type: 'card', id: entry.cardId })
+      if (entry.kind === 'power') plays.push({ type: 'power', id: entry.heroId })
+    }
+
+    const pending = { next, plays, cues, motion: battleMotion(events) }
+
+    if (plays.length) setTransition(pending)
     else resolve(pending)
   }
 
@@ -94,7 +101,7 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
     setState(createInitial())
   }
 
-  const opponentCard = transition?.cards[0]
+  const opponentPlay = transition?.plays[0]
 
-  return { state, busy: transition !== null, opponentCard, motion: opponentCard ? undefined : transition?.motion, present, reset, selectCard: () => sounds.play({ name: 'card' }) }
+  return { state, busy: transition !== null, opponentPlay, motion: opponentPlay ? undefined : transition?.motion, present, reset, selectCard: () => sounds.play({ name: 'card' }) }
 }

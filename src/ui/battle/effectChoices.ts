@@ -1,5 +1,9 @@
 import type { BattleAction, BattleState, EffectSelections } from '../../game/battle/types.ts'
 import { cardsById } from '../../data/cards/index.ts'
+import { heroes } from '../../data/heroes/index.ts'
+import { EFFECT } from '../../constants/effects.ts'
+import { offeredCardId } from '../../game/battle/effectPlan.ts'
+import type { CardEffect } from '../../game/cards/definition.ts'
 import type { AbilityText, GameText } from '../../locales/types.ts'
 import { battleMessage } from '../../locales/battleText.ts'
 
@@ -12,6 +16,27 @@ export interface EffectOption {
   value: string | number
   direct: boolean
   cardId?: string
+}
+
+function createdCardChoice(effects: CardEffect[] | undefined, key: string, value: string) {
+  const choice = effects?.find(effect => effect.type === EFFECT.CHOOSE_ONE && effect.choiceId === key)
+  const branch = choice?.options?.find(option => option.id === value)
+
+  return branch && offeredCardId(branch)
+}
+
+function choiceEffects(state: BattleState, action: BattleAction | undefined) {
+  const step = state.pendingChoice?.step
+  if (step?.kind === 'effect') return [step.effect]
+  if (step?.kind === 'trigger') return step.effects ?? cardsById.get(step.source.cardId)?.effects
+
+  const player = state.players[state.active]
+  if (action?.type === 'hero-power') return heroes.find(hero => hero.id === player.heroId)?.power.effects
+  if (!action || !('instanceId' in action)) return
+
+  const source = player.hand.find(entry => entry.instanceId === action.instanceId)
+
+  return source && cardsById.get(source.cardId)?.effects
 }
 
 export function optionLabel(option: EffectOption, text: GameText, ability?: AbilityText) {
@@ -27,12 +52,17 @@ export function optionLabel(option: EffectOption, text: GameText, ability?: Abil
   const effect = ability?.effects?.[key] ?? Object.values(ability?.effects ?? {}).find(entry => entry.options?.[value])
   const label = effect?.options?.[value]
 
-  return { text: label?.name ?? text.cards[value]?.name ?? String(value), textParts: label?.nameParts }
+  return {
+    text: label?.name ?? text.cards[value]?.name ?? String(value),
+    textParts: label?.nameParts,
+    description: label?.text ? { text: label.text, textParts: label.textParts } : undefined,
+  }
 }
 
 // Each remaining plan is a complete legal action. Expose only its next decision.
 export function nextEffectChoices(actions: BattleAction[], picked: EffectSelections, state: BattleState) {
   const options: EffectOption[] = []
+  const effects = choiceEffects(state, actions[0])
   let complete: BattleAction | undefined
 
   for (const action of actions) {
@@ -57,7 +87,7 @@ export function nextEffectChoices(actions: BattleAction[], picked: EffectSelecti
       player.board.some(unit => unit?.instanceId === value) || player.hand.some(card => card.instanceId === value)))
     let cardId: string | undefined
 
-    if (typeof value === 'string' && cardsById.has(value)) cardId = value
+    if (typeof value === 'string') cardId = cardsById.has(value) ? value : createdCardChoice(effects, key, value)
     if (typeof value === 'number' && !direct && !isCount) {
       const cards = state.players.flatMap(player => [...player.exile, ...player.graveyard, ...player.board.flatMap(unit => unit?.equipment ?? [])])
 
