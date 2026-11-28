@@ -1,0 +1,57 @@
+import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET } from '../../constants/battle.ts'
+import { decks } from '../../data/decks/index.ts'
+import type { TutorialChapter, TutorialStep } from '../../data/tutorial/chapters.ts'
+import { placeUnit } from '../battle/board.ts'
+import { createBattle } from '../battle/setup.ts'
+import type { BattleAction, BattleState } from '../battle/types.ts'
+import type { BattleDecks } from '../decks/definition.ts'
+
+const SEED_BASE = 61000
+export const trainingDecks: BattleDecks = [decks.find(deck => deck.id === 'deck-tower')!, decks.find(deck => deck.id === 'deck-empire')!]
+
+export function createTrainingBattle(chapter: TutorialChapter) {
+  const state = createBattle(trainingDecks, { seed: SEED_BASE + chapter.number, startingPlayer: 1 })
+  const [player, enemy] = state.players
+
+  state.phase = BATTLE_PHASE.PLAYING
+  state.active = 0
+  state.turn = chapter.number
+  for (const side of state.players) {
+    side.deck = []
+    side.hand = []
+    side.mulliganDone = true
+  }
+  player.mana = player.maxMana = chapter.mana
+  enemy.health = chapter.enemyHealth ?? enemy.maxHealth
+  player.hand = chapter.hand.map(cardId => ({ cardId, instanceId: state.nextInstanceId++ }))
+
+  for (const { owner, slot, cardId, health } of chapter.units) {
+    placeUnit(state, owner, slot, { cardId, instanceId: state.nextInstanceId++ }, undefined, false)
+
+    const unit = state.players[owner].board[slot]!
+
+    if (owner === 0) unit.summonedTurn = state.turn - 1
+    if (health !== undefined) unit.health = unit.maxHealth = health
+  }
+
+  return state
+}
+
+export function matchesTrainingStep(state: BattleState, step: TutorialStep, action: BattleAction) {
+  if (step.action === 'win' || step.action === BATTLE_ACTION.ATTACK) {
+    return action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET
+  }
+  if (action.type !== step.action) return false
+  if (!('cardId' in step)) return true
+  if (!('instanceId' in action)) return false
+
+  const card = state.players[0].hand.find(entry => entry.instanceId === action.instanceId)
+
+  if (card?.cardId !== step.cardId) return false
+  if (step.targetOwner === undefined) return true
+
+  const board = state.players[step.targetOwner].board
+  const targets = 'choices' in action ? Object.values(action.choices ?? {}) : []
+
+  return targets.some(id => board.some(unit => unit?.instanceId === id))
+}

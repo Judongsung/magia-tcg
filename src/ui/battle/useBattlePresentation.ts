@@ -16,7 +16,7 @@ interface Transition {
   next: BattleState
 }
 
-export function useBattlePresentation(createInitial: () => BattleState) {
+export function useBattlePresentation(createInitial: () => BattleState, onPresented?: (next: BattleState) => void) {
   const [sounds] = useState(() => new SoundEffects())
   const [state, setState] = useState(createInitial)
   const [transition, setTransition] = useState<Transition | null>(null)
@@ -38,6 +38,7 @@ export function useBattlePresentation(createInitial: () => BattleState) {
   function finish(next: BattleState) {
     setTransition(null)
     setState(next)
+    onPresented?.(next)
   }
 
   function resolve(pending: Transition) {

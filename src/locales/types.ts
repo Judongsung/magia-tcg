@@ -16,6 +16,12 @@ export interface AbilityText extends NamedText {
 }
 
 export interface GameText {
+  tutorial: {
+    title: string; chapter: string; progress: string; start: string; replay: string; completed: string; unfinished: string
+    chapterComplete: string; list: string; next: string; leave: string; restart: string; hint: string
+    reset: string; confirmReset: string; readError: string; saveError: string
+    chapters: Record<string, { title: string; subtitle: string; steps: Record<string, { title: string; text: string; hint: string }> }>
+  }
   freeBattle: {
     player: string; opponent: string; change: string; edit: string; viewCards: string
     prevPage: string; nextPage: string; addDeck: string
@@ -43,11 +49,10 @@ export interface GameText {
     roguelike: string
     freeBattle: string
     previous: string
-    help: string
+    tutorial: string
     encyclopedia: string
     settings: string
     startNotice: string
-    helpText: string
     largeText: string
     back: string
   }

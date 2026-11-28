@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import { applyBattleAction, legalBattleActions } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
@@ -14,6 +14,8 @@ import { MulliganPanel } from './MulliganPanel.tsx'
 import { chooseMulligan } from '../../game/ai/mulligan.ts'
 import { useOpponentTurn } from './useOpponentTurn.ts'
 import { BATTLE_ACTION, BATTLE_PHASE } from '../../constants/battle.ts'
+import { matchesTrainingStep } from '../../game/tutorial/training.ts'
+import type { TutorialStep } from '../../data/tutorial/chapters.ts'
 import { actionChoices, nextEffectChoices, optionLabel, type EffectOption } from './effectChoices.ts'
 import { useBattleDrag } from './useBattleDrag.ts'
 import { BATTLE_MOTION_MS } from './battleMotion.ts'
@@ -25,16 +27,22 @@ import './battle-screen.css'
 type Selection = { kind: 'hand' | 'attack'; id: number; slot?: number }
   | { kind: 'power'; placement?: BattleState }
 
-export function BattleScreen({ decks, createInitial, text, onBack }: {
+export function BattleScreen({ decks, createInitial, text, onBack, training }: {
   decks: BattleDecks; createInitial: () => BattleState; text: GameText; onBack: () => void
+  training?: { step: TutorialStep; title: string; guide: ReactNode; onResolved: (state: BattleState) => void; onRestart: () => void }
 }) {
-  const { state, busy, opponentCard, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(createInitial)
+  const { state, busy, opponentCard, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(createInitial, training?.onResolved)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [picked, setPicked] = useState<EffectSelections>({})
   const [zone, setZone] = useState<ZoneSelection | null>(null)
   const [hover, setHover] = useState<CardHoverTarget | null>(null)
   const dismissHover = useCallback(() => setHover(null), [])
-  const actions = useMemo(() => legalBattleActions(state, 0), [state])
+  const step = training?.step
+  const actions = useMemo(() => {
+    const legal = legalBattleActions(state, 0)
+
+    return step ? legal.filter(action => matchesTrainingStep(state, step, action)) : legal
+  }, [state, step])
   const powerPlacement = selection?.kind === 'power' ? selection.placement : undefined
   const placementActions = useMemo(() => powerPlacement ? legalBattleActions(powerPlacement, 0) : actions, [powerPlacement, actions])
   const pendingSummon = powerPlacement?.pendingSummon ?? state.pendingSummon
@@ -78,7 +86,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
     dismissHover()
   }
 
-  useOpponentTurn(state, busy, commit)
+  useOpponentTurn(state, busy || Boolean(training), commit)
 
   function preparePower(action: Extract<BattleAction, { type: 'hero-power' }>, confirmed: boolean) {
     const next = applyBattleAction(state, 0, action)
@@ -95,6 +103,11 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
 
   function act(action: BattleAction, owner: PlayerIndex = 0) {
     if (busy) return
+    if (training && action.type === BATTLE_ACTION.END_TURN) {
+      // The original exercise ends at the button press, before the opponent draws.
+      training.onResolved(state)
+      return
+    }
     if (action.type === 'hero-power') {
       preparePower(action, true)
       return
@@ -144,6 +157,7 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
 
   function reset() {
     resetBattle()
+    training?.onRestart()
     setZone(null)
     select(null)
     dismissHover()
@@ -248,10 +262,11 @@ export function BattleScreen({ decks, createInitial, text, onBack }: {
   return <main className="arena" {...drag.bindings} data-dragging={drag.dragging}
     style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms' } as CSSProperties}>
     <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
-      <h1>{text.title.freeBattle}</h1><span>{labels.preview}</span></div>
-      <nav><button type="button" onClick={reset}>↻ <span>{labels.resetSample}</span></button>
-        <button type="button" onClick={onBack}>{labels.leaveBoard} ↗</button></nav>
+      <h1>{training ? text.title.tutorial : text.title.freeBattle}</h1><span>{training?.title ?? labels.preview}</span></div>
+      <nav><button type="button" onClick={reset}>↻ <span>{training ? text.tutorial.restart : labels.resetSample}</span></button>
+        <button type="button" onClick={onBack}>{training ? text.tutorial.leave : labels.leaveBoard} ↗</button></nav>
     </header>
+    {training?.guide}
     <div className="arena-layout" inert={busy}>
       <div className="arena-band arena-band--enemy">
         <HeroBanner deck={decks[1]} player={enemy} side={1} text={text} hit={motion?.heroes.has(1)}
