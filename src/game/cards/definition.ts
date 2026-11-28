@@ -27,6 +27,8 @@ export interface CardDefinition {
   equip?: CardRule
   auras?: CardRule[]
   conditions?: CardRule[]
+  admissionConditions?: CardRule[]
+  additionalCosts?: CardRule[]
   costModifiers?: CardRule[]
   collectible?: boolean
   token?: boolean
