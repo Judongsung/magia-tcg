@@ -9,6 +9,7 @@ import { gainMana } from './gainMana.ts'
 import { heal } from './heal.ts'
 import { revealEnemyHand } from './revealEnemyHand.ts'
 import { searchCard } from './searchCard.ts'
+import { summon } from './summon.ts'
 import type { EffectHandler } from './types.ts'
 
 type EffectKey = (typeof EFFECT)[keyof typeof EFFECT]
@@ -24,6 +25,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.CREATE_CARD]: createCard,
   [EFFECT.SEARCH_CARD]: searchCard,
   [EFFECT.REVEAL_ENEMY_HAND]: revealEnemyHand,
+  [EFFECT.SUMMON]: summon,
 } satisfies Record<EffectKey, EffectHandler>
 
 export function getEffectHandler(key: string): EffectHandler | undefined {

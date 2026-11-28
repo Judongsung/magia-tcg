@@ -19,6 +19,7 @@ export interface CardEffect extends CardRule {
   fallbackDraw?: number
   costReduction?: number
   minimumCost?: number
+  oncePerGameKey?: string
   filter?: CardRule & { tag?: string; type?: string; collectible?: boolean }
   choiceId?: string
   textKey?: string

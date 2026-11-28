@@ -9,6 +9,7 @@ export const EFFECT = {
   CREATE_CARD: 'createCard',
   SEARCH_CARD: 'searchCard',
   REVEAL_ENEMY_HAND: 'revealEnemyHand',
+  SUMMON: 'summon',
 } as const
 
 export const CARD_ZONE = {
@@ -25,7 +26,13 @@ export const TRIGGER = {
 
 export const ROOT_EFFECT_PATH = 'effects'
 
+export const EFFECT_SIDE = {
+  FRIENDLY: 'friendly',
+  ENEMY: 'enemy',
+} as const
+
 export const EFFECT_TARGET = {
+  FRIENDLY_EMPTY_SLOT: 'chosenFriendlyEmptySlot',
   FRIENDLY_HERO: 'friendlyHero',
   ENEMY_HERO: 'enemyHero',
   SELF: 'self',

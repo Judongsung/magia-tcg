@@ -1,11 +1,11 @@
 import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, MANA_TOKEN_ID } from '../../constants/battle.ts'
 import { CARD_TYPES } from '../../constants/cards.ts'
-import { TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { attackActions, resolveAttack } from './combat.ts'
 import { effectiveCardCost } from './cardCost.ts'
 import { playSelections, supportsCard } from './effectPlan.ts'
-import { resolveCardEffects } from './effects.ts'
+import { resolvePlayedCard, resolveSummonPlacement } from './effects.ts'
+import { summonPlacementActions } from './effects/summon.ts'
 import { beginTurn, opponent, resolveMulligan } from './setup.ts'
 import type { BattleAction, BattleCard, BattlePlayer, BattleState, EffectSelections, PlayerIndex } from './types.ts'
 
@@ -26,6 +26,7 @@ function mulliganActions(hand: BattleCard[]): BattleAction[] {
 
 export function legalBattleActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
   if (state.phase === BATTLE_PHASE.FINISHED) return []
+  if (state.pendingSummon) return summonPlacementActions(state, owner)
 
   const player = state.players[owner]
   const actions: BattleAction[] = [{ type: BATTLE_ACTION.SURRENDER }]
@@ -85,6 +86,8 @@ function matchesAction(candidate: BattleAction, action: BattleAction): boolean {
     case BATTLE_ACTION.CAST:
       return action.type === BATTLE_ACTION.CAST && candidate.instanceId === action.instanceId
         && sameSelections(candidate.choices, action.choices)
+    case BATTLE_ACTION.PLACE_SUMMON:
+      return action.type === BATTLE_ACTION.PLACE_SUMMON && candidate.slot === action.slot
     case BATTLE_ACTION.MANA_TOKEN:
       return action.type === BATTLE_ACTION.MANA_TOKEN && candidate.instanceId === action.instanceId
     case BATTLE_ACTION.ATTACK:
@@ -103,7 +106,7 @@ function playFromHand(player: BattlePlayer, instanceId: number) {
 
   player.mana -= effectiveCardCost(entry, card)
 
-  return { entry, card }
+  return entry
 }
 
 export function applyBattleAction(state: BattleState, owner: PlayerIndex, action: BattleAction): BattleState {
@@ -121,30 +124,20 @@ export function applyBattleAction(state: BattleState, owner: PlayerIndex, action
       resolveMulligan(next, owner, action.replace)
       break
     case BATTLE_ACTION.SUMMON: {
-      const { entry, card } = playFromHand(player, action.instanceId)
+      const entry = playFromHand(player, action.instanceId)
 
-      if (card.attack === undefined || card.health === undefined) {
-        throw new Error(`Missing unit stats for ${card.id}`)
-      }
-
-      player.board[action.slot] = {
-        ...entry,
-        attack: card.attack,
-        health: card.health,
-        tags: [...card.tags],
-        summonedTurn: next.turn,
-        attacked: false,
-      }
-      resolveCardEffects(next, owner, entry, TRIGGER.ENTER)
-      resolveCardEffects(next, owner, entry, TRIGGER.PLAY, action.choices)
+      resolvePlayedCard(next, owner, entry, action.choices, action.slot)
       break
     }
+    case BATTLE_ACTION.PLACE_SUMMON:
+      resolveSummonPlacement(next, action.slot)
+      break
     case BATTLE_ACTION.CAST:
     case BATTLE_ACTION.MANA_TOKEN: {
-      const { entry } = playFromHand(player, action.instanceId)
+      const entry = playFromHand(player, action.instanceId)
 
       player.graveyard.push(entry)
-      resolveCardEffects(next, owner, entry, TRIGGER.PLAY, action.type === BATTLE_ACTION.CAST ? action.choices : {})
+      resolvePlayedCard(next, owner, entry, action.type === BATTLE_ACTION.CAST ? action.choices : {})
       break
     }
     case BATTLE_ACTION.ATTACK:

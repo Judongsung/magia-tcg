@@ -2,6 +2,7 @@ import { HERO_TARGET } from '../../constants/battle.ts'
 import { CARD_TYPES } from '../../constants/cards.ts'
 import { EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER } from '../../constants/effects.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
+import { cardsById } from '../../data/cards/index.ts'
 import { getEffectHandler } from './effects/registry.ts'
 import { effectTargetKey, effectUnits, isChosenTarget } from './effects/targets.ts'
 import type { BattleState, EffectSelections, PlayerIndex } from './types.ts'
@@ -11,7 +12,7 @@ const CARD_FIELDS = new Set([
   'token', 'collectible', 'artUrl', 'artCrop',
 ])
 
-function supportedEffect(effect: CardEffect, nested: boolean): boolean {
+function supportedEffect(effect: CardEffect, nested: boolean, sources: ReadonlySet<string>): boolean {
   const handler = getEffectHandler(effect.type)
 
   if (!handler) return false
@@ -20,13 +21,25 @@ function supportedEffect(effect: CardEffect, nested: boolean): boolean {
   if (effect.trigger === TRIGGER.DEATH && !handler.onDeath) return false
   if (effect.trigger === TRIGGER.ENTER && isChosenTarget(effect.target ?? '')) return false
 
-  return handler.supports(effect, child => supportedEffect(child, true))
+  return handler.supports(effect, child => supportedEffect(child, true, sources), id => {
+    const unit = cardsById.get(id)
+
+    return !!unit && unit.type === CARD_TYPES.UNIT && supportsCardTree(unit, sources)
+  })
 }
 
-export function supportsCard(card: CardDefinition) {
+function supportsCardTree(card: CardDefinition, ancestors: ReadonlySet<string>): boolean {
+  if (ancestors.has(card.id)) return false
+
+  const sources = new Set(ancestors).add(card.id)
+
   return (card.type === CARD_TYPES.UNIT || card.type === CARD_TYPES.SPELL)
     && Object.keys(card).every(key => CARD_FIELDS.has(key))
-    && card.effects.every(effect => supportedEffect(effect, false))
+    && card.effects.every(effect => supportedEffect(effect, false, sources))
+}
+
+export function supportsCard(card: CardDefinition): boolean {
+  return supportsCardTree(card, new Set())
 }
 
 export function playSelections(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number) {
