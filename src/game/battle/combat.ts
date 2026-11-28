@@ -6,7 +6,7 @@ import { grantTag, inFormation } from './auras.ts'
 import { addStat } from './conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
 import { opponent } from './setup.ts'
-import { recordBattleEvent } from './history.ts'
+import { cardSubject, heroSubject, recordBattleEvent } from './history.ts'
 import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex } from './types.ts'
 
 export function attackActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
@@ -65,7 +65,10 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
   const defender = state.players[opponent(owner)].board.find(unit => unit?.instanceId === target)
   const retaliation = defender?.attack ?? 0
 
-  recordBattleEvent(state, owner, { kind: 'attack', attackerId, attackPower: attack, target, cardId: card.id, defenderId: defender?.cardId })
+  const enemy = opponent(owner)
+  const victim = defender ? cardSubject(enemy, defender) : heroSubject(state, enemy)
+
+  recordBattleEvent(state, owner, { kind: 'attack', attackerId, attackPower: attack, target, cardId: card.id, defenderId: defender?.cardId }, { targets: [victim] })
   addStat(player, STAT.ATTACKS)
   addStat(player, STAT.TURN_ATTACKS)
   attacker.attacked = true
@@ -74,7 +77,7 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
   const dealt = dealDamage(state, owner, attackerId, target, attack, 'combat')
   const killed = defender && defender.health <= 0
 
-  if (attacker.tags.includes(COMBAT_TAGS.LIFESTEAL)) healHero(state, owner, dealt)
+  if (attacker.tags.includes(COMBAT_TAGS.LIFESTEAL)) healHero(state, owner, dealt, cardSubject(owner, attacker))
   if (defender && !rose) dealDamage(state, opponent(owner), defender.instanceId, attackerId, retaliation, 'combat')
   if (target === HERO_TARGET) {
     const weapon = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.heroAttackWinGoal)

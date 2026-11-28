@@ -27,7 +27,7 @@ export type ResolutionStep =
   | TriggerStep
   | { kind: 'turn'; owner: PlayerIndex; phase: 'start' | 'draw' | 'end' | 'poison' | 'forced' | 'return' }
   | { kind: 'after-attack'; owner: PlayerIndex; attackerId: number; killed: boolean }
-  | { kind: 'blast'; owner: PlayerIndex; amount: number }
+  | { kind: 'blast'; owner: PlayerIndex; amount: number; damageSource?: BattleLogSubject }
   | { kind: 'roll'; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
   | { kind: 'replace'; pending: PendingSummon; slot: number }
   | { kind: 'deaths' }
@@ -45,6 +45,7 @@ export type ResolutionStep =
   }
 
 export interface PendingSummon {
+  source?: BattleLogSubject
   controller: PlayerIndex
   boardOwner: PlayerIndex
   cardId: string
@@ -138,7 +139,18 @@ export type BattleLogEvent =
   | { kind: 'fatigue' | 'heroHeal'; amount: number }
   | { kind: 'result'; winner: PlayerIndex | null }
 
-export type BattleLogEntry = BattleLogEvent & { turn: number; owner: PlayerIndex }
+export interface BattleLogSubject {
+  type: 'card' | 'hero' | 'power'
+  id: string
+  owner: PlayerIndex
+}
+
+export interface BattleLogDetails {
+  source?: BattleLogSubject
+  targets?: BattleLogSubject[]
+}
+
+export type BattleLogEntry = BattleLogEvent & BattleLogDetails & { turn: number; owner: PlayerIndex }
 
 export interface BattleState {
   deferOpponentChoices?: boolean

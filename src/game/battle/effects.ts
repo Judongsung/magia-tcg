@@ -18,6 +18,7 @@ import { checkHeroDefeats } from './result.ts'
 import type { BattleState, EffectSelections } from './types.ts'
 import { planSteps } from './planSteps.ts'
 import { turnStep } from './turnEffects.ts'
+import { cardSubject } from './history.ts'
 
 function finishPlacement(state: BattleState, slot: number) {
   const pending = state.pendingSummon!
@@ -76,7 +77,7 @@ export function runEffects(state: BattleState) {
     if (!step) break
     if (step.kind === 'after-attack') afterAttack(state, step.owner, step.attackerId, step.killed)
     if (step.kind === 'turn') turnStep(state, step)
-    if (step.kind === 'blast') damageHero(state, step.owner, step.amount)
+    if (step.kind === 'blast') damageHero(state, step.owner, step.amount, false, step.damageSource)
     if (step.kind === 'replace') {
       const slots = emptySlots(state.players[step.pending.boardOwner])
 
@@ -117,7 +118,12 @@ export function runEffects(state: BattleState) {
 
       if (!handler) throw new Error(`Unsupported effect '${step.effect.type}' on ${step.source.cardId}`)
 
+      const historyStart = state.history.length
       const branch = handler.apply({ state, ...step })
+      const source = cardSubject(step.owner, step.source)
+
+      for (const entry of state.history.slice(historyStart)) entry.source ??= source
+      if (state.pendingSummon) state.pendingSummon.source = source
 
       if (branch) {
         queue.unshift(...planSteps(state, { kind: 'trigger', owner: step.owner, source: step.source,

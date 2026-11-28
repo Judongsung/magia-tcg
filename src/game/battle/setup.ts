@@ -6,7 +6,7 @@ import { TURN_STATS } from '../../constants/battleStats.ts'
 import { CARD_TYPES } from '../../constants/cards.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
-import { recordBattleEvent } from './history.ts'
+import { cardSubject, heroSubject, recordBattleEvent } from './history.ts'
 import type { DeckDefinition } from '../decks/definition.ts'
 import { isCompleteDeck } from '../decks/rules.ts'
 import { checkHeroDefeats } from './result.ts'
@@ -157,12 +157,15 @@ export function drawCards(state: BattleState, owner: PlayerIndex, count: number)
       const destination = player.hand.length < BATTLE_RULES.handLimit ? player.hand : player.graveyard
 
       destination.push(drawn)
-      recordBattleEvent(state, owner, { kind: destination === player.hand ? 'draw' : 'burn' })
+      const visible = owner === 0 || destination === player.graveyard || state.players[0].opponentHandRevealed
+
+      recordBattleEvent(state, owner, { kind: destination === player.hand ? 'draw' : 'burn' },
+        visible ? { targets: [cardSubject(owner, drawn)] } : {})
       if (destination === player.hand) queueTrigger(state, owner, drawn, TRIGGER.DRAW)
       continue
     }
     player.fatigue += BATTLE_RULES.fatigueGrowth
-    recordBattleEvent(state, owner, { kind: 'fatigue', amount: player.fatigue })
+    recordBattleEvent(state, owner, { kind: 'fatigue', amount: player.fatigue }, { targets: [heroSubject(state, owner)] })
     player.health = Math.max(0, player.health - player.fatigue)
   }
 

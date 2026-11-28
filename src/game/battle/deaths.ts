@@ -7,7 +7,7 @@ import { refreshAuras } from './auras.ts'
 import { addStat } from './conditions.ts'
 import { queueTrigger } from './events.ts'
 import { opponent } from './setup.ts'
-import { recordBattleEvent } from './history.ts'
+import { cardSubject, historySubject, recordBattleEvent } from './history.ts'
 import type { BattleState } from './types.ts'
 import { detach, leaveBoard } from './zones.ts'
 
@@ -35,7 +35,11 @@ export function collectDeaths(state: BattleState) {
     const card = cardsById.get(unit.cardId)!
     const entry = leaveBoard(state, owner, slot)
 
-    recordBattleEvent(state, owner, { kind: 'death', cardId: card.id })
+    const damage = unit.lastDamagedBy
+    const source = damage && historySubject(state, damage.owner, damage.instanceId)
+    const targets = [cardSubject(owner, unit)]
+
+    recordBattleEvent(state, owner, { kind: 'death', cardId: card.id }, { source, targets })
     if (card.evolvesOnDeathTo) {
       const pile = player.hand.length < BATTLE_RULES.handLimit ? player.hand : player.exile
 
@@ -43,7 +47,7 @@ export function collectDeaths(state: BattleState) {
     } else if (card.deathReplacement === 'exile') {
       player.exile.push(entry)
       addStat(player, STAT.EXILES)
-      recordBattleEvent(state, owner, { kind: 'exile' })
+      recordBattleEvent(state, owner, { kind: 'exile' }, { targets })
     } else player.graveyard.push(entry)
 
     if (unit.lastDamagedBy && unit.lastDamagedBy.owner !== owner) addStat(state.players[unit.lastDamagedBy.owner], STAT.KILLS)
@@ -54,7 +58,10 @@ export function collectDeaths(state: BattleState) {
   for (const { owner, unit } of dead) {
     const poison = unit.statuses?.[STATUS.POISON]?.stacks
 
-    if (poison && unit.statuses?.[STATUS.EXPLOSIVE]) state.events.push({ kind: 'blast', owner, amount: poison })
+    const explosive = unit.statuses?.[STATUS.EXPLOSIVE]
+
+    if (poison && explosive) state.events.push({ kind: 'blast', owner, amount: poison,
+      damageSource: historySubject(state, explosive.applier, explosive.sourceId) })
     queueTrigger(state, owner, unit, TRIGGER.DEATH)
     if (cardsById.get(unit.cardId)?.deathReplacement === 'exile') queueTrigger(state, owner, unit, TRIGGER.EXILE)
   }
