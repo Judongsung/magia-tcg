@@ -2,6 +2,7 @@ import { MECHANICS } from '../../constants/battleMechanics.ts'
 import { TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { statValue } from './conditions.ts'
+import { recordBattleEvent } from './history.ts'
 import type { BattleCard, BattleState, PlayerIndex } from './types.ts'
 
 export function startProject(state: BattleState, owner: PlayerIndex, entry: BattleCard) {
@@ -27,10 +28,14 @@ export function refreshProjects(state: BattleState) {
 
       value = (player.statuses.technologyProgress?.stacks ?? 0) >= MECHANICS.formationTechnology ? members : Math.min(members, rule.goal - 1)
     }
-    project.progress = Math.max(0, Math.min(rule.goal, value - project.baseline))
+    const progress = Math.max(0, Math.min(rule.goal, value - project.baseline))
+
+    if (progress > project.progress) recordBattleEvent(state, owner, { kind: 'projectProgress' })
+    project.progress = progress
     if (project.progress < rule.goal) continue
 
     project.completed = true
+    recordBattleEvent(state, owner, { kind: 'projectComplete' })
     state.events.push({ kind: 'trigger', trigger: TRIGGER.PROJECT, owner, source: project })
   }
 }

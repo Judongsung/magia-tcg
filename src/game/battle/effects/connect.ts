@@ -1,6 +1,7 @@
 import { BATTLE_RULES } from '../../../constants/battle.ts'
 import { STAT } from '../../../constants/battleStats.ts'
 import { addStat } from '../conditions.ts'
+import { recordBattleEvent } from '../history.ts'
 import { unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
@@ -18,6 +19,7 @@ export const connect: EffectHandler = {
         other.links ??= []
         other.links.push(unit.instanceId)
         addStat(context.state.players[context.owner], STAT.LINKS)
+        recordBattleEvent(context.state, context.owner, { kind: 'connect' })
       }
     }
   },

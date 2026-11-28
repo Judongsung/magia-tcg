@@ -43,6 +43,7 @@ export function collectDeaths(state: BattleState) {
     } else if (card.deathReplacement === 'exile') {
       player.exile.push(entry)
       addStat(player, STAT.EXILES)
+      recordBattleEvent(state, owner, { kind: 'exile' })
     } else player.graveyard.push(entry)
 
     if (unit.lastDamagedBy && unit.lastDamagedBy.owner !== owner) addStat(state.players[unit.lastDamagedBy.owner], STAT.KILLS)
