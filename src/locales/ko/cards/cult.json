@@ -155,7 +155,7 @@
   },
   "seria-goddess": {
     "name": "거미모신 세리아",
-    "text": "{taunt}. {onPlay}: 다른 아군 하수인 최대 {battle.linkLimit}마리와 {link}하고 상처 입은 모든 아군 하수인을 {effects.1.amount} {repair}한 뒤 카드 {effects.draw.amount}장을 뽑는다. 다른 아군 하수인은 아군 또는 적 하수인과 {link}되어 있는 동안 +{auras.stat.attack}/+{auras.stat.health}. {turnStart}: 상처 입은 모든 아군 하수인을 {effects.3.amount} {repair}한다."
+    "text": "{taunt}. {onPlay}: 다른 아군 하수인 최대 {battle.linkLimit}마리와 {link}하고 상처 입은 모든 아군 하수인을 {effects.1.amount} {repair}한 뒤 카드 {effects.draw.amount}장을 뽑는다. {link}된 다른 아군 하수인은 +{auras.stat.attack}/+{auras.stat.health}. {turnStart}: 상처 입은 모든 아군 하수인을 {effects.3.amount} {repair}한다."
   },
   "seria-grand-weaving": {
     "name": "모신의 대직조",

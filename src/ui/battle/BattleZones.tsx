@@ -40,7 +40,7 @@ export function ZoneDialog({ player, selection, text, close }: {
       <h2 id="arena-zone-title">{text.battle[zone]} <span>{player[zone].length}</span></h2></div>
       <button type="button" className="arena-icon-button" onClick={() => ref.current?.close()} aria-label={text.battle.close}>×</button></header>
     {hidden ? <p>{text.battle.hiddenDeck}</p> : counts.size
-      ? <DeckCardList entries={Array.from(counts, ([cardId, count]) => ({ cardId, count }))} text={text} />
+      ? <DeckCardList entries={Array.from(counts, ([cardId, count]) => ({ cardId, count }))} text={text} owner={owner} />
       : <p>{text.battle.emptyZone}</p>}
   </dialog>
 }

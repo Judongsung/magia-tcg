@@ -1,0 +1,62 @@
+import { HEART, STATUS } from '../../constants/battleMechanics.ts'
+import type { CardCondition, CardDefinition, CardEffect } from '../cards/definition.ts'
+import { statValue } from './conditions.ts'
+import { effectOwner } from './effects/targets.ts'
+import type { BattleState, PlayerIndex } from './types.ts'
+
+export interface CardProgress {
+  metric: string
+  value: number
+  cardId?: string
+  goal?: number
+  enemy?: boolean
+}
+
+export function cardProgress(card: CardDefinition, state: BattleState, owner: PlayerIndex) {
+  const counters: CardProgress[] = []
+  const player = state.players[owner]
+
+  function addConditions(conditions: readonly CardCondition[] = []) {
+    for (const condition of conditions) {
+      const side = effectOwner(owner, condition.side)
+      const subject = state.players[side]
+      const enemy = side !== owner
+      const metric = condition.type === 'gameStat' ? condition.stat
+        : condition.type === 'heroStatus' ? condition.status : undefined
+
+      if (!metric || counters.some(item => item.metric === metric && item.cardId === condition.cardId && item.enemy === enemy)) continue
+
+      const value = condition.type === 'gameStat' ? statValue(subject, metric, condition.cardId) : subject.statuses[metric]?.stacks ?? 0
+
+      counters.push({ metric, value, cardId: condition.cardId, enemy })
+    }
+  }
+
+  function visit(effect: CardEffect) {
+    addConditions(effect.conditions)
+    for (const option of effect.options ?? []) {
+      addConditions(option.conditions)
+      option.effects.forEach(visit)
+    }
+    for (const branch of effect.branches ?? []) branch.effects.forEach(visit)
+  }
+
+  addConditions(card.conditions)
+  addConditions(card.admissionConditions)
+  card.effects.forEach(visit)
+  for (const aura of card.auras ?? []) addConditions(aura.conditions)
+
+  if (card.id === HEART.BEAT || card.project?.engineerHeartProject) {
+    addConditions([{ type: 'heroStatus', status: STATUS.TECHNOLOGY }])
+  }
+  if (card.project) {
+    const rule = card.project
+    const active = player.project
+    const value = active?.cardId === card.id ? active.progress
+      : rule.retroactive ? Math.min(rule.goal, statValue(player, rule.stat, rule.cardId)) : 0
+
+    counters.push({ metric: 'project', value, goal: rule.goal })
+  }
+
+  return counters
+}

@@ -67,3 +67,28 @@ test('갈래 선택 후 가능한 대상만 남기고 영웅 피해는 해당 �
   assert.equal(motion.units.size, 0)
   assert.equal(battleMotion([]), null)
 })
+
+test('발견과 칼라딘의 보물 선택은 실제 카드 ID를 표시하고 엔진에는 원래 선택값을 전달한다', () => {
+  for (const id of ['neutral-open-catalogue', 'neutral-kaladin']) {
+    const state = scenario(id)
+    const source = state.players[0].hand[0]
+    const plays = legalBattleActions(state, 0).filter(action => action.instanceId === source.instanceId)
+
+    assert.ok(plays.every(play => !play.choices))
+    const pending = applyBattleAction(state, 0, plays[0])
+    const actions = legalBattleActions(pending, 0)
+    const { options } = nextEffectChoices(actions, {}, pending)
+
+    assert.ok(pending.players[0].mana < state.players[0].mana)
+    assert.ok(!pending.players[0].hand.some(card => card.instanceId === source.instanceId))
+    if (id === 'neutral-kaladin') assert.equal(pending.players[0].board[plays[0].slot].instanceId, source.instanceId)
+    assert.equal(options.length, 3)
+    for (const option of options) {
+      const selected = nextEffectChoices(actions, { [option.key]: option.value }, pending).complete
+      const result = applyBattleAction(pending, 0, selected)
+
+      assert.equal(option.direct, false)
+      assert.ok(result.players[0].hand.some(card => card.cardId === option.cardId))
+    }
+  }
+})

@@ -1,4 +1,5 @@
 import type { CardEffect } from '../game/cards/definition.ts'
+import type { CardProgress } from '../game/battle/cardProgress.ts'
 import type { AbilityText, GameText } from './types.ts'
 
 export function effectText(owner: AbilityText, effect: CardEffect) {
@@ -25,6 +26,15 @@ export function battleMessage(
     if (!Object.hasOwn(values, parameter)) throw new Error(`Missing parameter ${parameter} for ${key}`)
     return String(values[parameter])
   })
+}
+
+export function progressText(locale: GameText, cardId: string, counter: CardProgress) {
+  const label = counter.metric === 'project' ? locale.cards[cardId].project!.name
+    : locale.keywords[counter.metric]?.name ?? battleMessage(locale, 'progress_' + counter.metric)
+  const name = counter.cardId ? locale.cards[counter.cardId].name + ' · ' + label : label
+  const value = counter.goal === undefined ? counter.value : counter.value + '/' + counter.goal
+
+  return battleMessage(locale, counter.enemy ? 'enemyConditionProgress' : 'conditionProgress', { name, value })
 }
 
 // Ask for an effect-specific decision separately from any subsequent target selection.

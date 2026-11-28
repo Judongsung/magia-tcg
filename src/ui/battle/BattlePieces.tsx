@@ -4,7 +4,7 @@ import { heroes } from '../../data/heroes/index.ts'
 import { STATUS } from '../../constants/battleMechanics.ts'
 import { COMBAT_TAGS } from '../../constants/battle.ts'
 import type { BattleCard, BattlePlayer, BattleUnit, PlayerIndex } from '../../game/battle/types.ts'
-import type { DeckDefinition } from '../../game/decks/definition.ts'
+import type { BattleDeck } from '../../game/decks/definition.ts'
 import { battleMessage } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
@@ -15,7 +15,7 @@ type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: 
 const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH]
 
 export function HeroBanner({ deck, player, side, text, target, hit, onTarget, onPower, canPower }: {
-  deck: DeckDefinition; player: BattlePlayer; side: PlayerIndex; text: GameText
+  deck: BattleDeck; player: BattlePlayer; side: PlayerIndex; text: GameText
   target?: string; hit?: boolean; onTarget?: () => void; onPower?: () => void; canPower?: boolean
 }) {
   const copy = text.heroes[player.heroId]

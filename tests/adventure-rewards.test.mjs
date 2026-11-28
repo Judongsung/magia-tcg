@@ -3,16 +3,170 @@ import test from 'node:test'
 import { ADVENTURE_ACT_COUNT, ADVENTURE_REWARDS } from '../src/constants/adventure.ts'
 import { CARD_TYPES, DECK_CARD_TAGS } from '../src/constants/cards.ts'
 import { DECK_LIMITS } from '../src/constants/decks.ts'
-import { cards, cardsById } from '../src/data/cards/index.ts'
+import { cardsById } from '../src/data/cards/index.ts'
 import { heroes } from '../src/data/heroes/index.ts'
+import { decks } from '../src/data/decks/index.ts'
+import { createBattle } from '../src/game/battle/index.ts'
+import { resolveMulligan } from '../src/game/battle/setup.ts'
 import { adventureStartingCards } from '../src/data/adventure/starting-decks/index.ts'
-import { chooseAdventureReward, finishAdventureBattle, startAdventureRewards, startNextAdventureAct } from '../src/game/adventure/rewards.ts'
-import { canBuildWith, deckSize } from '../src/game/decks/rules.ts'
+import { adventureRewardCards, chooseAdventureReward, chooseRestReward, chooseRewardFaction, finishAdventureBattle, startAdventureRewards, startNextAdventureAct } from '../src/game/adventure/rewards.ts'
+import { canBuildWith, changeCardCount, deckSize } from '../src/game/decks/rules.ts'
 
 const victory = { winner: 0, reason: 'hero-defeated' }
 const unique = card => card.tags.includes(DECK_CARD_TAGS.UNIQUE)
 const lead = card => card.tags.includes(DECK_CARD_TAGS.LEAD)
 const project = card => card.type === CARD_TYPES.PROJECT
+
+test('특정 유일 카드를 서치하는 카드는 모험 보상에서 제외하고 일반 서치와 무작위 유일 서치는 유지한다', () => {
+  const eligible = new Set(adventureRewardCards.map(card => card.id))
+
+  // Single target, multiple named targets, and a project completion effect.
+  for (const id of ['emp-royal-summons', 'association-executive-call', 'neutral-case-board']) {
+    assert.ok(!eligible.has(id), id)
+  }
+  for (const id of ['neutral-fate-broker', 'emp-arsenal-ledger', 'principia-engineer-heart-busking']) {
+    assert.ok(eligible.has(id), id)
+  }
+})
+
+function acceptFirstOptions(state) {
+  const { pick } = ADVENTURE_REWARDS[state.step.kind]
+
+  return chooseAdventureReward(state, state.step.options.slice(0, pick))
+}
+
+function reachRest(heroId = 'hero-pyeonggang') {
+  const start = startAdventureRewards(heroId, 44)
+  let run = acceptFirstOptions(acceptFirstOptions(start))
+
+  assert.equal(run.maxHealth, 15)
+  run = acceptFirstOptions(finishAdventureBattle(run, victory))
+  assert.equal(run.maxHealth, 20)
+  run = acceptFirstOptions(finishAdventureBattle(run, victory))
+  assert.equal(run.maxHealth, 25)
+  assert.equal(run.step.kind, 'rest')
+
+  return run
+}
+
+function playerDeck(run) {
+  return { mode: 'adventure', id: 'test-player', heroId: run.heroId, faction: run.faction,
+    cards: run.cards, maxHealth: run.maxHealth, openingHandBonus: run.openingHandBonus }
+}
+
+test('정예전 준비에서 체력을 고르면 즉시 30, 성장 상한은 35가 되며 막이 바뀌어도 유지된다', () => {
+  const rest = reachRest()
+  const boosted = chooseRestReward(rest, 'health')
+  const elite = createBattle([playerDeck(boosted), decks[0]], { seed: 44 })
+
+  assert.equal(elite.players[0].health, 30)
+  assert.equal(boosted.healthCap, 35)
+  assert.throws(() => chooseRestReward(boosted, 'openingHand'))
+
+  const boss = acceptFirstOptions(finishAdventureBattle(boosted, victory))
+  const nextAct = startNextAdventureAct(acceptFirstOptions(finishAdventureBattle(boss, victory, true)))
+
+  assert.equal(boss.maxHealth, 35)
+  assert.equal(nextAct.maxHealth, 35)
+  assert.equal(nextAct.healthCap, 35)
+})
+
+test('시작 손패 보상은 선후공 모두 멀리건 때 적용되고 교체해도 유지되며 다음 막 보상과 누적된다', () => {
+  const rest = reachRest()
+  const boosted = chooseRestReward(rest, 'openingHand')
+
+  for (const startingPlayer of [0, 1]) {
+    const battle = createBattle([playerDeck(boosted), decks[0]], { seed: 44, startingPlayer })
+    const player = battle.players[0]
+    const opening = player.hand.map(card => card.instanceId)
+
+    assert.equal(player.health, 25)
+    assert.equal(opening.length, startingPlayer === 0 ? 4 : 5)
+    assert.equal(battle.players[1].hand.length, startingPlayer === 0 ? 4 : 3)
+    resolveMulligan(battle, 0, opening)
+    assert.equal(player.hand.length, opening.length)
+    assert.ok(player.hand.every(card => !opening.includes(card.instanceId)))
+  }
+
+  const boss = acceptFirstOptions(finishAdventureBattle(boosted, victory))
+  let run = startNextAdventureAct(acceptFirstOptions(finishAdventureBattle(boss, victory, true)))
+
+  run = acceptFirstOptions(acceptFirstOptions(run))
+  run = acceptFirstOptions(finishAdventureBattle(run, victory))
+  run = acceptFirstOptions(finishAdventureBattle(run, victory))
+  run = chooseRestReward(run, 'openingHand')
+  assert.equal(run.maxHealth, 30)
+  assert.equal(createBattle([playerDeck(run), decks[0]]).players[0].hand.length, 5)
+})
+
+test('추가 일반·유일·타 세력 보상이 덱에 반영되고 타 세력 카드로 전투를 시작할 수 있다', () => {
+  for (const hero of heroes) {
+    const rest = reachRest(hero.id)
+    const size = deckSize(rest.cards)
+    const normal = chooseRestReward(rest, 'cards')
+    const uniqueOffer = chooseRestReward(rest, 'unique')
+    const factions = chooseRestReward(rest, 'foreign')
+
+    assert.equal(normal.step.options.length, 10)
+    assert.equal(deckSize(acceptFirstOptions(normal).cards), size + 3)
+    assert.equal(new Set(uniqueOffer.step.options).size, 5)
+    assert.ok(uniqueOffer.step.options.every(id => unique(cardsById.get(id)) && !lead(cardsById.get(id))))
+    assert.equal(deckSize(acceptFirstOptions(uniqueOffer).cards), size + 1)
+    assert.throws(() => chooseRewardFaction(factions, rest.faction))
+
+    for (const faction of factions.step.options) {
+      const offer = chooseRewardFaction(factions, faction)
+      const run = acceptFirstOptions(offer)
+
+      assert.equal(new Set(offer.step.options).size, 10)
+      assert.ok(offer.step.options.every(id => cardsById.get(id).faction === faction && !lead(cardsById.get(id))))
+      assert.equal(run.step.kind, 'battle')
+      assert.equal(deckSize(run.cards), size + 3)
+      assert.doesNotThrow(() => createBattle([playerDeck(run), decks[0]]))
+    }
+  }
+})
+
+test('카드 제거는 실제 사본 10장을 제시하고 고른 두 사본만 덱에서 제거한다', () => {
+  const runBeforeRemoval = reachRest()
+  const [repeated, singleCopy] = runBeforeRemoval.cards
+  const rest = { ...runBeforeRemoval, cards: [{ ...repeated, count: 9 }, { ...singleCopy, count: 1 }] }
+  const offer = chooseRestReward(rest, 'remove')
+  const options = offer.step.options
+  const id = options.find((id, index) => options.indexOf(id) < index)
+  const single = options.find(id => options.filter(candidate => candidate === id).length === 1)
+
+  assert.equal(options.length, 10)
+  assert.deepEqual(chooseRestReward(rest, 'remove'), offer)
+  assert.ok(id && single)
+  assert.throws(() => chooseAdventureReward(offer, [single, single]))
+
+  const run = chooseAdventureReward(offer, [id, id])
+  const expected = changeCardCount(changeCardCount(rest.cards, id, -1), id, -1)
+
+  assert.deepEqual(run.cards, expected)
+  assert.equal(run.step.kind, 'battle')
+})
+
+test('모험의 첫 전투에 선택한 보상과 일반 카드 3번째 사본을 포함하고 자유 대전은 30장 규칙을 유지한다', () => {
+  const start = startAdventureRewards('hero-pyeonggang', 44)
+  const rewards = chooseAdventureReward(start, [start.step.options[0]])
+  const picks = rewards.step.options.slice(0, ADVENTURE_REWARDS.cards.pick)
+  const run = chooseAdventureReward(rewards, picks)
+  const player = { mode: 'adventure', id: 'adventure-test', heroId: run.heroId, faction: run.faction, cards: run.cards }
+  const opponent = decks.find(deck => deck.id === 'deck-empire')
+  const initial = createBattle([player, opponent], { seed: 44 })
+  const actual = [...initial.players[0].hand, ...initial.players[0].deck].map(entry => entry.cardId).sort()
+  const expected = player.cards.flatMap(entry => Array(entry.count).fill(entry.cardId)).sort()
+
+  assert.deepEqual(actual, expected)
+  assert.equal(actual.length, 14)
+  assert.throws(() => createBattle([{ ...opponent, cards: run.cards }, opponent]), /Invalid battle deck/)
+
+  const extraCopy = changeCardCount(run.cards, start.cards[0].cardId, 1)
+
+  assert.doesNotThrow(() => createBattle([{ ...player, cards: extraCopy }, opponent]))
+})
 
 test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보스전을 포함한 네 번의 승리마다 3장을 받는다', () => {
   let exhaustedOffers = 0
@@ -41,7 +195,7 @@ test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보�
         const offer = state.step.options.map(id => cardsById.get(id))
         const owned = new Set(state.cards.map(row => row.cardId))
         const hasProject = state.cards.some(row => project(cardsById.get(row.cardId)))
-        const availableUnique = cards.some(card => unique(card) && !lead(card) && !owned.has(card.id)
+        const availableUnique = adventureRewardCards.some(card => unique(card) && !lead(card) && !owned.has(card.id)
           && canBuildWith(card, hero.faction) && (!hasProject || !project(card)))
 
         assert.equal(offer.length, ADVENTURE_REWARDS.cards.offer)
@@ -61,6 +215,10 @@ test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보�
         repeatedCommon ||= state.cards.some(row => row.count > DECK_LIMITS.copies)
 
         if (reward < 4) {
+          if (reward === 2) {
+            assert.equal(state.step.kind, 'rest')
+            state = chooseRestReward(state, 'health')
+          }
           assert.equal(state.step.kind, 'battle')
           state = finishAdventureBattle(state, victory, reward === 3)
         }
