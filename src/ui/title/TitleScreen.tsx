@@ -25,14 +25,16 @@ interface TitleScreenProps {
   onSample?: (decks: BattleDecks) => void
   onAdventure: () => void
   onTutorial: () => void
+  onWorkshop?: () => void
 }
 
-export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample }: TitleScreenProps) {
+export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample, onWorkshop }: TitleScreenProps) {
   const text = locale.title
   const [background] = useState(pickBackground)
   const [choosingMode, setChoosingMode] = useState(false)
   const [battleOpen, setBattleOpen] = useState(false)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
+  const mainMenuItems = onWorkshop ? [...MENU_ITEMS, TITLE_MENU.WORKSHOP] : MENU_ITEMS
 
   function selectItem(item: TitleMenuItem) {
     if (item === TITLE_MENU.ROGUELIKE) {
@@ -42,6 +44,11 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
     }
     if (item === TITLE_MENU.TUTORIAL) {
       onTutorial()
+
+      return
+    }
+    if (item === TITLE_MENU.WORKSHOP) {
+      onWorkshop?.()
 
       return
     }
@@ -60,7 +67,7 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
       <section className="title-content" aria-labelledby="game-title">
         <span className="card-mark" aria-hidden="true" />
         <h1 id="game-title">{text.name}</h1>
-        <TitleMenu items={choosingMode ? MODE_ITEMS : MENU_ITEMS} labels={text} onSelect={selectItem} />
+        <TitleMenu items={choosingMode ? MODE_ITEMS : mainMenuItems} labels={text} onSelect={selectItem} />
       </section>
       <dialog className="title-panel" aria-labelledby="heading-settings" ref={element => { panels.current.settings = element }}>
         <h2 id="heading-settings">{text.settings}</h2>

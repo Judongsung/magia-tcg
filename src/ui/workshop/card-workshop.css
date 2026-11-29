@@ -1,0 +1,156 @@
+.card-workshop {
+  width: min(100%, 78rem);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.card-workshop__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: 1.25rem;
+}
+.card-workshop__header h1, .card-workshop__sidebar h2 { margin: 0; }
+.card-workshop__header h1 { font: 600 clamp(1.5rem, 3vw, 2.25rem) var(--font-ui); }
+.card-workshop__header .menu-button { width: auto; }
+.card-workshop__navigation, .card-workshop__dialog-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.card-workshop__dialog-actions { margin-top: 1.25rem; justify-content: flex-end; }
+.card-workshop__dialog-actions .menu-button { width: auto; }
+.card-workshop__dialog-actions .menu-button:disabled { opacity: .5; cursor: default; }
+.card-workshop__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 25%);
+  grid-template-areas: 'editor cards';
+  align-items: start;
+  gap: 1rem;
+}
+.card-workshop__sidebar, .card-workshop__editor, .card-workshop__empty {
+  padding: clamp(.8rem, 2vw, 1.25rem);
+  border: 1px solid #524c43;
+  border-radius: .5rem;
+  background: #141313;
+}
+.card-workshop__rail { grid-area: cards; display: grid; gap: .65rem; min-width: 0; }
+.card-workshop__sidebar { display: grid; gap: .65rem; }
+.card-workshop__sidebar h2 { font-size: 1rem; }
+.card-workshop__status { margin: 0; font-size: .9rem; }
+.card-workshop__card-list {
+  max-height: min(60dvh, 32rem);
+  overflow-y: auto;
+}
+.card-workshop__editor, .card-workshop__empty { grid-area: editor; }
+.card-workshop__empty { margin: 0; text-align: center; }
+.card-workshop__preview { display: grid; justify-items: center; padding-block: .5rem 1.25rem; }
+.card-workshop__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .85rem 1rem;
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  padding-top: 1rem;
+  border-top: 1px solid #524c43;
+}
+.card-workshop__fields label { display: grid; gap: .35rem; font-size: .9rem; }
+.card-workshop__wide { grid-column: 1 / -1; }
+.card-workshop__fields :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: .5rem .6rem;
+  border: 1px solid #6c6257;
+  border-radius: .3rem;
+  background: #101010;
+  color: var(--foreground);
+  font: inherit;
+}
+.card-workshop__fields textarea { resize: vertical; }
+.card-workshop__tags {
+  display: grid;
+  gap: .4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.card-workshop__tags legend { margin-bottom: .35rem; padding: 0; font-size: .9rem; }
+.card-workshop__selected-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card-workshop__tag {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  max-width: 100%;
+  padding-inline: .5rem .15rem;
+  border: 1px solid #6c6257;
+  border-radius: .35rem;
+  background: #101010;
+  font-size: .9rem;
+}
+.card-workshop__tag span { overflow-wrap: anywhere; }
+.card-workshop__tag button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: .25rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.card-workshop__tag button::before,
+.card-workshop__tag button::after {
+  grid-area: 1 / 1;
+  width: .7rem;
+  height: 1px;
+  background: currentColor;
+  content: '';
+}
+.card-workshop__tag button::before { transform: rotate(45deg); }
+.card-workshop__tag button::after { transform: rotate(-45deg); }
+.card-workshop__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.card-workshop__art-error { margin: .4rem 0 0; font-size: .9rem; }
+.workshop-effects, .workshop-effects__list, .workshop-conditions, .workshop-setting__body { display: grid; gap: .6rem; min-width: 0; }
+.workshop-effects__list { max-height: 65dvh; overflow-y: auto; }
+.workshop-setting, .workshop-conditions { margin: 0; padding: .65rem; border: 1px solid #564f45; border-radius: .4rem; }
+.workshop-setting[data-invalid="true"] { border-color: #e17979; }
+.workshop-setting[data-drop-target="true"] { border-color: #f3ead9; }
+.workshop-setting__header { display: flex; align-items: center; gap: .5rem; }
+.workshop-setting__toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  padding: .35rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.workshop-setting__body { padding-top: .65rem; }
+.workshop-setting__body[hidden] { display: none; }
+.workshop-setting [data-reorder-handle] { padding: .35rem .6rem; touch-action: none; cursor: grab; user-select: none; }
+.workshop-setting__inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; }
+.workshop-conditions legend { font-size: .9rem; }
+.workshop-sub-effects { display: grid; gap: .5rem; min-width: 0; }
+.workshop-sub-effects fieldset { display: grid; gap: .5rem; min-width: 0; border: 1px solid #564f45; }
+.card-workshop__fields .workshop-effects__optional { display: flex; align-items: center; }
+.workshop-effects__optional input[type="checkbox"] { width: auto; }
+@media (max-width: 42rem) {
+  .card-workshop__layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'cards' 'editor';
+  }
+  .card-workshop__card-list { max-height: 12rem; }
+}

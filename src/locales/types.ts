@@ -2,6 +2,8 @@ import type { CardDefinition } from '../game/cards/definition.ts'
 import type { DeckDefinition, DeckIssue } from '../game/decks/definition.ts'
 import type { RestReward } from '../game/adventure/rewards.ts'
 
+import type { ContinuousEffect } from '../constants/workshop.ts'
+
 export type RuleTextPart = string | { keywordId: string; name: string }
 
 interface NamedText {
@@ -21,6 +23,21 @@ export interface AbilityText extends NamedText {
 }
 
 export interface GameText {
+  workshopEffects: {
+    activationCondition: string; alwaysActive: string
+    stat: string; compare: string; atLeast: string; below: string
+    addAbility: string; kinds: Record<string, string>; unitOnly: string; amount: string
+    continuousEffects: Record<ContinuousEffect, NamedText>; exileText: string
+    addOption: string; removeOption: string; optionNumber: string; optionName: string; projectGoal: string
+    params: Record<string, string>; branches: Record<string, string>; any: string; advanced: string; defaultValue: string
+    add: string; remove: string; reorder: string; effect: string; trigger: string; target: string; status: string
+    zone: string; card: string; reference: string; optionalTarget: string; independent: string; reuse: string; condition: string
+    useCondition: string; addCondition: string; removeCondition: string; side: string; minimum: string
+    effectDescription: string; conditionDescription: string; reset: string; invalid: string; test: string; useConditionText: string
+    names: Record<string, string>; fields: Record<string, string>; targets: Record<string, string>
+    triggers: Record<string, string>; sides: Record<string, string>; zones: Record<string, string>
+    conditions: Record<string, string>; conditionNames: Record<string, string>; templates: Record<string, string>
+  }
   adventure: { start: string; lead: string; cards: string; confirm: string; rewardLimit: string; opponent: string; startingDeck: string
     firstBattle: string; secondBattle: string; elite: string; boss: string; actComplete: string; claimReward: string; deckCount: string
     rest: string; unique: string; remove: string; playerHealth: string; healthGrowth: string; uniqueUnavailable: string
@@ -63,8 +80,18 @@ export interface GameText {
     tutorial: string
     encyclopedia: string
     settings: string
+    workshop: string
     largeText: string
     back: string
+  }
+  workshop: {
+    createCard: string; createHero: string; editorPending: string
+    cardList: string; addCard: string; newCard: string; selectCard: string; editCard: string
+    importArt: string; adjustArt: string; applyArt: string; importArtError: string; artSaveQuota: string
+    cardName: string; mana: string; cardType: string; tags: string
+    addTag: string; removeTag: string; saveCard: string; deleteCard: string; confirmDelete: string
+    confirmSave: string; discard: string; cancel: string
+    saved: string; deleted: string; readError: string; saveError: string; deleteError: string
   }
   keywords: Record<string, NamedText>
   cards: Record<string, AbilityText & { keywordIds: string[]; project?: { name: string } }>

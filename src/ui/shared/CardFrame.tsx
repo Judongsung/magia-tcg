@@ -1,9 +1,11 @@
+import type { Ref } from 'react'
 import { KeywordText } from './KeywordText.tsx'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { AbilityText, GameText } from '../../locales/types.ts'
 import { CARD_TYPES, CARD_VARIANT } from '../../constants/cards.ts'
 import { cardGroupNames, deckTagIds } from './cardTagNames.ts'
 import { AssetImage } from './AssetImage.tsx'
+import { artImageStyle } from './artImageStyle.ts'
 import './card-frame.css'
 
 const CARD_SIGILS = {
@@ -21,12 +23,12 @@ type CardFrameProps = {
   onPick?: () => void
   disabled?: boolean
   selected?: boolean
-} & ({ card: CardDefinition; copy?: never } | { card?: never; copy: AbilityText })
+  artworkRef?: Ref<HTMLSpanElement>
+} & ({ card: CardDefinition; copy?: AbilityText } | { card?: never; copy: AbilityText })
 
-export function CardFrame({ card, text, copy, variant = CARD_VARIANT.DETAILED, onPick, disabled, selected }: CardFrameProps) {
-  const contentText = card ? text.cards[card.id] : copy
+export function CardFrame({ card, text, copy, variant = CARD_VARIANT.DETAILED, onPick, disabled, selected, artworkRef }: CardFrameProps) {
+  const contentText = card ? copy ?? text.cards[card.id] : copy
   const labels = text.cardFrame
-  const crop = card?.artCrop
   const tags = card ? [text.catalog.factions[card.faction], ...deckTagIds(card).map(id => text.keywords[id].name), ...cardGroupNames(card, text)] : []
 
   const content = <>
@@ -37,11 +39,8 @@ export function CardFrame({ card, text, copy, variant = CARD_VARIANT.DETAILED, o
         {CARD_SIGILS[card.type]}
       </span>}
     </span>
-    <span className="game-card__crop">
-      <AssetImage assetPath={card?.artUrl} loading="lazy" style={crop && {
-        objectPosition: `${crop.x * 100}% ${crop.y * 100}%`,
-        transform: `scale(${crop.zoom})`,
-      }} />
+    <span className="game-card__crop" ref={artworkRef}>
+      <AssetImage assetPath={card?.artUrl} loading="lazy" style={artImageStyle(card?.artCrop)} />
     </span>
     {variant === CARD_VARIANT.DETAILED && <span className="game-card__rules"><KeywordText {...contentText} /></span>}
     <span className="game-card__stats">

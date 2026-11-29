@@ -1,4 +1,5 @@
 import { opponent } from './players.ts'
+import { deathDestination } from './hooks.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { BATTLE_RULES } from '../../constants/battle.ts'
 import { STAT } from '../../constants/battleStats.ts'
@@ -29,9 +30,9 @@ export function collectDeaths(state: BattleState) {
   }
 
   const dead = [state.active, opponent(state.active)].flatMap(owner => state.players[owner].board
-    .flatMap((unit, slot) => unit && unit.health <= 0 ? [{ owner, slot, unit }] : []))
+    .flatMap((unit, slot) => unit && unit.health <= 0 ? [{ owner, slot, unit, destination: deathDestination(state, unit.instanceId) }] : []))
 
-  for (const { owner, slot, unit } of dead) {
+  for (const { owner, slot, unit, destination } of dead) {
     const player = state.players[owner]
     const card = cardsById.get(unit.cardId)!
     const entry = leaveBoard(state, owner, slot)
@@ -45,7 +46,7 @@ export function collectDeaths(state: BattleState) {
       const pile = player.hand.length < BATTLE_RULES.HAND_LIMIT ? player.hand : player.exile
 
       pile.push({ instanceId: entry.instanceId, cardId: card.evolvesOnDeathTo })
-    } else if (card.deathReplacement === CARD_ZONE.EXILE) {
+    } else if (destination === CARD_ZONE.EXILE) {
       player.exile.push(entry)
       addStat(player, STAT.EXILES)
       recordBattleEvent(state, owner, { kind: BATTLE_EVENT.EXILE }, { targets })
@@ -56,14 +57,14 @@ export function collectDeaths(state: BattleState) {
   }
   if (dead.length) refreshAuras(state)
 
-  for (const { owner, unit } of dead) {
+  for (const { owner, unit, destination } of dead) {
     const poison = unit.statuses?.[STATUS.POISON]?.stacks
     const explosive = unit.statuses?.[STATUS.EXPLOSIVE]
 
     if (poison && explosive) state.events.push({ kind: RESOLUTION_STEP.BLAST, owner, amount: poison,
       damageSource: historySubject(state, explosive.applier, explosive.sourceId) })
     queueTrigger(state, owner, unit, TRIGGER.DEATH)
-    if (cardsById.get(unit.cardId)?.deathReplacement === CARD_ZONE.EXILE) queueTrigger(state, owner, unit, TRIGGER.EXILE)
+    if (destination === CARD_ZONE.EXILE) queueTrigger(state, owner, unit, TRIGGER.EXILE)
   }
   if (dead.length) state.events.push({ kind: RESOLUTION_STEP.DEATHS })
 }

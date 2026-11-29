@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { EFFECT, EFFECT_TARGET, TRIGGER, CARD_ZONE } from '../src/constants/effects.ts'
+import { CARD_TYPES } from '../src/constants/cards.ts'
+import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
+import { createCardDraft, draftCardDefinition } from '../src/data/workshop/cardDraft.ts'
+import { EFFECT_SPECS, newRule, validDraftEffects } from '../src/data/workshop/effectRules.ts'
+import { draftPreview } from '../src/data/workshop/effectCopy.ts'
+import { getGameText } from '../src/locales/index.ts'
+import { createBattleSample, SAMPLE_DECKS } from '../src/samples/battle.ts'
+import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { placeUnit } from '../src/game/battle/board.ts'
+import { collectDeaths } from '../src/game/battle/deaths.ts'
+import { runEffects } from '../src/game/battle/effects.ts'
+
+test('등록된 모든 효과를 개별 제작하고 조건·템플릿·기본 실행을 검증한다', () => {
+  const text = getGameText()
+
+  assert.deepEqual(Object.keys(EFFECT_SPECS).sort(), Object.values(EFFECT).sort())
+  for (const type of Object.values(EFFECT)) {
+    const rule = newRule(type)
+    const draft = { ...createCardDraft(), abilities: [{ kind: 'triggered', id: type, rule }] }
+    const definition = draftCardDefinition(draft)
+    const preview = draftPreview(draft, text)
+
+    assert.ok(validDraftEffects(draft.abilities, draft.type), type)
+    assert.ok(preview.valid && preview.copy.text && text.workshopEffects.names[type], type)
+    for (const target of EFFECT_SPECS[type].targets) assert.ok(text.workshopEffects.targets[target], target)
+    const release = registerBattleTestCard(definition)
+
+    try {
+      let state = createBattleSample(SAMPLE_DECKS)
+      const instanceId = state.nextInstanceId++
+
+      state.players[0].hand.push({ cardId: draft.id, instanceId })
+      const play = legalBattleActions(state, 0).find(action => action.instanceId === instanceId)
+
+      if (!play) continue
+      state = applyBattleAction(state, 0, play)
+      for (let i = 0; i < 15 && (state.pendingChoice || state.pendingSummon); i++) {
+        const owner = state.pendingChoice?.owner ?? state.pendingSummon.controller
+        const [next] = legalBattleActions(state, owner)
+
+        assert.ok(next, type)
+        state = applyBattleAction(state, owner, next)
+      }
+      assert.ok(!state.pendingChoice && !state.pendingSummon, type)
+    } finally {
+      release()
+    }
+  }
+})
+
+test('제작 카드로 무대 뒤의 대역의 사망 유폐와 같은 시드의 손패 할인 결과를 재현한다', () => {
+  const original = cardsById.get('hanna-backstage-double')
+  const rule = newRule(EFFECT.REDUCE_RANDOM_HAND_COST, TRIGGER.EXILE)
+  const draft = { ...createCardDraft(), attack: 1, health: 3, abilities: [{ kind: 'triggered', id: 'discount', rule }, { id: 'death', kind: 'replacement', destination: CARD_ZONE.EXILE }] }
+  const custom = draftCardDefinition(draft)
+  const release = registerBattleTestCard(custom)
+
+  function resolve(cardId, empty) {
+    const state = createBattleSample(SAMPLE_DECKS)
+    const player = state.players[0]
+    const entry = { instanceId: state.nextInstanceId++, cardId }
+
+    player.hand = empty ? [] : Array.from({ length: 4 }, () => ({ instanceId: state.nextInstanceId++, cardId: original.id }))
+    placeUnit(state, 0, 0, entry)
+    player.board[0].health = 0
+    collectDeaths(state)
+    runEffects(state)
+    assert.ok(player.exile.some(card => card.instanceId === entry.instanceId))
+
+    return player.hand.map(card => card.costAdjustment ?? 0)
+  }
+
+  try {
+    const expected = resolve(original.id, false)
+
+    assert.equal(custom.deathReplacement, CARD_ZONE.EXILE)
+    assert.equal(expected.filter(value => value === -1).length, 1)
+    assert.deepEqual(resolve(custom.id, false), expected)
+    assert.deepEqual(resolve(custom.id, true), [])
+  } finally {
+    release()
+  }
+})
+
+test('손패 카드를 직접 선택해 선택한 사본의 비용만 줄인다', () => {
+  const rule = { ...newRule(EFFECT.REDUCE_RANDOM_HAND_COST), target: EFFECT_TARGET.CHOSEN_HAND_CARD, targetKey: 'hand' }
+  const draft = { ...createCardDraft(), type: CARD_TYPES.SPELL, abilities: [{ kind: 'triggered', id: 'discount', rule }] }
+  const release = registerBattleTestCard(draftCardDefinition(draft))
+
+  try {
+    const state = createBattleSample(SAMPLE_DECKS)
+    const source = { cardId: draft.id, instanceId: state.nextInstanceId++ }
+    const other = () => ({ cardId: 'hanna-backstage-double', instanceId: state.nextInstanceId++ })
+    const first = other()
+    const second = other()
+
+    state.players[0].hand = [source, first, second]
+    const plays = legalBattleActions(state, 0).filter(action => action.instanceId === source.instanceId)
+    assert.deepEqual(plays.map(action => action.choices.hand), [first.instanceId, second.instanceId])
+    const result = applyBattleAction(state, 0, plays[1])
+
+    assert.deepEqual(result.players[0].hand.map(entry => entry.costAdjustment ?? 0), [0, -1])
+  } finally {
+    release()
+  }
+})

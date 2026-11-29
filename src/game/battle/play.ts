@@ -1,4 +1,5 @@
 import { heroPowerInstanceId } from './players.ts'
+import { activateAbilities, publishBoardEvent } from './hooks.ts'
 import { RESOLUTION_STEP, BATTLE_EVENT } from '../../constants/battleEvents.ts'
 import { CARD_TYPES, CARD_TAG } from '../../constants/cards.ts'
 import { BATTLE_RULES } from '../../constants/battle.ts'
@@ -47,6 +48,8 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
     addStat(player, STAT.SPELLS)
     addStat(player, STAT.TURN_SPELLS)
     addStat(player, STAT.SPELL_MANA, cost)
+
+    publishBoardEvent(state, owner, TRIGGER.FRIENDLY_SPELL_PLAYED)
   } else if (card.type === CARD_TYPES.PROJECT) {
     startProject(state, owner, source)
   } else if (card.type === CARD_TYPES.EQUIPMENT) {
@@ -55,6 +58,7 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
     host.equipment ??= []
     while (host.equipment.length >= BATTLE_RULES.EQUIPMENT_LIMIT) detach(state, owner, host, host.equipment[0])
     host.equipment.push(source)
+    activateAbilities(state, owner, player.board.indexOf(host), source)
 
     const attached = cardsById.get(host.cardId)!.equipmentAttachedBuff
 

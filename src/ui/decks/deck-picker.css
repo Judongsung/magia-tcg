@@ -51,7 +51,7 @@
     linear-gradient(currentColor, currentColor) center / 44% 2px no-repeat,
     linear-gradient(currentColor, currentColor) center / 2px 44% no-repeat;
 }
-.deck-picker__grid:has([data-deck-id]) { user-select: none; }
+.deck-picker__grid:has([data-reorder-id]) { user-select: none; }
 .deck-picker__grip { position: absolute; top: .25rem; right: .25rem; padding: .15rem .5rem; background: #181614dd; color: #e3d7c2; border-radius: .25rem; cursor: grab; touch-action: none; }
 .deck-picker__tile[data-drop-target] { outline: 3px dashed #dfc594; outline-offset: -3px; }
 .deck-picker__tooltip { position: fixed; z-index: 4; pointer-events: none; width: min(18rem, calc(100vw - 1rem)); padding: .7rem; border: 1px solid #746b59; border-radius: .4rem; background: #191817; color: #f2ece2; box-shadow: 0 .25rem .8rem #0007; }

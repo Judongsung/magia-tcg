@@ -1,5 +1,6 @@
 import { RESOLUTION_STEP, BATTLE_EVENT } from '../../constants/battleEvents.ts'
 import { CARD_TYPES } from '../../constants/cards.ts'
+import { deactivateAbilities } from './hooks.ts'
 import { BATTLE_RULES, PLAYER_INDICES } from '../../constants/battle.ts'
 import { MECHANICS } from '../../constants/battleMechanics.ts'
 import { STAT } from '../../constants/battleStats.ts'
@@ -22,6 +23,7 @@ export function pileName(name: string): name is Pile {
 }
 
 export function detach(state: BattleState, owner: PlayerIndex, host: BattleUnit, entry: BattleCard, discard = true) {
+  deactivateAbilities(state, entry.instanceId)
   host.equipment = host.equipment?.filter(card => card.instanceId !== entry.instanceId)
   if (discard) state.players[owner].graveyard.push(entry)
   state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source: entry, trigger: TRIGGER.UNEQUIP, context: { hostId: host.instanceId } })
@@ -31,6 +33,7 @@ export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number)
   const player = state.players[owner]
   const unit = player.board[slot]!
 
+  deactivateAbilities(state, unit.instanceId)
   player.board[slot] = null
   if (unit.links?.length) {
     const targets = unit.links.map(id => historySubject(state, owner, id)).filter(subject => subject !== undefined)

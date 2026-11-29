@@ -1,6 +1,6 @@
 import { RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { BATTLE_RULES } from '../../constants/battle.ts'
-import { TRIGGER } from '../../constants/effects.ts'
+import { EFFECT, TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { designatedSlot, refreshAuras } from './auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
@@ -130,8 +130,11 @@ const STEP_HANDLERS: StepHandlers = {
     if (state.pendingSummon) state.pendingSummon.source = source
 
     if (branch) {
-      queue.unshift(...planSteps(state, { kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source,
-        trigger: step.trigger, effects: branch.effects, path: branch.path, context: branch.context ?? step.context }, step.choices))
+      const trigger = { kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source,
+        trigger: step.trigger, effects: branch.effects, path: branch.path, context: branch.context ?? step.context } as const
+
+      if (step.effect.type === EFFECT.BRANCH_BY_TARGET_KIND) queue.unshift(trigger)
+      else queue.unshift(...planSteps(state, trigger, step.choices))
     }
     if (handler.refreshAuras) refreshAuras(state)
   },

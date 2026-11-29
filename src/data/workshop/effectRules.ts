@@ -1,0 +1,233 @@
+import { COMBAT_TAGS } from '../../constants/battle.ts'
+import { CARD_TYPES } from '../../constants/cards.ts'
+import { MAX_EFFECT_CARD_COUNT } from '../../constants/workshop.ts'
+import { STAT } from '../../constants/battleStats.ts'
+import { STATUS } from '../../constants/battleMechanics.ts'
+import { CARD_ZONE, CONDITION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../constants/effects.ts'
+import type { CardCondition, CardDefinition, CardEffect } from '../../game/cards/definition.ts'
+import { cards, cardsById } from '../cards/index.ts'
+
+export const EFFECT_FIELD = {
+  AMOUNT: 'amount', ATTACK: 'attack', HEALTH: 'health', STACKS: 'stacks', MINIMUM_COST: 'minimumCost',
+  DURATION: 'duration', MULTIPLIER: 'multiplier', OFFER_COUNT: 'offerCount', BASE_AMOUNT: 'baseAmount',
+  PER_CARD: 'perCard', LEFT_ATTACK: 'leftAttack', RIGHT_HEALTH: 'rightHealth', COOLING_DURATION: 'coolingDuration',
+} as const
+const F = EFFECT_FIELD
+const T = EFFECT_TARGET
+const UNIT_TARGETS = [T.CHOSEN_ENEMY_UNIT, T.CHOSEN_FRIENDLY_UNIT, T.ENEMY_UNITS, T.FRIENDLY_UNITS,
+  T.SELF, T.RANDOM_ENEMY_UNIT, T.RANDOM_FRIENDLY_UNIT, T.RANDOM_UNIT, T.OTHER_FRIENDLY_UNIT, T.OTHER_UNIT, T.OTHER_FRIENDLY_UNITS, T.CONNECTED_ALLIES,
+  T.DAMAGED_FRIENDLY_UNITS, T.CHOSEN_DAMAGED_FRIENDLY_UNIT, T.RECOVERABLE_FRIENDLY, T.POISONED_FRIENDLY,
+  T.POISONED_ENEMY, T.CONNECTED_ENEMY, T.EVENT_SOURCE_UNIT, T.EQUIPPED_HOST]
+const HERO_TARGETS = [T.FRIENDLY_HERO, T.ENEMY_HERO, T.RANDOM_HERO]
+const CHARACTERS = [...UNIT_TARGETS, ...HERO_TARGETS, T.RANDOM_ENEMY, T.CHOSEN_ENEMY, T.ENEMY_OR_DAMAGED_HERO]
+const HAND = [T.RANDOM_HAND_CARD, T.CHOSEN_HAND_CARD]
+const MOVABLE = [...UNIT_TARGETS, ...HAND, T.SELF_CARD, T.GRAVEYARD_UNIT, T.RANDOM_GRAVEYARD_CARD, T.EXILED_CARD, T.ENEMY_EQUIPMENT, T.FRIENDLY_EQUIPMENT]
+export const WORKSHOP_STATUSES = Object.values(STATUS)
+export const WORKSHOP_ZONES = [CARD_ZONE.HAND, CARD_ZONE.DECK]
+export const WORKSHOP_CONDITIONS = [CONDITION.UNIT_COUNT, CONDITION.HAND_CARD, CONDITION.GAME_STAT]
+export const WORKSHOP_STATS = Object.values(STAT)
+export const BRANCH_KIND = { UNIT: 'unit', HERO: 'hero' } as const
+export const RULE_PARAM = {
+  TO: 'to', FROM_ZONES: 'fromZones', TO_CARD: 'toCardId', CARDS: 'cardIds', STATUS: 'status', TAG: 'tag',
+  SECONDARY: 'secondaryTarget', SIDE: 'side', ZONE: 'zone', OPTIONS: 'options', BRANCHES: 'branches',
+} as const
+
+type NumericField = typeof EFFECT_FIELD[keyof typeof EFFECT_FIELD]
+interface EffectSpec {
+  targets: string[]
+  numbers: NumericField[]
+  referencesCard?: boolean
+  maxCount?: number
+  params?: (typeof RULE_PARAM[keyof typeof RULE_PARAM])[]
+}
+
+const P = RULE_PARAM
+const simple: EffectSpec = { targets: [], numbers: [] }
+const count = { targets: [], numbers: [F.AMOUNT], maxCount: MAX_EFFECT_CARD_COUNT }
+const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
+  [EFFECT.DAMAGE]: { targets: CHARACTERS, numbers: [F.AMOUNT] },
+  [EFFECT.HEAL]: { targets: HERO_TARGETS, numbers: [F.AMOUNT] },
+  [EFFECT.REPAIR]: { targets: UNIT_TARGETS, numbers: [F.AMOUNT] },
+  [EFFECT.DRAW]: count,
+  [EFFECT.DRAW_TO_HAND_LIMIT]: simple,
+  [EFFECT.GAIN_MANA]: { ...simple, numbers: [F.AMOUNT] },
+  [EFFECT.BUFF]: { targets: UNIT_TARGETS, numbers: [F.ATTACK, F.HEALTH] },
+  [EFFECT.APPLY_STATUS]: { targets: CHARACTERS, numbers: [F.STACKS], params: [P.STATUS] },
+  [EFFECT.CREATE_CARD]: { ...count, referencesCard: true, params: [P.ZONE, P.SIDE] },
+  [EFFECT.SUMMON]: { ...count, referencesCard: true, params: [P.SIDE] },
+  [EFFECT.SEARCH_CARD]: { ...simple, referencesCard: true, params: [P.FROM_ZONES, P.TO] },
+  [EFFECT.REVEAL_ENEMY_HAND]: simple,
+  [EFFECT.GRANT_TAG]: { targets: UNIT_TARGETS, numbers: [], params: [P.TAG] },
+  [EFFECT.CONNECT]: { targets: UNIT_TARGETS, numbers: [], params: [P.SECONDARY] },
+  [EFFECT.REMOVE_STATUS]: { targets: CHARACTERS, numbers: [], params: [P.STATUS] },
+  [EFFECT.REMOVE_NEGATIVE_STATUSES]: { targets: CHARACTERS, numbers: [] },
+  [EFFECT.EXTEND_STATUS]: { targets: CHARACTERS, numbers: [F.DURATION], params: [P.STATUS] },
+  [EFFECT.DAMAGE_FROM_STATUS]: { targets: CHARACTERS, numbers: [F.MULTIPLIER], params: [P.STATUS] },
+  [EFFECT.MOVE_CARD]: { targets: MOVABLE, numbers: [], params: [P.TO] },
+  [EFFECT.EXILE]: { targets: MOVABLE, numbers: [] },
+  [EFFECT.DESTROY_EQUIPMENT]: { targets: [T.ENEMY_EQUIPMENT,T.FRIENDLY_EQUIPMENT], numbers: [] },
+  [EFFECT.SACRIFICE_UNIT]: { targets: [T.CHOSEN_FRIENDLY_UNIT,T.SELF,T.OTHER_FRIENDLY_UNIT], numbers: [] },
+  [EFFECT.CONSUME_SOURCE_CARD]: simple,
+  [EFFECT.CONSUME_HAND_CARD]: { ...count, referencesCard: true },
+  [EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE]: { targets: CHARACTERS, numbers: [F.BASE_AMOUNT,F.PER_CARD], params: [P.CARDS] },
+  [EFFECT.BRANCH_BY_TARGET_KIND]: { targets: [T.ENEMY_OR_DAMAGED_HERO], numbers: [], params: [P.BRANCHES] },
+  [EFFECT.REDUCE_RANDOM_HAND_COST]: { targets: HAND, numbers: [F.AMOUNT,F.MINIMUM_COST] },
+  [EFFECT.DISCOVER_CARD]: { ...simple, numbers: [F.OFFER_COUNT], maxCount: MAX_EFFECT_CARD_COUNT },
+  [EFFECT.CREATE_CARD_IF_TARGET_SURVIVES]: { ...count, targets: UNIT_TARGETS, referencesCard: true, params: [P.ZONE,P.SIDE] },
+  [EFFECT.CHOOSE_ONE]: { ...simple, params: [P.OPTIONS] },
+  [EFFECT.RANDOM_EFFECT]: { ...count, params: [P.OPTIONS] },
+  [EFFECT.TRANSFORM_ZONE_CARDS]: { ...simple, params: [P.FROM_ZONES,P.TO_CARD] },
+  [EFFECT.TRANSFORM_SELF_INTO_TARGET]: { targets: UNIT_TARGETS, numbers: [] },
+  [EFFECT.ABSORB_FRIENDLY_UNITS]: simple,
+  [EFFECT.DIRECTIONAL_BLESSING]: { ...simple, numbers: [F.LEFT_ATTACK,F.RIGHT_HEALTH,F.COOLING_DURATION] },
+  [EFFECT.BUFF_ALL_BY_ENGINEER_HEART_COUNT]: simple,
+  [EFFECT.TEMPORARY_EXILE_FACING_ENGINEER_HEARTS]: simple,
+  [EFFECT.ENGINEER_HEART_CODE_CYCLE]: simple,
+  [EFFECT.REVIVE_ENGINEER_HEARTS]: count,
+  [EFFECT.ENGINEER_HEART_UNITED_STAR]: simple,
+}
+export const EFFECT_SPECS: Record<string, EffectSpec> = definitions
+export const SECONDARY_TARGETS = UNIT_TARGETS
+
+export function numericMinimum(field: NumericField) {
+  if (field === F.ATTACK || field === F.HEALTH) return undefined
+
+  return field === F.MINIMUM_COST ? 0 : 1
+}
+
+export interface DraftCondition extends CardCondition {
+  template?: string
+}
+
+export interface DraftEffect {
+  id: string
+  rule: CardEffect & { conditions?: DraftCondition[] }
+  template?: string
+}
+
+export function availableTriggers(type: CardDefinition['type']): string[] {
+  const common = [TRIGGER.PLAY, TRIGGER.DRAW, TRIGGER.EXILE]
+
+  if (type === CARD_TYPES.PROJECT) return [...common, TRIGGER.PROJECT]
+  if (type === CARD_TYPES.EQUIPMENT) return [...common, TRIGGER.EQUIP, TRIGGER.UNEQUIP]
+
+  return type === CARD_TYPES.UNIT ? [...common, TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END,
+    TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
+}
+
+export function referenceCards(type: string) {
+  return type === EFFECT.SUMMON ? cards.filter(card => card.type === CARD_TYPES.UNIT) : cards
+}
+
+export function newRule(type: string, trigger: string = TRIGGER.PLAY): CardEffect {
+  const spec = EFFECT_SPECS[type]
+  const rule: CardEffect = { type, trigger }
+
+  if (spec.targets.length) rule.target = spec.targets[0]
+  if (rule.target?.startsWith(TARGET_PREFIX.CHOSEN)) rule.targetKey = crypto.randomUUID()
+  for (const field of spec.numbers) rule[field] = 1
+  if (spec.referencesCard) rule.cardId = referenceCards(type)[0].id
+  const params = spec.params ?? []
+
+  if (params.includes(P.ZONE)) rule.zone = CARD_ZONE.HAND
+  if (params.includes(P.SIDE)) rule.side = EFFECT_SIDE.FRIENDLY
+  if (params.includes(P.STATUS)) rule.status = STATUS.POISON
+  if (params.includes(P.TAG)) rule.tag = COMBAT_TAGS.SHIELD
+  if (params.includes(P.TO)) rule.to = CARD_ZONE.HAND
+  if (params.includes(P.FROM_ZONES)) rule.fromZones = [CARD_ZONE.DECK]
+  if (params.includes(P.TO_CARD)) rule.toCardId = cards[0].id
+  if (params.includes(P.CARDS)) rule.cardIds = [cards[0].id]
+  if (params.includes(P.SECONDARY)) rule.secondaryTarget = T.OTHER_FRIENDLY_UNITS
+  if (params.includes(P.OPTIONS)) rule.options = [newOption(), newOption()]
+  if (params.includes(P.BRANCHES)) rule.branches = [
+    { kind: BRANCH_KIND.UNIT, side: EFFECT_SIDE.ENEMY, effects: [nestedRule(EFFECT.DAMAGE, T.BRANCH_TARGET)] },
+    { kind: BRANCH_KIND.HERO, side: EFFECT_SIDE.FRIENDLY, effects: [nestedRule(EFFECT.HEAL, T.BRANCH_TARGET)] },
+  ]
+  if (type === EFFECT.CHOOSE_ONE) rule.choiceId = crypto.randomUUID()
+  if (type === EFFECT.REDUCE_RANDOM_HAND_COST) rule.minimumCost = 0
+
+  return rule
+}
+
+export function nestedRule(type: string, target?: string) {
+  const rule = newRule(type)
+
+  delete rule.trigger
+  if (target) {
+    rule.target = target
+    delete rule.targetKey
+  }
+
+  return rule
+}
+
+export function newOption() {
+  return { id: crypto.randomUUID(), effects: [nestedRule(EFFECT.DRAW)] }
+}
+
+export function newCondition(type: string = CONDITION.UNIT_COUNT): DraftCondition {
+  return { type, side: EFFECT_SIDE.FRIENDLY, min: 1, ...(type === CONDITION.GAME_STAT && { stat: STAT.TURN_ATTACKS }) }
+}
+
+export function validConditions(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(c => c && WORKSHOP_CONDITIONS.some(type => type === c.type)
+    && Object.values(EFFECT_SIDE).includes(c.side) && Number.isSafeInteger(c.min) && c.min >= 1
+    && (c.template === undefined || typeof c.template === 'string')
+    && (c.not === undefined || typeof c.not === 'boolean')
+    && (c.type !== CONDITION.GAME_STAT || WORKSHOP_STATS.includes(c.stat))))
+}
+
+export function validDraftEffects(value: unknown, cardType: CardDefinition['type']): boolean {
+  if (value === undefined) return true
+  if (!Array.isArray(value)) return false
+
+  const ids = new Set<string>()
+
+  return value.every(row => {
+    if (!row || typeof row.id !== 'string' || !row.id || ids.has(row.id)) return false
+    if (row.template !== undefined && typeof row.template !== 'string') return false
+
+    ids.add(row.id)
+    const rule = row.rule as CardEffect | undefined
+    if (!rule || !Object.hasOwn(EFFECT_SPECS, rule.type)) return false
+
+    return availableTriggers(cardType).includes(rule.trigger ?? '') && validRule(rule)
+  })
+}
+
+function validRule(rule: CardEffect, branchTarget = false): boolean {
+  if (!rule || !Object.hasOwn(EFFECT_SPECS, rule.type)) return false
+
+  const spec = EFFECT_SPECS[rule.type]
+  const params = spec.params ?? []
+  const validChildren = (children: CardEffect[], branch: boolean) => Array.isArray(children) && children.length > 0
+    && children.every(child => child && child.trigger === undefined && validRule(child, branch))
+
+  return validConditions(rule.conditions)
+    && (!spec.targets.length || spec.targets.includes(rule.target ?? '') || (branchTarget && rule.target === T.BRANCH_TARGET))
+    && (!rule.target?.startsWith(TARGET_PREFIX.CHOSEN) || typeof rule.targetKey === 'string')
+    && spec.numbers.every(field => Number.isSafeInteger(rule[field]) && rule[field]! >= (numericMinimum(field) ?? Number.MIN_SAFE_INTEGER)
+      && rule[field]! <= (spec.maxCount ?? Number.MAX_SAFE_INTEGER))
+    && (!spec.referencesCard || cardsById.has(rule.cardId ?? '') || (rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined))
+    && (rule.type !== EFFECT.SUMMON || cardsById.get(rule.cardId!)?.type === CARD_TYPES.UNIT)
+    && (!params.includes(P.STATUS) || WORKSHOP_STATUSES.some(id => id === rule.status))
+    && (!params.includes(P.ZONE) || WORKSHOP_ZONES.some(id => id === rule.zone))
+    && (!params.includes(P.SIDE) || rule.side === undefined || Object.values(EFFECT_SIDE).some(id => id === rule.side))
+    && (!params.includes(P.TO) || Object.values(CARD_ZONE).some(id => id === rule.to))
+    && (!params.includes(P.FROM_ZONES) || (Array.isArray(rule.fromZones) && rule.fromZones.length > 0
+      && rule.fromZones.every(zone => sourceZones(rule.type).includes(zone))))
+    && (!params.includes(P.CARDS) || (Array.isArray(rule.cardIds) && rule.cardIds.length > 0 && rule.cardIds.every(id => cardsById.has(id))))
+    && (!params.includes(P.TO_CARD) || cardsById.has(rule.toCardId ?? ''))
+    && (!params.includes(P.TAG) || Object.values(COMBAT_TAGS).some(tag => tag === rule.tag))
+    && (!params.includes(P.SECONDARY) || SECONDARY_TARGETS.some(id => id === rule.secondaryTarget))
+    && (rule.type !== EFFECT.CHOOSE_ONE || typeof rule.choiceId === 'string')
+    && (!params.includes(P.OPTIONS) || (Array.isArray(rule.options) && rule.options.length > 0
+      && rule.options.every(option => option && typeof option.id === 'string' && validChildren(option.effects, false))))
+    && (!params.includes(P.BRANCHES) || (Array.isArray(rule.branches) && rule.branches.length > 0
+      && rule.branches.every(branch => branch && Object.values(BRANCH_KIND).some(kind => kind === branch.kind)
+        && Object.values(EFFECT_SIDE).some(side => side === branch.side) && validChildren(branch.effects, true))))
+}
+
+export function sourceZones(type: string): string[] {
+  return type === EFFECT.TRANSFORM_ZONE_CARDS ? WORKSHOP_ZONES : [CARD_ZONE.HAND, CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE]
+}

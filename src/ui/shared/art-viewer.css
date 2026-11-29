@@ -1,0 +1,43 @@
+.art-viewer { width: min(48rem, 90vw); padding: .75rem; background: #151217; border: 1px solid #63574d; }
+.art-viewer::backdrop { background: rgb(0 0 0 / 85%); }
+.art-viewer__stage { position: relative; margin-bottom: .6rem; }
+.art-viewer__viewport {
+  height: min(70dvh, 48rem);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.art-viewer__viewport[data-pannable="true"] { cursor: grab; }
+.art-viewer__viewport[data-dragging="true"] { cursor: grabbing; }
+.art-viewer__viewport img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.art-viewer__zoom {
+  position: absolute;
+  inset: auto .5rem .5rem auto;
+  display: flex;
+  align-items: center;
+  padding: .125rem;
+  border: 1px solid #63574d;
+  border-radius: .35rem;
+  background: rgb(18 16 18 / 92%);
+  color: #f4eadc;
+}
+.art-viewer__zoom button {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: .2rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.art-viewer__zoom button:enabled:hover { background: #393137; }
+.art-viewer__zoom button:disabled { opacity: .4; cursor: default; }
+.art-viewer__zoom output { min-width: 2.65rem; font-size: .75rem; text-align: center; font-variant-numeric: tabular-nums; }
+.art-viewer__stage[data-crop="true"] { margin-inline: auto; }
+.art-viewer__stage[data-crop="true"] .art-viewer__viewport { height: auto; }
+.art-viewer__stage[data-crop="true"] img { object-fit: cover; }
+.art-viewer__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
