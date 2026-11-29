@@ -171,6 +171,11 @@ export interface BattleLogDetails {
 
 export type BattleLogEntry = BattleLogEvent & BattleLogDetails & { turn: number; owner: PlayerIndex }
 
+export interface BattleResult {
+  winner: PlayerIndex | null
+  reason: (typeof BATTLE_END_REASON)[keyof typeof BATTLE_END_REASON]
+}
+
 export interface BattleState {
   deferOpponentChoices?: boolean
   history: BattleLogEntry[]
@@ -191,7 +196,7 @@ export interface BattleState {
   } | null
   events: ResolutionStep[]
   actionSteps: ResolutionStep[]
-  result: { winner: PlayerIndex | null; reason: (typeof BATTLE_END_REASON)[keyof typeof BATTLE_END_REASON] } | null
+  result: BattleResult | null
 }
 
 export type BattleAction =

@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { DECK_DIFFICULTY } from '../../constants/decks.ts'
 import { factionOrder } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
 import { HeroPicker } from '../shared/HeroPicker.tsx'
-import type { BattleDecks, UserDeck } from '../../game/decks/definition.ts'
+import type { BattleDecks, DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
 import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
 import { moveUserDeck } from '../../game/decks/userDeckOrder.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -34,6 +35,7 @@ const SETUP_VIEW = {
 
 const DECK_SIDES = [DECK_SIDE.PLAYER, DECK_SIDE.OPPONENT] as const
 type Side = typeof DECK_SIDES[number]
+type DeckGroup = (typeof DECK_GROUP)[keyof typeof DECK_GROUP] | DeckDefinition['difficulty']
 
 export function FreeBattleSetup({ text, onBack, onStart, onSample }: {
   text: GameText; onBack: () => void; onStart: (decks: BattleDecks) => void; onSample?: (decks: BattleDecks) => void
@@ -54,13 +56,26 @@ export function FreeBattleSetup({ text, onBack, onStart, onSample }: {
   const [side, setSide] = useState<Side>(DECK_SIDE.PLAYER)
   const [screen, setScreen] = useState<(typeof SETUP_VIEW)[keyof typeof SETUP_VIEW]>(SETUP_VIEW.MATCH)
   const [draft, setDraft] = useState<UserDeck | null>(null)
-  const [group, setGroup] = useState<(typeof DECK_GROUP)[keyof typeof DECK_GROUP]>(DECK_GROUP.PRESET)
+  const [group, setGroup] = useState<DeckGroup>(DECK_GROUP.PRESET)
   const [orderError, setOrderError] = useState(false)
   const picking = screen === SETUP_VIEW.PICK
   const current = chosen[side]
   const eligibleDecks = side === DECK_SIDE.PLAYER ? playerDecks : opponentDecks
-  const options = group === DECK_GROUP.USER ? eligibleDecks.filter(isUserDeck) : eligibleDecks.filter(deck => !isUserDeck(deck))
+  const choosingUserDeck = group === DECK_GROUP.USER
+  const options = choosingUserDeck ? eligibleDecks.filter(isUserDeck) : eligibleDecks
+    .filter(deck => !isUserDeck(deck) && (group === DECK_GROUP.PRESET || deck.difficulty === group))
     .sort(factionOrder)
+  const presetTabs = side === DECK_SIDE.PLAYER ? [{ id: DECK_GROUP.PRESET, name: labels.presets }]
+    : Object.values(DECK_DIFFICULTY).map(id => ({ id, name: text.deckDifficulties[id] }))
+
+  function openDeckPicker() {
+    if (!current) return
+
+    if (isUserDeck(current)) setGroup(DECK_GROUP.USER)
+    else setGroup(side === DECK_SIDE.PLAYER ? DECK_GROUP.PRESET : current.difficulty)
+
+    setScreen(SETUP_VIEW.PICK)
+  }
 
   function reorderDecks(from: string, to: string) {
     const ordered = moveUserDeck(library.filter(isUserDeck), from, to)
@@ -104,10 +119,10 @@ export function FreeBattleSetup({ text, onBack, onStart, onSample }: {
             setDraft(createUserDeck(hero, labels.newDeckName.replace('{hero}', text.heroes[hero.id].name)))} />
         </> : picking && current ? <>
           <h3 className="free-battle__picker-title">{labels[side]} · {labels.change}</h3>
-          <FilterTabs<(typeof DECK_GROUP)[keyof typeof DECK_GROUP]> label={labels.deckGroup} selected={group} onSelect={setGroup}
-            options={[{ id: DECK_GROUP.PRESET, name: labels.presets }, { id: DECK_GROUP.USER, name: labels.userDecks }]} />
-          <DeckPicker key={group} currentId={current.id} text={text} onAdd={group === DECK_GROUP.USER ? () => setScreen(SETUP_VIEW.HERO) : undefined}
-            onReorder={group === DECK_GROUP.USER && options.length > 1 ? reorderDecks : undefined}
+          <FilterTabs<DeckGroup> label={labels.deckGroup} selected={group} onSelect={setGroup}
+            options={[...presetTabs, { id: DECK_GROUP.USER, name: labels.userDecks }]} />
+          <DeckPicker key={group} currentId={current.id} text={text} onAdd={choosingUserDeck ? () => setScreen(SETUP_VIEW.HERO) : undefined}
+            onReorder={choosingUserDeck && options.length > 1 ? reorderDecks : undefined}
             options={options.map(deck => ({
               id: deck.id, name: deckName(deck, text), art: <DeckHeroArt deck={deck} />,
               preview: <HeroPowerDetails heroId={deck.heroId} text={text} />,
@@ -128,19 +143,17 @@ export function FreeBattleSetup({ text, onBack, onStart, onSample }: {
         </button>}
       </div>
       <div className="free-battle__rail" data-preview={screen === SETUP_VIEW.MATCH && Boolean(onSample)}>
-        {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} showPower={screen !== SETUP_VIEW.HERO} />}
+        {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text}
+          showPower={screen !== SETUP_VIEW.HERO} hideCards={current.difficulty === DECK_DIFFICULTY.HELLFIRE} />}
         {screen === SETUP_VIEW.MATCH && onSample && <button className="menu-button" type="button" disabled={!chosen.player || !chosen.opponent}
             onClick={() => { if (chosen.player && chosen.opponent) onSample([chosen.player, chosen.opponent]) }}>
           {text.battle.preview}
         </button>}
         {screen !== SETUP_VIEW.MATCH ? (
-          <button type="button" className="menu-button" disabled={!picking || group !== DECK_GROUP.USER || !current || !isUserDeck(current)}
+          <button type="button" className="menu-button" disabled={!picking || !choosingUserDeck || !current || !isUserDeck(current)}
             onClick={() => { if (picking && current && isUserDeck(current)) setDraft(current) }}>{labels.edit}</button>
         ) : (
-          <button type="button" className="menu-button" disabled={!current} onClick={() => {
-            setGroup(current && isUserDeck(current) ? DECK_GROUP.USER : DECK_GROUP.PRESET)
-            setScreen(SETUP_VIEW.PICK)
-          }}>
+          <button type="button" className="menu-button" disabled={!current} onClick={openDeckPicker}>
             {labels.change}
           </button>
         )}

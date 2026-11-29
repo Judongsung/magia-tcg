@@ -3,11 +3,12 @@ import { BATTLE_SELECTION } from '../../constants/input.ts'
 import { boardPosition } from '../../game/battle/board.ts'
 import { CARD_TYPES } from '../../constants/cards.ts'
 import { KeywordText } from '../shared/KeywordText.tsx'
+import { AssetImage } from '../shared/AssetImage.tsx'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
 import { STATUS } from '../../constants/battleMechanics.ts'
 import { COMBAT_TAGS } from '../../constants/battle.ts'
-import type { BattleCard, BattlePlayer, BattleProject, BattleUnit, PlayerIndex } from '../../game/battle/types.ts'
+import type { BattleCard, BattlePlayer, BattleProject, BattleUnit, PlayerIndex, StatusStore } from '../../game/battle/types.ts'
 import type { BattleDeck } from '../../game/decks/definition.ts'
 import { battleMessage } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -28,7 +29,11 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
 
   return <section className="arena-hero" data-side={side} data-hero={side} data-hit={hit || undefined} aria-label={name}>
     <div className="arena-hero__art"><DeckHeroArt deck={deck} /></div>
-    <div className="arena-hero__identity"><small>{deckName(deck, text)}</small><strong>{name}</strong></div>
+    <div className="arena-hero__identity">
+      <small>{deckName(deck, text)}</small>
+      <DebuffBadges statuses={player.statuses} text={text} />
+      <strong>{name}</strong>
+    </div>
     <span className="arena-hero__hp" aria-label={text.cardFrame.health + ' ' + player.health}>♥ {player.health}</span>
     <div className="arena-power">
       <button type="button" className="arena-power-orb" aria-disabled={!canPower} onClick={canPower ? onPower : undefined}
@@ -70,13 +75,17 @@ export function FieldResources({ player, manaLabel, text, onHover }: {
   </div>
 }
 
-function UnitDebuffs({ unit, text }: { unit: BattleUnit; text: GameText }) {
-  const active = Object.entries(unit.statuses ?? {}).filter(([id, status]) => id !== STATUS.TECHNOLOGY && status.stacks > 0)
+function DebuffBadges({ statuses, text }: { statuses?: StatusStore; text: GameText }) {
+  const active = Object.entries(statuses ?? {}).filter(([id, status]) => id !== STATUS.TECHNOLOGY && status.stacks > 0)
 
   if (!active.length) return null
 
-  return <span className="arena-debuffs">{active.map(([id, status]) =>
-    <span key={id}>{text.keywords[id].name}{status.stacks > 1 && ` ×${status.stacks}`}</span>)}</span>
+  return <span className="arena-debuffs">
+    {active.map(([id, status]) => <span key={id}>
+      {text.keywords[id].name}
+      {(id === STATUS.POISON || status.stacks > 1) && <b> ×{status.stacks}</b>}
+    </span>)}
+  </span>
 }
 
 export function CardFace({ entry, text, battlefield, cost }: {
@@ -86,11 +95,11 @@ export function CardFace({ entry, text, battlefield, cost }: {
   const name = text.cards[card.id].name
 
   return <span className="arena-face">
-    {card.artUrl && <img draggable={false} src={import.meta.env.BASE_URL + card.artUrl} alt=""
-      style={{ objectPosition: `${(card.artCrop?.x ?? .5) * 100}% ${(card.artCrop?.y ?? .5) * 100}%` }} />}
+    <AssetImage draggable={false} assetPath={card.artUrl}
+      style={{ objectPosition: `${(card.artCrop?.x ?? .5) * 100}% ${(card.artCrop?.y ?? .5) * 100}%` }} />
     {cost !== undefined && <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>}
     <span className="arena-face__foot">
-      {battlefield && <UnitDebuffs unit={battlefield} text={text} />}
+      {battlefield && <DebuffBadges statuses={battlefield.statuses} text={text} />}
       <strong>{name}</strong>
       {card.type === CARD_TYPES.UNIT && <span className="arena-stats">
         <span aria-label={text.cardFrame.attack + ' ' + (battlefield?.attack ?? card.attack)}>⚔ {battlefield?.attack ?? card.attack}</span>

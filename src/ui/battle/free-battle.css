@@ -31,6 +31,7 @@
 .free-battle__rail > button:disabled { opacity: .45; cursor: default; }
 .free-battle__picker-title { margin: .6rem 0; font-size: 1rem; }
 .free-battle__sidebar {
+  --deck-panel-padding: .8rem;
   display: flex;
   flex-direction: column;
   border: 1px solid #524c43;
@@ -38,13 +39,23 @@
   background: #141313;
   overflow: hidden;
 }
-.free-battle__sidebar header { padding: .8rem; border-bottom: 1px solid #443e37; }
+.free-battle__sidebar header { padding: var(--deck-panel-padding); border-bottom: 1px solid #443e37; }
 .free-battle__sidebar header span { font-size: .78rem; color: #d2c5af; }
 .free-battle__sidebar .hero-power-details { margin-top: .5rem; font-size: .8rem; }
 .free-battle__sidebar .hero-power-details p { margin: 0; line-height: inherit; }
 .free-battle__sidebar h3 { margin: .2rem 0; font-size: 1rem; }
 .free-battle__sidebar header input { display: block; width: 100%; margin: .3rem 0; padding: .3rem; font: inherit; }
 .free-battle__scroll { overflow-y: auto; overscroll-behavior: contain; padding: .35rem; }
+.free-battle__sidebar .free-battle__hidden-deck {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--deck-panel-padding);
+  color: #d2c5af;
+  font-size: .85rem;
+  text-align: center;
+}
 .free-battle--editing .card-library { flex: 1; text-align: start; }
 .free-battle--editing .free-battle__rail { grid-template-rows: minmax(0, 1fr) auto auto auto; }
 .deck-editor-status { margin: 0; color: #f2c48a; font-size: .85rem; }

@@ -6,6 +6,7 @@ import { useCallback, useRef, useState, type CSSProperties } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import { HoverPopup } from '../shared/HoverPopup.tsx'
 import { CardFrame } from '../shared/CardFrame.tsx'
+import { AssetImage } from '../shared/AssetImage.tsx'
 import type { BattleLogEntry, BattleLogSubject } from '../../game/battle/types.ts'
 import { battleMessage, battleResultText } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -47,7 +48,7 @@ function HistorySubject({ subject, text, detailed }: { subject: BattleLogSubject
     if (detailed) return <CardFrame card={card} text={text} />
 
     return <div className="arena-history-subject">
-      {card.artUrl && <img alt="" src={import.meta.env.BASE_URL + card.artUrl} />}
+      <AssetImage assetPath={card.artUrl} />
       <span>{side} · {text.cards[subject.id].name}</span>
     </div>
   }

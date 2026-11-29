@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ADVENTURE_ACT_COUNT, ADVENTURE_REWARDS, ADVENTURE_STEP } from '../src/constants/adventure.ts'
+import { ADVENTURE_ACT_COUNT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_REWARD } from '../src/constants/adventure.ts'
 import { CARD_TYPES, DECK_CARD_TAGS } from '../src/constants/cards.ts'
 import { DECK_LIMITS, DECK_ISSUES } from '../src/constants/decks.ts'
+import { FACTION_ORDER } from '../src/constants/factions.ts'
 import { cardsById } from '../src/data/cards/index.ts'
 import { heroes } from '../src/data/heroes/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { createBattle } from '../src/game/battle/index.ts'
 import { resolveMulligan } from '../src/game/battle/setup.ts'
 import { adventureStartingCards } from '../src/data/adventure/starting-decks/index.ts'
-import { adventureRewardCards, chooseAdventureReward, chooseRestReward, chooseRewardFaction, finishAdventureBattle, startAdventureRewards, startNextAdventureAct } from '../src/game/adventure/rewards.ts'
+import { adventureRewardCards, chooseAdventureReward, chooseRestReward, finishAdventureBattle, startAdventureRewards, startNextAdventureAct } from '../src/game/adventure/rewards.ts'
 import { canBuildWith, changeCardCount, deckSize } from '../src/game/decks/rules.ts'
 
 const victory = { winner: 0, reason: 'hero-defeated' }
@@ -30,7 +31,7 @@ test('특정 유일 카드를 서치하는 카드는 모험 보상에서 제외�
 })
 
 function acceptFirstOptions(state) {
-  const { PICK: pick } = ADVENTURE_REWARDS[state.step.kind]
+  const { MAX_PICKS: pick } = ADVENTURE_REWARDS[state.step.kind]
 
   return chooseAdventureReward(state, state.step.options.slice(0, pick))
 }
@@ -105,26 +106,44 @@ test('추가 일반·유일·타 세력 보상이 덱에 반영되고 타 세력
     const size = deckSize(rest.cards)
     const normal = chooseRestReward(rest, 'cards')
     const uniqueOffer = chooseRestReward(rest, 'unique')
-    const factions = chooseRestReward(rest, 'foreign')
+    const foreign = chooseRestReward(rest, REST_REWARD.FOREIGN)
+    const done = acceptFirstOptions(foreign)
 
     assert.equal(normal.step.options.length, 10)
     assert.equal(deckSize(acceptFirstOptions(normal).cards), size + 3)
     assert.equal(new Set(uniqueOffer.step.options).size, 5)
     assert.ok(uniqueOffer.step.options.every(id => unique(cardsById.get(id)) && !lead(cardsById.get(id))))
     assert.equal(deckSize(acceptFirstOptions(uniqueOffer).cards), size + 1)
-    assert.throws(() => chooseRewardFaction(factions, rest.faction))
-
-    for (const faction of factions.step.options) {
-      const offer = chooseRewardFaction(factions, faction)
-      const run = acceptFirstOptions(offer)
-
-      assert.equal(new Set(offer.step.options).size, 10)
-      assert.ok(offer.step.options.every(id => cardsById.get(id).faction === faction && !lead(cardsById.get(id))))
-      assert.equal(run.step.kind, 'battle')
-      assert.equal(deckSize(run.cards), size + 3)
-      assert.doesNotThrow(() => createBattle([playerDeck(run), decks[0]]))
-    }
+    assert.equal(foreign.step.kind, ADVENTURE_STEP.CARDS)
+    assert.equal(new Set(foreign.step.options).size, 10)
+    assert.equal(done.step.kind, ADVENTURE_STEP.BATTLE)
+    assert.equal(deckSize(done.cards), size + 3)
+    assert.doesNotThrow(() => createBattle([playerDeck(done), decks[0]]))
   }
+})
+
+test('근원 - 인망은 시드로 다른 세력 하나를 정하고 그 세력의 카드만 제시한다', () => {
+  const rest = reachRest()
+  const saved = structuredClone(rest)
+  const seen = new Set()
+
+  for (let index = 0; index < 32; index++) {
+    const state = { ...rest, randomState: (rest.randomState + index * 0x08000000) >>> 0 }
+    const offer = chooseRestReward(state, REST_REWARD.FOREIGN)
+    const cards = offer.step.options.map(id => cardsById.get(id))
+    const [faction] = cards.map(card => card.faction)
+
+    assert.deepEqual(chooseRestReward(state, REST_REWARD.FOREIGN), offer)
+    assert.equal(offer.step.kind, ADVENTURE_STEP.CARDS)
+    assert.equal(offer.step.next, ADVENTURE_STEP.BATTLE)
+    assert.equal(offer.step.options.length, ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS].OFFER)
+    assert.notEqual(faction, rest.faction)
+    assert.ok(cards.every(card => card.faction === faction && !lead(card)))
+    seen.add(faction)
+  }
+
+  assert.deepEqual(seen, new Set(FACTION_ORDER.filter(faction => faction !== rest.faction)))
+  assert.deepEqual(rest, saved)
 })
 
 test('카드 제거는 실제 사본 10장을 제시하고 고른 두 사본만 덱에서 제거한다', () => {
@@ -140,6 +159,8 @@ test('카드 제거는 실제 사본 10장을 제시하고 고른 두 사본만 
   assert.deepEqual(chooseRestReward(rest, 'remove'), offer)
   assert.ok(id && single)
   assert.throws(() => chooseAdventureReward(offer, [single, single]))
+  assert.deepEqual(chooseAdventureReward(offer, []).cards, rest.cards)
+  assert.deepEqual(chooseAdventureReward(offer, [single]).cards, changeCardCount(rest.cards, single, -1))
 
   const run = chooseAdventureReward(offer, [id, id])
   const expected = changeCardCount(changeCardCount(rest.cards, id, -1), id, -1)
@@ -151,7 +172,7 @@ test('카드 제거는 실제 사본 10장을 제시하고 고른 두 사본만 
 test('모험의 첫 전투에 선택한 보상과 일반 카드 3번째 사본을 포함하고 자유 대전은 30장 규칙을 유지한다', () => {
   const start = startAdventureRewards('hero-pyeonggang', 44)
   const rewards = chooseAdventureReward(start, [start.step.options[0]])
-  const picks = rewards.step.options.slice(0, ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS].PICK)
+  const picks = rewards.step.options.slice(0, ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS].MAX_PICKS)
   const run = chooseAdventureReward(rewards, picks)
   const player = { mode: 'adventure', id: 'adventure-test', heroId: run.heroId, faction: run.faction, cards: run.cards }
   const opponent = decks.find(deck => deck.id === 'deck-empire')
@@ -189,7 +210,7 @@ test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보�
         assert.ok(!unique(card) || !state.cards.some(row => row.cardId === id))
       }
       state = chooseAdventureReward(state, [state.step.options[0]])
-      size += ADVENTURE_REWARDS[ADVENTURE_STEP.LEAD].PICK
+      size += ADVENTURE_REWARDS[ADVENTURE_STEP.LEAD].MAX_PICKS
 
       for (let reward = 0; reward <= 4; reward++) {
         assert.equal(state.step.kind, 'cards')
@@ -210,7 +231,7 @@ test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보�
 
         // Deliberately take every available unique to exercise pool exhaustion.
         const picks = offer.toSorted((a, b) => Number(unique(b)) - Number(unique(a)))
-          .slice(0, ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS].PICK).map(card => card.id)
+          .slice(0, ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS].MAX_PICKS).map(card => card.id)
 
         state = chooseAdventureReward(state, picks)
         size += picks.length
@@ -269,7 +290,7 @@ test('제시된 수량과 ID를 검증하고, 같은 시드와 선택으로 재�
   assert.deepEqual(startAdventureRewards('hero-sigmund', 7), start)
   assert.deepEqual(chooseAdventureReward(start, [chosen]), pending)
   assert.throws(() => chooseAdventureReward(start, [chosen, chosen]))
-  assert.throws(() => chooseAdventureReward(pending, ordinary.slice(1)))
+  assert.throws(() => chooseAdventureReward(pending, pending.step.options.slice(0, 4)))
   assert.throws(() => chooseAdventureReward(pending, [ordinary[0], ordinary[0], ordinary[1]]))
   assert.throws(() => chooseAdventureReward(pending, [chosen, ...ordinary.slice(1)]))
   assert.throws(() => finishAdventureBattle(pending, victory))
@@ -287,5 +308,26 @@ test('제시된 수량과 ID를 검증하고, 같은 시드와 선택으로 재�
     assert.equal(lost.step.kind, 'ended')
     assert.deepEqual(lost.cards, battle.cards)
     assert.throws(() => finishAdventureBattle(lost, victory))
+  }
+})
+
+test('주역과 유일 보상을 건너뛸 수 있고 일반 보상은 선택한 장수만 덱에 추가한다', () => {
+  const start = startAdventureRewards('hero-sigmund', 7)
+  const normal = chooseAdventureReward(start, [])
+  const special = chooseRestReward(reachRest(), 'unique')
+  const skipped = chooseAdventureReward(special, [])
+
+  assert.equal(normal.step.kind, 'cards')
+  assert.deepEqual(normal.cards, start.cards)
+  assert.equal(skipped.step.kind, 'battle')
+  assert.deepEqual(skipped.cards, special.cards)
+
+  for (let count = 0; count <= ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS].MAX_PICKS; count++) {
+    const picks = normal.step.options.slice(0, count)
+    const result = chooseAdventureReward(normal, picks)
+    const expected = picks.reduce((deck, id) => changeCardCount(deck, id, 1), normal.cards)
+
+    assert.equal(result.step.kind, 'battle')
+    assert.deepEqual(result.cards, expected)
   }
 })

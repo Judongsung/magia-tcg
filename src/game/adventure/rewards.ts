@@ -16,12 +16,12 @@ import { adventureStartingCards } from '../../data/adventure/starting-decks/inde
 import { cards, cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
 import { NONZERO_SEED, randomIndex, shuffle, randomSeed, isValidSeed } from '../battle/random.ts'
-import type { BattleState } from '../battle/types.ts'
+import type { BattleResult } from '../battle/types.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
 import type { DeckCardEntry } from '../decks/definition.ts'
 import { canBuildWith, changeCardCount } from '../decks/rules.ts'
 
-type RestReward = typeof REST_REWARDS[number]
+export type RestReward = typeof REST_REWARDS[number]
 type OfferedReward = typeof STEP.LEAD | typeof STEP.CARDS | typeof STEP.UNIQUE
 type AfterCards = typeof STEP.BATTLE | typeof STEP.REST | typeof STEP.BETWEEN_ACTS | typeof STEP.ENDED
 type RewardStep =
@@ -29,7 +29,6 @@ type RewardStep =
   | { kind: typeof STEP.CARDS; options: string[]; next: AfterCards }
   | { kind: typeof STEP.REMOVE | typeof STEP.UNIQUE; options: string[] }
   | { kind: typeof STEP.REST; options: RestReward[] }
-  | { kind: typeof STEP.FACTION; options: string[] }
   | { kind: typeof STEP.BATTLE | typeof STEP.BETWEEN_ACTS | typeof STEP.ENDED }
 
 export interface AdventureRewards {
@@ -154,7 +153,7 @@ export function chooseAdventureReward(state: AdventureRewards, selected: readonl
   if (!isCardRewardStep(step)) {
     throw new Error('No adventure card selection is pending')
   }
-  if (selected.length !== ADVENTURE_REWARDS[step.kind].PICK) throw new Error('Invalid adventure reward selection')
+  if (selected.length > ADVENTURE_REWARDS[step.kind].MAX_PICKS) throw new Error('Invalid adventure reward selection')
 
   const remaining = [...step.options]
   const delta = step.kind === STEP.REMOVE ? -1 : 1
@@ -192,9 +191,11 @@ export function chooseRestReward(state: AdventureRewards, reward: RestReward): A
     return { ...state, maxHealth, healthCap, step: { kind: STEP.BATTLE } }
   }
   if (reward === REST_REWARD.FOREIGN) {
-    const options = FACTION_ORDER.filter(faction => faction !== state.faction)
+    const factions = FACTION_ORDER.filter(faction => faction !== state.faction)
+    const next = { ...state }
+    const faction = factions[randomIndex(next, factions.length)]
 
-    return { ...state, step: { kind: STEP.FACTION, options } }
+    return makeOffer(next, STEP.CARDS, STEP.BATTLE, faction)
   }
   if (reward === REST_REWARD.OPENING_HAND) {
     const openingHandBonus = state.openingHandBonus + OPENING_HAND_REWARD
@@ -214,13 +215,7 @@ export function chooseRestReward(state: AdventureRewards, reward: RestReward): A
   return makeOffer(state, reward)
 }
 
-export function chooseRewardFaction(state: AdventureRewards, faction: string): AdventureRewards {
-  if (state.step.kind !== STEP.FACTION || !state.step.options.includes(faction)) throw new Error('Invalid adventure reward faction')
-
-  return makeOffer(state, STEP.CARDS, STEP.BATTLE, faction)
-}
-
-export function finishAdventureBattle(state: AdventureRewards, result: BattleState['result'], afterBoss = false): AdventureRewards {
+export function finishAdventureBattle(state: AdventureRewards, result: BattleResult | null, afterBoss = false): AdventureRewards {
   if (state.step.kind !== STEP.BATTLE || !result) throw new Error('Expected a completed adventure battle')
   if (result.winner !== 0) return { ...state, step: { kind: STEP.ENDED } }
 

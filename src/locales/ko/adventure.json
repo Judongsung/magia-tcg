@@ -3,6 +3,7 @@
   "lead": "주역 카드 선택",
   "cards": "일반 보상 선택",
   "confirm": "선택 완료",
+  "rewardLimit": "최대 {count}장까지 선택할 수 있습니다.",
   "opponent": "다음 상대",
   "startingDeck": "시작 덱",
   "firstBattle": "첫 번째 일반전",
@@ -13,17 +14,35 @@
   "claimReward": "승리 보상 받기",
   "deckCount": "덱 {count}장",
   "rest": "정예전 준비 보상",
-  "faction": "카드를 받을 세력 선택",
   "unique": "유일 카드 선택",
   "remove": "제거할 카드 선택",
-  "playerHealth": "시작 체력 {health} · 성장 상한 {cap}",
+  "playerHealth": "HP {health}",
+  "healthGrowth": "전투에서 승리할 때마다 시작 체력이 {amount}씩 증가합니다. 기본 성장 상한은 {cap}입니다.",
   "uniqueUnavailable": "남은 유일 카드가 {count}종 미만입니다.",
   "restRewards": {
-    "health": "최대 체력 증가 (+{amount})",
-    "openingHand": "시작 손패 +{count}장",
-    "cards": "일반 카드 보상",
-    "foreign": "다른 세력 카드 보상",
-    "remove": "카드 제거",
-    "unique": "유일 카드 보상"
+    "health": {
+      "name": "거미신의 증표",
+      "text": "시작 체력과 성장 상한이 즉시 {amount}씩 증가합니다."
+    },
+    "openingHand": {
+      "name": "근원 - 솜씨",
+      "text": "전투 시작시 카드를 {count}장 더 뽑습니다."
+    },
+    "cards": {
+      "name": "근원 - 잠재",
+      "text": "일반 카드 보상을 얻습니다."
+    },
+    "foreign": {
+      "name": "근원 - 인망",
+      "text": "무작위 다른 세력의 카드 보상을 얻습니다."
+    },
+    "remove": {
+      "name": "근원 - 광기",
+      "text": "내 덱에서 카드 {offer}장이 제시됩니다. 그중 최대 {picks}장을 제거할 수 있습니다."
+    },
+    "unique": {
+      "name": "인연 조우",
+      "text": "유일 카드 {offer}장 중 최대 {picks}장을 얻을 수 있습니다."
+    }
   }
 }

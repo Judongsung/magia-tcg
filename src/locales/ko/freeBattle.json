@@ -26,6 +26,7 @@
   "deckGroup": "덱 목록",
   "reorder": "드래그하여 순서 변경",
   "viewCards": "덱 구성 보기",
+  "hiddenDeck": "비공개",
   "cardCount": "{count}장",
   "versus": "VS",
   "noDecks": "선택할 수 있는 덱이 없습니다."
