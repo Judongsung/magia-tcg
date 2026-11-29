@@ -21,7 +21,7 @@
   padding: 2rem .8rem .8rem;
   background: linear-gradient(transparent, #000d);
   text-align: left;
-  font: .8rem/1.4 system-ui, sans-serif;
+  font: .8rem/1.4 var(--font-ui);
 }
 .deck-portrait__caption strong { font-size: clamp(1rem, 2vw, 1.5rem); }
 .deck-portrait h2 { margin: 0; font-size: 1rem; text-align: center; overflow-wrap: anywhere; }

@@ -43,7 +43,7 @@
   border-radius: 50%;
   background: radial-gradient(ellipse at 30% 15%, #93c5df, #3473a2 52%, #1b3957);
   color: white;
-  font: bold 1.05rem/1 Georgia, serif;
+  font: bold 1.05rem/1 var(--font-ui);
 }
 
 .game-card__name {
@@ -76,7 +76,13 @@
 }
 .game-card__crop img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .game-card__rules { min-height: 0; overflow-y: auto; padding: .3rem .42rem; font-weight: 400; }
-.game-card__tags { color: #c9b8a3; font-size: .7rem; line-height: 1.2; word-break: keep-all; }
+.game-card__tags {
+  color: #c9b8a3;
+  font-size: .7rem;
+  line-height: 1.2;
+  text-box: trim-both cap alphabetic;
+  word-break: keep-all;
+}
 .game-card__attributes { margin-left: auto; white-space: nowrap; }
 .game-card__stats {
   display: flex;
