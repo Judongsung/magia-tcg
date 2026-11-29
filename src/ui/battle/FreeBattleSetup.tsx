@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DECK_DIFFICULTY } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
+import { heroes } from '../../data/heroes/index.ts'
 import { factionOrder } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
 import { loadFreeBattleCards, type FreeBattleCards } from '../../data/workshop/freeBattleCards.ts'
@@ -129,7 +130,7 @@ export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
         {orderError && <p role="status">{labels.saveError}</p>}
         {screen === SETUP_VIEW.HERO ? <>
           <h3 className="free-battle__picker-title">{labels.chooseHero}</h3>
-          <HeroPicker text={text} previewPower onSelect={hero =>
+          <HeroPicker options={heroes.toSorted(factionOrder)} text={text} previewPower onSelect={hero =>
             setDraft(createUserDeck(hero, labels.newDeckName.replace('{hero}', text.heroes[hero.id].name)))} />
         </> : picking && current ? <>
           <h3 className="free-battle__picker-title">{labels[side]} · {labels.change}</h3>

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
 import { registerBattleCards } from './data/cards/index.ts'
 import type { FreeBattleCards } from './data/workshop/freeBattleCards.ts'
 import type { BattleDecks } from './game/decks/definition.ts'
@@ -21,7 +22,8 @@ const WorkshopScreen = lazy(() => import('./ui/workshop/WorkshopScreen.tsx'))
 const BattleScreen = lazy(() => import('./ui/battle/BattleScreen.tsx').then(module => ({ default: module.BattleScreen })))
 const AdventureScreen = lazy(() => import('./ui/adventure/AdventureScreen.tsx'))
 const TutorialScreen = lazy(() => import('./ui/tutorial/TutorialScreen.tsx'))
-const text = getGameText(document.documentElement.lang)
+const baseText = getGameText(document.documentElement.lang)
+const initialText = withWorkshopHeroes(baseText)
 
 const SAMPLE_QUERY_KEY = 'sample'
 
@@ -31,6 +33,7 @@ type BattleSession = (
 ) & { text?: GameText; unregisterCards?: () => void }
 
 export default function App() {
+  const [text, setText] = useState(initialText)
   const [adventuring, setAdventuring] = useState(false)
   const [training, setTraining] = useState(false)
   const [workshopOpen, setWorkshopOpen] = useState(false)
@@ -86,7 +89,10 @@ export default function App() {
 
   if (workshopOpen) {
     return <Suspense fallback={<p role="status">{text.title.workshop}</p>}>
-      <WorkshopScreen text={text} onBack={() => setWorkshopOpen(false)} />
+      <WorkshopScreen text={text} onBack={() => {
+        setText(withWorkshopHeroes(baseText))
+        setWorkshopOpen(false)
+      }} />
     </Suspense>
   }
 

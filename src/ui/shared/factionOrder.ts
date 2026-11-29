@@ -1,5 +1,5 @@
 import { FACTION_ORDER } from '../../constants/factions.ts'
-import { heroes } from '../../data/heroes/index.ts'
+import { officialHeroes } from '../../data/heroes/index.ts'
 
 function factionRank(faction: string) {
   const index = FACTION_ORDER.indexOf(faction)
@@ -11,4 +11,4 @@ export function factionOrder(a: { faction: string }, b: { faction: string }) {
   return factionRank(a.faction) - factionRank(b.faction)
 }
 
-export const heroesByFaction = heroes.toSorted(factionOrder)
+export const heroesByFaction = officialHeroes.toSorted(factionOrder)

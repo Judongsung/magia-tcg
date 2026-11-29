@@ -87,6 +87,12 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.ENGINEER_HEART_UNITED_STAR]: simple,
 }
 export const EFFECT_SPECS: Record<string, EffectSpec> = definitions
+const CARD_SOURCE_EFFECTS = new Set<string>([EFFECT.CONSUME_SOURCE_CARD, EFFECT.TRANSFORM_SELF_INTO_TARGET,
+  EFFECT.ABSORB_FRIENDLY_UNITS, EFFECT.DIRECTIONAL_BLESSING, EFFECT.ENGINEER_HEART_CODE_CYCLE, EFFECT.ENGINEER_HEART_UNITED_STAR])
+const CARD_SOURCE_TARGETS = new Set<string>([T.SELF, T.SELF_CARD, T.EVENT_SOURCE_UNIT, T.EQUIPPED_HOST, T.CONNECTED_ALLIES])
+export const HERO_EFFECT_SPECS: typeof EFFECT_SPECS = Object.fromEntries(Object.entries(EFFECT_SPECS)
+  .filter(([id]) => !CARD_SOURCE_EFFECTS.has(id))
+  .map(([id, spec]) => [id, { ...spec, targets: spec.targets.filter(target => !CARD_SOURCE_TARGETS.has(target)) }]))
 export const SECONDARY_TARGETS = UNIT_TARGETS
 
 export function numericMinimum(field: NumericField) {

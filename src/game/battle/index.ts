@@ -40,7 +40,7 @@ function powerSelections(state: BattleState, owner: PlayerIndex) {
   const player = state.players[owner]
   const power = heroes.find(hero => hero.id === player.heroId)!.power
 
-  if (player.powerUsed || player.mana < power.cost || !conditionsMet(state, owner, power.conditions)) return []
+  if (!power.effects.length || player.powerUsed || player.mana < power.cost || !conditionsMet(state, owner, power.conditions)) return []
 
   return effectSelections(state, owner, heroPowerInstanceId(owner), power.effects)
 }

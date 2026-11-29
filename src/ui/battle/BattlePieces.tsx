@@ -39,10 +39,10 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
       <button type="button" className="arena-power-orb" aria-disabled={!canPower} onClick={canPower ? onPower : undefined}
         data-drag-source={canPower ? BATTLE_SELECTION.POWER : undefined}
         aria-label={text.battle.power + ' · ' + copy.power.name} aria-describedby={'arena-power-' + side}>
-        <span className="arena-power-crown" aria-hidden="true" /><b>{power.cost}</b>
+        <span className="arena-power-crown" aria-hidden="true" />{power.effects.length > 0 && <b>{power.cost}</b>}
       </button>
       <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">
-        <strong>{copy.power.name} · {text.cardFrame.cost} {power.cost}</strong><KeywordText {...copy.power} />
+        <strong>{copy.power.name}{power.effects.length > 0 && ` · ${text.cardFrame.cost} ${power.cost}`}</strong><KeywordText {...copy.power} />
       </span>
     </div>
     {target && <button type="button" className="arena-hit" onClick={onTarget} aria-label={name + ' · ' + target} />}

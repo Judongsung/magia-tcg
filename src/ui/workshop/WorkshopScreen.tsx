@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { GameText } from '../../locales/types.ts'
+import { HeroWorkshop } from './HeroWorkshop.tsx'
 import { CardWorkshop } from './CardWorkshop.tsx'
 
 const EDITOR = { CARD: 'createCard', HERO: 'createHero' } as const
@@ -13,18 +14,19 @@ export default function WorkshopScreen({ text, onBack }: { text: GameText; onBac
     return <CardWorkshop text={text} onBack={() => setEditor(null)} onBackToTitle={onBack} />
   }
 
+  if (editor === EDITOR.HERO) return <HeroWorkshop text={text} onBack={() => setEditor(null)} onBackToTitle={onBack} />
+
   return <main className="title-screen">
     <section className="title-content">
-      <h1>{editor ? labels[editor] : text.title.workshop}</h1>
-      {editor && <p>{labels.editorPending}</p>}
+      <h1>{text.title.workshop}</h1>
       <div className="title-menu">
-        {!editor && Object.values(EDITOR).map(option => (
+        {Object.values(EDITOR).map(option => (
           <button key={option} type="button" className="menu-button" onClick={() => setEditor(option)}>
             {labels[option]}
           </button>
         ))}
-        <button type="button" className="menu-button" onClick={editor ? () => setEditor(null) : onBack}>
-          {editor ? text.title.previous : text.title.back}
+        <button type="button" className="menu-button" onClick={onBack}>
+          {text.title.back}
         </button>
       </div>
     </section>

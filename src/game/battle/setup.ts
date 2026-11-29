@@ -1,3 +1,4 @@
+import { registerHeroPower } from './hooks.ts'
 import { opponent } from './players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP, TURN_STEP } from '../../constants/battleEvents.ts'
 import { DECK_MODE, DECK_FIELD } from '../../constants/decks.ts'
@@ -104,6 +105,8 @@ export function createBattle(
 
   decks.forEach((definition, index) => {
     const player = state.players[index]
+
+    registerHeroPower(state.hooks!, index as PlayerIndex, player.heroId)
 
     for (const { cardId, count } of definition.cards) {
       for (let copy = 0; copy < count; copy++) {

@@ -44,8 +44,13 @@ function renderDescription(source: string, tokens: Record<string, string>, rende
 }
 
 export function draftPreview(draft: CardDraft, text: GameText) {
+  return abilityPreview(draft, draftCardDefinition(draft), text)
+}
+
+export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'conditions' | 'abilities'> & Partial<Pick<CardDraft, 'effectText' | 'type'>>,
+  rules: Parameters<typeof renderRuleText>[1], text: GameText) {
   const labels = text.workshopEffects
-  const card = draftCardDefinition(draft)
+  const supportsContinuous = draft.type === undefined || draft.type === CARD_TYPES.UNIT
   const ids = new Set<string>()
   const choices: NonNullable<AbilityText['effects']> = {}
 
@@ -59,7 +64,7 @@ export function draftPreview(draft: CardDraft, text: GameText) {
   }
   const parts: RuleTextPart[] = draft.effectText ? [draft.effectText] : []
   const render = (source: string, location: string, usedKeywords?: Set<string>) =>
-    renderRuleText(source, card, text.keywords, location, usedKeywords)
+    renderRuleText(source, rules, text.keywords, location, usedKeywords)
   const describeConditions = (conditions: DraftCondition[] = []) => conditions.map((condition, index) =>
     renderDescription(conditionTemplate(condition, text), {
       side: labels.sides[condition.side!],
@@ -91,7 +96,7 @@ export function draftPreview(draft: CardDraft, text: GameText) {
 
       const { preview } = renderDescription(abilityTemplate(row, text), tokens, source => render(source, row.id, ids), text)
 
-      if (draft.type === CARD_TYPES.UNIT) append(preview)
+      if (supportsContinuous) append(preview)
 
       return { ...preview, conditions: [] }
     }
@@ -114,7 +119,7 @@ export function draftPreview(draft: CardDraft, text: GameText) {
 
     const { preview } = renderDescription(effectTemplate(row, text), tokens, source => render(source, row.id, ids), text)
 
-    if (row.kind === ABILITY_KIND.TRIGGERED || draft.type === CARD_TYPES.UNIT) append(preview)
+    if (row.kind === ABILITY_KIND.TRIGGERED || supportsContinuous) append(preview)
 
     return { ...preview, conditions: effectConditions.map(item => item.preview) }
   })
