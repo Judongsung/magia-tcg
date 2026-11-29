@@ -10,7 +10,7 @@ import { AssetImage } from '../shared/AssetImage.tsx'
 import './title.css'
 
 const FreeBattleSetup = lazy(() => import('../battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
-const MENU_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.SETTINGS]
+const MENU_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP, TITLE_MENU.SETTINGS]
 const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
 const PUBLIC_PATH_PREFIX = '/public/'
 const BACKGROUND_PATHS = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
@@ -26,7 +26,7 @@ interface TitleScreenProps {
   onSample?: (decks: BattleDecks, cards: FreeBattleCards) => void
   onAdventure: () => void
   onTutorial: () => void
-  onWorkshop?: () => void
+  onWorkshop: () => void
 }
 
 export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample, onWorkshop }: TitleScreenProps) {
@@ -35,7 +35,6 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
   const [choosingMode, setChoosingMode] = useState(false)
   const [battleOpen, setBattleOpen] = useState(false)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
-  const mainMenuItems = onWorkshop ? [...MENU_ITEMS, TITLE_MENU.WORKSHOP] : MENU_ITEMS
 
   function selectItem(item: TitleMenuItem) {
     if (item === TITLE_MENU.ROGUELIKE) {
@@ -49,7 +48,7 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
       return
     }
     if (item === TITLE_MENU.WORKSHOP) {
-      onWorkshop?.()
+      onWorkshop()
 
       return
     }
@@ -68,7 +67,7 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
       <section className="title-content" aria-labelledby="game-title">
         <span className="card-mark" aria-hidden="true" />
         <h1 id="game-title">{text.name}</h1>
-        <TitleMenu items={choosingMode ? MODE_ITEMS : mainMenuItems} labels={text} onSelect={selectItem} />
+        <TitleMenu items={choosingMode ? MODE_ITEMS : MENU_ITEMS} labels={text} onSelect={selectItem} />
       </section>
       <dialog className="title-panel" aria-labelledby="heading-settings" ref={element => { panels.current.settings = element }}>
         <h2 id="heading-settings">{text.settings}</h2>
