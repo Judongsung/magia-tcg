@@ -1,5 +1,6 @@
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { PLAYER_INDICES } from '../../constants/battle.ts'
+import { activateAbilities, deactivateAbilities } from './hooks.ts'
 import { MECHANICS, STATUS } from '../../constants/battleMechanics.ts'
 import { TRIGGER } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
@@ -12,7 +13,9 @@ export function startProject(state: BattleState, owner: PlayerIndex, entry: Batt
   const rule = cardsById.get(entry.cardId)!.project!
   const baseline = rule.retroactive ? 0 : statValue(player, rule.stat, rule.cardId)
 
+  if (player.project) deactivateAbilities(state, player.project.instanceId)
   player.project = { ...entry, baseline, progress: 0, completed: false }
+  activateAbilities(state, owner, player.board.length, entry)
 }
 
 export function refreshProjects(state: BattleState) {

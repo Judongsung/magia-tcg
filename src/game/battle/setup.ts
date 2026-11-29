@@ -84,6 +84,7 @@ export function createBattle(
   }
 
   const state: BattleState = {
+    hooks: {},
     deferOpponentChoices: options.deferOpponentChoices ?? false,
     phase: BATTLE_PHASE.MULLIGAN,
     turn: 0,

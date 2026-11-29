@@ -54,9 +54,13 @@ export function battleMessage(
   })
 }
 
+export function statLabel(locale: GameText, stat: string) {
+  return battleMessage(locale, PROGRESS_PREFIX + stat)
+}
+
 export function progressText(locale: GameText, cardId: string, counter: CardProgress) {
   const label = counter.metric === PROJECT_PROGRESS_METRIC ? locale.cards[cardId].project!.name
-    : locale.keywords[counter.metric]?.name ?? battleMessage(locale, PROGRESS_PREFIX + counter.metric)
+    : locale.keywords[counter.metric]?.name ?? statLabel(locale, counter.metric)
   const name = counter.cardId ? locale.cards[counter.cardId].name + ' · ' + label : label
   const value = counter.goal === undefined ? counter.value : counter.value + '/' + counter.goal
 

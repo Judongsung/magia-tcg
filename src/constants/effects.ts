@@ -74,6 +74,7 @@ export const TRIGGER = {
   TURN_START: 'turnStart',
   TURN_END: 'turnEnd',
   TAKE_DAMAGE: 'onTakeDamage',
+  FRIENDLY_SPELL_PLAYED: 'onFriendlySpellPlayed',
 } as const
 
 export const ROOT_EFFECT_PATH = 'effects'
@@ -101,6 +102,11 @@ export const EFFECT_TARGET = {
   BRANCH_TARGET: 'branchTarget',
   RANDOM_ENEMY_UNIT: 'randomEnemyUnit',
   RANDOM_ENEMY: 'randomEnemy',
+  RANDOM_FRIENDLY_UNIT: 'randomFriendlyUnit',
+  RANDOM_UNIT: 'randomUnit',
+  RANDOM_HERO: 'randomHero',
+  RANDOM_HAND_CARD: 'randomFriendlyHandCard',
+  CHOSEN_HAND_CARD: 'chosenFriendlyHandCard',
   OTHER_FRIENDLY_UNIT: 'chosenOtherFriendlyUnit',
   ENEMY_OR_DAMAGED_HERO: 'chosenEnemyUnitOrDamagedFriendlyHero',
   RECOVERABLE_FRIENDLY: 'chosenRecoverableFriendlyUnit',
@@ -127,3 +133,4 @@ export const EFFECT_TARGET = {
   CHOSEN_ENEMY_UNIT: 'chosenEnemyUnit',
   CHOSEN_ENEMY: 'chosenEnemy',
 } as const
+export const COST_OPERATION = { ADD: 'add', SET: 'set' } as const

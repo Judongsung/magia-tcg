@@ -1,0 +1,264 @@
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { registerBattleTestCard } from '../../data/cards/index.ts'
+import { TRIGGER } from '../../constants/effects.ts'
+import type { CardDefinition } from '../../game/cards/definition.ts'
+import { draftPreview } from '../../data/workshop/effectCopy.ts'
+import { availableTriggers } from '../../data/workshop/effectRules.ts'
+import { ConditionFields, AbilityFields } from './EffectFields.tsx'
+import { WorkshopBattle } from './WorkshopBattle.tsx'
+import { CARD_TYPES } from '../../constants/cards.ts'
+import { ABILITY_KIND, CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
+import { createCardDraft, draftCardDefinition, DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft } from '../../data/workshop/cardDraft.ts'
+import { deleteWorkshopCard, loadWorkshopCards, saveWorkshopCard } from '../../data/workshop/savedCards.ts'
+import type { GameText } from '../../locales/types.ts'
+import { CardFrame } from '../shared/CardFrame.tsx'
+import { CardList } from '../shared/CardList.tsx'
+import { CardTagFields } from './CardTagFields.tsx'
+import { CardArtworkField } from './CardArtworkField.tsx'
+import { CardWorkshopDialog } from './CardWorkshopDialog.tsx'
+import './card-workshop.css'
+
+interface CardWorkshopProps {
+  text: GameText
+  onBack: () => void
+  onBackToTitle: () => void
+}
+
+const CONFIRMATION = { SAVE: 'save', DELETE: 'delete' } as const
+type Confirmation = { kind: typeof CONFIRMATION.SAVE; proceed: () => void } | { kind: typeof CONFIRMATION.DELETE }
+const CARD_NAME_PLACEHOLDER = '{name}'
+const STORAGE_QUOTA_ERROR = 'QuotaExceededError'
+
+export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps) {
+  const labels = text.workshop
+  const [storage, setStorage] = useState(() => {
+    try {
+      return { cards: loadWorkshopCards(), message: '' }
+    } catch (error) {
+      console.error('Could not load workshop cards', error)
+
+      return { cards: [], message: labels.readError }
+    }
+  })
+  const [selected, setSelected] = useState<CardDraft | null>(null)
+  const [confirmation, setConfirmation] = useState<Confirmation>()
+  const artworkFrame = useRef<HTMLSpanElement>(null)
+  const [battleTest, setBattleTest] = useState<{ card: CardDefinition; text: GameText }>()
+  const unregisterTest = useRef<() => void>(null)
+  const preview = useMemo(() => selected && draftPreview(selected, text), [selected, text])
+  const savedCard = storage.cards.find(card => card.id === selected?.id)
+
+  useEffect(() => () => unregisterTest.current?.(), [])
+
+  function draftName(draft: CardDraft) {
+    return draft.name.trim() || labels.newCard
+  }
+
+  function storageErrorMessage(error: unknown, fallback: string) {
+    return error instanceof DOMException && error.name === STORAGE_QUOTA_ERROR ? labels.artSaveQuota : fallback
+  }
+
+  function clearMessage() {
+    setStorage(previous => previous.message && previous.message !== labels.readError ? { ...previous, message: '' } : previous)
+  }
+
+  function openDraft(draft: CardDraft | null) {
+    setSelected(draft)
+    clearMessage()
+  }
+
+  function guardNavigation(proceed: () => void) {
+    if (selected && selected !== savedCard && JSON.stringify(selected) !== JSON.stringify(savedCard)) {
+      clearMessage()
+      setConfirmation({ kind: CONFIRMATION.SAVE, proceed })
+
+      return
+    }
+
+    proceed()
+  }
+
+  function update(changes: Partial<CardDraft>) {
+    setSelected(previous => previous ? { ...previous, ...changes } : previous)
+    clearMessage()
+  }
+
+  function changeType(event: ChangeEvent<HTMLSelectElement>) {
+    const type = DRAFT_CARD_TYPES.find(value => value === event.currentTarget.value)
+
+    if (!type || !selected) return
+
+    const triggers = availableTriggers(type)
+    const abilities = selected.abilities.map(row => row.kind !== ABILITY_KIND.TRIGGERED || triggers.includes(row.rule.trigger!)
+      ? row : { ...row, rule: { ...row.rule, trigger: TRIGGER.PLAY } })
+
+    update({ type, abilities })
+  }
+
+  function save() {
+    if (!selected || !preview?.valid) return false
+
+    const card = { ...selected, name: draftName(selected) }
+
+    try {
+      setStorage({ cards: saveWorkshopCard(card), message: labels.saved })
+      setSelected(card)
+
+      return true
+    } catch (error) {
+      console.error('Could not save workshop card', card.id, error)
+
+      setStorage({ ...storage, message: storageErrorMessage(error, labels.saveError) })
+
+      return false
+    }
+  }
+
+  function remove() {
+    if (!savedCard) {
+      openDraft(null)
+
+      return true
+    }
+
+    try {
+      setStorage({ cards: deleteWorkshopCard(savedCard.id), message: labels.deleted })
+      setSelected(null)
+
+      return true
+    } catch (error) {
+      console.error('Could not delete workshop card', savedCard.id, error)
+      setStorage({ ...storage, message: labels.deleteError })
+
+      return false
+    }
+  }
+
+  function testBattle() {
+    if (!selected || !preview?.valid || unregisterTest.current) return
+
+    const card = draftCardDefinition(selected)
+
+    unregisterTest.current = registerBattleTestCard(card)
+    setBattleTest({ card, text: { ...text, cards: { ...text.cards, [selected.id]: preview.copy } } })
+  }
+
+  function leaveTest() {
+    unregisterTest.current?.()
+    unregisterTest.current = null
+    setBattleTest(undefined)
+  }
+
+  if (battleTest) return <WorkshopBattle {...battleTest} onBack={leaveTest} />
+
+  const cancel = () => setConfirmation(undefined)
+
+  return <main className="card-workshop">
+    <header className="card-workshop__header">
+      <h1>{labels.createCard}</h1>
+      <div className="card-workshop__navigation">
+        <button type="button" className="menu-button" onClick={() => guardNavigation(onBack)}>{text.title.previous}</button>
+        <button type="button" className="menu-button" onClick={() => guardNavigation(onBackToTitle)}>{text.title.back}</button>
+      </div>
+    </header>
+    <div className="card-workshop__layout">
+      <div className="card-workshop__rail">
+        <button type="button" className="menu-button" onClick={() => guardNavigation(() => openDraft(createCardDraft()))}>{labels.addCard}</button>
+        <aside className="card-workshop__sidebar" aria-labelledby="workshop-card-list">
+          <h2 id="workshop-card-list">{labels.cardList}</h2>
+          <div className="card-workshop__card-list">
+            <CardList rows={storage.cards.map(card => ({ card: draftCardDefinition(card), name: card.name }))}
+              label={labels.cardList} text={text} selectedId={selected?.id}
+              onSelect={id => {
+                if (selected?.id !== id) guardNavigation(() => openDraft(storage.cards.find(card => card.id === id) ?? null))
+              }} />
+          </div>
+        </aside>
+        {storage.message && <p className="card-workshop__status" role="status">{storage.message}</p>}
+      </div>
+      {selected ? <section key={selected.id} className="card-workshop__editor" aria-label={labels.editCard}>
+        <div className="card-workshop__preview">
+          <CardFrame card={draftCardDefinition(selected)} text={text} copy={preview?.copy ?? { name: draftName(selected), text: selected.effectText }}
+            artworkRef={artworkFrame} />
+        </div>
+        <div className="card-workshop__fields">
+          <CardArtworkField artwork={selected.artwork} frame={artworkFrame}
+            name={draftName(selected)} text={text} onChange={artwork => update({ artwork })} />
+          <label>{labels.cardName}
+            <input value={selected.name} onChange={event => update({ name: event.currentTarget.value })} />
+          </label>
+          <label>{labels.mana}
+            <input type="number" min={CARD_DRAFT_LIMITS.MIN_COST} value={selected.cost}
+              onChange={event => update({ cost: readCardNumber(event.currentTarget, CARD_DRAFT_LIMITS.MIN_COST) })} />
+          </label>
+          <label>{text.catalog.faction}
+            <select value={selected.faction} onChange={event => update({ faction: event.currentTarget.value })}>
+              {DRAFT_CARD_FACTIONS.map(faction => <option value={faction} key={faction}>{text.catalog.factions[faction]}</option>)}
+            </select>
+          </label>
+          <label>{labels.cardType}
+            <select value={selected.type} onChange={changeType}>
+              {DRAFT_CARD_TYPES.map(type => <option value={type} key={type}>{text.cardFrame.types[type]}</option>)}
+            </select>
+          </label>
+          <CardTagFields tags={selected.tags} text={text} onChange={tags => update({ tags })} />
+          <div className="card-workshop__wide">
+            <ConditionFields label={text.workshopEffects.useCondition} conditions={selected.conditions}
+              previews={preview?.conditions ?? []} text={text} onChange={conditions => update({ conditions })} />
+          </div>
+          <AbilityFields rows={selected.abilities} previews={preview?.rows ?? []} cardType={selected.type}
+            text={text} onChange={abilities => update({ abilities })} />
+          {selected.type === CARD_TYPES.PROJECT && <label>{text.workshopEffects.projectGoal}
+            <input type="number" min={1} value={selected.projectGoal ?? 1}
+              onChange={event => update({ projectGoal: readCardNumber(event.currentTarget, 1) })} />
+          </label>}
+          {selected.type === CARD_TYPES.UNIT && <>
+            <label>{text.cardFrame.attack}
+              <input type="number" min={CARD_DRAFT_LIMITS.MIN_ATTACK} value={selected.attack}
+                onChange={event => update({ attack: readCardNumber(event.currentTarget, CARD_DRAFT_LIMITS.MIN_ATTACK) })} />
+            </label>
+            <label>{text.cardFrame.health}
+              <input type="number" min={CARD_DRAFT_LIMITS.MIN_HEALTH} value={selected.health}
+                onChange={event => update({ health: readCardNumber(event.currentTarget, CARD_DRAFT_LIMITS.MIN_HEALTH) })} />
+            </label>
+          </>}
+          <div className="card-workshop__wide card-workshop__actions">
+            <button type="button" className="menu-button card-workshop__wide" disabled={!preview?.valid} onClick={testBattle}>{text.workshopEffects.test}</button>
+            <button type="button" className="menu-button" disabled={!preview?.valid} onClick={save}>{labels.saveCard}</button>
+            <button type="button" className="menu-button" onClick={() => {
+              clearMessage()
+              setConfirmation({ kind: CONFIRMATION.DELETE })
+            }}>{labels.deleteCard}</button>
+          </div>
+        </div>
+      </section> : <p className="card-workshop__empty">{labels.selectCard}</p>}
+    </div>
+    {selected && confirmation?.kind === CONFIRMATION.SAVE && <CardWorkshopDialog
+      title={labels.confirmSave.replace(CARD_NAME_PLACEHOLDER, () => draftName(selected))}
+      message={!preview?.valid ? text.workshopEffects.invalid : storage.message} onCancel={cancel}>
+      <button type="button" className="menu-button" disabled={!preview?.valid} onClick={() => {
+        if (!save()) return
+
+        cancel()
+        confirmation.proceed()
+      }}>{labels.saveCard}</button>
+      <button type="button" className="menu-button" onClick={() => {
+        cancel()
+        confirmation.proceed()
+      }}>{labels.discard}</button>
+      <button type="button" className="menu-button" onClick={cancel}>{labels.cancel}</button>
+    </CardWorkshopDialog>}
+    {selected && confirmation?.kind === CONFIRMATION.DELETE && <CardWorkshopDialog
+      title={labels.confirmDelete.replace(CARD_NAME_PLACEHOLDER, () => savedCard?.name ?? draftName(selected))}
+      message={storage.message} onCancel={cancel}>
+      <button type="button" className="menu-button" onClick={() => { if (remove()) cancel() }}>{labels.deleteCard}</button>
+      <button type="button" className="menu-button" onClick={cancel}>{labels.cancel}</button>
+    </CardWorkshopDialog>}
+  </main>
+}
+
+function readCardNumber(input: HTMLInputElement, minimum: number) {
+  const value = input.valueAsNumber
+
+  return Number.isFinite(value) ? Math.max(minimum, Math.trunc(value)) : minimum
+}

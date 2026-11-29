@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { HoverPopup } from '../shared/HoverPopup.tsx'
-import { useDeckReorder } from './useDeckReorder.ts'
+import { useItemReorder } from '../shared/useItemReorder.ts'
 import type { GameText } from '../../locales/types.ts'
 import './deck-picker.css'
 
@@ -16,7 +16,7 @@ export function DeckPicker({ options, currentId, text, onAdd, onReorder }: DeckP
   const grid = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<{ anchor: HTMLElement; content: ReactNode } | null>(null)
   const dismiss = useCallback(() => setHover(null), [])
-  const reorder = useDeckReorder(onReorder)
+  const reorder = useItemReorder(onReorder)
 
   useLayoutEffect(() => {
     grid.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
@@ -27,7 +27,7 @@ export function DeckPicker({ options, currentId, text, onAdd, onReorder }: DeckP
       <div className="deck-picker__grid" ref={grid} {...reorder.bindings}>
         {options.map(item => (
           <button className="deck-picker__tile" type="button" key={item.id}
-            data-deck-id={onReorder ? item.id : undefined} data-drop-target={item.id === reorder.targetId || undefined}
+            data-reorder-id={onReorder ? item.id : undefined} data-drop-target={item.id === reorder.targetId || undefined}
             onDragStart={event => event.preventDefault()}
             onPointerEnter={event => {
               if (item.preview && event.pointerType !== 'touch') setHover({ anchor: event.currentTarget, content: item.preview })
@@ -35,7 +35,7 @@ export function DeckPicker({ options, currentId, text, onAdd, onReorder }: DeckP
             onFocus={event => { if (item.preview) setHover({ anchor: event.currentTarget, content: item.preview }) }} onBlur={dismiss}
             aria-pressed={currentId ? item.id === currentId : undefined} onClick={item.select}>
             {item.art}
-            {onReorder && <span className="deck-picker__grip" title={text.freeBattle.reorder} aria-hidden="true">⠿</span>}
+            {onReorder && <span data-reorder-handle className="deck-picker__grip" title={text.freeBattle.reorder} aria-hidden="true">⠿</span>}
             <span className="deck-picker__name">{item.name}</span>
           </button>
         ))}

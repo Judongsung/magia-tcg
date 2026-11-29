@@ -14,7 +14,7 @@ import { effectSelections, playCommitments, playSelections, supportsCard } from 
 import { resolveSummonPlacement, resumeChoice, runEffects } from './effects.ts'
 import { activateHeroPower, playEntry } from './play.ts'
 import { summonPlacementActions } from './effects/summon.ts'
-import { queueTrigger } from './events.ts'
+import { publishBoardEvent } from './hooks.ts'
 import { resolveMulligan } from './setup.ts'
 import { recordBattleEvent } from './history.ts'
 import type { BattleAction, BattleCard, BattleState, EffectSelections, PlayerIndex } from './types.ts'
@@ -157,9 +157,7 @@ const ACTION_HANDLERS: ActionHandlers = {
   [BATTLE_ACTION.PLACE_SUMMON]: (state, _owner, action) => resolveSummonPlacement(state, action.slot),
   [BATTLE_ACTION.ATTACK]: (state, owner, action) => resolveAttack(state, owner, action.attackerId, action.target),
   [BATTLE_ACTION.END_TURN](state, owner) {
-    for (const unit of state.players[owner].board) {
-      if (unit) queueTrigger(state, owner, unit, TRIGGER.TURN_END)
-    }
+    publishBoardEvent(state, owner, TRIGGER.TURN_END)
     state.actionSteps.push({ kind: RESOLUTION_STEP.TURN, owner, phase: TURN_STEP.END })
   },
   [BATTLE_ACTION.POWER](state, owner, action) {

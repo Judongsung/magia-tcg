@@ -101,6 +101,12 @@ export interface CardEffect extends CardRule {
   branches?: (CardRule & { effects: CardEffect[] })[]
 }
 
+export interface CardArtCrop {
+  x: number
+  y: number
+  zoom: number
+}
+
 export interface CardDefinition {
   id: string
   faction: string
@@ -110,7 +116,7 @@ export interface CardDefinition {
   effects: CardEffect[]
   tags: string[]
   artUrl?: string
-  artCrop?: { x: number; y: number; zoom: number }
+  artCrop?: CardArtCrop & { origin?: Pick<CardArtCrop, 'x' | 'y'> }
   attack?: number
   health?: number
   project?: {

@@ -1,4 +1,5 @@
 import { LOG_SUBJECT } from '../../constants/battleEvents.ts'
+import type { BattleHooks } from './hooks.ts'
 import type { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battleEvents.ts'
 import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET, PLAYER_INDICES } from '../../constants/battle.ts'
 import type { TRIGGER } from '../../constants/effects.ts'
@@ -177,6 +178,7 @@ export interface BattleResult {
 }
 
 export interface BattleState {
+  hooks?: BattleHooks
   deferOpponentChoices?: boolean
   history: BattleLogEntry[]
   phase: (typeof BATTLE_PHASE)[keyof typeof BATTLE_PHASE]

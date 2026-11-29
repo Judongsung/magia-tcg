@@ -14,6 +14,7 @@ const SESSION_MODE = {
 } as const
 
 const BattlePreview = import.meta.env.DEV ? lazy(() => import('./samples/BattlePreview.tsx')) : null
+const WorkshopScreen = import.meta.env.DEV ? lazy(() => import('./ui/workshop/WorkshopScreen.tsx')) : null
 const BattleScreen = lazy(() => import('./ui/battle/BattleScreen.tsx').then(module => ({ default: module.BattleScreen })))
 const AdventureScreen = lazy(() => import('./ui/adventure/AdventureScreen.tsx'))
 const TutorialScreen = lazy(() => import('./ui/tutorial/TutorialScreen.tsx'))
@@ -27,6 +28,7 @@ type BattleSession = { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks }
 export default function App() {
   const [adventuring, setAdventuring] = useState(false)
   const [training, setTraining] = useState(false)
+  const [workshopOpen, setWorkshopOpen] = useState(false)
   const [battle, setBattle] = useState<BattleSession | null>(() => {
     if (!import.meta.env.DEV) return null
 
@@ -70,6 +72,13 @@ export default function App() {
     </Suspense>
   }
 
+  if (WorkshopScreen && workshopOpen) {
+    return <Suspense fallback={<p role="status">{text.title.workshop}</p>}>
+      <WorkshopScreen text={text} onBack={() => setWorkshopOpen(false)} />
+    </Suspense>
+  }
+
   return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onTutorial={() => setTraining(true)} onStart={decks => setBattle({ mode: SESSION_MODE.MATCH, decks })}
+    onWorkshop={WorkshopScreen ? () => setWorkshopOpen(true) : undefined}
     onSample={import.meta.env.DEV ? decks => setBattle({ mode: SESSION_MODE.SAMPLE, decks, fromOpening: false }) : undefined} />
 }

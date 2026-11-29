@@ -1,15 +1,22 @@
 import { cardsById } from '../../../data/cards/index.ts'
+import { EFFECT_TARGET } from '../../../constants/effects.ts'
+import { resolvedIds } from './targets.ts'
 import { effectiveCardCost } from '../cardCost.ts'
 import { randomIndex } from '../random.ts'
 import type { EffectHandler } from './types.ts'
 
 export const reduceRandomHandCost: EffectHandler = {
-  apply({ state, owner, effect }) {
+  apply(context) {
+    const { state, owner, effect } = context
     const hand = state.players[owner].hand
 
     if (!hand.length) return
 
-    const entry = hand[randomIndex(state, hand.length)]
+    const entry = effect.target === EFFECT_TARGET.CHOSEN_HAND_CARD
+      ? hand.find(card => card.instanceId === resolvedIds(context)[0])
+      : hand[randomIndex(state, hand.length)]
+
+    if (!entry) return
     const minimum = effect.minimumCost ?? 0
     const reduction = Math.min(effect.amount ?? 1, effectiveCardCost(entry, cardsById.get(entry.cardId)!, state, owner) - minimum)
 

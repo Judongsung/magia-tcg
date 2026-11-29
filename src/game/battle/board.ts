@@ -1,4 +1,5 @@
 import { CARD_TAG } from '../../constants/cards.ts'
+import { activateAbilities } from './hooks.ts'
 import { BATTLE_EVENT } from '../../constants/battleEvents.ts'
 import { inFormation } from './auras.ts'
 import { MECHANICS } from '../../constants/battleMechanics.ts'
@@ -8,7 +9,7 @@ import { addStat } from './conditions.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { cardSubject, recordBattleEvent } from './history.ts'
 import type { SummonTransform } from '../cards/definition.ts'
-import type { BattleCard, BattlePlayer, BattleState, PlayerIndex } from './types.ts'
+import type { BattleCard, BattlePlayer, BattleState, BattleUnit, PlayerIndex } from './types.ts'
 
 export function boardPosition(owner: PlayerIndex, slot: number, boardSize: number) {
   return owner === 0 ? slot + 1 : boardSize - slot
@@ -25,6 +26,11 @@ export function emptySlots(player: BattlePlayer) {
   if (!summonCapacity(player)) return []
 
   return player.board.flatMap((unit, slot) => unit === null ? [slot] : [])
+}
+
+export function enterBoard(state: BattleState, owner: PlayerIndex, slot: number, unit: BattleUnit) {
+  state.players[owner].board[slot] = unit
+  activateAbilities(state, owner, slot, unit)
 }
 
 export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, entry: BattleCard, transform?: SummonTransform, count = true) {
@@ -47,7 +53,7 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
     addStat(player, STAT.SUMMONS)
     player.summonedByCard[card.id] = (player.summonedByCard[card.id] ?? 0) + 1
   }
-  board[slot] = {
+  const unit: BattleUnit = {
     cardId: entry.cardId,
     instanceId: entry.instanceId,
     attack, health, maxHealth: health, tags,
@@ -57,10 +63,10 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
     attacked: false,
   }
 
-  const unit = board[slot]!
   const project = player.project
   const reserve = player.stats[STAT.ARMOR_RESERVE] ?? 0
 
+  enterBoard(state, owner, slot, unit)
   if (count && reserve && card.cost >= MECHANICS.HEAVY_MACHINE_COST && card.tags.includes(CARD_TAG.MACHINE)) {
     unit.health += reserve
     unit.maxHealth += reserve

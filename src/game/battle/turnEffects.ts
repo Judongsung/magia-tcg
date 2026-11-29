@@ -9,7 +9,7 @@ import { emptySlots } from './board.ts'
 import { effectiveCardCost } from './cardCost.ts'
 import { dealDamage } from './damage.ts'
 import { playSelections } from './effectPlan.ts'
-import { queueTrigger } from './events.ts'
+import { publishBoardEvent } from './hooks.ts'
 import { randomIndex } from './random.ts'
 import { beginTurn, drawCards } from './setup.ts'
 import { tickStatus } from './status.ts'
@@ -56,11 +56,7 @@ const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
     beginTurn(state, opponent(owner))
   },
   [TURN_STEP.START](state, owner) {
-    const player = state.players[owner]
-
-    for (const unit of player.board) {
-      if (unit) queueTrigger(state, owner, unit, TRIGGER.TURN_START)
-    }
+    publishBoardEvent(state, owner, TRIGGER.TURN_START)
   },
   [TURN_STEP.POISON](state, owner) {
     const player = state.players[owner]

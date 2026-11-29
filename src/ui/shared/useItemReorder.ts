@@ -13,7 +13,7 @@ interface Gesture {
   frame?: number
 }
 
-export function useDeckReorder(move?: (from: string, to: string) => void) {
+export function useItemReorder(move?: (from: string, to: string) => void, handleOnly = false) {
   const gesture = useRef<Gesture | null>(null)
   const suppressClick = useRef(false)
   const [targetId, setTargetId] = useState<string>()
@@ -33,20 +33,20 @@ export function useDeckReorder(move?: (from: string, to: string) => void) {
     suppressClick.current = false
 
     const element = event.target as HTMLElement
-    const tile = element.closest<HTMLElement>('[data-deck-id]')
-    const id = tile?.dataset.deckId
+    const tile = element.closest<HTMLElement>('[data-reorder-id]')
+    const id = tile?.dataset.reorderId
 
     if (!move || !id || !tile) return
-    if (event.pointerType === 'touch' && !element.closest('.deck-picker__grip')) return
+    if ((handleOnly || event.pointerType === 'touch') && !element.closest('[data-reorder-handle]')) return
 
     tile.setPointerCapture(event.pointerId)
     gesture.current = { id, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY }
   }
 
   function targetAt(grid: HTMLElement, current: Gesture) {
-    const tile = document.elementFromPoint(current.x, current.y)?.closest<HTMLElement>('[data-deck-id]')
+    const tile = document.elementFromPoint(current.x, current.y)?.closest<HTMLElement>('[data-reorder-id]')
 
-    return tile && grid.contains(tile) ? tile.dataset.deckId : undefined
+    return tile && grid.contains(tile) ? tile.dataset.reorderId : undefined
   }
 
   function track(event: PointerEvent<HTMLDivElement>) {
