@@ -29,9 +29,9 @@
   width: 1.5rem;
   height: 2rem;
   margin-bottom: 1rem;
-  border: 1px solid currentColor;
+  border: 1px solid var(--foreground);
   border-radius: 3px;
-  color: #aaa;
+  background: var(--foreground);
   transform: rotate(8deg);
 }
 
@@ -40,6 +40,7 @@
   position: absolute;
   inset: -1px;
   border: inherit;
+  border-color: #aaa;
   border-radius: inherit;
   background: var(--background);
   transform: translateX(-.38rem) rotate(-16deg);
