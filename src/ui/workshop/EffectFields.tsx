@@ -10,7 +10,7 @@ import { WORKSHOP_STATS } from '../../data/workshop/effectRules.ts'
 import { statLabel } from '../../locales/battleText.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { availableTriggers, EFFECT_SPECS, newCondition, newRule, WORKSHOP_CONDITIONS, type DraftCondition, type DraftEffect } from '../../data/workshop/effectRules.ts'
+import { availableTriggers, EFFECT_SPECS, HERO_EFFECT_SPECS, newCondition, newRule, WORKSHOP_CONDITIONS, type DraftCondition, type DraftEffect } from '../../data/workshop/effectRules.ts'
 import { abilityTemplate, conditionTemplate, type DescriptionPreview, type draftPreview } from '../../data/workshop/effectCopy.ts'
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { useItemReorder } from '../shared/useItemReorder.ts'
@@ -132,6 +132,7 @@ export function ConditionFields({ label, conditions = [], previews, text, onChan
 }
 
 interface AbilityFieldsProps {
+  heroPower?: boolean
   previews: ReturnType<typeof draftPreview>['rows']
   rows: DraftAbility[]
   cardType: CardDefinition['type']
@@ -139,7 +140,7 @@ interface AbilityFieldsProps {
   onChange: (rows: DraftAbility[]) => void
 }
 
-export function AbilityFields({ rows, previews, cardType, text, onChange }: AbilityFieldsProps) {
+export function AbilityFields({ rows, previews, cardType, text, onChange, heroPower }: AbilityFieldsProps) {
   const labels = text.workshopEffects
   const [opened, setOpened] = useState<Set<string>>(() => new Set())
   const [choosing, setChoosing] = useState(false)
@@ -187,7 +188,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange }: Abil
   return <section className="card-workshop__wide workshop-effects">
     <button type="button" className="menu-button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>{labels.addAbility}</button>
     {choosing && <div className="workshop-setting__inputs">
-      {Object.values(ABILITY_KIND).map(kind => <button type="button" key={kind} onClick={() => add(kind)}
+      {Object.values(ABILITY_KIND).filter(kind => !heroPower || kind !== ABILITY_KIND.REPLACEMENT).map(kind => <button type="button" key={kind} onClick={() => add(kind)}
         disabled={(kind !== ABILITY_KIND.TRIGGERED && cardType !== CARD_TYPES.UNIT)
           || (kind === ABILITY_KIND.REPLACEMENT && rows.some(row => row.kind === kind))}>{labels.kinds[kind]}</button>)}
     </div>}
@@ -205,12 +206,12 @@ export function AbilityFields({ rows, previews, cardType, text, onChange }: Abil
           drag={{ id: row.id, label: labels.reorder, target: row.id === reorder.targetId }}>
           {row.kind === ABILITY_KIND.CONTINUOUS && <SelectField label={labels.activationCondition}
             value={hasEffectRule(row) ? row.rule.trigger : ALWAYS_ACTIVE}
-            options={CONTINUOUS_CONDITIONS} names={{ ...labels.triggers, [ALWAYS_ACTIVE]: labels.alwaysActive }} onChange={trigger => {
+            options={CONTINUOUS_CONDITIONS} names={{ ...labels.triggers, [ALWAYS_ACTIVE]: heroPower ? text.workshop.heroAlways : labels.alwaysActive }} onChange={trigger => {
               if (trigger === ALWAYS_ACTIVE) update(createAbility.continuous(row.id))
               else if (hasEffectRule(row)) update({ ...row, rule: { ...row.rule, trigger, targetKey: row.rule.targetKey && crypto.randomUUID() } })
               else update({ id: row.id, kind: ABILITY_KIND.CONTINUOUS, rule: newRule(EFFECT.DAMAGE, trigger) })
             }} />}
-          {hasEffectRule(row) && <TriggeredFields row={row} rows={rows} index={index} cardType={cardType}
+          {hasEffectRule(row) && <TriggeredFields heroPower={heroPower} row={row} rows={rows} index={index} cardType={cardType}
             text={text} preview={preview} onChange={rule => update({ ...row, rule })} />}
           {row.kind !== ABILITY_KIND.TRIGGERED && cardType !== CARD_TYPES.UNIT && <p>{labels.unitOnly}</p>}
           {hasContinuousEffect(row) && <div className="workshop-setting__inputs">
@@ -241,13 +242,15 @@ export function AbilityFields({ rows, previews, cardType, text, onChange }: Abil
   </section>
 }
 
-function TriggeredFields({ row, rows, index, cardType, text, preview, onChange }: {
+function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview, onChange }: {
+  heroPower?: boolean
   row: DraftEffect & { kind: AbilityKind }; rows: DraftAbility[]; index: number; cardType: CardDefinition['type']; text: GameText
   preview: AbilityFieldsProps['previews'][number]; onChange: (rule: DraftEffect['rule']) => void
 }) {
   const { rule } = row
   const labels = text.workshopEffects
-  const spec = EFFECT_SPECS[rule.type]
+  const specs = heroPower ? HERO_EFFECT_SPECS : EFFECT_SPECS
+  const spec = specs[rule.type]
   const previous = rows.slice(0, index).filter(hasEffectRule)
     .filter(other => other.rule.targetKey && other.rule.target === rule.target && other.rule.trigger === rule.trigger)
   const shared = previous.find(other => other.rule.targetKey === rule.targetKey)
@@ -255,10 +258,10 @@ function TriggeredFields({ row, rows, index, cardType, text, preview, onChange }
 
   return <>
     <div className="workshop-setting__inputs">
-      {row.kind === ABILITY_KIND.TRIGGERED && <SelectField label={labels.trigger} value={rule.trigger}
+      {!heroPower && row.kind === ABILITY_KIND.TRIGGERED && <SelectField label={labels.trigger} value={rule.trigger}
         options={availableTriggers(cardType).filter(trigger => !isBoardEvent(trigger))} names={labels.triggers}
         onChange={trigger => changeRule({ trigger, targetKey: rule.targetKey && crypto.randomUUID() })} />}
-      <SelectField label={labels.effect} value={rule.type} options={Object.keys(EFFECT_SPECS)} names={labels.names}
+      <SelectField label={labels.effect} value={rule.type} options={Object.keys(specs)} names={labels.names}
         onChange={type => onChange({ ...newRule(type, rule.trigger), conditions: rule.conditions })} />
       {!!spec.targets.length && <SelectField label={labels.target} value={rule.target} options={spec.targets} names={labels.targets}
         onChange={target => changeRule({ target, optionalTarget: undefined, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
@@ -274,7 +277,7 @@ function TriggeredFields({ row, rows, index, cardType, text, preview, onChange }
           <option value="">{labels.independent}</option>
           {previous.map(other => <option key={other.id} value={other.id}>{labels.reuse.replace(OPTION_NUMBER_PLACEHOLDER, String(rows.indexOf(other) + 1))}</option>)}
         </select></label>}
-      <RuleParameters rule={rule} text={text} onChange={changeRule} />
+      <RuleParameters specs={specs} rule={rule} text={text} onChange={changeRule} />
     </div>
     <ConditionFields label={labels.condition} conditions={rule.conditions} previews={preview.conditions} text={text}
       onChange={conditions => changeRule({ conditions })} />

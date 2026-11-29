@@ -51,7 +51,7 @@ function migrateCard(value: unknown): unknown {
   return { ...fields, abilities }
 }
 
-function isArtwork(value: unknown): boolean {
+export function isArtwork(value: unknown): boolean {
   if (typeof value !== 'object' || value === null) return false
 
   const artwork = value as Partial<CardDraftArtwork>

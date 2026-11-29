@@ -5,10 +5,10 @@ import { DeckPicker } from '../decks/DeckPicker.tsx'
 import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
 import { heroesByFaction } from './factionOrder.ts'
 
-export function HeroPicker({ text, selectedId, onSelect, previewPower }: {
-  text: GameText; selectedId?: string; onSelect: (hero: HeroDefinition) => void; previewPower?: boolean
+export function HeroPicker({ text, selectedId, onSelect, previewPower, options: available = heroesByFaction }: {
+  options?: HeroDefinition[]; text: GameText; selectedId?: string; onSelect: (hero: HeroDefinition) => void; previewPower?: boolean
 }) {
-  const options = heroesByFaction.map(hero => ({
+  const options = available.map(hero => ({
     id: hero.id,
     name: `${text.catalog.factions[hero.faction]} · ${text.heroes[hero.id].name}`,
     art: <DeckHeroArt deck={{ heroId: hero.id }} />,

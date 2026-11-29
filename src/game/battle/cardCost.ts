@@ -1,6 +1,5 @@
-import { costSources } from './hooks.ts'
+import { costSources, sourceCostModifiers } from './hooks.ts'
 import { COST_OPERATION } from '../../constants/effects.ts'
-import { cardsById } from '../../data/cards/index.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
 import { matchesCard } from './conditions.ts'
 import { effectOwner } from './effects/targets.ts'
@@ -11,9 +10,9 @@ export function effectiveCardCost(entry: BattleCard, card: CardDefinition, state
   let override: { amount: number; priority: number } | undefined
 
   if (state && owner !== undefined) {
-    for (const { owner: side, source } of costSources(state)) {
-      for (const modifier of cardsById.get(source.cardId)!.costModifiers!) {
-        if (effectOwner(side, modifier.side) !== owner || !matchesCard(card, modifier.filter)) continue
+    for (const registration of costSources(state)) {
+      for (const modifier of sourceCostModifiers(registration) ?? []) {
+        if (effectOwner(registration.owner, modifier.side) !== owner || !matchesCard(card, modifier.filter)) continue
 
         if (modifier.operation === COST_OPERATION.ADD) cost += modifier.amount
         if (modifier.operation === COST_OPERATION.SET && (modifier.priority ?? 0) >= (override?.priority ?? -Infinity)) {

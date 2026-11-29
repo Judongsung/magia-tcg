@@ -1,7 +1,7 @@
 import { CARD_TYPES } from '../../constants/cards.ts'
 import { STAT } from '../../constants/battleStats.ts'
 import { COST_OPERATION, EFFECT, EFFECT_TARGET } from '../../constants/effects.ts'
-import { hasContinuousEffect, hasEffectRule, type ContinuousAbility, type DraftAbility } from './abilities.ts'
+import { hasContinuousEffect, hasEffectRule, type DraftAbility } from './abilities.ts'
 import { FACTION, FACTION_ORDER } from '../../constants/factions.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, type ContinuousEffect } from '../../constants/workshop.ts'
 import type { CardArtCrop, CardDefinition } from '../../game/cards/definition.ts'
@@ -65,30 +65,29 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
     ...(draft.type === CARD_TYPES.UNIT ? { attack: draft.attack, health: draft.health } : {}),
   }
 
-  if (unit) {
-    for (const ability of abilities) {
-      if (hasContinuousEffect(ability)) CONTINUOUS_HANDLERS[ability.effect](card, ability)
-    }
-  }
+  const modifiers = unit ? draftCostModifiers(abilities) : []
+
+  if (modifiers.length) card.costModifiers = modifiers
 
   return card
 }
 
-function addCostModifier(card: CardDefinition, ability: ContinuousAbility, amount: number) {
-  card.costModifiers ??= []
-  card.costModifiers.push({ side: ability.side, operation: COST_OPERATION.ADD, amount, filter: { type: ability.type } })
+const SIGNED_COST = {
+  [CONTINUOUS_EFFECT.COST_INCREASE]: (amount: number) => amount,
+  [CONTINUOUS_EFFECT.COST_DECREASE]: (amount: number) => -amount,
+} satisfies Record<ContinuousEffect, (amount: number) => number>
+
+export function draftCostModifiers(abilities: DraftAbility[]) {
+  return abilities.filter(hasContinuousEffect).map(row => ({
+    side: row.side, operation: COST_OPERATION.ADD, amount: SIGNED_COST[row.effect](row.amount), filter: { type: row.type },
+  }))
 }
 
-const CONTINUOUS_HANDLERS = {
-  [CONTINUOUS_EFFECT.COST_INCREASE]: (card, ability) => addCostModifier(card, ability, ability.amount),
-  [CONTINUOUS_EFFECT.COST_DECREASE]: (card, ability) => addCostModifier(card, ability, -ability.amount),
-} satisfies Record<ContinuousEffect, (card: CardDefinition, ability: ContinuousAbility) => void>
-
-function battleConditions(conditions?: DraftCondition[]) {
+export function battleConditions(conditions?: DraftCondition[]) {
   return conditions?.map(({ template: _template, ...condition }) => condition)
 }
 
-function battleEffect(rule: DraftEffect['rule']): DraftEffect['rule'] {
+export function battleEffect(rule: DraftEffect['rule']): DraftEffect['rule'] {
   const effect = { ...rule, conditions: battleConditions(rule.conditions) }
 
   // The original discount rolls against the hand at resolution, after earlier effects.

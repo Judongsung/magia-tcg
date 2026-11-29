@@ -8,13 +8,14 @@ import type { GameText } from '../../locales/types.ts'
 import { RuleModifiers } from './RuleModifiers.tsx'
 
 interface RuleProps {
+  specs?: typeof EFFECT_SPECS
   rule: CardEffect
   text: GameText
   onChange: (changes: Partial<CardEffect>) => void
 }
 
-function SubEffects({ effects, text, branch, onChange }: {
-  effects: CardEffect[]; text: GameText; branch: boolean; onChange: (effects: CardEffect[]) => void
+function SubEffects({ effects, text, branch, specs, onChange }: {
+  specs: typeof EFFECT_SPECS; effects: CardEffect[]; text: GameText; branch: boolean; onChange: (effects: CardEffect[]) => void
 }) {
   const labels = text.workshopEffects
 
@@ -24,20 +25,20 @@ function SubEffects({ effects, text, branch, onChange }: {
 
   return <div className="workshop-sub-effects">
     {effects.map((effect, index) => {
-      const spec = EFFECT_SPECS[effect.type]
+      const spec = specs[effect.type]
       const targets = branch && spec.targets.length ? [...spec.targets, EFFECT_TARGET.BRANCH_TARGET] : spec.targets
       const patch = (changes: Partial<CardEffect>) => replace(index, { ...effect, ...changes })
 
       return <fieldset key={index}><legend>{index + 1}. {labels.names[effect.type]}</legend>
         <label>{labels.effect}<select value={effect.type} onChange={event => replace(index, nestedRule(event.currentTarget.value))}>
-          {Object.keys(EFFECT_SPECS).map(id => <option key={id} value={id}>{labels.names[id]}</option>)}
+          {Object.keys(specs).map(id => <option key={id} value={id}>{labels.names[id]}</option>)}
         </select></label>
         {!!targets.length && <label>{labels.target}<select value={effect.target} onChange={event => {
           const target = event.currentTarget.value
 
           patch({ target, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })
         }}>{targets.map(id => <option key={id} value={id}>{labels.targets[id]}</option>)}</select></label>}
-        <RuleParameters rule={effect} text={text} onChange={patch} />
+        <RuleParameters specs={specs} rule={effect} text={text} onChange={patch} />
         <button type="button" disabled={effects.length === 1} onClick={() => onChange(effects.filter((_, position) => position !== index))}>{labels.remove}</button>
       </fieldset>
     })}
@@ -45,9 +46,9 @@ function SubEffects({ effects, text, branch, onChange }: {
   </div>
 }
 
-export function RuleParameters({ rule, text, onChange }: RuleProps) {
+export function RuleParameters({ rule, text, specs = EFFECT_SPECS, onChange }: RuleProps) {
   const labels = text.workshopEffects
-  const spec = EFFECT_SPECS[rule.type]
+  const spec = specs[rule.type]
   const params = spec.params ?? []
   const cardName = (id: string) => text.cards[id].name
   const zoneName = (id: string) => labels.zones[id]
@@ -80,7 +81,7 @@ export function RuleParameters({ rule, text, onChange }: RuleProps) {
     {params.includes(RULE_PARAM.SIDE) && select(labels.side, rule.side ?? EFFECT_SIDE.FRIENDLY, Object.values(EFFECT_SIDE), id => labels.sides[id], side => onChange({ side }))}
     {params.includes(RULE_PARAM.STATUS) && select(labels.status, rule.status, WORKSHOP_STATUSES, keywordName, status => onChange({ status }))}
     {params.includes(RULE_PARAM.TAG) && select(labels.params.tag, rule.tag, Object.values(COMBAT_TAGS), keywordName, tag => onChange({ tag }))}
-    {params.includes(RULE_PARAM.SECONDARY) && select(labels.params.secondaryTarget, rule.secondaryTarget, SECONDARY_TARGETS, id => labels.targets[id],
+    {params.includes(RULE_PARAM.SECONDARY) && select(labels.params.secondaryTarget, rule.secondaryTarget, SECONDARY_TARGETS.filter(id => specs[EFFECT.BUFF].targets.includes(id)), id => labels.targets[id],
       secondaryTarget => onChange({ secondaryTarget, secondaryTargetKey: secondaryTarget.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined }))}
     {spec.numbers.map(field => {
       const minimum = numericMinimum(field)
@@ -102,7 +103,7 @@ export function RuleParameters({ rule, text, onChange }: RuleProps) {
         return <fieldset key={option.id}><legend>{label}</legend>
           {rule.type === EFFECT.CHOOSE_ONE && <label>{labels.optionName}<input value={String(option.name ?? label)}
             onChange={event => change({ name: event.currentTarget.value })} /></label>}
-          <SubEffects effects={option.effects} text={text} branch={false} onChange={effects => change({ effects })} />
+          <SubEffects specs={specs} effects={option.effects} text={text} branch={false} onChange={effects => change({ effects })} />
           <button type="button" disabled={options.length === 1} onClick={() => onChange({ options: options.filter(item => item !== option) })}>{labels.removeOption}</button>
         </fieldset>
       })}
@@ -110,7 +111,7 @@ export function RuleParameters({ rule, text, onChange }: RuleProps) {
     </div>}
     {rule.branches?.map((branch, index) => <fieldset className="card-workshop__wide" key={index}>
       <legend>{labels.branches[String(branch.kind)]}</legend>
-      <SubEffects effects={branch.effects} text={text} branch onChange={effects => onChange({
+      <SubEffects specs={specs} effects={branch.effects} text={text} branch onChange={effects => onChange({
         branches: rule.branches!.map(item => item === branch ? { ...item, effects } : item),
       })} />
     </fieldset>)}

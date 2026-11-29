@@ -10,6 +10,7 @@ export const BATTLE_FIELD = {
 } as const
 
 export const BATTLE_RULES = {
+  HERO_HEALTH: 30,
   BOARD_SLOTS: 6,
   EQUIPMENT_LIMIT: 1,
   LINK_LIMIT: 2,
