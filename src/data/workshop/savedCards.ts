@@ -125,6 +125,14 @@ export function saveWorkshopCard(card: CardDraft) {
   return writeWorkshopCards(cards)
 }
 
+export function addWorkshopCard(card: CardDraft) {
+  const cards = loadWorkshopCards()
+
+  if (cards.some(entry => entry.id === card.id)) return { cards, added: false }
+
+  return { cards: writeWorkshopCards([...cards, card]), added: true }
+}
+
 export function deleteWorkshopCard(cardId: string) {
   return writeWorkshopCards(loadWorkshopCards().filter(card => card.id !== cardId))
 }

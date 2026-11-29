@@ -88,6 +88,8 @@ export interface GameText {
     createCard: string; createHero: string; editorPending: string
     cardList: string; addCard: string; newCard: string; selectCard: string; editCard: string
     importArt: string; adjustArt: string; applyArt: string; importArtError: string; artSaveQuota: string
+    exportCardImage: string; importCardImage: string; exportCardImageError: string; importCardImageError: string
+    cardImageImported: string; cardImageDuplicate: string
     cardName: string; mana: string; cardType: string; tags: string
     addTag: string; removeTag: string; saveCard: string; deleteCard: string; confirmDelete: string
     confirmSave: string; discard: string; cancel: string

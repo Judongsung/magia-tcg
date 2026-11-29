@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { registerBattleTestCard } from '../../data/cards/index.ts'
+import { PNG_MIME_TYPE } from '../../constants/assets.ts'
 import { TRIGGER } from '../../constants/effects.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import { draftPreview } from '../../data/workshop/effectCopy.ts'
@@ -9,7 +10,10 @@ import { WorkshopBattle } from './WorkshopBattle.tsx'
 import { CARD_TYPES } from '../../constants/cards.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
 import { createCardDraft, draftCardDefinition, DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft } from '../../data/workshop/cardDraft.ts'
-import { deleteWorkshopCard, loadWorkshopCards, saveWorkshopCard } from '../../data/workshop/savedCards.ts'
+import { readWorkshopCardImage, writeWorkshopCardImage } from '../../data/workshop/cardImage.ts'
+import { addWorkshopCard, deleteWorkshopCard, loadWorkshopCards, saveWorkshopCard } from '../../data/workshop/savedCards.ts'
+import { downloadImage } from '../../images/downloadImage.ts'
+import { elementToPng } from '../../images/elementToPng.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardFrame } from '../shared/CardFrame.tsx'
 import { CardList } from '../shared/CardList.tsx'
@@ -28,6 +32,7 @@ const CONFIRMATION = { SAVE: 'save', DELETE: 'delete' } as const
 type Confirmation = { kind: typeof CONFIRMATION.SAVE; proceed: () => void } | { kind: typeof CONFIRMATION.DELETE }
 const CARD_NAME_PLACEHOLDER = '{name}'
 const STORAGE_QUOTA_ERROR = 'QuotaExceededError'
+const CARD_IMAGE_EXTENSION = '.png'
 
 export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps) {
   const labels = text.workshop
@@ -42,7 +47,10 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
   })
   const [selected, setSelected] = useState<CardDraft | null>(null)
   const [confirmation, setConfirmation] = useState<Confirmation>()
+  const [transferringImage, setTransferringImage] = useState(false)
   const artworkFrame = useRef<HTMLSpanElement>(null)
+  const imageInput = useRef<HTMLInputElement>(null)
+  const cardPreview = useRef<HTMLDivElement>(null)
   const [battleTest, setBattleTest] = useState<{ card: CardDefinition; text: GameText }>()
   const unregisterTest = useRef<() => void>(null)
   const preview = useMemo(() => selected && draftPreview(selected, text), [selected, text])
@@ -114,6 +122,57 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
     }
   }
 
+  async function exportImage() {
+    const frame = cardPreview.current?.firstElementChild
+
+    if (!(frame instanceof HTMLElement) || !selected || !preview?.valid) return
+
+    const card = { ...selected, name: draftName(selected) }
+
+    clearMessage()
+    setTransferringImage(true)
+
+    try {
+      const image = await writeWorkshopCardImage(await elementToPng(frame), card)
+      const filename = card.name.replace(/[<>:"/\\|?*]/g, '_') + CARD_IMAGE_EXTENSION
+
+      downloadImage(image, filename)
+    } catch (error) {
+      console.error('Could not export workshop card image', card.id, error)
+      setStorage(previous => ({ ...previous, message: labels.exportCardImageError }))
+    } finally {
+      setTransferringImage(false)
+    }
+  }
+
+  async function importImage(file: File) {
+    clearMessage()
+    setTransferringImage(true)
+
+    try {
+      const card = await readWorkshopCardImage(file)
+
+      if (!draftPreview(card, text).valid) throw new Error(`Invalid imported card description: ${card.id}`)
+
+      const { cards, added } = addWorkshopCard(card)
+
+      setStorage({ cards, message: added ? labels.cardImageImported : labels.cardImageDuplicate })
+      if (added) setSelected(card)
+    } catch (error) {
+      console.error('Could not import workshop card image', error)
+      setStorage(previous => ({ ...previous, message: storageErrorMessage(error, labels.importCardImageError) }))
+    } finally {
+      setTransferringImage(false)
+    }
+  }
+
+  function selectImage(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0]
+
+    event.currentTarget.value = ''
+    if (file) guardNavigation(() => { void importImage(file) })
+  }
+
   function remove() {
     if (!savedCard) {
       openDraft(null)
@@ -156,14 +215,16 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
   return <main className="card-workshop">
     <header className="card-workshop__header">
       <h1>{labels.createCard}</h1>
-      <div className="card-workshop__navigation">
+      <div className="card-workshop__navigation" inert={transferringImage}>
         <button type="button" className="menu-button" onClick={() => guardNavigation(onBack)}>{text.title.previous}</button>
         <button type="button" className="menu-button" onClick={() => guardNavigation(onBackToTitle)}>{text.title.back}</button>
       </div>
     </header>
-    <div className="card-workshop__layout">
+    <div className="card-workshop__layout" inert={transferringImage}>
       <div className="card-workshop__rail">
         <button type="button" className="menu-button" onClick={() => guardNavigation(() => openDraft(createCardDraft()))}>{labels.addCard}</button>
+        <input ref={imageInput} type="file" accept={PNG_MIME_TYPE} hidden onChange={selectImage} />
+        <button type="button" className="menu-button" onClick={() => imageInput.current?.click()}>{labels.importCardImage}</button>
         <aside className="card-workshop__sidebar" aria-labelledby="workshop-card-list">
           <h2 id="workshop-card-list">{labels.cardList}</h2>
           <div className="card-workshop__card-list">
@@ -177,9 +238,10 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
         {storage.message && <p className="card-workshop__status" role="status">{storage.message}</p>}
       </div>
       {selected ? <section key={selected.id} className="card-workshop__editor" aria-label={labels.editCard}>
-        <div className="card-workshop__preview">
+        <div className="card-workshop__preview" ref={cardPreview}>
           <CardFrame card={draftCardDefinition(selected)} text={text} copy={preview?.copy ?? { name: draftName(selected), text: selected.effectText }}
             artworkRef={artworkFrame} />
+          <button type="button" className="menu-button" disabled={!preview?.valid} onClick={exportImage}>{labels.exportCardImage}</button>
         </div>
         <div className="card-workshop__fields">
           <CardArtworkField artwork={selected.artwork} frame={artworkFrame}

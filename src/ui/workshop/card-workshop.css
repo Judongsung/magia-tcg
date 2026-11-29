@@ -42,7 +42,8 @@
 }
 .card-workshop__editor, .card-workshop__empty { grid-area: editor; }
 .card-workshop__empty { margin: 0; text-align: center; }
-.card-workshop__preview { display: grid; justify-items: center; padding-block: .5rem 1.25rem; }
+.card-workshop__preview { display: grid; justify-items: center; gap: .65rem; padding-block: .5rem 1.25rem; }
+.card-workshop__preview .menu-button { width: auto; }
 .card-workshop__fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
