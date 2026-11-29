@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { cards, cardsById } from '../../data/cards/index.ts'
+import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { CardCountChange, UserDeck, DeckIssue } from '../../game/decks/definition.ts'
 import { DECK_LIMITS, DECK_ISSUES } from '../../constants/decks.ts'
 import { canBuildWith, changeCardCount, deckIssue, isCompleteDeck } from '../../game/decks/rules.ts'
@@ -11,16 +11,17 @@ interface DeckEditorProps {
   deck: UserDeck
   sideLabel: string
   text: GameText
+  definitions: ReadonlyMap<string, CardDefinition>
   onSave: (deck: UserDeck) => void
   onBack: () => void
 }
 
-export function DeckEditor({ deck, sideLabel, text, onSave, onBack }: DeckEditorProps) {
+export function DeckEditor({ deck, sideLabel, text, definitions, onSave, onBack }: DeckEditorProps) {
   const [entries, setEntries] = useState(deck.cards)
   const [name, setName] = useState(deck.userName)
   const [message, setMessage] = useState('')
-  const pool = useMemo(() => cards.filter(card => canBuildWith(card, deck.faction)), [deck.faction])
-  const complete = isCompleteDeck(entries, deck.faction, cardsById)
+  const pool = useMemo(() => [...definitions.values()].filter(card => canBuildWith(card, deck.faction)), [definitions, deck.faction])
+  const complete = isCompleteDeck(entries, deck.faction, definitions)
 
   function explain(issue: DeckIssue) {
     const label = text.freeBattle.issues[issue]
@@ -30,7 +31,7 @@ export function DeckEditor({ deck, sideLabel, text, onSave, onBack }: DeckEditor
 
   function change(cardId: string, delta: CardCountChange) {
     const next = changeCardCount(entries, cardId, delta)
-    const issue = delta === 1 && deckIssue(next, deck.faction, cardsById)
+    const issue = delta === 1 && deckIssue(next, deck.faction, definitions)
 
     if (issue) {
       setMessage(explain(issue))
@@ -57,7 +58,7 @@ export function DeckEditor({ deck, sideLabel, text, onSave, onBack }: DeckEditor
         <CardLibrary cards={pool} text={text} onPick={card => change(card.id, 1)} />
       </div>
       <div className="free-battle__rail">
-        <DeckSidebar deck={{ ...deck, cards: entries }} sideLabel={sideLabel} text={text}
+        <DeckSidebar deck={{ ...deck, cards: entries }} sideLabel={sideLabel} text={text} definitions={definitions}
           nameField={<input aria-label={text.freeBattle.deckName} value={name} onChange={event => setName(event.target.value)} />}
           onRemove={id => change(id, -1)} />
         <p className="deck-editor-status" role="status">{message}</p>

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { DECK_DIFFICULTY } from '../../constants/decks.ts'
+import { cardsById } from '../../data/cards/index.ts'
 import { factionOrder } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
+import { loadFreeBattleCards, type FreeBattleCards } from '../../data/workshop/freeBattleCards.ts'
 import { HeroPicker } from '../shared/HeroPicker.tsx'
 import type { BattleDecks, DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
 import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
@@ -37,12 +39,23 @@ const DECK_SIDES = [DECK_SIDE.PLAYER, DECK_SIDE.OPPONENT] as const
 type Side = typeof DECK_SIDES[number]
 type DeckGroup = (typeof DECK_GROUP)[keyof typeof DECK_GROUP] | DeckDefinition['difficulty']
 
-export function FreeBattleSetup({ text, onBack, onStart, onSample }: {
-  text: GameText; onBack: () => void; onStart: (decks: BattleDecks) => void; onSample?: (decks: BattleDecks) => void
+export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
+  text: GameText; onBack: () => void
+  onStart: (decks: BattleDecks, cards: FreeBattleCards) => void
+  onSample?: (decks: BattleDecks, cards: FreeBattleCards) => void
 }) {
+  const [battleCards] = useState(() => loadFreeBattleCards(baseText))
+  const [definitions] = useState(() => {
+    const merged = new Map(cardsById)
+
+    for (const card of battleCards.customCards) merged.set(card.id, card)
+
+    return merged
+  })
+  const text = battleCards.text
   const labels = text.freeBattle
   const [{ library, loadFailed }, setLibrary] = useState(() =>
-    loadDeckLibrary(deck => labels.editedDeckName.replace('{name}', deckName(deck, text))))
+    loadDeckLibrary(deck => labels.editedDeckName.replace('{name}', deckName(deck, text)), definitions))
   const playerDecks = library.filter(deck => isUserDeck(deck) || (deck.official && !deck.retiredOfficial))
   const opponentDecks = library.filter(deck => deck.aiOpponent || deck.systemOpponent)
   const [chosenId, setChosenId] = useState(() => ({
@@ -91,9 +104,9 @@ export function FreeBattleSetup({ text, onBack, onStart, onSample }: {
   }
 
   if (draft) {
-    return <DeckEditor deck={draft} sideLabel={labels[side]} text={text} onBack={() => setDraft(null)}
+    return <DeckEditor deck={draft} sideLabel={labels[side]} text={text} definitions={definitions} onBack={() => setDraft(null)}
       onSave={edited => {
-        saveUserDeck(edited)
+        saveUserDeck(edited, definitions)
         setLibrary(previous => ({
           ...previous,
           library: previous.library.some(deck => deck.id === edited.id)
@@ -111,6 +124,7 @@ export function FreeBattleSetup({ text, onBack, onStart, onSample }: {
     <section className="free-battle">
       <div className="free-battle__match">
         <h2 id="heading-freeBattle">{text.title.freeBattle}</h2>
+        {battleCards.loadFailed && <p role="status">{text.workshop.readError}</p>}
         {loadFailed && <p role="status">{labels.loadError}</p>}
         {orderError && <p role="status">{labels.saveError}</p>}
         {screen === SETUP_VIEW.HERO ? <>
@@ -138,15 +152,15 @@ export function FreeBattleSetup({ text, onBack, onStart, onSample }: {
           </div>
         ) : <p>{labels.noDecks}</p>}
         {screen === SETUP_VIEW.MATCH && <button className="menu-button free-battle__start" type="button" disabled={!chosen.player || !chosen.opponent}
-          onClick={() => { if (chosen.player && chosen.opponent) onStart([chosen.player, chosen.opponent]) }}>
+          onClick={() => { if (chosen.player && chosen.opponent) onStart([chosen.player, chosen.opponent], battleCards) }}>
           {text.battle.startFromOpening}
         </button>}
       </div>
       <div className="free-battle__rail" data-preview={screen === SETUP_VIEW.MATCH && Boolean(onSample)}>
-        {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text}
+        {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} definitions={definitions}
           showPower={screen !== SETUP_VIEW.HERO} hideCards={current.difficulty === DECK_DIFFICULTY.HELLFIRE} />}
         {screen === SETUP_VIEW.MATCH && onSample && <button className="menu-button" type="button" disabled={!chosen.player || !chosen.opponent}
-            onClick={() => { if (chosen.player && chosen.opponent) onSample([chosen.player, chosen.opponent]) }}>
+            onClick={() => { if (chosen.player && chosen.opponent) onSample([chosen.player, chosen.opponent], battleCards) }}>
           {text.battle.preview}
         </button>}
         {screen !== SETUP_VIEW.MATCH ? (
