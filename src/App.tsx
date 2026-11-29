@@ -1,6 +1,9 @@
 import { lazy, Suspense, useState } from 'react'
+import { registerBattleCards } from './data/cards/index.ts'
+import type { FreeBattleCards } from './data/workshop/freeBattleCards.ts'
 import type { BattleDecks } from './game/decks/definition.ts'
 import { getGameText } from './locales/index.ts'
+import type { GameText } from './locales/types.ts'
 import { TitleScreen } from './ui/title/TitleScreen.tsx'
 
 const SAMPLE_SCENE = {
@@ -22,8 +25,10 @@ const text = getGameText(document.documentElement.lang)
 
 const SAMPLE_QUERY_KEY = 'sample'
 
-type BattleSession = { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks }
+type BattleSession = (
+  { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks }
   | { mode: typeof SESSION_MODE.SAMPLE; decks?: BattleDecks; fromOpening: boolean }
+) & { text?: GameText; unregisterCards?: () => void }
 
 export default function App() {
   const [adventuring, setAdventuring] = useState(false)
@@ -37,6 +42,12 @@ export default function App() {
     return sample === SAMPLE_SCENE.BATTLE || sample === SAMPLE_SCENE.OPENING ? { mode: SESSION_MODE.SAMPLE, fromOpening: sample === SAMPLE_SCENE.OPENING } : null
   })
 
+  function startFreeBattle(decks: BattleDecks, cards: FreeBattleCards, sample = false) {
+    const match = { decks, text: cards.text, unregisterCards: registerBattleCards(cards.customCards) }
+
+    setBattle(sample ? { ...match, mode: SESSION_MODE.SAMPLE, fromOpening: false } : { ...match, mode: SESSION_MODE.MATCH })
+  }
+
   function leaveBoard() {
     if (battle?.mode === SESSION_MODE.SAMPLE) {
       const url = new URL(window.location.href)
@@ -45,18 +56,19 @@ export default function App() {
       window.history.replaceState(null, '', url)
     }
 
+    battle?.unregisterCards?.()
     setBattle(null)
   }
 
   if (battle?.mode === SESSION_MODE.SAMPLE && BattlePreview) {
     return <Suspense fallback={<p role="status">{text.battle.preview}</p>}>
-      <BattlePreview decks={battle.decks} fromOpening={battle.fromOpening} text={text} onBack={leaveBoard} />
+      <BattlePreview decks={battle.decks} fromOpening={battle.fromOpening} text={battle.text ?? text} onBack={leaveBoard} />
     </Suspense>
   }
 
   if (battle?.mode === SESSION_MODE.MATCH) {
     return <Suspense fallback={<p role="status">{text.title.freeBattle}</p>}>
-      <BattleScreen decks={battle.decks} text={text} onBack={leaveBoard} />
+      <BattleScreen decks={battle.decks} text={battle.text ?? text} onBack={leaveBoard} />
     </Suspense>
   }
 
@@ -78,7 +90,7 @@ export default function App() {
     </Suspense>
   }
 
-  return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onTutorial={() => setTraining(true)} onStart={decks => setBattle({ mode: SESSION_MODE.MATCH, decks })}
+  return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onTutorial={() => setTraining(true)} onStart={startFreeBattle}
     onWorkshop={WorkshopScreen ? () => setWorkshopOpen(true) : undefined}
-    onSample={import.meta.env.DEV ? decks => setBattle({ mode: SESSION_MODE.SAMPLE, decks, fromOpening: false }) : undefined} />
+    onSample={import.meta.env.DEV ? (decks, cards) => startFreeBattle(decks, cards, true) : undefined} />
 }
