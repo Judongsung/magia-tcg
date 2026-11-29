@@ -19,14 +19,16 @@ export function HoverPopup({ anchor, className, onDismiss, children }: {
       const bottomLimit = document.documentElement.clientHeight - height - gap
       let left = row.left - width - gap
       let top = row.top + (row.height - height) / 2
+      const opensLeft = left >= gap
 
-      if (left < gap) {
+      if (!opensLeft) {
         left = row.right + gap
         if (left > rightLimit) {
           left = row.left
           top = row.top >= height + gap ? row.top - height - gap : row.bottom + gap
         }
       }
+      popup.toggleAttribute('data-opens-left', opensLeft)
       popup.style.left = `${Math.max(gap, Math.min(left, rightLimit))}px`
       popup.style.top = `${Math.max(gap, Math.min(top, bottomLimit))}px`
     }

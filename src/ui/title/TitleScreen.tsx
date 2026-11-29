@@ -5,16 +5,18 @@ import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
 import type { TitleMenuItem } from './types.ts'
 import { Encyclopedia } from '../collection/Encyclopedia.tsx'
+import { AssetImage } from '../shared/AssetImage.tsx'
 import './title.css'
 
 const FreeBattleSetup = lazy(() => import('../battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
 const MENU_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.SETTINGS]
 const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
-const backgroundUrls = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
-  .map(path => import.meta.env.BASE_URL + path.slice('/public/'.length))
+const PUBLIC_PATH_PREFIX = '/public/'
+const BACKGROUND_PATHS = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
+  .map(path => path.slice(PUBLIC_PATH_PREFIX.length))
 
 function pickBackground() {
-  return backgroundUrls[Math.floor(Math.random() * backgroundUrls.length)]
+  return BACKGROUND_PATHS[Math.floor(Math.random() * BACKGROUND_PATHS.length)]
 }
 
 interface TitleScreenProps {
@@ -54,7 +56,7 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
 
   return (
     <main className="title-screen">
-      {background && <img className="title-background" src={background} alt="" />}
+      <AssetImage className="title-background" assetPath={background} />
       <section className="title-content" aria-labelledby="game-title">
         <span className="card-mark" aria-hidden="true" />
         <h1 id="game-title">{text.name}</h1>

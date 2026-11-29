@@ -16,7 +16,6 @@ export const ADVENTURE_STEP = {
   UNIQUE: 'unique',
   REMOVE: 'remove',
   REST: 'rest',
-  FACTION: 'faction',
   BATTLE: 'battle',
   BETWEEN_ACTS: 'betweenActs',
   ENDED: 'ended',
@@ -70,8 +69,8 @@ export const ACT_ONE_ENCOUNTERS: readonly AdventureEncounter[] = [
 ]
 
 export const ADVENTURE_REWARDS = {
-  [ADVENTURE_STEP.LEAD]: { OFFER: 3, PICK: 1 },
-  [ADVENTURE_STEP.CARDS]: { OFFER: 10, PICK: 3, EXTRA_UNIQUE_PERCENT: 1 },
-  [ADVENTURE_STEP.REMOVE]: { OFFER: 10, PICK: 2 },
-  [ADVENTURE_STEP.UNIQUE]: { OFFER: 5, PICK: 1 },
+  [ADVENTURE_STEP.LEAD]: { OFFER: 3, MAX_PICKS: 1 },
+  [ADVENTURE_STEP.CARDS]: { OFFER: 10, MAX_PICKS: 3, EXTRA_UNIQUE_PERCENT: 1 },
+  [ADVENTURE_STEP.REMOVE]: { OFFER: 10, MAX_PICKS: 2 },
+  [ADVENTURE_STEP.UNIQUE]: { OFFER: 5, MAX_PICKS: 1 },
 } as const

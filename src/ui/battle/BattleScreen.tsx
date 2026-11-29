@@ -8,7 +8,7 @@ import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } fr
 import { cardsById } from '../../data/cards/index.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
-import type { BattleAction, BattleCard, BattleState, EffectSelections, PlayerIndex } from '../../game/battle/types.ts'
+import type { BattleAction, BattleCard, BattleResult, BattleState, EffectSelections, PlayerIndex } from '../../game/battle/types.ts'
 import { battleMessage, battleResultText, progressText } from '../../locales/battleText.ts'
 import { cardProgress } from '../../game/battle/cardProgress.ts'
 import { CardProgressContext } from '../shared/cardProgressContext.ts'
@@ -22,6 +22,7 @@ import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
 import { BattleHistory } from './BattleHistory.tsx'
+import { BattleResultDialog } from './BattleResultDialog.tsx'
 import { MulliganPanel } from './MulliganPanel.tsx'
 import { chooseMulligan } from '../../game/ai/mulligan.ts'
 import { useOpponentTurn } from './useOpponentTurn.ts'
@@ -42,11 +43,13 @@ type Selection = { kind: typeof BATTLE_SELECTION.HAND | typeof BATTLE_SELECTION.
 export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, onFinish }: {
   decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
   subtitle?: string
-  onFinish?: (result: NonNullable<BattleState['result']>) => void
+  onFinish?: (result: BattleResult) => void
   training?: { step: TutorialStep; title: string; guide: ReactNode; onResolved: (state: BattleState) => void; onRestart: () => void }
 }) {
   const startBattle = createInitial ?? (() => createBattle(decks, { deferOpponentChoices: true }))
-  const { state, busy, opponentPlay, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(startBattle, training?.onResolved)
+  const { state, busy, opponentPlay, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(startBattle, next => {
+    if (!next.result) training?.onResolved(next)
+  })
   const [selection, setSelection] = useState<Selection | null>(null)
   const [picked, setPicked] = useState<EffectSelections>({})
   const [zone, setZone] = useState<ZoneSelection | null>(null)
@@ -85,7 +88,19 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   const ability = activeCard ? text.cards[activeCard] ?? text.heroes[activeCard]?.power : text.heroes[me.heroId].power
   const end = actions.find(action => action.type === BATTLE_ACTION.END_TURN)
   const turnText = state.active === 0 ? labels.yourTurn : labels.theirTurn
-  let instruction = state.result ? battleResultText(text, state.result.winner) : turnText
+  const result = state.result
+  const resultTitle = result ? battleResultText(text, result.winner) : undefined
+  let instruction = resultTitle ?? turnText
+  let resultAction = labels.close
+  let continueFromResult: (() => void) | undefined
+
+  if (result && onFinish) {
+    resultAction = result.winner === 0 ? text.adventure.claimReward : text.title.back
+    continueFromResult = () => onFinish(result)
+  } else if (result?.winner === 0 && training) {
+    resultAction = text.freeBattle.done
+    continueFromResult = () => training.onResolved(state)
+  }
 
   if (isPlacement && pendingSummon?.controller !== 1) instruction = labels.chooseSlot
   else if (selection?.kind === BATTLE_SELECTION.ATTACK) instruction = labels.attackTarget
@@ -344,11 +359,9 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
       </div>
       <aside className="arena-rail">
         <ZoneButtons owner={1} player={enemy} text={text} open={setZone} />
-        {state.result && onFinish ? <button className="arena-end" type="button" onClick={() => onFinish(state.result!)}>
-          {state.result.winner === 0 ? text.adventure.claimReward : text.title.back}
-        </button> : <button className="arena-end" type="button" disabled={!end} onClick={() => { if (end) act(end) }}>
+        <button className="arena-end" type="button" disabled={!end} onClick={() => { if (end) act(end) }}>
           {battleMessage(text, state.active === 0 ? BATTLE_MESSAGE_KEY.END_TURN : BATTLE_MESSAGE_KEY.OPPONENT_TURN_NUMBER, { turn: state.turn })} <span aria-hidden="true">›</span>
-        </button>}
+        </button>
         <ZoneButtons owner={0} player={me} text={text} open={setZone} />
       </aside>
       <BattleHistory entries={state.history} text={text} />
@@ -386,5 +399,6 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     </aside>}
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
     {hover && !busy && !drag.dragging && <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />}
+    {resultTitle && <BattleResultDialog title={resultTitle} actionLabel={resultAction} onContinue={continueFromResult} />}
   </main></CardProgressContext>
 }

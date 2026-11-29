@@ -1,5 +1,5 @@
 import { KeywordText } from '../shared/KeywordText.tsx'
-import { useRef } from 'react'
+import { ArtViewer } from './ArtViewer.tsx'
 import { decks } from '../../data/decks/index.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -7,7 +7,6 @@ import { CardFrame } from '../shared/CardFrame.tsx'
 import { cardGroupNames, deckTagIds } from '../shared/cardTagNames.ts'
 
 export function CardDetails({ card, text }: { card: CardDefinition; text: GameText }) {
-  const viewer = useRef<HTMLDialogElement>(null)
   const copy = text.cards[card.id]
   const labels = text.catalog
   const groups = cardGroupNames(card, text)
@@ -21,16 +20,7 @@ export function CardDetails({ card, text }: { card: CardDefinition; text: GameTe
   return (
     <aside className="catalog-detail" aria-label={copy.name}>
       <CardFrame card={card} text={text} />
-      {card.artUrl && <>
-        <button type="button" className="menu-button" onClick={() => viewer.current?.showModal()}>
-          {labels.enlargeArt}
-        </button>
-        <dialog className="catalog-art-viewer" ref={viewer} aria-label={copy.name}
-          onClose={event => event.stopPropagation()} onCancel={event => event.stopPropagation()}>
-          <img loading="lazy" src={`${import.meta.env.BASE_URL}${card.artUrl}`} alt={copy.name} />
-          <form method="dialog"><button className="menu-button">{labels.closeArt}</button></form>
-        </dialog>
-      </>}
+      <ArtViewer src={card.artUrl} name={copy.name} labels={labels} />
       <h3>{copy.name}</h3>
       <ul className="catalog-badges">
         <li>{text.cardFrame.types[card.type]}</li>

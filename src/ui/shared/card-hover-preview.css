@@ -19,6 +19,10 @@
   align-items: start;
   width: min(33.4rem, calc(100vw - 1rem));
 }
+.card-hover-preview--keywords[data-opens-left] {
+  grid-template-columns: minmax(0, 18fr) minmax(0, 15fr);
+}
+.card-hover-preview--keywords[data-opens-left] .card-hover-keywords { order: -1; }
 .card-hover-keywords {
   display: grid;
   gap: .3rem;

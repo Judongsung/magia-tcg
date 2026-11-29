@@ -6,6 +6,7 @@ import type { PlayerIndex } from '../../game/battle/types.ts'
 import type { GameText } from '../../locales/types.ts'
 import { cardOrder } from '../shared/cardOrder.ts'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
+import { AssetImage } from '../shared/AssetImage.tsx'
 import './deck-card-list.css'
 
 export function DeckCardList({ entries, text, onRemove, owner }: {
@@ -29,8 +30,8 @@ export function DeckCardList({ entries, text, onRemove, owner }: {
           <li key={card.id} onPointerEnter={event => {
             if (event.pointerType !== 'touch') setHovered({ card, anchor: event.currentTarget })
           }} onPointerLeave={dismiss}>
-            {card.artUrl && <img src={`${import.meta.env.BASE_URL}${card.artUrl}`} alt=""
-              style={{ objectPosition: `50% ${(card.artCrop?.y ?? .5) * 100}%` }} />}
+            <AssetImage assetPath={card.artUrl}
+              style={{ objectPosition: `50% ${(card.artCrop?.y ?? .5) * 100}%` }} />
             <span className="deck-card-list__mana" aria-label={`${text.cardFrame.cost} ${card.cost}`}>{card.cost}</span>
             <span className="deck-card-list__name">{text.cards[card.id].name}</span>
             <span className="deck-card-list__count">×{count}</span>

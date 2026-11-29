@@ -72,6 +72,7 @@
 .catalog-detail > .game-card { margin: 0 auto .8rem; }
 .hero-catalog__portrait { aspect-ratio: 16 / 9; overflow: hidden; border-radius: .4rem; }
 .hero-catalog__portrait img { width: 100%; height: 100%; object-fit: cover; }
+.hero-catalog__portrait + .menu-button { margin-top: .8rem; }
 .catalog-detail h3 { font-size: 1.15rem; margin: .9rem 0 .6rem; }
 .catalog-detail h4 { margin: 1.25rem 0 .6rem; }
 .catalog-detail p { margin: .8rem 0; font-size: .875rem; }
@@ -81,7 +82,43 @@
 .catalog-full-effect { background: #241d20; padding: .7rem; border-radius: .45rem; }
 .catalog-art-viewer { width: min(48rem, 90vw); padding: .75rem; background: #151217; border: 1px solid #63574d; }
 .catalog-art-viewer::backdrop { background: rgb(0 0 0 / 85%); }
-.catalog-art-viewer img { display: block; width: 100%; height: min(70dvh, 48rem); object-fit: contain; margin-bottom: .6rem; }
+.catalog-art-viewer__stage { position: relative; margin-bottom: .6rem; }
+.catalog-art-viewer__viewport {
+  height: min(70dvh, 48rem);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.catalog-art-viewer__viewport[data-zoomed="true"] { cursor: grab; }
+.catalog-art-viewer__viewport[data-dragging="true"] { cursor: grabbing; }
+.catalog-art-viewer__viewport img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.catalog-art-viewer__zoom {
+  position: absolute;
+  inset: auto .5rem .5rem auto;
+  display: flex;
+  align-items: center;
+  padding: .125rem;
+  border: 1px solid #63574d;
+  border-radius: .35rem;
+  background: rgb(18 16 18 / 92%);
+  color: #f4eadc;
+}
+.catalog-art-viewer__zoom button {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: .2rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.catalog-art-viewer__zoom button:enabled:hover { background: #393137; }
+.catalog-art-viewer__zoom button:disabled { opacity: .4; cursor: default; }
+.catalog-art-viewer__zoom output { min-width: 2.65rem; font-size: .75rem; text-align: center; font-variant-numeric: tabular-nums; }
 @media (max-width: 62rem) { .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 50rem) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 40rem) {

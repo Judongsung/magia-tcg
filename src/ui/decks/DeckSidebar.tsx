@@ -13,10 +13,12 @@ interface DeckSidebarProps {
   text: GameText
   onRemove?: (cardId: string) => void
   nameField?: ReactNode
+  deckDetails?: ReactNode
   showPower?: boolean
+  hideCards?: boolean
 }
 
-export function DeckSidebar({ deck, sideLabel, text, onRemove, nameField, showPower }: DeckSidebarProps) {
+export function DeckSidebar({ deck, sideLabel, text, onRemove, nameField, deckDetails, showPower, hideCards }: DeckSidebarProps) {
   const quantity = onRemove ? `${deckSize(deck.cards)} / ${DECK_LIMITS[DECK_ISSUES.SIZE]}` : undefined
 
   return (
@@ -24,12 +26,13 @@ export function DeckSidebar({ deck, sideLabel, text, onRemove, nameField, showPo
       <header>
         <span>{sideLabel}</span>
         {nameField ?? <h3>{deckName(deck, text)}</h3>}
+        {deckDetails}
         {quantity && <span>{text.freeBattle.cardCount.replace('{count}', quantity)}</span>}
         {showPower && <HeroPowerDetails heroId={deck.heroId} text={text} />}
       </header>
-      <div className="free-battle__scroll">
+      {hideCards ? <p className="free-battle__hidden-deck">{text.freeBattle.hiddenDeck}</p> : <div className="free-battle__scroll">
         <DeckCardList entries={deck.cards} text={text} onRemove={onRemove} />
-      </div>
+      </div>}
     </aside>
   )
 }
