@@ -7,7 +7,7 @@ import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
 import { STATUS } from '../../constants/battleMechanics.ts'
 import { COMBAT_TAGS } from '../../constants/battle.ts'
-import type { BattleCard, BattlePlayer, BattleUnit, PlayerIndex } from '../../game/battle/types.ts'
+import type { BattleCard, BattlePlayer, BattleProject, BattleUnit, PlayerIndex } from '../../game/battle/types.ts'
 import type { BattleDeck } from '../../game/decks/definition.ts'
 import { battleMessage } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -44,7 +44,7 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
   </section>
 }
 
-function ProjectStatus({ project, text, onHover }: { project: NonNullable<BattlePlayer['project']>; text: GameText; onHover: CardHoverHandler }) {
+function ProjectStatus({ project, text, onHover }: { project: BattleProject; text: GameText; onHover: CardHoverHandler }) {
   const goal = cardsById.get(project.cardId)!.project!.goal
   const copy = text.cards[project.cardId]
 

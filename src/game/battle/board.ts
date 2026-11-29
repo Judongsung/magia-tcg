@@ -7,7 +7,7 @@ import { STAT } from '../../constants/battleStats.ts'
 import { addStat } from './conditions.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { cardSubject, recordBattleEvent } from './history.ts'
-import type { CardEffect } from '../cards/definition.ts'
+import type { SummonTransform } from '../cards/definition.ts'
 import type { BattleCard, BattlePlayer, BattleState, PlayerIndex } from './types.ts'
 
 export function boardPosition(owner: PlayerIndex, slot: number, boardSize: number) {
@@ -27,7 +27,7 @@ export function emptySlots(player: BattlePlayer) {
   return player.board.flatMap((unit, slot) => unit === null ? [slot] : [])
 }
 
-export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, entry: BattleCard, transform?: CardEffect['summonTransform'], count = true) {
+export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, entry: BattleCard, transform?: SummonTransform, count = true) {
   const card = cardsById.get(entry.cardId)
   const board = state.players[owner].board
 

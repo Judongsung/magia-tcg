@@ -2,7 +2,7 @@ import { BATTLE_RULES } from '../constants/battle.ts'
 import { MECHANICS } from '../constants/battleMechanics.ts'
 import { cardsById } from '../data/cards/index.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
-import type { HeroDefinition } from '../game/heroes/definition.ts'
+import type { HeroPowerDefinition } from '../game/heroes/definition.ts'
 import type { AbilityText, GameText, RuleTextPart } from './types.ts'
 
 const TEMPLATE_ROOT = {
@@ -13,7 +13,7 @@ const TEMPLATE_ROOT = {
 
 const ABSOLUTE_FORMAT = 'abs'
 
-type Rules = CardDefinition | HeroDefinition['power'] | undefined
+type Rules = CardDefinition | HeroPowerDefinition | undefined
 
 function numericField(path: string, rules: Rules, location: string): number {
   const parts = path.split('.')
