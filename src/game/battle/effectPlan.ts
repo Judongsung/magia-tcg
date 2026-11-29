@@ -2,7 +2,7 @@ import { CARD_TYPES } from '../../constants/cards.ts'
 import { BATTLE_RULES } from '../../constants/battle.ts'
 import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, CARD_ZONE, EQUIPMENT_HOST_KEY, CHOICE_SUFFIX } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import type { CardDefinition, CardEffect } from '../cards/definition.ts'
+import type { CardDefinition, CardEffect, CardEffectOption } from '../cards/definition.ts'
 import { conditionsMet } from './conditions.ts'
 import { summonCapacity } from './board.ts'
 import { getEffectHandler } from './effects/registry.ts'
@@ -22,7 +22,7 @@ export function supportsCard(card: CardDefinition): boolean {
 const CARD_TARGETS = new Set<string>([EFFECT_TARGET.GRAVEYARD_UNIT, EFFECT_TARGET.EXILED_CARD,
   EFFECT_TARGET.FRIENDLY_EQUIPMENT, EFFECT_TARGET.ENEMY_EQUIPMENT])
 
-export function offeredCardId(option: NonNullable<CardEffect['options']>[number]) {
+export function offeredCardId(option: CardEffectOption) {
   const reward = option.effects[0]
 
   if (option.effects.length === 1 && reward.type === EFFECT.CREATE_CARD && reward.zone === CARD_ZONE.HAND) return reward.cardId

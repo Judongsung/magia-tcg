@@ -30,6 +30,20 @@ export interface CardCondition {
   filter?: CardFilter
 }
 
+export interface SummonTransform {
+  baseAttack?: number
+  baseHealth?: number
+  grantTags?: string[]
+  suppressIntrinsicAuras?: boolean
+}
+
+export interface CardEffectOption extends CardRule {
+  id: string
+  effects: CardEffect[]
+  conditions?: CardCondition[]
+  aiScore?: number
+}
+
 export interface CardEffect extends CardRule {
   type: string
   trigger?: string
@@ -55,7 +69,7 @@ export interface CardEffect extends CardRule {
   optionalSecondaryTarget?: boolean
   distinctSecondaryTarget?: boolean
   requiresTargetKey?: string
-  summonTransform?: { baseAttack?: number; baseHealth?: number; grantTags?: string[]; suppressIntrinsicAuras?: boolean }
+  summonTransform?: SummonTransform
   tag?: string
   status?: string
   stacks?: number
@@ -83,7 +97,7 @@ export interface CardEffect extends CardRule {
   textKey?: string
   target?: string
   secondaryTarget?: string
-  options?: (CardRule & { id: string; effects: CardEffect[]; conditions?: CardCondition[]; aiScore?: number })[]
+  options?: CardEffectOption[]
   branches?: (CardRule & { effects: CardEffect[] })[]
 }
 

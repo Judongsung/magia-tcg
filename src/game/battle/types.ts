@@ -2,7 +2,7 @@ import { LOG_SUBJECT } from '../../constants/battleEvents.ts'
 import type { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battleEvents.ts'
 import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET, PLAYER_INDICES } from '../../constants/battle.ts'
 import type { TRIGGER } from '../../constants/effects.ts'
-import type { CardEffect } from '../cards/definition.ts'
+import type { CardEffect, SummonTransform } from '../cards/definition.ts'
 
 export type PlayerIndex = (typeof PLAYER_INDICES)[number]
 export type AttackTarget = number | typeof HERO_TARGET
@@ -53,7 +53,7 @@ export interface PendingSummon {
   cardId: string
   entry?: BattleCard
   replace?: boolean
-  transform?: CardEffect['summonTransform']
+  transform?: SummonTransform
   remaining: number
   placedSlots: number[]
 }
@@ -105,6 +105,14 @@ export interface BattleUnit extends BattleCard {
   permanentTags?: string[]
 }
 
+export interface BattleProject extends BattleCard {
+  progress: number
+  baseline: number
+  completed: boolean
+  members?: string[]
+  techTurn?: number
+}
+
 export interface BattlePlayer {
   deckId: string
   heroId: string
@@ -121,7 +129,7 @@ export interface BattlePlayer {
   statuses: StatusStore
   powerUsed: boolean
   exile: BattleCard[]
-  project: (BattleCard & { progress: number; baseline: number; completed: boolean; members?: string[]; techTurn?: number }) | null
+  project: BattleProject | null
   usedSummonKeys: string[]
   deck: BattleCard[]
   hand: BattleCard[]
