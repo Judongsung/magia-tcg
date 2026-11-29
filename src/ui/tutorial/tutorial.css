@@ -1,7 +1,6 @@
 .training-hub { width: min(62rem, 100%); margin: auto; padding: clamp(1rem, 5vw, 4rem); min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
 .training-hub header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .training-hub h1, .training-hub h2, .training-hub p, .training-guide p { margin: 0; }
-.training-hub h1 { font-family: 'Nanum Myeongjo', Batang, serif; }
 .training-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .8rem; }
 .training-chapters section { border: 1px solid #524c43; border-radius: .5rem; padding: 1rem; display: flex; flex-direction: column; align-items: start; gap: .7rem; }
 .training-chapters p { flex: 1; font-size: .9rem; line-height: 1.5; }

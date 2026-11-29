@@ -47,7 +47,6 @@
 
 .title-content h1 {
   margin: 0;
-  font-family: 'Nanum Myeongjo', 'Batang', serif;
   font-size: clamp(2.25rem, 6vw, 3.75rem);
   font-weight: 600;
   letter-spacing: -.06em;
