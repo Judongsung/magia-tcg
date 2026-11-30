@@ -1,0 +1,22 @@
+{
+  "id": "hero-abraham",
+  "faction": "cult",
+  "opponentOnly": true,
+  "maxHealth": 30,
+  "power": {
+    "cost": 2,
+    "effects": [
+      {
+        "type": "heal",
+        "target": "friendlyHero",
+        "amount": 4
+      }
+    ]
+  },
+  "portraitUrl": "assets/heroes/hero-abraham.webp",
+  "portraitCrop": {
+    "x": 0.562,
+    "y": 0,
+    "zoom": 1
+  }
+}

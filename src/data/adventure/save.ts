@@ -1,7 +1,7 @@
 import {
   ADVENTURE_ACT_COUNT, ADVENTURE_FIRST_ACT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_REWARDS,
 } from '../../constants/adventure.ts'
-import { DECK_MODE } from '../../constants/decks.ts'
+import { DECK_MODE, PRESET_DECK_ID } from '../../constants/decks.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import type { AdventureRewards } from '../../game/adventure/rewards.ts'
 import { limitRestOffer } from '../../game/adventure/restOffer.ts'
@@ -14,6 +14,8 @@ import { officialHeroes, playableOfficialHeroes } from '../heroes/index.ts'
 
 const SAVE_KEY = 'magia-tcg.adventure'
 const SAVE_VERSION = 1
+const LEGACY_ABRAHAM_HERO_ID = 'hero-seria-weaver'
+const ABRAHAM_HERO_ID = 'hero-abraham'
 const CARD_REWARD_STEPS = new Set<string>(Object.keys(ADVENTURE_REWARDS))
 const AFTER_CARD_STEPS = new Set<string>([ADVENTURE_STEP.BATTLE, ADVENTURE_STEP.REST, ADVENTURE_STEP.BETWEEN_ACTS, ADVENTURE_STEP.ENDED])
 const REST_OPTIONS = new Set<string>(REST_REWARDS)
@@ -102,6 +104,13 @@ export function loadAdventureSave(): AdventureSave {
 
     const { checkpoint } = data
     const run = limitRestOffer(checkpoint.run)
+    const battle = checkpoint.battle
+
+    if (battle?.opponent.id === PRESET_DECK_ID.HELLFIRE_ABRAHAM && battle.opponent.heroId === LEGACY_ABRAHAM_HERO_ID) {
+      const restored = { ...battle, opponent: { ...battle.opponent, heroId: ABRAHAM_HERO_ID } }
+
+      return { token, checkpoint: { run, battle: restored }, loadFailed: false }
+    }
 
     return { token, checkpoint: { ...checkpoint, run }, loadFailed: false }
   } catch (error) {

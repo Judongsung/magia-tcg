@@ -103,6 +103,14 @@
       "호오...."
     ]
   },
+  "hero-abraham": {
+    "name": "추기경 아브라함",
+    "power": {
+      "name": "탈피",
+      "text": "자신의 체력을 {effects.heal.amount} 회복한다."
+    },
+    "dialogues": []
+  },
   "hero-seria-weaver": {
     "name": "거미모신 세리아",
     "power": {

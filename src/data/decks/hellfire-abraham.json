@@ -1,7 +1,7 @@
 {
   "id": "hellfire-abraham",
   "faction": "cult",
-  "heroId": "hero-seria-weaver",
+  "heroId": "hero-abraham",
   "systemOpponent": true,
   "hellfireOpponent": true,
   "cards": [
@@ -86,13 +86,5 @@
   "starterRecommended": false,
   "aiOpponent": false,
   "difficulty": "hellfire",
-  "catalogOrder": 22,
-  "heroPresentation": {
-    "portraitUrl": "assets/heroes/hero-abraham.webp",
-    "portraitCrop": {
-      "x": 0.562,
-      "y": 0,
-      "zoom": 1
-    }
-  }
+  "catalogOrder": 22
 }
