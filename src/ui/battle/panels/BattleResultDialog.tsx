@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 
-export function BattleResultDialog({ title, actionLabel, onContinue }: {
-  title: string; actionLabel: string; onContinue?: () => void
+export function BattleResultDialog({ title, actionLabel, onContinue, notice }: {
+  title: string; actionLabel: string; onContinue?: () => void; notice?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -16,6 +16,7 @@ export function BattleResultDialog({ title, actionLabel, onContinue }: {
   return <dialog ref={ref} className="arena-dialog arena-result" aria-label={title}
     onCancel={onContinue ? event => event.preventDefault() : undefined}>
     <h2>{title}</h2>
+    {notice && <p role="alert">{notice}</p>}
     <button className="menu-button" type="button" onClick={onContinue ?? (() => ref.current?.close())}>
       {actionLabel}
     </button>

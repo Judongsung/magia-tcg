@@ -74,8 +74,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
   function advance(next: AdventureRewards) {
     const updated = { run: next }
 
-    onCheckpoint(next.step.kind === ADVENTURE_STEP.ENDED ? null : updated)
-    setCheckpoint(updated)
+    if (onCheckpoint(next.step.kind === ADVENTURE_STEP.ENDED ? null : updated)) setCheckpoint(updated)
   }
 
   function startBattle() {
@@ -85,8 +84,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
     const opponent = { id, mode, heroId, faction, cards, maxHealth }
     const updated = { run, battle: { seed: randomSeed(), opponent } }
 
-    onCheckpoint(updated)
-    setCheckpoint(updated)
+    if (onCheckpoint(updated)) setCheckpoint(updated)
   }
 
   function saveBattleResult(result: BattleResult) {
@@ -101,7 +99,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
     const result = pendingResult.current
 
     if (!result) return
-    if (!result.saved) onCheckpoint(result.next)
+    if (!result.saved && !onCheckpoint(result.next)) return
 
     pendingResult.current = null
     setCheckpoint(result.next)
@@ -117,7 +115,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
         <AdventureProgress run={run} encounters={encounters} text={text} />
         {notice && <p role="alert">{notice}</p>}
       </>}
-      onResult={saveBattleResult} onFinish={leaveResult} />
+      resultNotice={notice} onResult={saveBattleResult} onFinish={leaveResult} />
   }
 
   if (step?.kind === ADVENTURE_STEP.BATTLE) heading = labels.opponent

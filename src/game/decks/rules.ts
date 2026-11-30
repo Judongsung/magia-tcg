@@ -1,4 +1,5 @@
 import { FACTION } from '../../constants/factions.ts'
+import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import { CARD_TYPES, DECK_CARD_TAGS } from '../../constants/cards/definition.ts'
 import type { CardDefinition } from '../cards/definition.ts'
 import { DECK_ISSUES, DECK_LIMITS, DECK_MODE } from '../../constants/decks.ts'
@@ -46,6 +47,15 @@ export function deckIssue(
 
 export function isCompleteDeck(entries: DeckCardEntry[], faction: string, cards: ReadonlyMap<string, CardDefinition>) {
   return deckIssue(entries, faction, cards) === null && deckSize(entries) === DECK_LIMITS[DECK_ISSUES.SIZE]
+}
+
+export function isAdventureBattleDeck(entries: DeckCardEntry[], faction: string, cards: ReadonlyMap<string, CardDefinition>, handBonus = 0) {
+  const largestOpeningHand = Math.max(BATTLE_RULES.FIRST_HAND, BATTLE_RULES.SECOND_HAND)
+
+  // Reserve enough cards to replace the full opening hand for either player.
+  return Number.isSafeInteger(handBonus) && handBonus >= 0
+    && deckIssue(entries, faction, cards, DECK_MODE.ADVENTURE) === null
+    && deckSize(entries) >= 2 * (largestOpeningHand + handBonus)
 }
 
 export function changeCardCount(entries: DeckCardEntry[], cardId: string, delta: CardCountChange): DeckCardEntry[] {

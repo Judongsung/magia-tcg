@@ -71,6 +71,35 @@ test('기존 아브라함 보스전 저장본은 덱과 시드를 보존하며 N
   assert.deepEqual(restored.checkpoint, { run, battle: { seed: 1234, opponent } })
 })
 
+test('전투 체크포인트 복원과 전투 시작은 양쪽 덱에 같은 멀리건 여유분을 요구한다', context => {
+  useTestStorage(context)
+  const lead = startAdventureRewards('hero-virgil', 44)
+  const run = chooseAdventureReward(chooseAdventureReward(lead, []), [])
+  const opponent = encounterDeck(ACT_ONE_ENCOUNTERS[0])
+  let token = null
+
+  for (const [side, count, openingHandBonus, valid] of [
+    ['player', 7, 0, false], ['player', 8, 0, true],
+    ['player', 9, 1, false], ['player', 10, 1, true],
+    ['opponent', 7, 0, false], ['opponent', 8, 0, true],
+  ]) {
+    const player = { ...run, id: 'test-adventure', mode: DECK_MODE.ADVENTURE }
+    const decks = [player, { ...opponent }]
+    const deck = decks[side === 'player' ? 0 : 1]
+
+    deck.cards = [{ cardId: deck.cards[0].cardId, count }]
+    deck.openingHandBonus = openingHandBonus
+    token = writeAdventureSave({ run: player, battle: { seed: 44, opponent: decks[1] } }, token)
+
+    const saved = loadAdventureSave()
+
+    assert.equal(saved.token, token)
+    assert.equal(saved.loadFailed, !valid, side + ' ' + count)
+    if (valid) assert.doesNotThrow(() => createBattle(decks, { seed: 44 }))
+    else assert.throws(() => createBattle(decks, { seed: 44 }), /Invalid battle deck/)
+  }
+})
+
 test('기존 정비 저장본에서도 같은 보상 3개를 복원한다', context => {
   useTestStorage(context)
   const lead = startAdventureRewards('hero-virgil', 44)

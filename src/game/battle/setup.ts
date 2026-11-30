@@ -8,7 +8,7 @@ import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
 import { battleHeroHealth, type BattleDeck, type BattleDecks } from '../decks/definition.ts'
-import { deckIssue, deckSize, isCompleteDeck } from '../decks/rules.ts'
+import { isAdventureBattleDeck, isCompleteDeck } from '../decks/rules.ts'
 import { NONZERO_SEED, shuffle, randomSeed, isValidSeed } from './random.ts'
 import type { BattlePlayer, BattleState, PlayerIndex } from './types.ts'
 
@@ -16,11 +16,8 @@ function createPlayer(deck: BattleDeck, owner: PlayerIndex): BattlePlayer {
   const hero = heroes.find(candidate => candidate.id === deck.heroId)
   const handBonus = openingHandBonus(deck)
 
-  // Adventure decks must have enough cards to replace an entire opening hand.
   const validDeck = DECK_FIELD.MODE in deck && deck.mode === DECK_MODE.ADVENTURE
-    ? deckIssue(deck.cards, deck.faction, cardsById, DECK_MODE.ADVENTURE) === null
-      && Number.isSafeInteger(handBonus) && handBonus >= 0
-      && deckSize(deck.cards) >= 2 * (Math.max(BATTLE_RULES.FIRST_HAND, BATTLE_RULES.SECOND_HAND) + handBonus)
+    ? isAdventureBattleDeck(deck.cards, deck.faction, cardsById, handBonus)
     : isCompleteDeck(deck.cards, deck.faction, cardsById)
 
   if (!hero || hero.faction !== deck.faction || !validDeck) {
