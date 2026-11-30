@@ -22,10 +22,9 @@ function pass(state) {
 
 test('프리셋 덱 대전이 합법 행동만으로 종료되고 카드 ID와 전장 상태가 일관된다', () => {
   for (const [index, deck] of decks.entries()) {
-    if (!playableOfficialHeroes.some(hero => hero.id === deck.heroId)) continue
-
+    const player = playableOfficialHeroes.some(hero => hero.id === deck.heroId) ? deck : decks[0]
     const seed = 44
-    let state = createBattle([deck, decks[(index + 1) % decks.length]], { seed })
+    let state = createBattle([player, decks[(index + 1) % decks.length]], { seed })
     let sequence = seed + index
 
     for (const owner of [0, 1]) state = applyBattleAction(state, owner, { type: 'mulligan', replace: [] })

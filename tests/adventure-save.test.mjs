@@ -56,6 +56,21 @@ test('전투 체크포인트에서 같은 멀리건을 복원하고 다른 저�
   assert.equal(loadAdventureSave().checkpoint, null)
 })
 
+test('기존 아브라함 보스전 저장본은 덱과 시드를 보존하며 NPC 영웅으로 복원한다', context => {
+  useTestStorage(context)
+  const lead = startAdventureRewards('hero-virgil', 44)
+  const boss = ACT_ONE_ENCOUNTERS.at(-1)
+  const opponent = encounterDeck(boss)
+  const run = { ...chooseAdventureReward(chooseAdventureReward(lead, []), []), battlesWonThisAct: ACT_ONE_ENCOUNTERS.length - 1 }
+  const battle = { seed: 1234, opponent: { ...opponent, heroId: 'hero-seria-weaver' } }
+  const token = writeAdventureSave({ run, battle }, null)
+  const restored = loadAdventureSave()
+
+  assert.equal(restored.token, token)
+  assert.equal(restored.loadFailed, false)
+  assert.deepEqual(restored.checkpoint, { run, battle: { seed: 1234, opponent } })
+})
+
 test('기존 정비 저장본에서도 같은 보상 3개를 복원한다', context => {
   useTestStorage(context)
   const lead = startAdventureRewards('hero-virgil', 44)

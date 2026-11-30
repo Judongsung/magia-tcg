@@ -63,6 +63,7 @@ export interface GameText {
   deckDifficulties: Record<DeckDefinition['difficulty'], string>
   catalog: {
     name: string; heroes: string; faction: string; all: string; factions: Record<string, string>
+    heroGroup: string; baseHeroes: string; npcHeroes: string; noHeroes: string
     search: string; cardTypes: string; equipmentFilter: string; showGenerated: string; noMatches: string
     enlargeArt: string; closeArt: string; zoomIn: string; zoomOut: string; zoomLevel: string
     mana: string; common: string; collectible: string

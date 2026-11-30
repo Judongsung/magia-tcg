@@ -1,6 +1,10 @@
 {
   "name": "카드 도감",
   "heroes": "영웅 도감",
+  "heroGroup": "영웅 분류",
+  "baseHeroes": "기본",
+  "npcHeroes": "NPC",
+  "noHeroes": "이 분류에 표시할 영웅이 없습니다.",
   "faction": "세력",
   "all": "전체",
   "search": "카드명 또는 효과 텍스트 검색",

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { DECK_DIFFICULTY } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import { heroes, officialHeroes } from '../../data/heroes/index.ts'
-import { factionOrder, playableHeroesByFaction } from '../shared/factionOrder.ts'
+import { heroes } from '../../data/heroes/index.ts'
+import { factionOrder, playableHeroesByFaction, workshopHeroesByFaction } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
 import { loadDeckSelection, saveDeckSelection, type FreeBattleDeckSelection } from '../../data/decks/selection.ts'
 import { loadFreeBattleCards, type FreeBattleCards } from '../../data/workshop/freeBattleCards.ts'
@@ -100,8 +100,7 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
   const eligibleDecks = side === DECK_SIDE.PLAYER ? playerDecks : opponentDecks
   const choosingUserDeck = group === DECK_GROUP.USER
   const editable = picking && choosingUserDeck && current && currentHero && !currentHero.opponentOnly && isUserDeck(current)
-  const heroOptions = heroGroup === HERO_GROUP.OFFICIAL ? playableHeroesByFaction
-    : heroes.filter(hero => !officialHeroes.includes(hero)).sort(factionOrder)
+  const heroOptions = heroGroup === HERO_GROUP.OFFICIAL ? playableHeroesByFaction : workshopHeroesByFaction()
   const options = choosingUserDeck ? eligibleDecks.filter(isUserDeck) : eligibleDecks
     .filter(deck => !isUserDeck(deck) && (group === DECK_GROUP.PRESET || deck.difficulty === group))
     .sort(factionOrder)

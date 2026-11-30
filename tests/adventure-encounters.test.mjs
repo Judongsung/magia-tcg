@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ACT_ONE_ENCOUNTERS } from '../src/data/adventure/encounters.ts'
 import { decks } from '../src/data/decks/index.ts'
+import { officialHeroes } from '../src/data/heroes/index.ts'
 import { encounterDeck } from '../src/game/adventure/encounter.ts'
-import { createBattle } from '../src/game/battle/index.ts'
+import { applyBattleAction, createBattle } from '../src/game/battle/index.ts'
 import { deckSize } from '../src/game/decks/rules.ts'
 
 test('1막의 네 상대는 지정한 카드 수와 생명력으로 시작하고 보스는 지옥불 원본 덱을 사용한다', () => {
@@ -20,9 +21,34 @@ test('1막의 네 상대는 지정한 카드 수와 생명력으로 시작하고
     assert.equal(opponent.deckId, preset.id)
     assert.equal(opponent.heroId, preset.heroId)
     if (settings.stage === 'boss') {
+      const abraham = officialHeroes.find(hero => hero.id === opponent.heroId)
+
       assert.equal(preset.difficulty, 'hellfire')
       assert.deepEqual(enemy.cards, preset.cards)
+      assert.equal(abraham.id, 'hero-abraham')
+      assert.equal(abraham.opponentOnly, true)
+      assert.throws(() => createBattle([preset, decks[0]], { seed: 44 }), /Opponent-only hero/)
     }
+  }
+})
+
+test('아브라함의 탈피는 마나 2를 사용해 자신의 체력을 최대 4 회복한다', () => {
+  const boss = encounterDeck(ACT_ONE_ENCOUNTERS.find(encounter => encounter.stage === 'boss'))
+  const mulligan = { type: 'mulligan', replace: [] }
+  let state = createBattle([decks[0], boss], { seed: 44, startingPlayer: 1 })
+
+  state = applyBattleAction(state, 0, mulligan)
+  state = applyBattleAction(state, 1, mulligan)
+  state.players[1].mana = 2
+
+  for (const [health, expected] of [[20, 24], [28, 30]]) {
+    state.players[1].health = health
+
+    const result = applyBattleAction(state, 1, { type: 'hero-power' })
+
+    assert.equal(result.players[1].health, expected)
+    assert.equal(result.players[1].mana, 0)
+    assert.equal(result.players[0].health, state.players[0].health)
   }
 })
 
