@@ -1,8 +1,9 @@
 .card-hover-preview {
+  --hover-card-width: 15rem;
   position: fixed;
   z-index: 1;
   pointer-events: none;
-  width: min(15rem, calc(100vw - 1rem));
+  width: min(var(--hover-card-width), calc(100vw - 1rem));
   filter: drop-shadow(0 .3rem .65rem #000b);
 }
 .card-hover-preview .game-card {

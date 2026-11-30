@@ -9,8 +9,8 @@
   border-radius: .75rem;
   background: #191817;
   color: white;
-  cursor: pointer;
 }
+button.deck-portrait__face { cursor: pointer; }
 .deck-portrait__face[aria-pressed="true"] { border-color: #efd8aa; box-shadow: 0 0 0 1px #b2a080; }
 .deck-portrait__face img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .deck-portrait__caption {

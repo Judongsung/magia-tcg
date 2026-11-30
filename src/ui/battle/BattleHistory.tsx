@@ -1,18 +1,40 @@
 import { BATTLE_MESSAGE_KEY } from '../../constants/locales.ts'
 import { BATTLE_FIELD } from '../../constants/battle.ts'
 import { BATTLE_EVENT, LOG_SUBJECT } from '../../constants/battleEvents.ts'
-import { KeywordText } from '../shared/KeywordText.tsx'
-import { useCallback, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import { HoverPopup } from '../shared/HoverPopup.tsx'
+import { useBackdropDismiss } from '../shared/useBackdropDismiss.ts'
 import { CardFrame } from '../shared/CardFrame.tsx'
-import { AssetImage } from '../shared/AssetImage.tsx'
+import { bindHoverScroll } from '../shared/bindHoverScroll.ts'
+import { DeckPortraitFace } from '../decks/DeckPortrait.tsx'
 import type { BattleLogEntry, BattleLogSubject } from '../../game/battle/types.ts'
+import type { BattleDecks } from '../../game/decks/definition.ts'
 import { battleMessage, battleResultText } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'
 
 const HISTORY_PREFIX = 'history_'
 const RECENT_ENTRY_COUNT = 3
+const HISTORY_PREVIEW_EDGE_GAP = 8
+const MIN_EXPANDED_PREVIEW_WIDTH = 384
+
+interface HistoryPreviewBounds {
+  left: number
+  right: number
+}
+
+function expandedPreviewBounds(anchor: HTMLElement): HistoryPreviewBounds | undefined {
+  const board = anchor.closest('.arena-layout')
+
+  if (!board) return
+
+  const boardBounds = board.getBoundingClientRect()
+  const logBounds = anchor.closest('.arena-history-dialog')?.getBoundingClientRect()
+  const left = boardBounds.left + HISTORY_PREVIEW_EDGE_GAP
+  const right = (logBounds?.left ?? boardBounds.right) - HISTORY_PREVIEW_EDGE_GAP
+
+  if (right - left >= MIN_EXPANDED_PREVIEW_WIDTH) return { left, right }
+}
 
 function describe(entry: BattleLogEntry, text: GameText) {
   const labels = text.battle
@@ -39,70 +61,108 @@ function sourceOf(entry: BattleLogEntry): BattleLogSubject | undefined {
   }
 }
 
-function HistorySubject({ subject, text, detailed }: { subject: BattleLogSubject; text: GameText; detailed?: boolean }) {
+function HistorySubject({ subject, decks, text }: { subject: BattleLogSubject; decks: BattleDecks; text: GameText }) {
   const side = subject.owner === 0 ? text.battle.player : text.battle.opponent
 
-  if (subject.type === LOG_SUBJECT.CARD) {
-    const card = cardsById.get(subject.id)!
-
-    if (detailed) return <CardFrame card={card} text={text} />
-
-    return <div className="arena-history-subject">
-      <AssetImage assetPath={card.artUrl} />
-      <span>{side} · {text.cards[subject.id].name}</span>
-    </div>
-  }
-
-  const hero = text.heroes[subject.id]
-
-  return <div>{side} · {subject.type === LOG_SUBJECT.POWER ? hero.power.name : hero.name}
-    {subject.type === LOG_SUBJECT.POWER && <p><KeywordText {...hero.power} /></p>}
+  return <div className="arena-history-tip__subject">
+    {subject.type === LOG_SUBJECT.CARD
+      ? <CardFrame card={cardsById.get(subject.id)!} text={text} />
+      : <DeckPortraitFace deck={decks[subject.owner]} text={text} />}
+    <small>{side}</small>
   </div>
 }
 
-function HistoryList({ entries, text, recent }: { entries: BattleLogEntry[]; text: GameText; recent?: boolean }) {
-  const [hover, setHover] = useState<{ index: number; anchor: HTMLElement } | null>(null)
+function HistoryPreview({ anchor, bounds, decks, entry, text, onDismiss }: {
+  anchor: HTMLElement; decks: BattleDecks; entry: BattleLogEntry; text: GameText; onDismiss: () => void
+  bounds?: HistoryPreviewBounds
+}) {
+  const source = sourceOf(entry)
+  const targets = entry.targets ?? []
+  const [target] = targets
+  const multipleTargets = targets.length > 1
+  const scrollRegion = useRef<HTMLDivElement>(null)
+  const style = {
+    '--history-tip-target-count': targets.length,
+    ...(bounds && {
+      '--history-tip-room': `${bounds.right - bounds.left}px`,
+      left: `clamp(calc(${bounds.left}px + var(--history-tip-width) / 2), 50%, calc(${bounds.right}px - var(--history-tip-width) / 2))`,
+    }),
+  } as CSSProperties
+
+  useEffect(() => {
+    const content = scrollRegion.current
+
+    if (content) return bindHoverScroll(anchor, content)
+  }, [anchor, multipleTargets])
+
+  return <HoverPopup anchor={anchor} className="card-hover-preview arena-history-tip" onDismiss={onDismiss} centered style={style}>
+    <strong>{describe(entry, text)}</strong>
+    {(source || target) && <div className="arena-history-tip__subjects" ref={multipleTargets ? undefined : scrollRegion}>
+      {source && <section aria-label={text.battle.historySource}>
+        <HistorySubject subject={source} decks={decks} text={text} />
+      </section>}
+      {source && target && <span className="arena-history-tip__arrow" aria-hidden="true">→</span>}
+      {target && <section aria-label={text.battle.historyTarget}>
+        {multipleTargets
+          ? <div className="arena-history-tip__target-grid" ref={scrollRegion}>
+            {targets.map((subject, index) => <HistorySubject key={index} subject={subject} decks={decks} text={text} />)}
+          </div>
+          : <HistorySubject subject={target} decks={decks} text={text} />}
+      </section>}
+    </div>}
+  </HoverPopup>
+}
+
+function HistoryList({ entries, decks, text, recent }: {
+  entries: BattleLogEntry[]; decks: BattleDecks; text: GameText; recent?: boolean
+}) {
+  const [hover, setHover] = useState<{ index: number; anchor: HTMLElement; bounds?: HistoryPreviewBounds } | null>(null)
   const dismiss = useCallback(() => setHover(null), [])
   const start = recent ? Math.max(0, entries.length - RECENT_ENTRY_COUNT) : 0
   const entry = hover && hover.index >= start ? entries[hover.index] : undefined
-  const source = entry && sourceOf(entry)
+
+  function openPreview(anchor: HTMLElement, index: number, item: BattleLogEntry) {
+    const bounds = (item.targets?.length ?? 0) > 1 ? expandedPreviewBounds(anchor) : undefined
+
+    setHover({ anchor, index, bounds })
+  }
 
   return <>
     <ol>{entries.slice(start).reverse().map((item, offset) => {
       const index = entries.length - 1 - offset
 
       return <li key={index} tabIndex={0}
-        onPointerEnter={event => { if (event.pointerType !== 'touch') setHover({ index, anchor: event.currentTarget }) }}
-        onPointerLeave={dismiss} onFocus={event => setHover({ index, anchor: event.currentTarget })} onBlur={dismiss}>
+        onPointerEnter={event => { if (event.pointerType !== 'touch') openPreview(event.currentTarget, index, item) }}
+        onPointerLeave={dismiss} onFocus={event => openPreview(event.currentTarget, index, item)} onBlur={dismiss}>
         <small>{battleMessage(text, BATTLE_MESSAGE_KEY.TURN_NUMBER, { turn: item.turn })}</small>
         <span>{describe(item, text)}</span>
       </li>
     })}</ol>
-    {hover && entry && <HoverPopup anchor={hover.anchor} className="card-hover-preview arena-history-tip" onDismiss={dismiss}>
-      <strong>{describe(entry, text)}</strong>
-      {source && <section><small>{text.battle.historySource}</small><HistorySubject subject={source} text={text} detailed /></section>}
-      {entry.targets?.length ? <section><small>{text.battle.historyTarget}</small>
-        {entry.targets.map((target, index) => <HistorySubject key={index} subject={target} text={text} />)}
-      </section> : null}
-    </HoverPopup>}
+    {hover && entry && <HistoryPreview anchor={hover.anchor} bounds={hover.bounds} decks={decks} entry={entry} text={text} onDismiss={dismiss} />}
   </>
 }
 
-export function BattleHistory({ entries, text }: { entries: BattleLogEntry[]; text: GameText }) {
+export function BattleHistory({ decks, entries, text }: { decks: BattleDecks; entries: BattleLogEntry[]; text: GameText }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const backdrop = useBackdropDismiss()
   const labels = text.battle
+
+  function openHistory() {
+    backdrop.reset()
+    dialog.current?.showModal()
+  }
 
   return <section className="arena-history" aria-label={labels.recentHistory}
     style={{ '--recent-rows': RECENT_ENTRY_COUNT } as CSSProperties}>
     <header><h2>{labels.recentHistory}</h2>
-      <button type="button" onClick={() => dialog.current?.showModal()} aria-label={labels.fullHistory}>{labels.viewAll}</button>
+      <button type="button" onClick={openHistory} aria-label={labels.fullHistory}>{labels.viewAll}</button>
     </header>
-    <HistoryList entries={entries} text={text} recent />
-    <dialog className="arena-dialog" ref={dialog} aria-label={labels.fullHistory}>
+    <HistoryList entries={entries} decks={decks} text={text} recent />
+    <dialog className="arena-dialog arena-history-dialog" ref={dialog} aria-label={labels.fullHistory} {...backdrop.bindings}>
       <header><h2>{labels.fullHistory}</h2>
         <button type="button" className="arena-icon-button" aria-label={labels.close} onClick={() => dialog.current?.close()}>×</button>
       </header>
-      <HistoryList entries={entries} text={text} />
+      <HistoryList entries={entries} decks={decks} text={text} />
     </dialog>
   </section>
 }
