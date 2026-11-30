@@ -2,6 +2,7 @@ export const ADVENTURE_FIRST_ACT = 1
 export const ADVENTURE_ACT_COUNT = 3
 export const ADVENTURE_HEALTH = { STARTING: 15, PER_VICTORY: 5, CAP: 30, BONUS: 5 } as const
 export const REST_AFTER_VICTORIES = 2
+export const REST_OFFER_COUNT = 3
 export const OPENING_HAND_REWARD = 1
 export const ENCOUNTER_STAGE = {
   FIRST_BATTLE: 'firstBattle',

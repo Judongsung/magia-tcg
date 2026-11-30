@@ -42,7 +42,7 @@ export interface GameText {
     loadError: string; saveError: string
     firstBattle: string; secondBattle: string; elite: string; boss: string; actComplete: string; claimReward: string; deckCount: string
     routeProgress: string; routeAct: string; routeNode: string; routeUnknownOpponent: string; routeNodeCompleted: string
-    rest: string; unique: string; remove: string; playerHealth: string; healthGrowth: string; uniqueUnavailable: string
+    rest: string; unique: string; remove: string; playerHealth: string; healthGrowth: string
     restRewards: Record<RestReward, NamedText> }
   tutorial: {
     title: string; chapter: string; start: string
