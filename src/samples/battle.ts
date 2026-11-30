@@ -59,6 +59,7 @@ export function createBattleSample(pair: BattleDecks) {
     player.graveyard.push(...player.deck.splice(0, owner === 0 ? 2 : 3))
     player.exile.push(...player.deck.splice(0, 1))
   }
+
   return finishBattleSample(state)
 }
 

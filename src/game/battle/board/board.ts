@@ -1,8 +1,8 @@
+import { inFormation } from './positions.ts'
 import { CARD_TAG } from '../../../constants/cards/definition.ts'
 import { initialConcealment } from './concealment.ts'
 import { activateAbilities } from '../hooks.ts'
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
-import { inFormation } from './auras.ts'
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { gainTechnology } from './status.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
@@ -11,10 +11,6 @@ import { cardsById } from '../../../data/cards/index.ts'
 import { cardSubject, recordBattleEvent } from '../history.ts'
 import type { SummonTransform } from '../../cards/definition.ts'
 import type { BattleCard, BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
-
-export function boardPosition(owner: PlayerIndex, slot: number, boardSize: number) {
-  return owner === 0 ? slot + 1 : boardSize - slot
-}
 
 export function summonCapacity(player: BattlePlayer) {
   const limit = player.project ? cardsById.get(player.project.cardId)?.project?.boardUnitLimit : undefined

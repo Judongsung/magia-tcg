@@ -1,10 +1,11 @@
+import { effectOwner } from '../players.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { EFFECT, ROOT_EFFECT_PATH, TRIGGER, TARGET_PREFIX, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
 import { chooseOne } from '../effects/chooseOne.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { emptySlots } from '../board/board.ts'
 import { conditionsMet } from './conditions.ts'
-import { effectOwner, effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
+import { effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
 import { randomIndex } from '../random.ts'
 import type { BattleState, EffectSelections, ResolutionStep, TriggerStep } from '../types.ts'
 

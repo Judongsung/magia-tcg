@@ -6,7 +6,8 @@ import { SoundEffects } from '../../../audio/soundEffects.ts'
 import type { SoundCue } from '../../../audio/soundCues.ts'
 import type { BattleState } from '../../../game/battle/types.ts'
 import type { BattleResolution } from './battleResolution.ts'
-import { battleMotion, BATTLE_MOTION_MS } from './battleMotion.ts'
+import { BATTLE_MOTION_MS } from '../../../constants/battle/input.ts'
+import { battleMotion } from './battleMotion.ts'
 
 const OPPONENT_PLAY_HOLD_MS = 1200
 const BATTLE_MOTION_PAUSE_MS = 160

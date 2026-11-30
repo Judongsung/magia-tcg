@@ -1,8 +1,8 @@
+import { effectOwner } from '../players.ts'
 import { CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { applyCardCostAdjustment } from '../cardCost.ts'
 import { shuffle } from '../random.ts'
-import { effectOwner } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
 export const createCard: EffectHandler = {

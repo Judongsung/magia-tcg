@@ -1,3 +1,4 @@
+import { inFormation } from '../board/positions.ts'
 import { TRIGGER } from '../../../constants/cards/effects.ts'
 import { hasActiveTaunt, revealUnit } from '../board/concealment.ts'
 import { queueTrigger } from '../resolution/events.ts'
@@ -7,7 +8,7 @@ import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, COMBAT_TAGS, HERO_TARGE
 import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardsById } from '../../../data/cards/index.ts'
-import { grantTag, inFormation } from '../board/auras.ts'
+import { grantTag } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
 import { heroCanBeAttacked } from '../hooks.ts'

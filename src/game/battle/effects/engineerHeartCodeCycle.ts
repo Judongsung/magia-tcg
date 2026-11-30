@@ -1,6 +1,6 @@
+import { designatedSlot, inFormation } from '../board/positions.ts'
 import { CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
 import { HEART, MECHANICS } from '../../../constants/battle/mechanics.ts'
-import { designatedSlot, inFormation } from '../board/auras.ts'
 import { drawCards } from '../turn/drawCards.ts'
 import { effectDecision } from './decision.ts'
 import type { EffectHandler } from './types.ts'
