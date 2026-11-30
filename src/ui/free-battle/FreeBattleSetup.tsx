@@ -45,10 +45,9 @@ const DECK_SIDES = [DECK_SIDE.PLAYER, DECK_SIDE.OPPONENT] as const
 type Side = typeof DECK_SIDES[number]
 type DeckGroup = (typeof DECK_GROUP)[keyof typeof DECK_GROUP] | DeckDefinition['difficulty']
 
-export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSample }: {
+export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart }: {
   text: GameText; onBackToTitle: () => void
   onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
-  onSample?: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
 }) {
   const [battleCards] = useState(() => loadIncludedWorkshopCards(baseText))
   const [workshopCardIds] = useState(() => new Set(battleCards.customCards.map(card => card.id)))
@@ -141,26 +140,22 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
     }
   }
 
-  if (draft) {
-    return <DeckEditor deck={draft} sideLabel={labels[side]} text={text} definitions={definitions} workshopCardIds={workshopCardIds}
-      onBack={() => setDraft(null)}
-      onSave={edited => {
-        saveUserDeck(edited, definitions)
-        setLibrary(previous => ({
-          ...previous,
-          library: previous.library.some(deck => deck.id === edited.id)
-            ? previous.library.map(deck => deck.id === edited.id ? edited : deck)
-            : [...previous.library, edited],
-        }))
-        selectDeck(edited.id)
-        setDraft(null)
-        setGroup(DECK_GROUP.USER)
-        setScreen(SETUP_VIEW.PICK)
-      }} />
+  function saveDeck(edited: UserDeck) {
+    saveUserDeck(edited, definitions)
+    setLibrary(previous => ({
+      ...previous,
+      library: previous.library.some(deck => deck.id === edited.id)
+        ? previous.library.map(deck => deck.id === edited.id ? edited : deck)
+        : [...previous.library, edited],
+    }))
+    selectDeck(edited.id)
+    setDraft(null)
+    setGroup(DECK_GROUP.USER)
+    setScreen(SETUP_VIEW.PICK)
   }
 
   const setup = (
-    <section className={matching ? 'free-battle title-panel' : 'free-battle'}>
+    <section className="free-battle">
       <div className="free-battle__match">
         <h2 id="heading-freeBattle">{text.title.freeBattle}</h2>
         {battleCards.loadFailed && <p role="status">{text.workshop.readError}</p>}
@@ -202,13 +197,9 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
           {text.battle.startFromOpening}
         </button>}
       </div>
-      <div className="free-battle__rail" data-preview={matching && Boolean(onSample)}>
+      <div className="free-battle__rail">
         {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} definitions={definitions}
           showPower={screen !== SETUP_VIEW.HERO && !!currentHero} hideCards={current.difficulty === DECK_DIFFICULTY.HELLFIRE} />}
-        {matching && onSample && <button className="menu-button" type="button" disabled={!matchDecks}
-            onClick={() => { if (matchDecks) onSample(matchDecks, battleCards) }}>
-          {text.battle.preview}
-        </button>}
         {current && !currentHero && picking && <p className="free-battle__deck-notice" role="status">{labels.unavailableDeckHero}</p>}
         {!matching ? (
           <button type="button" className="menu-button" disabled={!editable}
@@ -227,9 +218,12 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
   )
 
   return <>
-    {matching && <div className="free-battle__toolbar">
+    <div className="free-battle__toolbar">
       <button className="menu-button menu-button--compact" type="button" onClick={onBackToTitle}>{text.title.back}</button>
-    </div>}
-    {setup}
+    </div>
+    <div className="free-battle__surface title-panel">
+      {draft ? <DeckEditor deck={draft} sideLabel={labels[side]} text={text} definitions={definitions} workshopCardIds={workshopCardIds}
+        onBack={() => setDraft(null)} onSave={saveDeck} /> : setup}
+    </div>
   </>
 }

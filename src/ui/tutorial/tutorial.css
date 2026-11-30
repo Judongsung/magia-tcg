@@ -1,13 +1,12 @@
-.training-hub { width: min(62rem, 100%); margin: auto; padding: clamp(.8rem, 3vw, 2rem); min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
-.training-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.training-header h1 { font-size: 1.4rem; }
-.training-hub h1, .training-hub h2, .training-hub p, .training-guide p { margin: 0; }
+.title-panel.training-panel { width: min(62rem, calc(100% - 2rem)); padding: clamp(.8rem, 3vw, 2rem); }
+.training-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.training-chapters h3, .training-panel .training-chapters p, .training-panel .training-result p, .training-guide p { margin: 0; }
 .training-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .8rem; }
 .training-chapters section { border: 1px solid #524c43; border-radius: .5rem; padding: 1rem; display: flex; flex-direction: column; align-items: start; gap: .7rem; }
 .training-chapters p { flex: 1; font-size: .9rem; line-height: 1.5; }
-.training-hub small { color: #c7baa2; }
-.training-hub footer { display: flex; flex-wrap: wrap; gap: .6rem; }
-.training-hub footer button, .training-guide summary { padding: .45rem .8rem; border: 1px solid #646458; background: #242823; color: #eee9dd; border-radius: .25rem; font: inherit; cursor: pointer; }
+.training-chapters small { color: #c7baa2; }
+.training-result footer { display: flex; flex-wrap: wrap; gap: .6rem; }
+.training-result footer button, .training-guide summary { padding: .45rem .8rem; border: 1px solid #646458; background: #242823; color: #eee9dd; border-radius: .25rem; font: inherit; cursor: pointer; }
 .training-result { display: grid; justify-items: center; gap: 1rem; text-align: center; }
 .training-guide { width: min(100%, 108rem); margin: .5rem auto 0; padding: .6rem .8rem; display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .5rem; background: #202621; border-left: 2px solid var(--brass); font-size: .85rem; }
 .training-guide small { color: var(--brass); margin-right: .7rem; }
