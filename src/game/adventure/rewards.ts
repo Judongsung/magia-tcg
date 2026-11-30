@@ -1,5 +1,6 @@
 import {
   ADVENTURE_ACT_COUNT,
+  ADVENTURE_FIRST_ACT,
   ADVENTURE_HEALTH,
   ADVENTURE_REWARDS,
   OPENING_HAND_REWARD,
@@ -40,6 +41,7 @@ export interface AdventureRewards {
   healthCap: number
   openingHandBonus: number
   cards: DeckCardEntry[]
+  seed: number
   randomState: number
   step: RewardStep
 }
@@ -143,7 +145,7 @@ export function startAdventureRewards(heroId: string, seed = randomSeed()): Adve
   return makeOffer({
     heroId, faction: hero.faction, cards: adventureStartingCards(heroId),
     maxHealth: ADVENTURE_HEALTH.STARTING, healthCap: ADVENTURE_HEALTH.CAP, openingHandBonus: 0,
-    act: 1, battlesWonThisAct: 0, randomState: seed || NONZERO_SEED, step: { kind: STEP.BETWEEN_ACTS },
+    act: ADVENTURE_FIRST_ACT, battlesWonThisAct: 0, seed, randomState: seed || NONZERO_SEED, step: { kind: STEP.BETWEEN_ACTS },
   }, STEP.LEAD)
 }
 

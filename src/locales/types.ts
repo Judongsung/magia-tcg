@@ -39,7 +39,9 @@ export interface GameText {
     conditions: Record<string, string>; conditionNames: Record<string, string>; templates: Record<string, string>
   }
   adventure: { start: string; lead: string; cards: string; confirm: string; rewardLimit: string; opponent: string; startingDeck: string
+    loadError: string; saveError: string
     firstBattle: string; secondBattle: string; elite: string; boss: string; actComplete: string; claimReward: string; deckCount: string
+    routeProgress: string; routeAct: string; routeNode: string; routeUnknownOpponent: string; routeNodeCompleted: string
     rest: string; unique: string; remove: string; playerHealth: string; healthGrowth: string; uniqueUnavailable: string
     restRewards: Record<RestReward, NamedText> }
   tutorial: {
@@ -75,6 +77,11 @@ export interface GameText {
     name: string
     start: string
     roguelike: string
+    adventureContinue: string
+    adventureRestart: string
+    adventureRestartWarning: string
+    confirm: string
+    cancel: string
     freeBattle: string
     previous: string
     tutorial: string

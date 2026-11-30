@@ -41,9 +41,11 @@ import './battle-screen.css'
 type Selection = { kind: typeof BATTLE_SELECTION.HAND | typeof BATTLE_SELECTION.ATTACK; id: number; slot?: number }
   | { kind: typeof BATTLE_SELECTION.POWER; placement?: BattleState }
 
-export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, onFinish }: {
+export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, headerContent, onResult, onFinish }: {
   decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
   subtitle?: string
+  headerContent?: ReactNode
+  onResult?: (result: BattleResult) => void
   onFinish?: (result: BattleResult) => void
   training?: { step: TutorialStep; title: string; guide: ReactNode; onResolved: (state: BattleState) => void; onRestart: () => void }
 }) {
@@ -121,6 +123,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   }
 
   function commit(next: BattleState) {
+    if (next.result) onResult?.(next.result)
+
     present(next)
     select(null)
     dismissHover()
@@ -326,6 +330,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
       <h1>{training ? text.title.tutorial : DECK_FIELD.MODE in decks[0] ? text.title.roguelike : text.title.freeBattle}</h1>
       {(training || subtitle) && <span>{training?.title ?? subtitle}</span>}</div>
+      {headerContent && <div className="arena-top__content">{headerContent}</div>}
       <nav>{state.phase !== BATTLE_PHASE.MULLIGAN && autoWin}
         <button type="button" onClick={reset}>↻ <span>{training ? text.tutorial.restart : labels.resetSample}</span></button>
         <button type="button" onClick={onBack}>{training ? text.tutorial.leave : labels.leaveBoard} ↗</button></nav>

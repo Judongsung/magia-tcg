@@ -1,4 +1,5 @@
 import { PRESET_DECK_ID } from './decks.ts'
+export const ADVENTURE_FIRST_ACT = 1
 export const ADVENTURE_ACT_COUNT = 3
 export const ADVENTURE_HEALTH = { STARTING: 15, PER_VICTORY: 5, CAP: 30, BONUS: 5 } as const
 export const REST_AFTER_VICTORIES = 2
