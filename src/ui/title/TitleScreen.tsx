@@ -2,6 +2,7 @@ import { TITLE_MENU } from '../../constants/title.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../constants/workshop.ts'
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import type { IncludedWorkshopCards } from '../../data/workshop/includedCards.ts'
+import type { TutorialChapter } from '../../data/tutorial/chapters.ts'
 import type { BattleDecks } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
@@ -9,9 +10,11 @@ import { TitlePanel } from './TitlePanel.tsx'
 import type { TitleMenuItem } from './types.ts'
 import { Encyclopedia } from '../collection/Encyclopedia.tsx'
 import { AssetImage } from '../shared/artwork/AssetImage.tsx'
+import { TutorialMenu } from '../tutorial/TutorialMenu.tsx'
 import './title.css'
 
 const FreeBattleSetup = lazy(() => import('../free-battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
+const TutorialScreen = lazy(() => import('../tutorial/TutorialScreen.tsx'))
 const MENU_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP, TITLE_MENU.SETTINGS]
 const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
 const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
@@ -28,24 +31,27 @@ function pickBackground() {
 interface TitleScreenProps {
   locale: GameText
   onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
-  onSample?: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
   onAdventure: () => void
   hasAdventureSave: boolean
   adventureNotice?: string
   onRestartAdventure: () => void
-  onTutorial: () => void
   openWorkshopMenu: boolean
   onWorkshop: (editor: WorkshopEditor) => void
   onCloseWorkshopMenu: () => void
 }
 
+type TutorialView =
+  | { chapter: TutorialChapter; completed?: never }
+  | { chapter?: never; completed?: TutorialChapter }
+
 export function TitleScreen({
-  locale, onAdventure, hasAdventureSave, adventureNotice, onRestartAdventure, onTutorial, onStart, onSample,
+  locale, onAdventure, hasAdventureSave, adventureNotice, onRestartAdventure, onStart,
   openWorkshopMenu, onWorkshop, onCloseWorkshopMenu,
 }: TitleScreenProps) {
   const text = locale.title
   const [background] = useState(pickBackground)
   const [battleOpen, setBattleOpen] = useState(false)
+  const [tutorial, setTutorial] = useState<TutorialView | null>(null)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
 
   useLayoutEffect(() => {
@@ -54,10 +60,16 @@ export function TitleScreen({
     if (openWorkshopMenu && dialog && !dialog.open) dialog.showModal()
   }, [openWorkshopMenu])
 
+  useLayoutEffect(() => {
+    const dialog = panels.current.tutorial
+
+    if (tutorial && !tutorial.chapter && dialog && !dialog.open) dialog.showModal()
+  }, [tutorial])
+
   const menuActions: Partial<Record<TitleMenuItem, () => void>> = {
     [TITLE_MENU.ROGUELIKE]: onAdventure,
     [TITLE_MENU.ADVENTURE_CONTINUE]: onAdventure,
-    [TITLE_MENU.TUTORIAL]: onTutorial,
+    [TITLE_MENU.TUTORIAL]: () => setTutorial({}),
     [TITLE_MENU.PREVIOUS]: () => panels.current.start?.close(),
     [TITLE_MENU.FREE_BATTLE]: () => {
       setBattleOpen(true)
@@ -75,6 +87,15 @@ export function TitleScreen({
   function returnToTitle() {
     panels.current.freeBattle?.close()
     panels.current.start?.close()
+  }
+
+  const chapter = tutorial?.chapter
+
+  if (chapter) {
+    return <Suspense fallback={<p role="status">{text.tutorial}</p>}>
+      <TutorialScreen key={chapter.id} chapter={chapter} text={locale}
+        onBack={() => setTutorial({})} onComplete={() => setTutorial({ completed: chapter })} />
+    </Suspense>
   }
 
   return (
@@ -102,6 +123,11 @@ export function TitleScreen({
           <form method="dialog"><button className="menu-button" autoFocus>{text.cancel}</button></form>
         </div>
       </TitlePanel>
+      <TitlePanel className="training-panel" aria-labelledby="heading-tutorial" onClose={() => setTutorial(null)}
+        ref={element => { panels.current.tutorial = element }}>
+        <TutorialMenu text={locale} completed={tutorial?.completed}
+          onStart={chapter => setTutorial({ chapter })} onShowChapters={() => setTutorial({})} />
+      </TitlePanel>
       <TitlePanel aria-labelledby="heading-workshop" ref={element => { panels.current.workshop = element }}
         onClose={onCloseWorkshopMenu}>
         <h2 id="heading-workshop">{text.workshop}</h2>
@@ -128,7 +154,7 @@ export function TitleScreen({
       <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"
         onClose={() => setBattleOpen(false)} ref={element => { panels.current.freeBattle = element }}>
         {battleOpen && <Suspense fallback={<h2 id="heading-freeBattle">{text.freeBattle}</h2>}>
-          <FreeBattleSetup text={locale} onStart={onStart} onSample={onSample} onBackToTitle={returnToTitle} />
+          <FreeBattleSetup text={locale} onStart={onStart} onBackToTitle={returnToTitle} />
         </Suspense>}
       </TitlePanel>
     </main>

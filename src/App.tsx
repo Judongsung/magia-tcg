@@ -19,24 +19,21 @@ const BattlePreview = import.meta.env.DEV ? lazy(() => import('./samples/BattleP
 const WorkshopScreen = lazy(() => import('./ui/workshop/WorkshopScreen.tsx'))
 const BattleScreen = lazy(() => import('./ui/battle/BattleScreen.tsx').then(module => ({ default: module.BattleScreen })))
 const AdventureScreen = lazy(() => import('./ui/adventure/AdventureScreen.tsx'))
-const TutorialScreen = lazy(() => import('./ui/tutorial/TutorialScreen.tsx'))
 const baseText = getGameText(document.documentElement.lang)
 const initialText = withWorkshopHeroes(baseText)
 
 const SAMPLE_QUERY_KEY = 'sample'
 const WORKSHOP_MENU = 'menu'
 
-type BattleSession = (
-  { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks }
-  | { mode: typeof SESSION_MODE.SAMPLE; decks?: BattleDecks; scene: SampleScene }
-) & { text?: GameText; unregisterCards?: () => void }
+type BattleSession =
+  | { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks; text: GameText; unregisterCards: () => void }
+  | { mode: typeof SESSION_MODE.SAMPLE; scene: SampleScene }
 
 export default function App() {
   const [text, setText] = useState(initialText)
   const [adventuring, setAdventuring] = useState(false)
   const [adventureSave, setAdventureSave] = useState(() => ({ ...loadAdventureSave(), saveFailed: false }))
   const adventureToken = useRef(adventureSave.token)
-  const [training, setTraining] = useState(false)
   const [workshop, setWorkshop] = useState<WorkshopEditor | typeof WORKSHOP_MENU | null>(null)
   const [battle, setBattle] = useState<BattleSession | null>(() => {
     if (!import.meta.env.DEV) return null
@@ -69,10 +66,10 @@ export default function App() {
     if (saveAdventure(null)) setAdventuring(true)
   }
 
-  function startFreeBattle(decks: BattleDecks, cards: IncludedWorkshopCards, sample = false) {
-    const match = { decks, text: cards.text, unregisterCards: registerBattleCards(cards.customCards) }
+  function startFreeBattle(decks: BattleDecks, cards: IncludedWorkshopCards) {
+    const unregisterCards = registerBattleCards(cards.customCards)
 
-    setBattle(sample ? { ...match, mode: SESSION_MODE.SAMPLE, scene: SAMPLE_SCENE.BATTLE } : { ...match, mode: SESSION_MODE.MATCH })
+    setBattle({ mode: SESSION_MODE.MATCH, decks, text: cards.text, unregisterCards })
   }
 
   function leaveBoard() {
@@ -83,7 +80,7 @@ export default function App() {
       window.history.replaceState(null, '', url)
     }
 
-    battle?.unregisterCards?.()
+    if (battle?.mode === SESSION_MODE.MATCH) battle.unregisterCards()
     setBattle(null)
   }
 
@@ -94,19 +91,13 @@ export default function App() {
 
   if (battle?.mode === SESSION_MODE.SAMPLE && BattlePreview) {
     return <Suspense fallback={<p role="status">{text.battle.preview}</p>}>
-      <BattlePreview decks={battle.decks} scene={battle.scene} text={battle.text ?? text} onBack={leaveBoard} />
+      <BattlePreview scene={battle.scene} text={text} onBack={leaveBoard} />
     </Suspense>
   }
 
   if (battle?.mode === SESSION_MODE.MATCH) {
     return <Suspense fallback={<p role="status">{text.title.freeBattle}</p>}>
-      <BattleScreen decks={battle.decks} text={battle.text ?? text} onBack={leaveBoard} />
-    </Suspense>
-  }
-
-  if (training) {
-    return <Suspense fallback={<p role="status">{text.title.tutorial}</p>}>
-      <TutorialScreen text={text} onBack={() => setTraining(false)} />
+      <BattleScreen decks={battle.decks} text={battle.text} onBack={leaveBoard} />
     </Suspense>
   }
 
@@ -124,9 +115,8 @@ export default function App() {
     </Suspense>
   }
 
-  return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onTutorial={() => setTraining(true)} onStart={startFreeBattle}
+  return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onStart={startFreeBattle}
     hasAdventureSave={Boolean(adventureSave.checkpoint)} adventureNotice={adventureNotice} onRestartAdventure={restartAdventure}
     openWorkshopMenu={workshop === WORKSHOP_MENU} onWorkshop={setWorkshop}
-    onCloseWorkshopMenu={() => setWorkshop(current => current === WORKSHOP_MENU ? null : current)}
-    onSample={import.meta.env.DEV ? (decks, cards) => startFreeBattle(decks, cards, true) : undefined} />
+    onCloseWorkshopMenu={() => setWorkshop(current => current === WORKSHOP_MENU ? null : current)} />
 }

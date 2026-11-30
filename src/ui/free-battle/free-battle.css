@@ -3,20 +3,19 @@
   --free-battle-panel-height: 47rem;
   --free-battle-dialog-height-limit: calc(100dvh - 2rem);
   width: min(74rem, calc(100% - 2rem));
-  height: min(var(--free-battle-panel-height), var(--free-battle-dialog-height-limit));
-  max-height: none;
-  padding: var(--free-battle-panel-padding);
-}
-.free-battle-panel[open]:has(> .free-battle__toolbar) {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: .65rem;
   height: min(calc(var(--free-battle-panel-height) + 3rem), var(--free-battle-dialog-height-limit));
+  max-height: none;
   padding: 0;
   border: 0;
   background: transparent;
+  overflow: hidden;
 }
-.free-battle-panel > .free-battle.title-panel {
+.free-battle-panel[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .65rem;
+}
+.free-battle__surface.title-panel {
   width: 100%;
   padding: var(--free-battle-panel-padding);
   overflow: auto;
@@ -46,7 +45,6 @@
 .free-battle__deck-notice { margin: 0; text-align: center; }
 .free-battle__start { align-self: center; width: min(100%, 13.5rem); }
 .free-battle__rail { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: .65rem; }
-.free-battle__rail[data-preview="true"] { grid-template-rows: minmax(0, 1fr) repeat(3, auto); }
 .free-battle__rail > button:disabled { opacity: .45; cursor: default; }
 .free-battle__picker-title { margin: .6rem 0; font-size: 1rem; }
 .free-battle--editing .card-library { flex: 1; text-align: start; }
