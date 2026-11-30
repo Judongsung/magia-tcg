@@ -7,7 +7,7 @@ export function isUserDeck(deck: DeckDefinition): deck is UserDeck {
 }
 
 export function createUserDeck(
-  hero: HeroDefinition, userName: string, id: string = crypto.randomUUID(), createdAt: number | null = Date.now(),
+  hero: Pick<HeroDefinition, 'id' | 'faction' | 'opponentOnly'>, userName: string, id: string = crypto.randomUUID(), createdAt: number | null = Date.now(),
 ): UserDeck {
   if (hero.opponentOnly) throw new Error(`Opponent-only hero: ${hero.id}`)
 

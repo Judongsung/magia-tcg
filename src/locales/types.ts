@@ -56,6 +56,7 @@ export interface GameText {
     chooseHero: string; deckName: string; newDeckName: string; editedDeckName: string
     cardCount: string; versus: string; noDecks: string; hiddenDeck: string
     selectionError: string; incompleteDecks: string
+    unavailableCard: string; unavailableHero: string; unavailableDeckHero: string
     done: string; removeCard: string; saveError: string; loadError: string; issues: Record<DeckIssue, string>
   }
   decks: Record<string, { name: string; playstyle: string; archetypeTags: string[]; heroName?: string }>

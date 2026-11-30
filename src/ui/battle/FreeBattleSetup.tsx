@@ -62,11 +62,11 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
   const text = battleCards.text
   const labels = text.freeBattle
   const [{ library, loadFailed }, setLibrary] = useState(() =>
-    loadDeckLibrary(deck => labels.editedDeckName.replace('{name}', deckName(deck, text)), definitions))
+    loadDeckLibrary(deck => labels.editedDeckName.replace('{name}', deckName(deck, text))))
   const playerDecks = library.filter(deck => {
     const hero = heroes.find(entry => entry.id === deck.heroId)
 
-    return hero && !hero.opponentOnly && (isUserDeck(deck) || (deck.official && !deck.retiredOfficial))
+    return !hero?.opponentOnly && (isUserDeck(deck) || (hero && deck.official && !deck.retiredOfficial))
   })
   const opponentDecks = library.filter(deck => deck.aiOpponent || deck.systemOpponent)
   const [selection, setSelection] = useState<{ ids: FreeBattleDeckSelection; storageFailed: boolean }>(() => {
@@ -82,7 +82,9 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
   const opponent = opponentDecks.find(deck => deck.id === selection.ids.opponent)
     ?? opponentDecks.find(deck => deck.id !== player?.id) ?? opponentDecks[0]
   const chosen = { player, opponent }
-  const matchDecks: BattleDecks | undefined = player && opponent
+  const playerHero = heroes.find(hero => hero.id === player?.heroId)
+  const opponentHero = heroes.find(hero => hero.id === opponent?.heroId)
+  const matchDecks: BattleDecks | undefined = player && opponent && playerHero && opponentHero
     && isCompleteDeck(player.cards, player.faction, definitions) && isCompleteDeck(opponent.cards, opponent.faction, definitions)
     ? [player, opponent] : undefined
   const [side, setSide] = useState<Side>(DECK_SIDE.PLAYER)
@@ -94,8 +96,10 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
   const matching = screen === SETUP_VIEW.MATCH
   const picking = screen === SETUP_VIEW.PICK
   const current = chosen[side]
+  const currentHero = side === DECK_SIDE.PLAYER ? playerHero : opponentHero
   const eligibleDecks = side === DECK_SIDE.PLAYER ? playerDecks : opponentDecks
   const choosingUserDeck = group === DECK_GROUP.USER
+  const editable = picking && choosingUserDeck && current && currentHero && !currentHero.opponentOnly && isUserDeck(current)
   const heroOptions = heroGroup === HERO_GROUP.OFFICIAL ? playableHeroesByFaction
     : heroes.filter(hero => !officialHeroes.includes(hero)).sort(factionOrder)
   const options = choosingUserDeck ? eligibleDecks.filter(isUserDeck) : eligibleDecks
@@ -179,7 +183,7 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
             onReorder={choosingUserDeck && options.length > 1 ? reorderDecks : undefined}
             options={options.map(deck => ({
               id: deck.id, name: deckName(deck, text), art: <DeckHeroArt deck={deck} />,
-              preview: <HeroPowerDetails heroId={deck.heroId} text={text} />,
+              preview: text.heroes[deck.heroId] && <HeroPowerDetails heroId={deck.heroId} text={text} />,
               select: () => selectDeck(deck.id),
             }))} />
         </> : chosen.player && chosen.opponent ? (
@@ -191,7 +195,9 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
             <span className="free-battle__versus" aria-hidden="true">{labels.versus}</span>
           </div>
         ) : <p>{labels.noDecks}</p>}
-        {matching && player && opponent && !matchDecks && <p className="free-battle__deck-notice" role="status">{labels.incompleteDecks}</p>}
+        {matching && player && opponent && !matchDecks && <p className="free-battle__deck-notice" role="status">
+          {playerHero && opponentHero ? labels.incompleteDecks : labels.unavailableDeckHero}
+        </p>}
         {matching && <button className="menu-button free-battle__start" type="button" disabled={!matchDecks}
           onClick={() => { if (matchDecks) onStart(matchDecks, battleCards) }}>
           {text.battle.startFromOpening}
@@ -199,14 +205,15 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
       </div>
       <div className="free-battle__rail" data-preview={matching && Boolean(onSample)}>
         {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} definitions={definitions}
-          showPower={screen !== SETUP_VIEW.HERO} hideCards={current.difficulty === DECK_DIFFICULTY.HELLFIRE} />}
+          showPower={screen !== SETUP_VIEW.HERO && !!currentHero} hideCards={current.difficulty === DECK_DIFFICULTY.HELLFIRE} />}
         {matching && onSample && <button className="menu-button" type="button" disabled={!matchDecks}
             onClick={() => { if (matchDecks) onSample(matchDecks, battleCards) }}>
           {text.battle.preview}
         </button>}
+        {current && !currentHero && picking && <p className="free-battle__deck-notice" role="status">{labels.unavailableDeckHero}</p>}
         {!matching ? (
-          <button type="button" className="menu-button" disabled={!picking || !choosingUserDeck || !current || !isUserDeck(current)}
-            onClick={() => { if (picking && current && isUserDeck(current)) setDraft(current) }}>{labels.edit}</button>
+          <button type="button" className="menu-button" disabled={!editable}
+            onClick={() => { if (editable) setDraft(current) }}>{labels.edit}</button>
         ) : (
           <button type="button" className="menu-button" disabled={!current} onClick={openDeckPicker}>
             {labels.change}
