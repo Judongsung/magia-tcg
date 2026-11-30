@@ -1,5 +1,6 @@
 import { opponent } from '../battle/players.ts'
 import { AI_SETTINGS } from '../../constants/battle/ai.ts'
+import { CARD_TAG } from '../../constants/cards/definition.ts'
 import { deactivateAbilities } from '../battle/hooks.ts'
 import { shuffle } from '../battle/random.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../battle/types.ts'
@@ -31,7 +32,7 @@ export function planningPosition(state: BattleState, owner: PlayerIndex) {
     deactivateAbilities(view, unit.instanceId)
     enemy.board[slot] = {
       cardId: AI_SETTINGS.UNKNOWN_CARD, instanceId: unit.instanceId, attack: estimate, health: estimate, maxHealth: estimate,
-      summonedTurn: unit.summonedTurn, attacked: unit.attacked, tags: [],
+      summonedTurn: unit.summonedTurn, attacked: unit.attacked, tags: [CARD_TAG.UNIDENTIFIED],
     }
   }
 

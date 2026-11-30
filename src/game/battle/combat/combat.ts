@@ -10,7 +10,7 @@ import { cardsById } from '../../../data/cards/index.ts'
 import { grantTag, inFormation } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
-import { heroCanBeAttacked } from '../hooks.ts'
+import { heroCanBeAttacked, unitHasAttackProtection } from '../hooks.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
 import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex, ResolutionStep } from '../types.ts'
 
@@ -19,7 +19,8 @@ type AfterAttackStep = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.AF
 export function attackActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
   const defender = opponent(owner)
   const canTargetHero = heroCanBeAttacked(state, defender)
-  const enemies = state.players[defender].board.filter((unit): unit is BattleUnit => unit !== null && unit.health > 0)
+  const enemies = state.players[defender].board.filter((unit): unit is BattleUnit =>
+    unit !== null && unit.health > 0 && !unitHasAttackProtection(state, defender, unit.instanceId))
   const visible = enemies.filter(unit => !unit.tags.includes(COMBAT_TAGS.STEALTH))
   const taunts = visible.filter(hasActiveTaunt)
   const actions: BattleAction[] = []

@@ -41,7 +41,7 @@ test('요새의 감시자들은 자신의 턴 종료에 공개 여부와 관계�
 
   assert.equal(afterOwnTurn.players[1].health, enemyHealth - 4)
   assert.equal(afterEnemyTurn.players[1].health, enemyHealth - 4)
-  assert.ok(afterOwnTurn.players[0].board[0].tags.includes(COMBAT_TAGS.STEALTH))
+  assert.ok(!afterOwnTurn.players[0].board[0].tags.includes(COMBAT_TAGS.STEALTH))
 })
 
 test('인체술사의 개조체는 공격으로 사망하면 공격자에게 반격과 별도로 피해 3을 준다', () => {

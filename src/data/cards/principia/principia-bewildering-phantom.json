@@ -5,7 +5,14 @@
   "cost": 3,
   "attack": 0,
   "health": 4,
-  "tags": ["stealth", "principia"],
+  "tags": ["principia"],
+  "preventAttackWhile": [
+    {
+      "type": "unitCount",
+      "side": "friendly",
+      "filter": { "tag": "unidentified" }
+    }
+  ],
   "effects": [
     {
       "trigger": "turnEnd",
