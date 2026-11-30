@@ -32,6 +32,44 @@ test('장비 덱은 장착할 하수인과의 조합에 따라 같은 장비의 
   assert.ok(!chooseMulligan(player).replace.includes(1))
 })
 
+test('AI는 첫 1마나로 도시 미궁을 시작하고 마나 결정을 보존한다', () => {
+  const empireDeck = decks.find(deck => deck.id === 'deck-empire')
+  const joshuaDeck = decks.find(deck => deck.id === 'hellfire-joshua')
+  let state = createBattle([empireDeck, joshuaDeck], { seed: 44, startingPlayer: 0, deferOpponentChoices: true })
+
+  for (const owner of [0, 1]) state = applyBattleAction(state, owner, chooseStandardAction(state, owner))
+  state = applyBattleAction(state, 0, { type: 'end-turn' })
+
+  const hand = state.players[1].hand
+  const project = hand.find(card => card.cardId === 'principia-city-labyrinth')
+  const token = hand.find(card => card.cardId === 'system-second-mana')
+  const playToken = { type: 'mana-token', instanceId: token.instanceId }
+  const boosted = applyBattleAction(state, 1, playToken)
+  const absorber = hand.find(card => card.cardId === 'principia-mana-absorber')
+
+  assert.equal(state.players[1].mana, 1)
+  assert.ok(legalBattleActions(boosted, 1).some(action => action.type === 'summon' && action.instanceId === absorber.instanceId))
+  assert.deepEqual(chooseStandardAction(state, 1), { type: 'start-project', instanceId: project.instanceId })
+
+  const started = applyBattleAction(state, 1, chooseStandardAction(state, 1))
+
+  assert.equal(started.players[1].project.cardId, project.cardId)
+  assert.ok(started.players[1].hand.some(card => card.instanceId === token.instanceId))
+  assert.deepEqual(chooseStandardAction(started, 1), { type: 'end-turn' })
+
+  const unaffordable = structuredClone(state)
+  const taxedProject = unaffordable.players[1].hand.find(card => card.instanceId === project.instanceId)
+
+  taxedProject.costAdjustment = 1
+  assert.deepEqual(chooseStandardAction(unaffordable, 1), playToken)
+
+  const lethal = structuredClone(state)
+  const attacker = addUnit(lethal, 1, 'emp-recruit')
+
+  lethal.players[0].health = attacker.attack
+  assert.deepEqual(chooseStandardAction(lethal, 1), { type: 'attack', attackerId: attacker.instanceId, target: 'hero' })
+})
+
 test('표준 AI는 보호막이 있는 사본 대신 실제로 처치할 수 있는 하수인에게 피해를 준다', () => {
   const state = enemyTurn('hero-moses')
   const shielded = addUnit(state, 0, 'emp-recruit', ['shield'])
