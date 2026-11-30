@@ -9,6 +9,8 @@ import { cardOrder } from '../shared/cardOrder.ts'
 import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
 import { CardList } from '../shared/CardList.tsx'
 
+const CARD_ID_PLACEHOLDER = '{id}'
+
 export function DeckCardList({ entries, text, onRemove, owner, definitions = cardsById }: {
   entries: DeckCardEntry[]; text: GameText; onRemove?: (cardId: string) => void; owner?: PlayerIndex
   definitions?: ReadonlyMap<string, CardDefinition>
@@ -17,17 +19,25 @@ export function DeckCardList({ entries, text, onRemove, owner, definitions = car
   const dismiss = useCallback(() => setHovered(null), [])
   const compare = cardOrder(text.cards, document.documentElement.lang)
   const rows = entries.map(({ cardId, count }) => {
-    const card = definitions.get(cardId)
+    const copy = text.cards[cardId]
+    const card = copy ? definitions.get(cardId) : undefined
 
-    if (!card) throw new Error(`Unknown deck card: ${cardId}`)
-
-    return { item: card, count, name: text.cards[card.id].name }
-  }).sort((a, b) => compare(a.item, b.item))
+    return {
+      card,
+      item: card ?? { id: cardId },
+      count,
+      name: card ? copy.name : text.freeBattle.unavailableCard.replace(CARD_ID_PLACEHOLDER, cardId),
+    }
+  }).sort((a, b) => a.card && b.card ? compare(a.card, b.card) : Number(!a.card) - Number(!b.card))
 
   return (
     <>
       <CardList rows={rows} label={text.freeBattle.viewCards} text={text}
-        onHover={(card, anchor) => setHovered({ card, anchor })} onLeave={dismiss}
+        onHover={({ id }, anchor) => {
+          const card = text.cards[id] ? definitions.get(id) : undefined
+
+          if (card) setHovered({ card, anchor })
+        }} onLeave={dismiss}
         onRemove={onRemove && (cardId => { dismiss(); onRemove(cardId) })} />
       {hovered && <CardHoverPreview card={hovered.card} anchor={hovered.anchor} owner={owner} text={text} onDismiss={dismiss} />}
     </>

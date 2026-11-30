@@ -1,3 +1,4 @@
+import { FACTION } from '../../constants/factions.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import { heroes } from '../heroes/index.ts'
 import type { DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
@@ -12,25 +13,30 @@ const LEGACY_PREFIX = 'magia-tcg.free-battle.deck.'
 const ORDER_KEY = 'magia-tcg.free-battle.user-deck-order'
 const defaults = new Map(decks.map(deck => [deck.id, deck]))
 
-function validate(deck: UserDeck, cards: ReadonlyMap<string, CardDefinition>) {
-  const hero = heroes.find(entry => entry.id === deck.heroId)
-
+function validateStoredDeck(deck: UserDeck) {
   if (!isUserDeck(deck) || !deck.id || defaults.has(deck.id) || !deck.userName.trim()
-    || !hero || hero.opponentOnly || hero.faction !== deck.faction || !Array.isArray(deck.cards)
-    || deckIssue(deck.cards, deck.faction, cards) !== null) {
+    || typeof deck.heroId !== 'string' || !deck.heroId.trim() || !Array.isArray(deck.cards)
+    || deck.cards.some(row => !row || typeof row.cardId !== 'string' || !row.cardId.trim() || !Number.isSafeInteger(row.count) || row.count < 1)
+    || new Set(deck.cards.map(row => row.cardId)).size !== deck.cards.length) {
     throw new Error(`Invalid user deck: ${deck.id}`)
   }
 }
 
 export function saveUserDeck(deck: UserDeck, definitions: ReadonlyMap<string, CardDefinition>) {
-  validate(deck, definitions)
+  validateStoredDeck(deck)
+
+  const hero = heroes.find(entry => entry.id === deck.heroId)
+
+  if (!hero || hero.opponentOnly || hero.faction !== deck.faction || deckIssue(deck.cards, deck.faction, definitions) !== null) {
+    throw new Error(`Invalid user deck: ${deck.id}`)
+  }
 
   const { heroId, userName, cards, createdAt } = deck
 
   localStorage.setItem(STORAGE_PREFIX + deck.id, JSON.stringify({ heroId, userName, cards, createdAt }))
 }
 
-export function loadDeckLibrary(legacyName: (deck: DeckDefinition) => string, definitions: ReadonlyMap<string, CardDefinition>) {
+export function loadDeckLibrary(legacyName: (deck: DeckDefinition) => string) {
   const userDecks = new Map<string, UserDeck>()
   let loadFailed = false
   let savedOrder: string[] = []
@@ -47,15 +53,14 @@ export function loadDeckLibrary(legacyName: (deck: DeckDefinition) => string, de
 
         const id = source ? IMPORTED_DECK_PREFIX + source.id : key.slice(STORAGE_PREFIX.length)
         const stored = JSON.parse(localStorage.getItem(key)!)
-        const hero = heroes.find(entry => entry.id === (source?.heroId ?? stored.heroId))
-
-        if (!hero) throw new Error('Unknown saved hero')
-
+        const heroId = source?.heroId ?? stored.heroId
+        const hero = heroes.find(entry => entry.id === heroId)
+        const faction = hero?.faction ?? FACTION.SYSTEM
         const createdAt = !source && Number.isSafeInteger(stored.createdAt) ? stored.createdAt : null
-        const deck = createUserDeck(hero, source ? legacyName(source) : stored.userName, id, createdAt)
+        const deck = createUserDeck({ id: heroId, faction }, source ? legacyName(source) : stored.userName, id, createdAt)
 
         deck.cards = source ? stored : stored.cards
-        validate(deck, definitions)
+        validateStoredDeck(deck)
         // A saved user copy takes precedence over its original legacy entry.
         if (!legacy || !userDecks.has(id)) userDecks.set(id, deck)
       } catch (error) {

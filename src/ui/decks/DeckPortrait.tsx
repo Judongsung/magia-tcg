@@ -23,7 +23,7 @@ export function DeckPortraitFace({ deck, text, inspection }: {
   deck: BattleDeck; text: GameText
   inspection?: Pick<DeckPortraitProps, 'sideLabel' | 'selected' | 'onInspect'>
 }) {
-  const name = text.decks[deck.id]?.heroName ?? text.heroes[deck.heroId].name
+  const name = text.decks[deck.id]?.heroName ?? text.heroes[deck.heroId]?.name ?? text.freeBattle.unavailableHero
   const portrait = <>
     <DeckHeroArt deck={deck} />
     <span className="deck-portrait__caption">

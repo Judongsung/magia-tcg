@@ -22,7 +22,7 @@ export function DeckEditor({ deck, sideLabel, text, definitions, workshopCardIds
   const [name, setName] = useState(deck.userName)
   const [message, setMessage] = useState('')
   const pool = useMemo(() => [...definitions.values()].filter(card => canBuildWith(card, deck.faction)), [definitions, deck.faction])
-  const canSave = deckIssue(entries, deck.faction, definitions) === null
+  const currentIssue = deckIssue(entries, deck.faction, definitions)
 
   function explain(issue: DeckIssue) {
     const label = text.freeBattle.issues[issue]
@@ -62,8 +62,8 @@ export function DeckEditor({ deck, sideLabel, text, definitions, workshopCardIds
         <DeckSidebar deck={{ ...deck, cards: entries }} sideLabel={sideLabel} text={text} definitions={definitions}
           nameField={<input aria-label={text.freeBattle.deckName} value={name} onChange={event => setName(event.target.value)} />}
           onRemove={id => change(id, -1)} />
-        <p className="deck-editor-status" role="status">{message}</p>
-        <button type="button" className="menu-button" disabled={!canSave} onClick={finish}>{text.freeBattle.done}</button>
+        <p className="deck-editor-status" role="status">{message || (currentIssue && explain(currentIssue))}</p>
+        <button type="button" className="menu-button" disabled={currentIssue !== null} onClick={finish}>{text.freeBattle.done}</button>
         <button type="button" className="menu-button" onClick={onBack}>{text.title.previous}</button>
       </div>
     </section>
