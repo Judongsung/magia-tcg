@@ -21,8 +21,8 @@ export function DeckCardList({ entries, text, onRemove, owner, definitions = car
 
     if (!card) throw new Error(`Unknown deck card: ${cardId}`)
 
-    return { card, count, name: text.cards[card.id].name }
-  }).sort((a, b) => compare(a.card, b.card))
+    return { item: card, count, name: text.cards[card.id].name }
+  }).sort((a, b) => compare(a.item, b.item))
 
   return (
     <>

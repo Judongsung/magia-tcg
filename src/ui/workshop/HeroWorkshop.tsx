@@ -4,19 +4,30 @@ import { FACTION_ORDER } from '../../constants/factions.ts'
 import { ABILITY_KIND } from '../../constants/workshop.ts'
 import { decks } from '../../data/decks/index.ts'
 import { registerTestHero } from '../../data/heroes/index.ts'
-import { createHeroDraft, deleteHeroDraft, heroDefinition, heroEditorText, heroPowerPreview, loadHeroDrafts, saveHeroDraft, type HeroDraft } from '../../data/workshop/heroDraft.ts'
+import { addHeroDraft, createHeroDraft, deleteHeroDraft, heroDefinition, heroEditorText, heroPowerPreview, loadHeroDrafts, saveHeroDraft, setWorkshopHeroIncluded, type HeroDraft } from '../../data/workshop/heroDraft.ts'
+import { readWorkshopHeroImage, writeWorkshopHeroImage } from '../../data/workshop/heroImage.ts'
+import { downloadPreviewPng } from '../../images/downloadImage.ts'
 import type { BattleDecks } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { createBattleSample, SAMPLE_DECKS } from '../../samples/battle.ts'
 import { BattleScreen } from '../battle/BattleScreen.tsx'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { PowerDescription } from '../decks/HeroPowerDetails.tsx'
+import { CardList } from '../shared/CardList.tsx'
 import { CardArtworkField } from './CardArtworkField.tsx'
+import { ImageImportButton } from './ImageImportButton.tsx'
+import { GameInclusionCheckbox } from './GameInclusionCheckbox.tsx'
+import { HeroDialogueFields } from './HeroDialogueFields.tsx'
 import { CardWorkshopDialog } from './CardWorkshopDialog.tsx'
+import { useWorkshopDraft } from './useWorkshopDraft.ts'
 import { AbilityFields, ConditionFields } from './EffectFields.tsx'
 import './card-workshop.css'
 
 const NAME_PLACEHOLDER = '{name}'
+
+function hasActivePower(hero: HeroDraft) {
+  return hero.abilities.some(row => row.kind === ABILITY_KIND.TRIGGERED)
+}
 
 export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
   text: GameText; onBack: () => void; onBackToTitle: () => void
@@ -32,27 +43,29 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
       return { heroes: [], message: labels.heroReadError }
     }
   })
-  const [draft, setDraft] = useState<HeroDraft | null>(null)
+  const { draft, open, edit, hasChanges } = useWorkshopDraft(createHeroDraft)
   const [proceed, setProceed] = useState<(() => void) | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [transferringImage, setTransferringImage] = useState(false)
   const [battle, setBattle] = useState<{ decks: BattleDecks; text: GameText }>()
   const unregister = useRef<() => void>(null)
   const frame = useRef<HTMLSpanElement>(null)
+  const heroPreview = useRef<HTMLDivElement>(null)
   const saved = library.heroes.find(hero => hero.id === draft?.id)
   const preview = useMemo(() => draft && heroPowerPreview(draft, text), [draft, text])
-  const active = draft?.abilities.some(row => row.kind === ABILITY_KIND.TRIGGERED)
+  const active = draft && hasActivePower(draft)
   const complete = !!(draft?.name.trim() && draft.powerName.trim() && draft.abilities.length && preview?.valid)
   const heading = draft?.name.trim() || labels.newHero
 
   useEffect(() => () => unregister.current?.(), [])
 
   function update(changes: Partial<HeroDraft>) {
-    setDraft(current => current && { ...current, ...changes })
+    edit(changes)
     setLibrary(current => ({ ...current, message: '' }))
   }
 
   function navigate(next: () => void) {
-    if (draft && JSON.stringify(draft) !== JSON.stringify(saved)) setProceed(() => next)
+    if (hasChanges()) setProceed(() => next)
     else next()
   }
 
@@ -64,7 +77,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
         dialogues: draft.dialogues.map(line => line.trim()).filter(Boolean) }
       const heroes = saveHeroDraft(hero)
 
-      setDraft(hero)
+      open(hero)
 
       setLibrary({ heroes, message: labels.heroSaved })
 
@@ -85,10 +98,60 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
 
       setLibrary({ heroes, message: labels.heroDeleted })
       setDeleting(false)
-      setDraft(null)
+      open(null)
     } catch (error) {
       console.error('Could not delete workshop hero', error)
       setLibrary(current => ({ ...current, message: labels.heroDeleteError }))
+    }
+  }
+
+  function setIncluded(heroId: string, included: boolean) {
+    try {
+      setLibrary({ heroes: setWorkshopHeroIncluded(heroId, included), message: '' })
+    } catch (error) {
+      console.error('Could not update workshop hero availability', heroId, error)
+      setLibrary(previous => ({ ...previous, message: labels.heroSaveError }))
+    }
+  }
+
+  async function exportImage() {
+    if (!draft || !complete || !heroPreview.current) return
+
+    setTransferringImage(true)
+    setLibrary(current => ({ ...current, message: '' }))
+
+    try {
+      await downloadPreviewPng(heroPreview.current, heading, image => writeWorkshopHeroImage(image, draft))
+    } catch (error) {
+      console.error('Could not export workshop hero image', draft.id, error)
+      setLibrary(current => ({ ...current, message: labels.exportHeroImageError }))
+    } finally {
+      setTransferringImage(false)
+    }
+  }
+
+  async function importImage(file: File) {
+    setTransferringImage(true)
+
+    try {
+      const hero = await readWorkshopHeroImage(file)
+
+      if (!heroPowerPreview(hero, text).valid) throw new Error(`Invalid imported hero description: ${hero.id}`)
+
+      try {
+        const { heroes, added } = addHeroDraft(hero)
+
+        setLibrary({ heroes, message: added ? labels.heroImageImported : labels.heroImageDuplicate })
+        if (added) open(hero)
+      } catch (error) {
+        console.error('Could not store imported workshop hero', hero.id, error)
+        setLibrary(current => ({ ...current, message: labels.heroSaveError }))
+      }
+    } catch (error) {
+      console.error('Could not read workshop hero image', error)
+      setLibrary(current => ({ ...current, message: labels.importHeroImageError }))
+    } finally {
+      setTransferringImage(false)
     }
   }
 
@@ -124,26 +187,40 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
 
   return <main className="card-workshop">
     <header className="card-workshop__header"><h1>{labels.createHero}</h1>
-      <div className="card-workshop__navigation">
+      <div className="card-workshop__navigation" inert={transferringImage}>
         <button className="menu-button" onClick={() => navigate(onBack)}>{text.title.previous}</button>
         <button className="menu-button" onClick={() => navigate(onBackToTitle)}>{text.title.back}</button>
       </div>
     </header>
-    <div className="card-workshop__layout">
+    <div className="card-workshop__layout" inert={transferringImage}>
       <div className="card-workshop__rail">
-        <button className="menu-button" onClick={() => navigate(() => setDraft(createHeroDraft()))}>{labels.addHero}</button>
+        <button className="menu-button" onClick={() => navigate(() => open(createHeroDraft()))}>{labels.addHero}</button>
+        <ImageImportButton label={labels.importHeroImage} onPick={file => navigate(() => { void importImage(file) })} />
         <aside className="card-workshop__sidebar"><h2>{labels.heroList}</h2>
-          <div className="card-workshop__card-list hero-workshop__list">{library.heroes.map(hero =>
-            <button key={hero.id} className="menu-button" aria-pressed={hero.id === draft?.id}
-              onClick={() => { if (hero.id !== draft?.id) navigate(() => setDraft(hero)) }}>{hero.name}</button>)}</div>
+          <div className="card-workshop__card-list">
+            <CardList label={labels.heroList} text={text} selectedId={draft?.id} rows={library.heroes.map(hero => ({
+              name: hero.name, item: { id: hero.id, cost: hasActivePower(hero) ? hero.cost : undefined,
+                artUrl: hero.artwork?.url, artCrop: hero.artwork?.crop },
+              control: <GameInclusionCheckbox checked={hero.includedInGame !== false}
+                label={labels.includeInGame.replace(NAME_PLACEHOLDER, () => hero.name)}
+                hint={labels.includeHeroInGameHint} onChange={checked => setIncluded(hero.id, checked)} />,
+            }))} onSelect={id => {
+              const hero = library.heroes.find(entry => entry.id === id)
+
+              if (hero && hero.id !== draft?.id) navigate(() => open(hero))
+            }} />
+          </div>
         </aside>
         {library.message && <p role="status">{library.message}</p>}
       </div>
       {draft && preview ? <section key={draft.id} className="card-workshop__editor">
         <div className="card-workshop__preview">
-          <span className="hero-workshop__portrait" ref={frame}><DeckHeroArt deck={{ heroId: draft.id, heroPresentation: { portraitUrl: draft.artwork?.url, portraitCrop: draft.artwork?.crop } }} /></span>
-          <strong>{heading}</strong>
-          <PowerDescription power={preview.copy} text={text} cost={active ? draft.cost : undefined} />
+          <div ref={heroPreview} className="hero-workshop__sheet">
+            <span className="hero-workshop__portrait" ref={frame}><DeckHeroArt deck={{ heroId: draft.id, heroPresentation: { portraitUrl: draft.artwork?.url, portraitCrop: draft.artwork?.crop } }} /></span>
+            <strong>{heading}</strong>
+            <PowerDescription power={preview.copy} text={text} cost={active ? draft.cost : undefined} />
+          </div>
+          <button type="button" className="menu-button" disabled={!complete} onClick={exportImage}>{labels.exportImage}</button>
         </div>
         <div className="card-workshop__fields">
           <CardArtworkField artwork={draft.artwork} frame={frame} name={heading} text={text} onChange={artwork => update({ artwork })} />
@@ -157,8 +234,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
             previews={preview.conditions} text={text} onChange={conditions => update({ conditions })} /></div>}
           <AbilityFields heroPower rows={draft.abilities} previews={preview.rows} cardType={CARD_TYPES.UNIT} text={text}
             onChange={abilities => update({ abilities, conditions: abilities.some(row => row.kind === ABILITY_KIND.TRIGGERED) ? draft.conditions : [] })} />
-          <label className="card-workshop__wide">{labels.dialogues}<textarea rows={3} value={draft.dialogues.join('\n')}
-            onChange={event => update({ dialogues: event.target.value.split('\n') })} /></label>
+          <HeroDialogueFields dialogues={draft.dialogues} text={text} onChange={dialogues => update({ dialogues })} />
           {!complete && <p className="card-workshop__wide">{preview.valid ? labels.heroRequired : text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">
             <button className="menu-button card-workshop__wide" disabled={!complete} onClick={testPower}>{text.workshopEffects.test}</button>

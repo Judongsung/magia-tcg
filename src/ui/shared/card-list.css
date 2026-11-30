@@ -1,5 +1,8 @@
 .deck-card-list { margin: 0; padding: 0; list-style: none; }
-.deck-card-list li {
+.deck-card-list__row { display: flex; align-items: center; gap: .45rem; margin: .15rem 0; }
+.deck-card-list__item {
+  flex: 1;
+  min-width: 0;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -8,14 +11,13 @@
   align-items: center;
   gap: .45rem;
   min-height: 2.1rem;
-  margin: .15rem 0;
   padding-right: .4rem;
   border: 1px solid #4a443c;
   border-radius: .25rem;
   background: linear-gradient(100deg, #20232b, #29251f);
   font-size: .82rem;
 }
-.deck-card-list li img {
+.deck-card-list__item img {
   position: absolute;
   z-index: -1;
   right: 0;
@@ -31,3 +33,4 @@
 .deck-card-list__action { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; cursor: pointer; }
 .deck-card-list__action:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px #ecd7ac; }
 .deck-card-list__action[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #ecd7ac; }
+.deck-card-list__control { display: grid; place-items: center; }

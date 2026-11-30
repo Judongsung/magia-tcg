@@ -71,6 +71,8 @@ function isCardDraft(value: unknown): value is CardDraft {
 
   return typeof card.id === 'string' && Boolean(card.id)
     && typeof card.name === 'string' && typeof card.effectText === 'string'
+    && (card.collectible === undefined || typeof card.collectible === 'boolean')
+    && (card.includedInGame === undefined || typeof card.includedInGame === 'boolean')
     && card.type !== undefined && DRAFT_CARD_TYPES.includes(card.type)
     && card.faction !== undefined && DRAFT_CARD_FACTIONS.includes(card.faction)
     && card.cost !== undefined && Number.isInteger(card.cost) && card.cost >= CARD_DRAFT_LIMITS.MIN_COST
@@ -119,8 +121,19 @@ export function saveWorkshopCard(card: CardDraft) {
 
   const saved = loadWorkshopCards()
   const cards = saved.some(entry => entry.id === card.id)
-    ? saved.map(entry => entry.id === card.id ? card : entry)
+    ? saved.map(entry => entry.id === card.id ? { ...card, includedInGame: entry.includedInGame } : entry)
     : [...saved, card]
+
+  return writeWorkshopCards(cards)
+}
+
+export function setWorkshopCardIncluded(cardId: string, includedInGame: boolean) {
+  const cards = loadWorkshopCards()
+  const index = cards.findIndex(card => card.id === cardId)
+
+  if (index < 0) throw new Error(`Unknown workshop card: ${cardId}`)
+
+  cards[index] = { ...cards[index], includedInGame }
 
   return writeWorkshopCards(cards)
 }

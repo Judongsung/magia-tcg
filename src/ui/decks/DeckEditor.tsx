@@ -12,11 +12,12 @@ interface DeckEditorProps {
   sideLabel: string
   text: GameText
   definitions: ReadonlyMap<string, CardDefinition>
+  workshopCardIds: ReadonlySet<string>
   onSave: (deck: UserDeck) => void
   onBack: () => void
 }
 
-export function DeckEditor({ deck, sideLabel, text, definitions, onSave, onBack }: DeckEditorProps) {
+export function DeckEditor({ deck, sideLabel, text, definitions, workshopCardIds, onSave, onBack }: DeckEditorProps) {
   const [entries, setEntries] = useState(deck.cards)
   const [name, setName] = useState(deck.userName)
   const [message, setMessage] = useState('')
@@ -55,7 +56,7 @@ export function DeckEditor({ deck, sideLabel, text, definitions, onSave, onBack 
     <section className="free-battle free-battle--editing">
       <div className="free-battle__match">
         <h2 id="heading-freeBattle">{text.freeBattle.edit}</h2>
-        <CardLibrary cards={pool} text={text} onPick={card => change(card.id, 1)} />
+        <CardLibrary cards={pool} text={text} workshopCardIds={workshopCardIds} onPick={card => change(card.id, 1)} />
       </div>
       <div className="free-battle__rail">
         <DeckSidebar deck={{ ...deck, cards: entries }} sideLabel={sideLabel} text={text} definitions={definitions}

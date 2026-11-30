@@ -36,6 +36,7 @@
 .card-workshop__sidebar { display: grid; gap: .65rem; }
 .card-workshop__sidebar h2 { font-size: 1rem; }
 .card-workshop__status { margin: 0; font-size: .9rem; }
+.card-workshop__tooltip { position: fixed; z-index: 10; pointer-events: none; padding: .4rem .55rem; border: 1px solid #746b59; border-radius: .35rem; background: #191817; color: #f2ece2; font-size: .85rem; }
 .card-workshop__card-list {
   max-height: min(60dvh, 32rem);
   overflow-y: auto;
@@ -83,6 +84,7 @@
   padding: 0;
   list-style: none;
 }
+.card-workshop__selected-tags[data-stacked="true"] { flex-flow: column nowrap; align-items: flex-start; }
 .card-workshop__tag {
   display: flex;
   align-items: center;
@@ -118,6 +120,8 @@
 }
 .card-workshop__tag button::before { transform: rotate(45deg); }
 .card-workshop__tag button::after { transform: rotate(-45deg); }
+.hero-workshop__dialogue-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+.hero-workshop__dialogue-entry button:disabled { opacity: .5; cursor: default; }
 .card-workshop__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .card-workshop__art-error { margin: .4rem 0 0; font-size: .9rem; }
 .workshop-effects, .workshop-effects__list, .workshop-conditions, .workshop-setting__body { display: grid; gap: .6rem; min-width: 0; }
@@ -147,6 +151,7 @@
 .workshop-sub-effects { display: grid; gap: .5rem; min-width: 0; }
 .workshop-sub-effects fieldset { display: grid; gap: .5rem; min-width: 0; border: 1px solid #564f45; }
 .card-workshop__fields .workshop-effects__optional { display: flex; align-items: center; }
+.card-workshop__generated-only { grid-column: 1 / -1; justify-self: end; }
 .workshop-effects__optional input[type="checkbox"] { width: auto; }
 @media (max-width: 42rem) {
   .card-workshop__layout {
@@ -156,7 +161,6 @@
   .card-workshop__card-list { max-height: 12rem; }
 }
 
+.hero-workshop__sheet { display: grid; justify-items: center; gap: .65rem; width: min(100%, 28rem); padding: 1rem; background: #141313; overflow-wrap: anywhere; }
 .hero-workshop__portrait { display: block; width: min(100%, 26rem); aspect-ratio: 3 / 1; overflow: hidden; border-radius: .5rem; }
 .hero-workshop__portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hero-workshop__list { display: grid; gap: .35rem; }
-.hero-workshop__list button[aria-pressed="true"] { outline: 2px solid #bba57f; outline-offset: -2px; }

@@ -26,6 +26,7 @@ export interface HeroDraft {
   conditions: DraftCondition[]
   abilities: DraftAbility[]
   dialogues: string[]
+  includedInGame?: boolean
 }
 
 export function createHeroDraft(): HeroDraft {
@@ -45,13 +46,14 @@ function validHeroRule(rule: CardEffect): boolean {
   return nested.every(group => group.effects.every(validHeroRule))
 }
 
-function validHero(value: unknown): value is HeroDraft {
+export function validHero(value: unknown): value is HeroDraft {
   if (!value || typeof value !== 'object') return false
 
   const hero = value as Partial<HeroDraft>
 
   return typeof hero.id === 'string' && !!hero.id && !officialHeroes.some(entry => entry.id === hero.id)
     && typeof hero.name === 'string' && !!hero.name.trim() && typeof hero.powerName === 'string' && !!hero.powerName.trim()
+    && (hero.includedInGame === undefined || typeof hero.includedInGame === 'boolean')
     && FACTION_ORDER.includes(hero.faction ?? '') && Number.isSafeInteger(hero.cost) && hero.cost! >= 0
     && (hero.artwork === undefined || isArtwork(hero.artwork)) && Array.isArray(hero.conditions) && validConditions(hero.conditions)
     && Array.isArray(hero.dialogues) && hero.dialogues.every(line => typeof line === 'string')
@@ -77,7 +79,7 @@ export function saveHeroDraft(draft: HeroDraft) {
   const index = heroes.findIndex(hero => hero.id === draft.id)
 
   if (index < 0) heroes.push(draft)
-  else heroes[index] = draft
+  else heroes[index] = { ...draft, includedInGame: heroes[index].includedInGame }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes))
 
   return heroes
@@ -86,6 +88,31 @@ export function saveHeroDraft(draft: HeroDraft) {
 export function deleteHeroDraft(id: string) {
   const heroes = loadHeroDrafts().filter(hero => hero.id !== id)
 
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes))
+
+  return heroes
+}
+
+export function addHeroDraft(draft: HeroDraft) {
+  if (!validHero(draft)) throw new Error('Invalid workshop hero')
+
+  const heroes = loadHeroDrafts()
+
+  if (heroes.some(hero => hero.id === draft.id)) return { heroes, added: false }
+
+  heroes.push(draft)
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes))
+
+  return { heroes, added: true }
+}
+
+export function setWorkshopHeroIncluded(heroId: string, includedInGame: boolean) {
+  const heroes = loadHeroDrafts()
+  const index = heroes.findIndex(hero => hero.id === heroId)
+
+  if (index < 0) throw new Error(`Unknown workshop hero: ${heroId}`)
+
+  heroes[index] = { ...heroes[index], includedInGame }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes))
 
   return heroes
@@ -128,7 +155,7 @@ export function heroPowerPreview(draft: HeroDraft, text: GameText) {
 
 export function withWorkshopHeroes(base: GameText) {
   try {
-    const drafts = loadHeroDrafts()
+    const drafts = loadHeroDrafts().filter(hero => hero.includedInGame !== false)
     const localized = heroEditorText(base)
     const copies = drafts.map(hero => [hero.id, { name: hero.name, dialogues: hero.dialogues, power: heroPowerPreview(hero, localized).copy }])
 

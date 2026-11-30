@@ -5,11 +5,28 @@ import { ABILITY_KIND } from '../src/constants/workshop.ts'
 import { EFFECT } from '../src/constants/effects.ts'
 import { createCardDraft } from '../src/data/workshop/cardDraft.ts'
 import { readWorkshopCardImage, writeWorkshopCardImage } from '../src/data/workshop/cardImage.ts'
+import { createHeroDraft } from '../src/data/workshop/heroDraft.ts'
+import { readWorkshopHeroImage, writeWorkshopHeroImage } from '../src/data/workshop/heroImage.ts'
+import { createAbility } from '../src/data/workshop/abilities.ts'
 import { newRule } from '../src/data/workshop/effectRules.ts'
 import { addPngExifComment, readPngExifComment } from '../src/images/pngExif.ts'
 
 const PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', 'base64')
 const HEADER_END = 33
+
+test('영웅 PNG에서 초상화와 사용·지속 효과, 대사를 복원하고 카드 PNG와 구별한다', async () => {
+  const hero = { ...createHeroDraft(), name: '인도자', powerName: '이정표', cost: 3, dialogues: ['여기야.', '따라와.'],
+    abilities: [createAbility.triggered('cast'), createAbility.continuous('passive')],
+    artwork: { url: 'data:image/webp;base64,ZmFrZS1hcnQ=', crop: { x: .25, y: .6, zoom: 1.5 } } }
+  const plain = new Blob([PIXEL_PNG])
+  const image = await writeWorkshopHeroImage(plain, { ...hero, includedInGame: false })
+  const card = await writeWorkshopCardImage(plain, createCardDraft())
+
+  assert.deepEqual(await readWorkshopHeroImage(image), JSON.parse(JSON.stringify(hero)))
+  await assert.rejects(readWorkshopHeroImage(card), /unsupported workshop hero/i)
+  await assert.rejects(readWorkshopCardImage(image), /unsupported workshop card/i)
+  await assert.rejects(readWorkshopHeroImage(plain), /no workshop hero metadata/i)
+})
 
 test('PNG에 64 KiB를 넘는 유니코드 Exif 주석을 넣어도 기존 이미지 데이터가 유지된다', async () => {
   const comment = '카드 💫 ' + '가'.repeat(36_000)
@@ -26,11 +43,11 @@ test('PNG에 64 KiB를 넘는 유니코드 Exif 주석을 넣어도 기존 이�
 
 test('카드 이미지에서 ID, 효과, 원본 일러스트와 크롭을 복원한다', async () => {
   const card = {
-    ...createCardDraft(), name: '복원할 카드', cost: 3, attack: 5, health: 6,
+    ...createCardDraft(), name: '복원할 카드', cost: 3, attack: 5, health: 6, collectible: false,
     abilities: [{ id: 'draw', kind: ABILITY_KIND.TRIGGERED, rule: { ...newRule(EFFECT.DRAW), amount: 2 } }],
     artwork: { url: 'data:image/webp;base64,ZmFrZS1hcnQ=', crop: { x: 0.25, y: 0.75, zoom: 1.5 } },
   }
-  const image = await writeWorkshopCardImage(new Blob([PIXEL_PNG]), card)
+  const image = await writeWorkshopCardImage(new Blob([PIXEL_PNG]), { ...card, includedInGame: false })
 
   assert.deepEqual(await readWorkshopCardImage(image), JSON.parse(JSON.stringify(card)))
 })

@@ -15,7 +15,7 @@ export interface CardDraftArtwork {
   crop: CardArtCrop
 }
 
-export interface CardDraft extends Pick<CardDefinition, 'id' | 'type' | 'faction' | 'cost'> {
+export interface CardDraft extends Pick<CardDefinition, 'id' | 'type' | 'faction' | 'cost' | 'collectible'> {
   name: string
   effectText: string
   conditions?: DraftCondition[]
@@ -25,6 +25,7 @@ export interface CardDraft extends Pick<CardDefinition, 'id' | 'type' | 'faction
   attack: number
   health: number
   artwork?: CardDraftArtwork
+  includedInGame?: boolean
 }
 
 export function createCardDraft(): CardDraft {
@@ -52,6 +53,7 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
     type: draft.type,
     faction: draft.faction,
     cost: draft.cost,
+    collectible: draft.collectible,
     tags: draft.tags,
     conditions: battleConditions(draft.conditions),
     effects: abilities.flatMap(row => hasEffectRule(row) && (unit || row.kind === ABILITY_KIND.TRIGGERED) ? [battleEffect(row.rule)] : []),
