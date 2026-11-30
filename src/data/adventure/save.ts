@@ -2,12 +2,11 @@ import {
   ADVENTURE_ACT_COUNT, ADVENTURE_FIRST_ACT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_REWARDS,
 } from '../../constants/adventure.ts'
 import { DECK_MODE, PRESET_DECK_ID } from '../../constants/decks.ts'
-import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import type { AdventureRewards } from '../../game/adventure/rewards.ts'
 import { limitRestOffer } from '../../game/adventure/restOffer.ts'
 import { isValidSeed } from '../../game/battle/random.ts'
 import type { AdventureDeck, DeckCardEntry } from '../../game/decks/definition.ts'
-import { deckSize } from '../../game/decks/rules.ts'
+import { isAdventureBattleDeck } from '../../game/decks/rules.ts'
 import { ACT_ONE_ENCOUNTERS } from './encounters.ts'
 import { cardsById } from '../cards/index.ts'
 import { officialHeroes, playableOfficialHeroes } from '../heroes/index.ts'
@@ -61,14 +60,27 @@ function validStep(step: unknown): boolean {
   return step.kind === ADVENTURE_STEP.BATTLE || step.kind === ADVENTURE_STEP.BETWEEN_ACTS
 }
 
+function migrateCheckpoint(value: unknown): unknown {
+  if (!isRecord(value) || !isRecord(value.battle) || !isRecord(value.battle.opponent)) return value
+
+  const { battle } = value
+  const { opponent } = battle
+
+  if (!isRecord(opponent) || opponent.id !== PRESET_DECK_ID.HELLFIRE_ABRAHAM || opponent.heroId !== LEGACY_ABRAHAM_HERO_ID) return value
+
+  return { ...value, battle: { ...battle, opponent: { ...opponent, heroId: ABRAHAM_HERO_ID } } }
+}
+
 function validBattle(value: unknown): boolean {
   if (!isRecord(value) || typeof value.seed !== 'number' || !isValidSeed(value.seed)) return false
 
   const deck = value.opponent
 
   return isRecord(deck) && deck.mode === DECK_MODE.ADVENTURE && typeof deck.id === 'string'
-    && officialHeroes.some(hero => hero.id === deck.heroId && hero.faction === deck.faction)
-    && isInteger(deck.maxHealth, 1) && validDeck(deck.cards) && deckSize(deck.cards) >= BATTLE_RULES.SECOND_HAND
+    && typeof deck.faction === 'string' && officialHeroes.some(hero => hero.id === deck.heroId && hero.faction === deck.faction)
+    && isInteger(deck.maxHealth, 1) && validDeck(deck.cards)
+    && (deck.openingHandBonus === undefined || isInteger(deck.openingHandBonus, 0))
+    && isAdventureBattleDeck(deck.cards, deck.faction, cardsById, deck.openingHandBonus)
 }
 
 function validCheckpoint(value: unknown): value is AdventureCheckpoint {
@@ -85,8 +97,8 @@ function validCheckpoint(value: unknown): value is AdventureCheckpoint {
     && typeof run.randomState === 'number' && isValidSeed(run.randomState)
     && validDeck(run.cards) && validStep(step)
     && (!(isRecord(step) && step.kind === ADVENTURE_STEP.BATTLE) || run.battlesWonThisAct < ACT_ONE_ENCOUNTERS.length)
-    && (battle === undefined || (isRecord(step) && step.kind === ADVENTURE_STEP.BATTLE
-      && validBattle(battle) && deckSize(run.cards) >= BATTLE_RULES.FIRST_HAND + run.openingHandBonus))
+    && (battle === undefined || (isRecord(step) && step.kind === ADVENTURE_STEP.BATTLE && validBattle(battle)
+      && typeof run.faction === 'string' && isAdventureBattleDeck(run.cards, run.faction, cardsById, run.openingHandBonus)))
 }
 
 export function loadAdventureSave(): AdventureSave {
@@ -98,21 +110,13 @@ export function loadAdventureSave(): AdventureSave {
 
     const data: unknown = JSON.parse(token)
 
-    if (!isRecord(data) || data.version !== SAVE_VERSION || !validCheckpoint(data.checkpoint)) {
-      throw new Error('Invalid adventure save')
-    }
+    if (!isRecord(data) || data.version !== SAVE_VERSION) throw new Error('Invalid adventure save')
 
-    const { checkpoint } = data
-    const run = limitRestOffer(checkpoint.run)
-    const battle = checkpoint.battle
+    const checkpoint = migrateCheckpoint(data.checkpoint)
 
-    if (battle?.opponent.id === PRESET_DECK_ID.HELLFIRE_ABRAHAM && battle.opponent.heroId === LEGACY_ABRAHAM_HERO_ID) {
-      const restored = { ...battle, opponent: { ...battle.opponent, heroId: ABRAHAM_HERO_ID } }
+    if (!validCheckpoint(checkpoint)) throw new Error('Invalid adventure checkpoint')
 
-      return { token, checkpoint: { run, battle: restored }, loadFailed: false }
-    }
-
-    return { token, checkpoint: { ...checkpoint, run }, loadFailed: false }
+    return { token, checkpoint: { ...checkpoint, run: limitRestOffer(checkpoint.run) }, loadFailed: false }
   } catch (error) {
     console.error('Could not load adventure save', error)
 

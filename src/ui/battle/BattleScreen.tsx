@@ -45,11 +45,12 @@ type Selection = { kind: typeof BATTLE_SELECTION.HAND | typeof BATTLE_SELECTION.
 
 type BattleHoverTarget = (CardHoverTarget & { concealedCost?: never }) | { anchor: HTMLElement; concealedCost: number }
 
-export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, headerContent, onResult, onFinish }: {
+export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, headerContent, resultNotice, onResult, onFinish }: {
   decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
   subtitle?: string
   headerContent?: ReactNode
   onResult?: (result: BattleResult) => void
+  resultNotice?: string
   onFinish?: (result: BattleResult) => void
   training?: { step: TutorialStep; title: string; guide: ReactNode; onResolved: (state: BattleState) => void; onRestart: () => void }
 }) {
@@ -429,6 +430,6 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
           textParts: [{ keywordId: unidentified.id, name: unidentified.name }],
         }} />
       </CardHoverPopup>)}
-    {resultTitle && <BattleResultDialog title={resultTitle} actionLabel={resultAction} onContinue={continueFromResult} />}
+    {resultTitle && <BattleResultDialog title={resultTitle} actionLabel={resultAction} onContinue={continueFromResult} notice={resultNotice} />}
   </main></CardProgressContext>
 }

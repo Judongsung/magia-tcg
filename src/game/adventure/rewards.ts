@@ -184,28 +184,26 @@ export function chooseAdventureReward(state: AdventureRewards, selected: readonl
   return { ...state, cards, step: { kind: next } }
 }
 
-export function chooseRestReward(state: AdventureRewards, reward: RestReward): AdventureRewards {
-  if (state.step.kind !== STEP.REST || !state.step.options.includes(reward)) throw new Error('Invalid adventure rest reward')
-
-  if (reward === REST_REWARD.HEALTH) {
+const REST_REWARD_HANDLERS: Record<RestReward, (state: AdventureRewards) => AdventureRewards> = {
+  [REST_REWARD.HEALTH](state) {
     const maxHealth = state.maxHealth + ADVENTURE_HEALTH.BONUS
     const healthCap = state.healthCap + ADVENTURE_HEALTH.BONUS
 
     return { ...state, maxHealth, healthCap, step: { kind: STEP.BATTLE } }
-  }
-  if (reward === REST_REWARD.FOREIGN) {
+  },
+  [REST_REWARD.FOREIGN](state) {
     const factions = FACTION_ORDER.filter(faction => faction !== state.faction)
     const next = { ...state }
     const faction = factions[randomIndex(next, factions.length)]
 
     return makeOffer(next, STEP.CARDS, STEP.BATTLE, faction)
-  }
-  if (reward === REST_REWARD.OPENING_HAND) {
+  },
+  [REST_REWARD.OPENING_HAND](state) {
     const openingHandBonus = state.openingHandBonus + OPENING_HAND_REWARD
 
     return { ...state, openingHandBonus, step: { kind: STEP.BATTLE } }
-  }
-  if (reward === REST_REWARD.REMOVE) {
+  },
+  [REST_REWARD.REMOVE](state) {
     const next = { ...state }
     const copies = state.cards.flatMap(row => Array<string>(row.count).fill(row.cardId))
 
@@ -213,9 +211,15 @@ export function chooseRestReward(state: AdventureRewards, reward: RestReward): A
     next.step = { kind: STEP.REMOVE, options: copies.slice(0, ADVENTURE_REWARDS[STEP.REMOVE].OFFER) }
 
     return next
-  }
+  },
+  [REST_REWARD.CARDS]: state => makeOffer(state, STEP.CARDS),
+  [REST_REWARD.UNIQUE]: state => makeOffer(state, STEP.UNIQUE),
+}
 
-  return makeOffer(state, reward)
+export function chooseRestReward(state: AdventureRewards, reward: RestReward): AdventureRewards {
+  if (state.step.kind !== STEP.REST || !state.step.options.includes(reward)) throw new Error('Invalid adventure rest reward')
+
+  return REST_REWARD_HANDLERS[reward](state)
 }
 
 export function finishAdventureBattle(state: AdventureRewards, result: BattleResult | null, afterBoss = false): AdventureRewards {
