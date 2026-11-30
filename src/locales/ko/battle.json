@@ -76,6 +76,7 @@
   "history_summon": "{side} · {card} 소환",
   "history_death": "{side} · {card} 사망",
   "history_play": "{side} · {card} 사용",
+  "history_reveal": "{side} · {card} 정체 공개",
   "history_attack": "{side} · {card} → {target} 공격",
   "history_power": "{side} · {power} 사용",
   "deck": "남은 덱",

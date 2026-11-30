@@ -29,6 +29,7 @@ export interface TriggerStep {
 export type ResolutionStep =
   | TriggerStep
   | { kind: typeof RESOLUTION_STEP.TURN; owner: PlayerIndex; phase: (typeof TURN_STEP)[keyof typeof TURN_STEP] }
+  | { kind: typeof RESOLUTION_STEP.COMBAT_DAMAGE; owner: PlayerIndex; attackerId: number; target: AttackTarget; comboBonus: number }
   | { kind: typeof RESOLUTION_STEP.AFTER_ATTACK; owner: PlayerIndex; attackerId: number; killed: boolean }
   | { kind: typeof RESOLUTION_STEP.BLAST; owner: PlayerIndex; amount: number; damageSource?: BattleLogSubject }
   | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
@@ -69,6 +70,7 @@ export interface BattleStatus {
 export type StatusStore = Record<string, BattleStatus>
 
 export interface BattleCard {
+  concealedCost?: number
   statuses?: StatusStore
   nextUseCostReduction?: number
   nextUseMinimumCost?: number
@@ -152,6 +154,7 @@ export type BattleLogEvent =
   }
   | { kind: typeof BATTLE_EVENT.SHIELD | typeof BATTLE_EVENT.REPAIR; amount: number }
   | { kind: typeof BATTLE_EVENT.PLAY | typeof BATTLE_EVENT.SUMMON | typeof BATTLE_EVENT.DEATH; cardId: string }
+  | { kind: typeof BATTLE_EVENT.REVEAL; cardId: string; instanceId: number }
   | { kind: typeof BATTLE_EVENT.POWER; heroId: string }
   | { kind: typeof BATTLE_EVENT.UNIT_DAMAGE; instanceId: number; cardId: string; amount: number; poison?: boolean }
   | { kind: typeof BATTLE_EVENT.ATTACK; attackerId: number; attackPower: number; target: AttackTarget; cardId: string; defenderId?: string }
@@ -160,12 +163,14 @@ export type BattleLogEvent =
   | { kind: typeof BATTLE_EVENT.RESULT; winner: PlayerIndex | null }
 
 export interface BattleLogSubject {
+  concealedCost?: number
   type: (typeof LOG_SUBJECT)[keyof typeof LOG_SUBJECT]
   id: string
   owner: PlayerIndex
 }
 
 export interface BattleLogDetails {
+  concealedCost?: number
   source?: BattleLogSubject
   targets?: BattleLogSubject[]
 }

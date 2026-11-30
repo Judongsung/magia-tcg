@@ -23,6 +23,7 @@ export const CARD_TYPE_ORDER = {
 } as const
 
 export const CARD_TAG = {
+  UNIDENTIFIED: 'unidentified',
   ASSOCIATION: 'association',
   MACHINE: 'machine',
   ENGINEER_HEART: 'engineer-heart',

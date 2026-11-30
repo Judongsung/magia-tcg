@@ -5,7 +5,8 @@ import { EFFECT_TARGET } from '../../constants/effects.ts'
 import type { BattleCard, BattleLogDetails, BattleLogEvent, BattleLogSubject, BattleState, PlayerIndex, ResolutionStep } from './types.ts'
 
 export function cardSubject(owner: PlayerIndex, card: BattleCard): BattleLogSubject {
-  return { type: card.instanceId < 0 ? LOG_SUBJECT.POWER : LOG_SUBJECT.CARD, id: card.cardId, owner }
+  return { type: card.instanceId < 0 ? LOG_SUBJECT.POWER : LOG_SUBJECT.CARD, id: card.cardId, owner,
+    ...(card.concealedCost !== undefined && { concealedCost: card.concealedCost }) }
 }
 
 export function heroSubject(state: BattleState, owner: PlayerIndex): BattleLogSubject {

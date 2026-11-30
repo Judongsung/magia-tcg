@@ -73,6 +73,7 @@ export const TRIGGER = {
   PROJECT: 'onProjectComplete',
   TURN_START: 'turnStart',
   TURN_END: 'turnEnd',
+  ATTACK_TARGETED: 'onAttackTargeted',
   TAKE_DAMAGE: 'onTakeDamage',
   FRIENDLY_SPELL_PLAYED: 'onFriendlySpellPlayed',
 } as const

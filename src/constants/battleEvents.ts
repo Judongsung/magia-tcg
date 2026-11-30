@@ -7,6 +7,7 @@ export const LOG_SUBJECT = {
 export const RESOLUTION_STEP = {
   TRIGGER: 'trigger',
   TURN: 'turn',
+  COMBAT_DAMAGE: 'combat-damage',
   AFTER_ATTACK: 'after-attack',
   BLAST: 'blast',
   ROLL: 'roll',
@@ -43,6 +44,7 @@ export const BATTLE_EVENT = {
   DEATH: 'death',
   POWER: 'power',
   UNIT_DAMAGE: 'unitDamage',
+  REVEAL: 'reveal',
   ATTACK: 'attack',
   HERO_DAMAGE: 'heroDamage',
   FATIGUE: 'fatigue',

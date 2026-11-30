@@ -118,7 +118,7 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
   if (type === CARD_TYPES.EQUIPMENT) return [...common, TRIGGER.EQUIP, TRIGGER.UNEQUIP]
 
   return type === CARD_TYPES.UNIT ? [...common, TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END,
-    TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
+    TRIGGER.ATTACK_TARGETED, TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
 }
 
 export function referenceCards(type: string) {

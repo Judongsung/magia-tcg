@@ -1,25 +1,27 @@
+import { CARD_TAG } from '../../constants/cards.ts'
 import { useMemo } from 'react'
 import { cards } from '../../data/cards/index.ts'
 import type { GameText } from '../../locales/types.ts'
 import { WorkshopChips } from './WorkshopChips.tsx'
 
-const EXISTING_TAGS = [...new Set(cards.flatMap(card => card.tags))]
+const EXISTING_TAGS = [...new Set([...cards.flatMap(card => card.tags), CARD_TAG.UNIDENTIFIED])]
 const NO_TAG = ''
 const TAG_NAME_PLACEHOLDER = '{tag}'
 
 interface CardTagFieldsProps {
+  unit: boolean
   tags: readonly string[]
   text: GameText
   onChange: (tags: string[]) => void
 }
 
-export function CardTagFields({ tags, text, onChange }: CardTagFieldsProps) {
+export function CardTagFields({ unit, tags, text, onChange }: CardTagFieldsProps) {
   const labels = text.workshop
   const options = useMemo(() => EXISTING_TAGS.map(id => ({
     id,
     name: text.cardFrame.tags[id] ?? text.keywords[id]?.name ?? id,
   })).sort((a, b) => a.name.localeCompare(b.name, document.documentElement.lang)), [text])
-  const available = options.filter(option => !tags.includes(option.id))
+  const available = options.filter(option => !tags.includes(option.id) && (unit || option.id !== CARD_TAG.UNIDENTIFIED))
   const chips = tags.map(tag => {
     const name = options.find(option => option.id === tag)?.name ?? tag
 

@@ -5,7 +5,7 @@ import { cardsById } from '../../data/cards/index.ts'
 import { designatedSlot, refreshAuras } from './auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
 import { emptySlots } from './board.ts'
-import { afterAttack } from './combat.ts'
+import { afterAttack, resolveCombatDamage } from './combat.ts'
 import { conditionsMet } from './conditions.ts'
 import { collectDeaths } from './deaths.ts'
 import { damageHero } from './damage.ts'
@@ -78,6 +78,7 @@ type StepHandlers = {
 }
 
 const STEP_HANDLERS: StepHandlers = {
+  [RESOLUTION_STEP.COMBAT_DAMAGE]: (state, step) => resolveCombatDamage(state, step.owner, step.attackerId, step.target, step.comboBonus),
   [RESOLUTION_STEP.AFTER_ATTACK]: (state, step) => afterAttack(state, step.owner, step.attackerId, step.killed),
   [RESOLUTION_STEP.TURN]: turnStep,
   [RESOLUTION_STEP.BLAST]: (state, step) => damageHero(state, step.owner, step.amount, false, step.damageSource),
@@ -123,8 +124,9 @@ const STEP_HANDLERS: StepHandlers = {
     if (!handler) throw new Error(`Unsupported effect '${step.effect.type}' on ${step.source.cardId}`)
 
     const historyStart = state.history.length
+    const unit = state.players[step.owner].board.find(unit => unit?.instanceId === step.source.instanceId)
+    const source = cardSubject(step.owner, unit ?? step.source)
     const branch = handler.apply({ state, ...step })
-    const source = cardSubject(step.owner, step.source)
 
     for (const entry of state.history.slice(historyStart)) entry.source ??= source
     if (state.pendingSummon) state.pendingSummon.source = source

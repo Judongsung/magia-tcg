@@ -88,7 +88,8 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
   if (dealt === 0) return 0
 
   unit.health -= dealt
-  recordBattleEvent(state, side, { kind: BATTLE_EVENT.UNIT_DAMAGE, instanceId: unit.instanceId, cardId: unit.cardId, amount: dealt, poison: kind === DAMAGE_KIND.POISON }, details)
+  recordBattleEvent(state, side, { kind: BATTLE_EVENT.UNIT_DAMAGE, instanceId: unit.instanceId, cardId: unit.cardId, amount: dealt, poison: kind === DAMAGE_KIND.POISON },
+    { ...details, ...(unit.concealedCost !== undefined && { concealedCost: unit.concealedCost }) })
   unit.lastDamagedBy = { owner, instanceId: sourceId }
   state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner: side, source: unit, trigger: TRIGGER.TAKE_DAMAGE, context: { eventSourceId: sourceId } })
   if (kind === DAMAGE_KIND.POISON && unit.statuses?.[STATUS.LIFESTEAL]) {

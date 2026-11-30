@@ -51,6 +51,7 @@ const EVENT_SOUNDS: SoundHandlers = {
   [BATTLE_EVENT.CONNECT]: () => ({ name: SOUND_CUE.CONNECT }),
   [BATTLE_EVENT.EXILE]: () => ({ name: SOUND_CUE.EXILE }),
   [BATTLE_EVENT.DEATH]: () => ({ name: SOUND_CUE.DEATH }),
+  [BATTLE_EVENT.REVEAL]: () => undefined,
   [BATTLE_EVENT.SAMPLE]: () => undefined,
   [BATTLE_EVENT.POWER]: () => undefined,
 }

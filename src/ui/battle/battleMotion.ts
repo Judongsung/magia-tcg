@@ -7,10 +7,12 @@ export const BATTLE_MOTION_MS = 360
 
 export function battleMotion(events: BattleLogEntry[]) {
   const units = new Set<number>()
+  const revealed = new Set<number>()
   const heroes = new Set<PlayerIndex>()
   let attacker: number | undefined
 
   for (const event of events) {
+    if (event.kind === BATTLE_EVENT.REVEAL) revealed.add(event.instanceId)
     if (event.kind === BATTLE_EVENT.ATTACK) {
       attacker = event.attackerId
       if (event.target === HERO_TARGET) heroes.add(opponent(event.owner))
@@ -20,5 +22,5 @@ export function battleMotion(events: BattleLogEntry[]) {
     if (event.kind === BATTLE_EVENT.HERO_DAMAGE || event.kind === BATTLE_EVENT.FATIGUE) heroes.add(event.owner)
   }
 
-  return units.size || heroes.size ? { attacker, units, heroes } : null
+  return units.size || heroes.size ? { attacker, units, heroes, revealed } : null
 }

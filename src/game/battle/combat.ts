@@ -1,3 +1,6 @@
+import { TRIGGER } from '../../constants/effects.ts'
+import { revealUnit } from './concealment.ts'
+import { queueTrigger } from './events.ts'
 import { opponent } from './players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, COMBAT_TAGS, HERO_TARGET } from '../../constants/battle.ts'
@@ -61,20 +64,34 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
   const player = state.players[owner]
   const attacker = player.board.find(unit => unit?.instanceId === attackerId)!
   const card = cardsById.get(attacker.cardId)!
-  const attack = attacker.attack + (player.stats[STAT.TURN_ATTACKS] ? card.comboAttackBonus ?? 0 : 0)
-  const rose = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.preventAttackRetaliation)
+  const comboBonus = player.stats[STAT.TURN_ATTACKS] ? card.comboAttackBonus ?? 0 : 0
   const defender = state.players[opponent(owner)].board.find(unit => unit?.instanceId === target)
-  const retaliation = defender?.attack ?? 0
-
   const enemy = opponent(owner)
+
+  revealUnit(state, owner, attacker)
+  if (defender) revealUnit(state, enemy, defender)
+
   const victim = defender ? cardSubject(enemy, defender) : heroSubject(state, enemy)
 
-  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.ATTACK, attackerId, attackPower: attack, target, cardId: card.id, defenderId: defender?.cardId }, { targets: [victim] })
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.ATTACK, attackerId, attackPower: attacker.attack + comboBonus, target, cardId: card.id, defenderId: defender?.cardId }, { targets: [victim] })
   addStat(player, STAT.ATTACKS)
   addStat(player, STAT.TURN_ATTACKS)
   attacker.attacked = true
   loseTag(attacker, COMBAT_TAGS.STEALTH)
 
+  if (defender) queueTrigger(state, enemy, defender, TRIGGER.ATTACK_TARGETED, { eventSourceId: attackerId })
+  state.actionSteps.push({ kind: RESOLUTION_STEP.COMBAT_DAMAGE, owner, attackerId, target, comboBonus })
+}
+
+export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, comboBonus: number) {
+  const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
+  const defender = state.players[opponent(owner)].board.find(unit => unit?.instanceId === target)
+
+  if (!attacker || attacker.health <= 0 || (target !== HERO_TARGET && (!defender || defender.health <= 0))) return
+
+  const rose = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.preventAttackRetaliation)
+  const retaliation = defender?.attack ?? 0
+  const attack = attacker.attack + comboBonus
   const dealt = dealDamage(state, owner, attackerId, target, attack, DAMAGE_KIND.COMBAT)
   const killed = defender && defender.health <= 0
 
@@ -92,7 +109,7 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
     }
   }
   beatAfterAttack(state, owner, attacker)
-  state.actionSteps.push({ kind: RESOLUTION_STEP.DEATHS }, { kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, killed: Boolean(killed) })
+  state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, { kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, killed: Boolean(killed) })
 }
 
 export function afterAttack(state: BattleState, owner: PlayerIndex, attackerId: number, killed: boolean) {

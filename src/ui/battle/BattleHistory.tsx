@@ -1,3 +1,5 @@
+import { CARD_TAG } from '../../constants/cards.ts'
+import { UnidentifiedFace } from './BattlePieces.tsx'
 import { BATTLE_MESSAGE_KEY } from '../../constants/locales.ts'
 import { BATTLE_FIELD } from '../../constants/battle.ts'
 import { BATTLE_EVENT, LOG_SUBJECT } from '../../constants/battleEvents.ts'
@@ -39,7 +41,8 @@ function expandedPreviewBounds(anchor: HTMLElement): HistoryPreviewBounds | unde
 function describe(entry: BattleLogEntry, text: GameText) {
   const labels = text.battle
   const side = entry.owner === 0 ? labels.player : labels.opponent
-  const card = BATTLE_FIELD.CARD_ID in entry ? text.cards[entry.cardId].name : ''
+  const hidden = entry.owner === 1 && entry.concealedCost !== undefined
+  const card = hidden ? text.keywords[CARD_TAG.UNIDENTIFIED].name : BATTLE_FIELD.CARD_ID in entry ? text.cards[entry.cardId].name : ''
 
   if (entry.kind === BATTLE_EVENT.RESULT) {
     return battleResultText(text, entry.winner)
@@ -57,7 +60,7 @@ function sourceOf(entry: BattleLogEntry): BattleLogSubject | undefined {
   if (entry.source) return entry.source
   if (entry.kind === BATTLE_EVENT.POWER) return { type: LOG_SUBJECT.POWER, owner: entry.owner, id: entry.heroId }
   if (entry.kind === BATTLE_EVENT.PLAY || entry.kind === BATTLE_EVENT.ATTACK || entry.kind === BATTLE_EVENT.SUMMON) {
-    return { type: LOG_SUBJECT.CARD, owner: entry.owner, id: entry.cardId }
+    return { type: LOG_SUBJECT.CARD, owner: entry.owner, id: entry.cardId, concealedCost: entry.concealedCost }
   }
 }
 
@@ -65,7 +68,9 @@ function HistorySubject({ subject, decks, text }: { subject: BattleLogSubject; d
   const side = subject.owner === 0 ? text.battle.player : text.battle.opponent
 
   return <div className="arena-history-tip__subject">
-    {subject.type === LOG_SUBJECT.CARD
+    {subject.owner === 1 && subject.concealedCost !== undefined
+      ? <UnidentifiedFace cost={subject.concealedCost} text={text} />
+      : subject.type === LOG_SUBJECT.CARD
       ? <CardFrame card={cardsById.get(subject.id)!} text={text} />
       : <DeckPortraitFace deck={decks[subject.owner]} text={text} />}
     <small>{side}</small>

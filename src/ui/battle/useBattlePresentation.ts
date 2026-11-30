@@ -12,7 +12,7 @@ const CUE_SPACING_SECONDS = 0.065
 const ATTACK_CONTACT_SECONDS = BATTLE_MOTION_MS * 0.42 / 1000
 
 interface Transition {
-  plays: { type: typeof LOG_SUBJECT.CARD | typeof LOG_SUBJECT.POWER; id: string }[]
+  plays: { type: typeof LOG_SUBJECT.CARD | typeof LOG_SUBJECT.POWER; id: string; concealedCost?: number }[]
   motion: ReturnType<typeof battleMotion>
   cues: SoundCue[]
   next: BattleState
@@ -86,7 +86,7 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
 
     for (const entry of events) {
       if (entry.owner !== 1) continue
-      if (entry.kind === BATTLE_EVENT.PLAY) plays.push({ type: LOG_SUBJECT.CARD, id: entry.cardId })
+      if (entry.kind === BATTLE_EVENT.PLAY) plays.push({ type: LOG_SUBJECT.CARD, id: entry.cardId, concealedCost: entry.concealedCost })
       if (entry.kind === BATTLE_EVENT.POWER) plays.push({ type: LOG_SUBJECT.POWER, id: entry.heroId })
     }
 

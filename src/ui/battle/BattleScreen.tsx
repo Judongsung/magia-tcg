@@ -34,7 +34,7 @@ import { actionChoices, nextEffectChoices, optionLabel, type EffectOption } from
 import { useBattleDrag } from './useBattleDrag.ts'
 import { BATTLE_MOTION_MS } from './battleMotion.ts'
 import { useBattlePresentation } from './useBattlePresentation.ts'
-import { CardFace, FieldRow, HeroBanner, FieldResources } from './BattlePieces.tsx'
+import { CardFace, UnidentifiedFace, FieldRow, HeroBanner, FieldResources } from './BattlePieces.tsx'
 import { ZoneButtons, ZoneDialog, type ZoneSelection } from './BattleZones.tsx'
 import './battle-screen.css'
 
@@ -344,7 +344,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
         {hand(1)}
       </div>
       <div className="arena-field" style={{ '--mana-slot-count': BATTLE_RULES.MANA_LIMIT } as CSSProperties}>
-        <FieldRow owner={1} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
+        <FieldRow owner={1} revealedUnits={motion?.revealed} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
           enabled={i => Boolean(directOption(enemy.board[i]?.instanceId) || slotActions(1, i).length)}
           onSlot={i => pickSlot(1, i)} onHover={onHover.bind(null, 1)} />
         <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} onHover={onHover.bind(null, 1)} />
@@ -404,6 +404,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
       <strong>{opponentPlay.type === LOG_SUBJECT.POWER ? labels.opponentUsedPower : labels.opponentPlayed}</strong>
       {opponentPlay.type === LOG_SUBJECT.POWER
         ? <HeroPowerDetails heroId={opponentPlay.id} text={text} />
+        : opponentPlay.concealedCost !== undefined ? <UnidentifiedFace cost={opponentPlay.concealedCost} text={text} />
         : <CardFrame card={cardsById.get(opponentPlay.id)!} text={text} />}
     </aside>}
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
