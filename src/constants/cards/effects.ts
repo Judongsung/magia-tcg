@@ -76,6 +76,7 @@ export const TRIGGER = {
   TURN_END: 'turnEnd',
   KILLED_BY_ATTACK: 'onKilledByAttack',
   ATTACK_TARGETED: 'onAttackTargeted',
+  COMBAT_SURVIVED: 'onCombatSurvived',
   TAKE_DAMAGE: 'onTakeDamage',
   FRIENDLY_SPELL_PLAYED: 'onFriendlySpellPlayed',
 } as const

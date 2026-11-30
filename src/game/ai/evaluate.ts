@@ -4,6 +4,7 @@ import { AI_SETTINGS as SCORE } from '../../constants/battle/ai.ts'
 import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { inFormation } from '../battle/board/auras.ts'
+import { hasActiveTaunt } from '../battle/board/concealment.ts'
 import type { BattleState, PlayerIndex } from '../battle/types.ts'
 import type { Strategy } from './strategy.ts'
 
@@ -15,7 +16,7 @@ function boardValue(state: BattleState, side: PlayerIndex, profile: Strategy) {
 
     total += SCORE.MINION + profile.swarm + unit.attack * (1 + profile.aggression) + unit.health * profile.preservation
     if (unit.tags.includes(COMBAT_TAGS.SHIELD)) total += SCORE.SHIELD
-    if (unit.tags.includes(COMBAT_TAGS.TAUNT)) total += SCORE.TAUNT
+    if (hasActiveTaunt(unit)) total += SCORE.TAUNT
     if (inFormation(state, side, unit)) total += SCORE.FORMATION
     total += unit.equipment?.length ?? 0
     total -= Math.min(unit.health, unit.statuses?.[STATUS.POISON]?.stacks ?? 0) * profile.control

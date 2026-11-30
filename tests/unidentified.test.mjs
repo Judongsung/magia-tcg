@@ -22,6 +22,57 @@ function place(state, owner, card) {
   return state.players[owner].board[0]
 }
 
+const UNLEASHED_YOKAI_ID = 'principia-unleashed-yokai'
+
+test('해방된 요괴는 공개 뒤에만 도발이 적용되고 방어할 때마다 생존 강화를 얻는다', () => {
+  let state = scenario('emp-recruit')
+  const defender = place(state, 1, { id: UNLEASHED_YOKAI_ID })
+  const first = addUnit(state, 0, 'emp-recruit')
+  const second = addUnit(state, 0, 'emp-recruit')
+  const other = addUnit(state, 1, 'emp-recruit')
+  const targets = (position, attacker) => legalBattleActions(position, 0)
+    .filter(action => action.type === 'attack' && action.attackerId === attacker.instanceId)
+    .map(action => action.target)
+
+  assert.deepEqual(targets(state, first), [defender.instanceId, other.instanceId, 'hero'])
+  state = applyBattleAction(state, 0, { type: 'attack', attackerId: first.instanceId, target: defender.instanceId })
+  const revealed = state.players[1].board[0]
+
+  assert.equal(revealed.concealedCost, undefined)
+  assert.deepEqual([revealed.attack, revealed.health, revealed.maxHealth], [5, 8, 9])
+  assert.deepEqual(targets(state, second), [defender.instanceId])
+  state = applyBattleAction(state, 0, { type: 'attack', attackerId: second.instanceId, target: defender.instanceId })
+  const grown = state.players[1].board[0]
+
+  assert.deepEqual([grown.attack, grown.health, grown.maxHealth], [8, 10, 12])
+})
+
+test('해방된 요괴는 자신이 시작한 하수인 전투에서도 강화되고 치명 피해를 받으면 사망한다', () => {
+  const state = scenario('emp-recruit')
+  const attacker = place(state, 0, { id: UNLEASHED_YOKAI_ID })
+  const enemy = addUnit(state, 1, 'emp-recruit')
+
+  attacker.summonedTurn = 0
+
+  const heroAttack = applyBattleAction(state, 0, { type: 'attack', attackerId: attacker.instanceId, target: 'hero' })
+  const afterHeroAttack = heroAttack.players[0].board[0]
+
+  assert.equal(afterHeroAttack.concealedCost, undefined)
+  assert.deepEqual([afterHeroAttack.attack, afterHeroAttack.health], [2, 6])
+
+  const combat = { type: 'attack', attackerId: attacker.instanceId, target: enemy.instanceId }
+  const afterCombat = applyBattleAction(state, 0, combat).players[0].board[0]
+
+  assert.deepEqual([afterCombat.attack, afterCombat.health, afterCombat.maxHealth], [5, 8, 9])
+
+  enemy.attack = attacker.health
+
+  const lethal = applyBattleAction(state, 0, combat)
+
+  assert.equal(lethal.players[0].board[0], null)
+  assert.equal(lethal.players[0].graveyard.at(-1).cardId, UNLEASHED_YOKAI_ID)
+})
+
 test('지정·광역·무작위 주문 피해로 생존하면 계속 가리고, 치명 피해로 죽으면 정체가 기록된다', t => {
   const unit = makeUnit()
   const spells = ['chosenEnemyUnit', 'allEnemyUnits', 'randomEnemyUnit'].map(target =>

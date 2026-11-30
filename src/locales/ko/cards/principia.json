@@ -3,6 +3,10 @@
     "name": "인피의 금서",
     "text": "{unidentified}. 이 카드가 하수인의 공격으로 사망한 경우, 공격한 하수인은 무작위 하수인을 공격한다. 그 하수인이 사망하거나 전장에 혼자 남을 때까지 반복한다."
   },
+  "principia-unleashed-yokai": {
+    "name": "해방된 요괴",
+    "text": "{unidentified}. {taunt}. 전투에서 생존하면 +{effects.grow.attack}/+{effects.grow.health}을 얻는다."
+  },
   "principia-accelerator-cannon": {
     "name": "고속 연산포",
     "text": "선택한 적 하수인에게 {effects.0.amount} 피해를 준다. {technologyProgress}가 {effects.1.conditions.heroStatus.min} 이상이면 추가로 {effects.1.amount} 피해, {effects.draw.conditions.heroStatus.min}이면 카드 {effects.draw.amount}장을 뽑는다."
