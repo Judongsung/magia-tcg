@@ -1,4 +1,4 @@
-import { CARD_VARIANT } from '../../constants/cards.ts'
+import { CARD_TYPES, CARD_VARIANT } from '../../constants/cards.ts'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -10,9 +10,12 @@ import { cardOrder } from '../shared/cardOrder.ts'
 import { cardTagNames } from '../shared/cardTagNames.ts'
 import './card-catalog.css'
 
+const FILTER_CARD_TYPES = [CARD_TYPES.PROJECT, CARD_TYPES.SPELL, CARD_TYPES.EQUIPMENT, CARD_TYPES.UNIT] as const
+const WORKSHOP_TAB = 'workshop'
+
 type CardLibraryProps = { cards: CardDefinition[]; text: GameText } & (
-  | { onPick: (card: CardDefinition) => void; renderDetails?: never }
-  | { renderDetails: (card: CardDefinition) => ReactNode; onPick?: never }
+  | { onPick: (card: CardDefinition) => void; workshopCardIds: ReadonlySet<string>; renderDetails?: never }
+  | { renderDetails: (card: CardDefinition) => ReactNode; workshopCardIds?: never; onPick?: never }
 )
 
 function normalizeSearch(value: string) {
@@ -31,9 +34,10 @@ function cardSearchText(card: CardDefinition, text: GameText) {
   return fields.filter((field): field is string => Boolean(field)).map(normalizeSearch).join('\n')
 }
 
-export function CardLibrary({ cards, text, onPick, renderDetails }: CardLibraryProps) {
-  const [faction, setFaction] = useState<string | null>(null)
+export function CardLibrary({ cards, text, onPick, renderDetails, workshopCardIds }: CardLibraryProps) {
+  const [selectedTab, setSelectedTab] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  const [selectedTypes, setSelectedTypes] = useState(() => new Set<CardDefinition['type']>(FILTER_CARD_TYPES))
   const [showGenerated, setShowGenerated] = useState(false)
   const scroll = useRef<HTMLDivElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -43,27 +47,55 @@ export function CardLibrary({ cards, text, onPick, renderDetails }: CardLibraryP
     .map(card => ({ card, searchText: cardSearchText(card, text) })), [cards, text])
   const search = normalizeSearch(query)
   const entries = useMemo(() => index
-    .filter(({ card, searchText }) => (showGenerated || card.collectible !== false)
-      && (faction === null || card.faction === faction) && searchText.includes(search))
-    .map(({ card }) => card), [index, faction, search, showGenerated])
+    .filter(({ card, searchText }) => {
+      const matchesTab = selectedTab === WORKSHOP_TAB ? workshopCardIds?.has(card.id)
+        : selectedTab === null || card.faction === selectedTab
+
+      return matchesTab && (showGenerated || card.collectible !== false)
+        && selectedTypes.has(card.type) && searchText.includes(search)
+    })
+    .map(({ card }) => card), [index, selectedTypes, selectedTab, search, showGenerated, workshopCardIds])
   const factions = useMemo(() => new Set(cards.map(card => card.faction)), [cards])
   const selected = entries.find(card => card.id === selectedId) ?? entries[0]
   const tabs = [{ id: null, name: text.catalog.all }, ...Object.entries(text.catalog.factions)
     .filter(([id]) => factions.has(id)).map(([id, name]) => ({ id, name }))]
 
+  if (workshopCardIds) tabs.push({ id: WORKSHOP_TAB, name: text.title.workshop })
+
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0
-  }, [search, faction, showGenerated])
+  }, [search, selectedTypes, selectedTab, showGenerated])
+
+  function changeTypeFilter(type: CardDefinition['type'], checked: boolean) {
+    dismiss()
+    setSelectedTypes(previous => {
+      const next = new Set(previous)
+
+      if (checked) next.add(type)
+      else next.delete(type)
+
+      return next
+    })
+  }
 
   return (
     <div className="card-library">
       <div className="catalog-filters">
         <input type="search" value={query} aria-label={text.catalog.search} placeholder={text.catalog.search}
           onChange={event => { dismiss(); setQuery(event.target.value) }} />
+        <div className="catalog-type-filters" role="group" aria-label={text.catalog.cardTypes}>
+          {FILTER_CARD_TYPES.map(type => (
+            <label key={type}>
+              <input type="checkbox" checked={selectedTypes.has(type)}
+                onChange={event => changeTypeFilter(type, event.currentTarget.checked)} />
+              {type === CARD_TYPES.EQUIPMENT ? text.catalog.equipmentFilter : text.cardFrame.types[type]}
+            </label>
+          ))}
+        </div>
         {renderDetails && <label><input type="checkbox" checked={showGenerated}
           onChange={event => setShowGenerated(event.target.checked)} />{text.catalog.showGenerated}</label>}
       </div>
-      <FilterTabs label={text.catalog.faction} options={tabs} selected={faction} onSelect={id => { dismiss(); setFaction(id) }} />
+      <FilterTabs label={text.catalog.faction} options={tabs} selected={selectedTab} onSelect={id => { dismiss(); setSelectedTab(id) }} />
       <div className={renderDetails ? 'catalog-body' : 'catalog-body catalog-body--list'}>
         <div className="catalog-scroll" ref={scroll}>
           {entries.length === 0 && <p role="status">{text.catalog.noMatches}</p>}

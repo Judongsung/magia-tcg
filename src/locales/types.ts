@@ -51,6 +51,7 @@ export interface GameText {
   freeBattle: {
     player: string; opponent: string; change: string; edit: string; viewCards: string
     presets: string; userDecks: string; deckGroup: string; reorder: string; addDeck: string
+    official: string; noWorkshopHeroes: string
     chooseHero: string; deckName: string; newDeckName: string; editedDeckName: string
     cardCount: string; versus: string; noDecks: string; hiddenDeck: string
     done: string; removeCard: string; saveError: string; loadError: string; issues: Record<DeckIssue, string>
@@ -59,7 +60,7 @@ export interface GameText {
   deckDifficulties: Record<DeckDefinition['difficulty'], string>
   catalog: {
     name: string; heroes: string; faction: string; all: string; factions: Record<string, string>
-    search: string; showGenerated: string; noMatches: string
+    search: string; cardTypes: string; equipmentFilter: string; showGenerated: string; noMatches: string
     enlargeArt: string; closeArt: string; zoomIn: string; zoomOut: string; zoomLevel: string
     mana: string; common: string; collectible: string
     generated: string; noEffect: string; keywords: string; recipes: string; noRecipes: string
@@ -87,13 +88,16 @@ export interface GameText {
   workshop: {
     heroName: string; newHero: string; addHero: string; heroList: string; selectHero: string
     powerName: string; dialogues: string; heroCondition: string; heroAlways: string; heroSpellPlayed: string; heroCostText: Record<ContinuousEffect, string>; heroRequired: string
+    dialogueInput: string; addDialogue: string; removeDialogue: string
     heroSaved: string; heroDeleted: string; confirmHeroSave: string; confirmHeroDelete: string; heroReadError: string; heroSaveError: string; heroDeleteError: string
     createCard: string; createHero: string; editorPending: string
     cardList: string; addCard: string; newCard: string; selectCard: string; editCard: string
     importArt: string; adjustArt: string; applyArt: string; importArtError: string; artSaveQuota: string
-    exportCardImage: string; importCardImage: string; exportCardImageError: string; importCardImageError: string
+    exportImage: string; importCardImage: string; exportCardImageError: string; importCardImageError: string
+    importHeroImage: string; exportHeroImageError: string; importHeroImageError: string; heroImageImported: string; heroImageDuplicate: string
     cardImageImported: string; cardImageDuplicate: string
     cardName: string; mana: string; cardType: string; tags: string
+    includeInGame: string; includeCardInGameHint: string; includeHeroInGameHint: string; generatedOnlyCard: string
     addTag: string; removeTag: string; saveCard: string; deleteCard: string; confirmDelete: string
     confirmSave: string; discard: string; cancel: string
     saved: string; deleted: string; readError: string; saveError: string; deleteError: string

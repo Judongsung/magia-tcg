@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { DECK_DIFFICULTY } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import { heroes } from '../../data/heroes/index.ts'
-import { factionOrder } from '../shared/factionOrder.ts'
+import { heroes, officialHeroes } from '../../data/heroes/index.ts'
+import { factionOrder, heroesByFaction } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
 import { loadFreeBattleCards, type FreeBattleCards } from '../../data/workshop/freeBattleCards.ts'
 import { HeroPicker } from '../shared/HeroPicker.tsx'
@@ -30,6 +30,9 @@ const DECK_GROUP = {
   USER: 'user',
 } as const
 
+const HERO_GROUP = { OFFICIAL: 'official', WORKSHOP: 'workshop' } as const
+type HeroGroup = (typeof HERO_GROUP)[keyof typeof HERO_GROUP]
+
 const SETUP_VIEW = {
   MATCH: 'match',
   PICK: 'pick',
@@ -46,6 +49,7 @@ export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
   onSample?: (decks: BattleDecks, cards: FreeBattleCards) => void
 }) {
   const [battleCards] = useState(() => loadFreeBattleCards(baseText))
+  const [workshopCardIds] = useState(() => new Set(battleCards.customCards.map(card => card.id)))
   const [definitions] = useState(() => {
     const merged = new Map(cardsById)
 
@@ -71,11 +75,14 @@ export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
   const [screen, setScreen] = useState<(typeof SETUP_VIEW)[keyof typeof SETUP_VIEW]>(SETUP_VIEW.MATCH)
   const [draft, setDraft] = useState<UserDeck | null>(null)
   const [group, setGroup] = useState<DeckGroup>(DECK_GROUP.PRESET)
+  const [heroGroup, setHeroGroup] = useState<HeroGroup>(HERO_GROUP.OFFICIAL)
   const [orderError, setOrderError] = useState(false)
   const picking = screen === SETUP_VIEW.PICK
   const current = chosen[side]
   const eligibleDecks = side === DECK_SIDE.PLAYER ? playerDecks : opponentDecks
   const choosingUserDeck = group === DECK_GROUP.USER
+  const heroOptions = heroGroup === HERO_GROUP.OFFICIAL ? heroesByFaction
+    : heroes.filter(hero => !officialHeroes.includes(hero)).sort(factionOrder)
   const options = choosingUserDeck ? eligibleDecks.filter(isUserDeck) : eligibleDecks
     .filter(deck => !isUserDeck(deck) && (group === DECK_GROUP.PRESET || deck.difficulty === group))
     .sort(factionOrder)
@@ -105,7 +112,8 @@ export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
   }
 
   if (draft) {
-    return <DeckEditor deck={draft} sideLabel={labels[side]} text={text} definitions={definitions} onBack={() => setDraft(null)}
+    return <DeckEditor deck={draft} sideLabel={labels[side]} text={text} definitions={definitions} workshopCardIds={workshopCardIds}
+      onBack={() => setDraft(null)}
       onSave={edited => {
         saveUserDeck(edited, definitions)
         setLibrary(previous => ({
@@ -130,8 +138,11 @@ export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
         {orderError && <p role="status">{labels.saveError}</p>}
         {screen === SETUP_VIEW.HERO ? <>
           <h3 className="free-battle__picker-title">{labels.chooseHero}</h3>
-          <HeroPicker options={heroes.toSorted(factionOrder)} text={text} previewPower onSelect={hero =>
+          <FilterTabs<HeroGroup> label={labels.chooseHero} selected={heroGroup} onSelect={setHeroGroup}
+            options={[{ id: HERO_GROUP.OFFICIAL, name: labels.official }, { id: HERO_GROUP.WORKSHOP, name: text.title.workshop }]} />
+          {heroOptions.length ? <HeroPicker key={heroGroup} options={heroOptions} text={text} previewPower onSelect={hero =>
             setDraft(createUserDeck(hero, labels.newDeckName.replace('{hero}', text.heroes[hero.id].name)))} />
+            : <p role="status">{labels.noWorkshopHeroes}</p>}
         </> : picking && current ? <>
           <h3 className="free-battle__picker-title">{labels[side]} · {labels.change}</h3>
           <FilterTabs<DeckGroup> label={labels.deckGroup} selected={group} onSelect={setGroup}

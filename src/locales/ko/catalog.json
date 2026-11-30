@@ -4,6 +4,8 @@
   "faction": "세력",
   "all": "전체",
   "search": "카드명 또는 효과 텍스트 검색",
+  "cardTypes": "카드 종류",
+  "equipmentFilter": "장착",
   "showGenerated": "생성 전용 카드 보기",
   "noMatches": "조건에 맞는 카드가 없습니다.",
   "enlargeArt": "원본 일러스트 확대",

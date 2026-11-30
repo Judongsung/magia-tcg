@@ -22,6 +22,8 @@
   "newDeckName": "{hero}의 덱",
   "editedDeckName": "{name} (편집본)",
   "presets": "기본 덱",
+  "official": "공식",
+  "noWorkshopHeroes": "해리의 바다에 저장한 영웅이 없습니다.",
   "userDecks": "내 덱",
   "deckGroup": "덱 목록",
   "reorder": "드래그하여 순서 변경",

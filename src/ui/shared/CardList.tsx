@@ -1,40 +1,44 @@
-import type { CardDefinition } from '../../game/cards/definition.ts'
+import type { ReactNode } from 'react'
 import type { GameText } from '../../locales/types.ts'
 import { AssetImage } from './AssetImage.tsx'
 import './card-list.css'
 
-interface CardListRow {
-  card: CardDefinition
-  name: string
-  count?: number
+interface ListItem {
+  id: string
+  cost?: number
+  artUrl?: string
+  artCrop?: { y: number }
 }
 
-interface CardListProps {
-  rows: readonly CardListRow[]
+interface CardListProps<T extends ListItem> {
+  rows: readonly { item: T; name: string; count?: number; control?: ReactNode }[]
   label: string
   text: GameText
   selectedId?: string | null
-  onSelect?: (cardId: string) => void
-  onRemove?: (cardId: string) => void
-  onHover?: (card: CardDefinition, anchor: HTMLElement) => void
+  onSelect?: (id: string) => void
+  onRemove?: (id: string) => void
+  onHover?: (item: T, anchor: HTMLElement) => void
   onLeave?: () => void
 }
 
-export function CardList({ rows, label, text, selectedId, onSelect, onRemove, onHover, onLeave }: CardListProps) {
+export function CardList<T extends ListItem>({ rows, label, text, selectedId, onSelect, onRemove, onHover, onLeave }: CardListProps<T>) {
   return <ul className="deck-card-list" aria-label={label}>
-    {rows.map(({ card, name, count }) => (
-      <li key={card.id} onPointerEnter={event => {
-        if (event.pointerType !== 'touch') onHover?.(card, event.currentTarget)
-      }} onPointerLeave={onLeave}>
-        <AssetImage assetPath={card.artUrl}
-          style={{ objectPosition: `50% ${(card.artCrop?.y ?? .5) * 100}%` }} />
-        <span className="deck-card-list__mana" aria-label={`${text.cardFrame.cost} ${card.cost}`}>{card.cost}</span>
-        <span className="deck-card-list__name">{name}</span>
-        {count !== undefined && <span className="deck-card-list__count">×{count}</span>}
-        {onRemove && <button type="button" className="deck-card-list__action"
-          aria-label={text.freeBattle.removeCard.replace('{name}', name)} onClick={() => onRemove(card.id)} />}
-        {onSelect && <button type="button" className="deck-card-list__action"
-          aria-label={name} aria-pressed={selectedId === card.id} onClick={() => onSelect(card.id)} />}
+    {rows.map(({ item, name, count, control }) => (
+      <li key={item.id} className="deck-card-list__row">
+        <div className="deck-card-list__item" onPointerEnter={event => {
+          if (event.pointerType !== 'touch') onHover?.(item, event.currentTarget)
+        }} onPointerLeave={onLeave}>
+          <AssetImage assetPath={item.artUrl}
+            style={{ objectPosition: `50% ${(item.artCrop?.y ?? .5) * 100}%` }} />
+          <span className="deck-card-list__mana" aria-label={item.cost === undefined ? undefined : `${text.cardFrame.cost} ${item.cost}`}>{item.cost ?? '—'}</span>
+          <span className="deck-card-list__name">{name}</span>
+          {count !== undefined && <span className="deck-card-list__count">×{count}</span>}
+          {onRemove && <button type="button" className="deck-card-list__action"
+            aria-label={text.freeBattle.removeCard.replace('{name}', name)} onClick={() => onRemove(item.id)} />}
+          {onSelect && <button type="button" className="deck-card-list__action"
+            aria-label={name} aria-pressed={selectedId === item.id} onClick={() => onSelect(item.id)} />}
+        </div>
+        {control && <span className="deck-card-list__control">{control}</span>}
       </li>
     ))}
   </ul>

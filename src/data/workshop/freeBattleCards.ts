@@ -13,7 +13,7 @@ export interface FreeBattleCards {
 
 export function loadFreeBattleCards(baseText: GameText): FreeBattleCards {
   try {
-    const drafts = loadWorkshopCards()
+    const drafts = loadWorkshopCards().filter(draft => draft.includedInGame !== false)
     const customCards: CardDefinition[] = []
     const copies = new Map<string, GameText['cards'][string]>()
 
