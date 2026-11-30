@@ -13,7 +13,7 @@ export function deckSize(entries: DeckCardEntry[]) {
   return entries.reduce((total, row) => total + row.count, 0)
 }
 
-// The editor also validates partially built decks. Finishing requires exactly the target size.
+// Partially built decks may be saved. Battles require the complete deck size.
 export function deckIssue(
   entries: DeckCardEntry[],
   faction: string,
