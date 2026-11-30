@@ -5,13 +5,13 @@ import { draftCardDefinition } from './cardDraft.ts'
 import { draftPreview } from './effects/effectCopy.ts'
 import { loadWorkshopCards } from './savedCards.ts'
 
-export interface FreeBattleCards {
+export interface IncludedWorkshopCards {
   customCards: CardDefinition[]
   text: GameText
   loadFailed: boolean
 }
 
-export function loadFreeBattleCards(baseText: GameText): FreeBattleCards {
+export function loadIncludedWorkshopCards(baseText: GameText): IncludedWorkshopCards {
   try {
     const drafts = loadWorkshopCards().filter(draft => draft.includedInGame !== false)
     const customCards: CardDefinition[] = []
@@ -34,7 +34,7 @@ export function loadFreeBattleCards(baseText: GameText): FreeBattleCards {
 
     return { customCards, text, loadFailed: false }
   } catch (error) {
-    console.error('Could not load workshop cards for free battle', error)
+    console.error('Could not load included workshop cards', error)
 
     return { customCards: [], text: baseText, loadFailed: true }
   }

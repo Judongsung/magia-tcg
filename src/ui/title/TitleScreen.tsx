@@ -1,7 +1,7 @@
 import { TITLE_MENU } from '../../constants/title.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../constants/workshop.ts'
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
-import type { FreeBattleCards } from '../../data/workshop/freeBattleCards.ts'
+import type { IncludedWorkshopCards } from '../../data/workshop/includedCards.ts'
 import type { BattleDecks } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
@@ -27,8 +27,8 @@ function pickBackground() {
 
 interface TitleScreenProps {
   locale: GameText
-  onStart: (decks: BattleDecks, cards: FreeBattleCards) => void
-  onSample?: (decks: BattleDecks, cards: FreeBattleCards) => void
+  onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
+  onSample?: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
   onAdventure: () => void
   hasAdventureSave: boolean
   adventureNotice?: string

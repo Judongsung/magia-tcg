@@ -6,6 +6,8 @@
   overflow: hidden;
 }
 
+.title-panel.catalog-panel:has(.keyword-catalog) { width: min(42rem, calc(100% - 2rem)); }
+
 .catalog-page {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -37,6 +39,9 @@
   background: #101010;
   padding: clamp(.5rem, 1.5vw, 1rem);
 }
+.keyword-catalog { margin: 0; line-height: 1.5; }
+.keyword-catalog > div + div { margin-top: 1rem; }
+.keyword-catalog dd { margin: .2rem 0 0; }
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

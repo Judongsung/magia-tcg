@@ -5,7 +5,7 @@ import { heroes } from '../../data/heroes/index.ts'
 import { factionOrder, playableHeroesByFaction, workshopHeroesByFaction } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
 import { loadDeckSelection, saveDeckSelection, type FreeBattleDeckSelection } from '../../data/decks/selection.ts'
-import { loadFreeBattleCards, type FreeBattleCards } from '../../data/workshop/freeBattleCards.ts'
+import { loadIncludedWorkshopCards, type IncludedWorkshopCards } from '../../data/workshop/includedCards.ts'
 import { HeroPicker } from '../heroes/HeroPicker.tsx'
 import type { BattleDecks, DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
 import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
@@ -47,10 +47,10 @@ type DeckGroup = (typeof DECK_GROUP)[keyof typeof DECK_GROUP] | DeckDefinition['
 
 export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSample }: {
   text: GameText; onBackToTitle: () => void
-  onStart: (decks: BattleDecks, cards: FreeBattleCards) => void
-  onSample?: (decks: BattleDecks, cards: FreeBattleCards) => void
+  onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
+  onSample?: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
 }) {
-  const [battleCards] = useState(() => loadFreeBattleCards(baseText))
+  const [battleCards] = useState(() => loadIncludedWorkshopCards(baseText))
   const [workshopCardIds] = useState(() => new Set(battleCards.customCards.map(card => card.id)))
   const [definitions] = useState(() => {
     const merged = new Map(cardsById)

@@ -13,9 +13,14 @@ import './card-catalog.css'
 const FILTER_CARD_TYPES = [CARD_TYPES.PROJECT, CARD_TYPES.SPELL, CARD_TYPES.EQUIPMENT, CARD_TYPES.UNIT] as const
 const WORKSHOP_TAB = 'workshop'
 
-type CardLibraryProps = { cards: CardDefinition[]; text: GameText } & (
-  | { onPick: (card: CardDefinition) => void; workshopCardIds: ReadonlySet<string>; renderDetails?: never }
-  | { renderDetails: (card: CardDefinition) => ReactNode; workshopCardIds?: never; onPick?: never }
+type CardLibraryProps = {
+  cards: CardDefinition[]
+  text: GameText
+  workshopCardIds: ReadonlySet<string>
+  workshopLoadFailed?: boolean
+} & (
+  | { onPick: (card: CardDefinition) => void; renderDetails?: never }
+  | { renderDetails: (card: CardDefinition) => ReactNode; onPick?: never }
 )
 
 function normalizeSearch(value: string) {
@@ -34,7 +39,7 @@ function cardSearchText(card: CardDefinition, text: GameText) {
   return fields.filter((field): field is string => Boolean(field)).map(normalizeSearch).join('\n')
 }
 
-export function CardLibrary({ cards, text, onPick, renderDetails, workshopCardIds }: CardLibraryProps) {
+export function CardLibrary({ cards, text, onPick, renderDetails, workshopCardIds, workshopLoadFailed }: CardLibraryProps) {
   const [selectedTab, setSelectedTab] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [selectedTypes, setSelectedTypes] = useState(() => new Set<CardDefinition['type']>(FILTER_CARD_TYPES))
@@ -48,7 +53,7 @@ export function CardLibrary({ cards, text, onPick, renderDetails, workshopCardId
   const search = normalizeSearch(query)
   const entries = useMemo(() => index
     .filter(({ card, searchText }) => {
-      const matchesTab = selectedTab === WORKSHOP_TAB ? workshopCardIds?.has(card.id)
+      const matchesTab = selectedTab === WORKSHOP_TAB ? workshopCardIds.has(card.id)
         : selectedTab === null || card.faction === selectedTab
 
       return matchesTab && (showGenerated || card.collectible !== false)
@@ -57,10 +62,11 @@ export function CardLibrary({ cards, text, onPick, renderDetails, workshopCardId
     .map(({ card }) => card), [index, selectedTypes, selectedTab, search, showGenerated, workshopCardIds])
   const factions = useMemo(() => new Set(cards.map(card => card.faction)), [cards])
   const selected = entries.find(card => card.id === selectedId) ?? entries[0]
-  const tabs = [{ id: null, name: text.catalog.all }, ...Object.entries(text.catalog.factions)
-    .filter(([id]) => factions.has(id)).map(([id, name]) => ({ id, name }))]
-
-  if (workshopCardIds) tabs.push({ id: WORKSHOP_TAB, name: text.title.workshop })
+  const tabs = [
+    { id: null, name: text.catalog.all },
+    ...Object.entries(text.catalog.factions).filter(([id]) => factions.has(id)).map(([id, name]) => ({ id, name })),
+    { id: WORKSHOP_TAB, name: text.title.workshop },
+  ]
 
   useLayoutEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0
@@ -98,6 +104,7 @@ export function CardLibrary({ cards, text, onPick, renderDetails, workshopCardId
       <FilterTabs label={text.catalog.faction} options={tabs} selected={selectedTab} onSelect={id => { dismiss(); setSelectedTab(id) }} />
       <div className={renderDetails ? 'catalog-body' : 'catalog-body catalog-body--list'}>
         <div className="catalog-scroll" ref={scroll}>
+          {workshopLoadFailed && <p role="status">{text.workshop.readError}</p>}
           {entries.length === 0 && <p role="status">{text.catalog.noMatches}</p>}
           <div className="catalog-grid">
             {entries.map(card => (

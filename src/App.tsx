@@ -4,7 +4,7 @@ import type { WorkshopEditor } from './constants/workshop.ts'
 import { loadAdventureSave, writeAdventureSave, type AdventureCheckpoint } from './data/adventure/save.ts'
 import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
 import { registerBattleCards } from './data/cards/index.ts'
-import type { FreeBattleCards } from './data/workshop/freeBattleCards.ts'
+import type { IncludedWorkshopCards } from './data/workshop/includedCards.ts'
 import type { BattleDecks } from './game/decks/definition.ts'
 import { getGameText } from './locales/index.ts'
 import type { GameText } from './locales/types.ts'
@@ -69,7 +69,7 @@ export default function App() {
     if (saveAdventure(null)) setAdventuring(true)
   }
 
-  function startFreeBattle(decks: BattleDecks, cards: FreeBattleCards, sample = false) {
+  function startFreeBattle(decks: BattleDecks, cards: IncludedWorkshopCards, sample = false) {
     const match = { decks, text: cards.text, unregisterCards: registerBattleCards(cards.customCards) }
 
     setBattle(sample ? { ...match, mode: SESSION_MODE.SAMPLE, scene: SAMPLE_SCENE.BATTLE } : { ...match, mode: SESSION_MODE.MATCH })
