@@ -1,0 +1,23 @@
+{
+  "id": "principia-guardian-heracles",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 6,
+  "attack": 6,
+  "health": 4,
+  "tags": [
+    "unique",
+    "unidentified",
+    "taunt",
+    "shield",
+    "immune",
+    "principia"
+  ],
+  "effects": [],
+  "artUrl": "assets/cards/principia-guardian-heracles.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.34,
+    "zoom": 1
+  }
+}

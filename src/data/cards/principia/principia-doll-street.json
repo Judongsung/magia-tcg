@@ -1,0 +1,25 @@
+{
+  "id": "principia-doll-street",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "tags": ["unidentified", "taunt", "principia"],
+  "effects": [
+    {
+      "id": "returnAttacker",
+      "trigger": "onKilledByAttack",
+      "type": "moveCard",
+      "target": "eventSourceUnit",
+      "to": "hand",
+      "costIncrease": 1
+    }
+  ],
+  "artUrl": "assets/cards/principia-doll-street.webp",
+  "artCrop": {
+    "x": 0.72,
+    "y": 0.5,
+    "zoom": 1
+  }
+}

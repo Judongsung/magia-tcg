@@ -14,6 +14,7 @@
   "enemyConditionProgress": "현재 상대 {name} {value}",
   "progress_heroHealingDone": "영웅 누적 회복량",
   "progress_associationCardsPlayed": "협회 카드 사용 수",
+  "progress_unidentifiedCardsPlayed": "정체불명 카드 사용 수",
   "progress_spellsPlayed": "주문 사용 수",
   "progress_attacksThisTurn": "이번 턴 공격 횟수",
   "progress_unitsDestroyed": "적 하수인 처치 수",

@@ -1,0 +1,27 @@
+{
+  "id": "principia-anatomists-construct",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 2,
+  "attack": 3,
+  "health": 1,
+  "tags": [
+    "unidentified",
+    "principia"
+  ],
+  "effects": [
+    {
+      "id": "retaliate",
+      "trigger": "onKilledByAttack",
+      "type": "damage",
+      "target": "eventSourceUnit",
+      "amount": 3
+    }
+  ],
+  "artUrl": "assets/cards/principia-anatomists-construct.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.12,
+    "zoom": 1
+  }
+}

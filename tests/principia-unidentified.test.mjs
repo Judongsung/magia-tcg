@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { BATTLE_EVENT } from '../src/constants/battle/events.ts'
+import { BATTLE_ACTION, BATTLE_RULES, COMBAT_TAGS, HERO_TARGET } from '../src/constants/battle/rules.ts'
+import { placeUnit } from '../src/game/battle/board/board.ts'
+import { revealUnit } from '../src/game/battle/board/concealment.ts'
+import { dealDamage } from '../src/game/battle/combat/damage.ts'
+import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
+import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
+import { addUnit, scenario } from './scenario.mjs'
+
+function defense(cardId, attack) {
+  const state = scenario('emp-recruit')
+  const attacker = addUnit(state, 0, 'emp-recruit')
+  const instanceId = state.nextInstanceId++
+
+  attacker.attack = attack
+  attacker.health = attacker.maxHealth = 12
+  placeUnit(state, 1, 0, { cardId, instanceId })
+
+  return { state, attacker, action: { type: BATTLE_ACTION.ATTACK, attackerId: attacker.instanceId, target: instanceId } }
+}
+
+test('요새의 감시자들은 자신의 턴 종료에 공개 여부와 관계없이 아군 정체불명 하수인을 센다', () => {
+  const phantom = 'principia-bewildering-phantom'
+  const unidentified = 'principia-mana-absorber'
+  const state = scenario(phantom)
+  const endTurn = { type: BATTLE_ACTION.END_TURN }
+  const enemyHealth = state.players[1].health
+
+  placeUnit(state, 0, 0, { cardId: phantom, instanceId: state.nextInstanceId++ })
+  placeUnit(state, 0, 1, { cardId: unidentified, instanceId: state.nextInstanceId++ })
+  placeUnit(state, 0, 2, { cardId: unidentified, instanceId: state.nextInstanceId++ })
+  placeUnit(state, 0, 3, { cardId: phantom, instanceId: state.nextInstanceId++ })
+  placeUnit(state, 1, 0, { cardId: unidentified, instanceId: state.nextInstanceId++ })
+  revealUnit(state, 0, state.players[0].board[2])
+
+  const afterOwnTurn = applyBattleAction(state, 0, endTurn)
+  const afterEnemyTurn = applyBattleAction(afterOwnTurn, 1, endTurn)
+
+  assert.equal(afterOwnTurn.players[1].health, enemyHealth - 4)
+  assert.equal(afterEnemyTurn.players[1].health, enemyHealth - 4)
+  assert.ok(afterOwnTurn.players[0].board[0].tags.includes(COMBAT_TAGS.STEALTH))
+})
+
+test('인체술사의 개조체는 공격으로 사망하면 공격자에게 반격과 별도로 피해 3을 준다', () => {
+  const { state, action } = defense('principia-anatomists-construct', 2)
+  const next = applyBattleAction(state, 0, action)
+
+  assert.equal(next.players[1].board[0], null)
+  assert.equal(next.players[0].board[0].health, 6)
+
+  const other = defense('principia-anatomists-construct', 2)
+
+  dealDamage(other.state, 0, other.attacker.instanceId, other.action.target, 1)
+  collectDeaths(other.state)
+  runEffects(other.state)
+
+  assert.equal(other.state.players[0].board[0].health, 12)
+})
+
+test('마나 흡수기는 전투 피해량을 바꾸지 않고, 사망해도 살아 있는 공격자의 공격력을 깎는다', () => {
+  for (const damage of [3, 4]) {
+    const { state, action } = defense('principia-mana-absorber', damage)
+    const next = applyBattleAction(state, 0, action)
+
+    assert.equal(next.players[1].board[0]?.health ?? 0, 4 - damage)
+    assert.equal(next.players[0].board[0].health, 11)
+    assert.equal(next.players[0].board[0].attack, damage - 2)
+  }
+})
+
+test('자동방호기관은 방어 후 생존해야 공격자에게 추가 피해를 준다', () => {
+  for (const damage of [5, 6]) {
+    const { state, action } = defense('principia-building-fortress', damage)
+    const next = applyBattleAction(state, 0, action)
+
+    assert.equal(next.players[0].board[0].health, damage === 5 ? 8 : 10)
+  }
+})
+
+test('인형의 거리는 공격으로 사망하면 공격자를 같은 사본으로 되돌리고 사용 비용을 1 올린다', () => {
+  const { state, attacker, action } = defense('principia-doll-street', 5)
+  const next = applyBattleAction(state, 0, action)
+  const player = next.players[0]
+  const returned = player.hand.find(card => card.instanceId === attacker.instanceId)
+  const canSummon = () => legalBattleActions(next, 0).some(candidate =>
+    candidate.type === BATTLE_ACTION.SUMMON && candidate.instanceId === attacker.instanceId)
+
+  assert.equal(next.players[1].board[0], null)
+  assert.equal(player.board[0], null)
+  assert.deepEqual(returned, { instanceId: attacker.instanceId, cardId: attacker.cardId, costAdjustment: 1 })
+  assert.equal(next.players[1].hand.some(card => card.instanceId === attacker.instanceId), false)
+
+  player.mana = 1
+  assert.equal(canSummon(), false)
+  player.mana = 2
+  assert.equal(canSummon(), true)
+})
+
+test('인형의 거리는 공격자의 손패가 가득 차면 전장에 있는 공격자의 비용을 바꾸지 않는다', () => {
+  const { state, action } = defense('principia-doll-street', 5)
+  const player = state.players[0]
+
+  while (player.hand.length < BATTLE_RULES.HAND_LIMIT) player.hand.push(player.deck.pop())
+
+  const next = applyBattleAction(state, 0, action)
+
+  assert.equal(next.players[0].board[0].instanceId, action.attackerId)
+  assert.equal(next.players[0].board[0].costAdjustment, undefined)
+  assert.equal(next.players[0].hand.length, BATTLE_RULES.HAND_LIMIT)
+})
+
+test('헤라클레스는 정체불명일 때 면역으로 효과 피해를 막고 공개된 공격에서 보호막으로 피해를 막는다', () => {
+  const { state, attacker, action } = defense('principia-guardian-heracles', 3)
+  const defender = state.players[1].board[0]
+  const start = state.history.length
+
+  assert.ok(legalBattleActions(state, 0).some(candidate => candidate.type === BATTLE_ACTION.ATTACK && candidate.target === HERO_TARGET))
+  assert.equal(dealDamage(state, 0, attacker.instanceId, defender.instanceId, 4), 0)
+  assert.ok(defender.tags.includes(COMBAT_TAGS.SHIELD))
+  assert.equal(state.history.length, start)
+
+  const next = applyBattleAction(state, 0, action)
+  const revealed = next.players[1].board[0]
+  const events = next.history.slice(start)
+
+  assert.equal(revealed.health, 4)
+  assert.ok(!revealed.tags.includes(COMBAT_TAGS.SHIELD))
+  assert.ok(events.findIndex(event => event.kind === BATTLE_EVENT.REVEAL) < events.findIndex(event => event.kind === BATTLE_EVENT.SHIELD))
+})
+
+test('유인은 덱과 무덤의 정체불명 하수인만 찾아 같은 사본을 한 번씩 손에 가져온다', () => {
+  const state = scenario('principia-lure')
+  const player = state.players[0]
+  const [lure] = player.hand
+  const fromDeck = { cardId: 'principia-mana-absorber', instanceId: state.nextInstanceId++ }
+  const fromGraveyard = { cardId: fromDeck.cardId, instanceId: state.nextInstanceId++ }
+  const unmatched = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
+
+  player.deck = [unmatched, fromDeck]
+  player.graveyard = [fromGraveyard]
+
+  const action = legalBattleActions(state, 0).find(candidate => candidate.type === BATTLE_ACTION.CAST && candidate.instanceId === lure.instanceId)
+  const next = applyBattleAction(state, 0, action)
+
+  assert.deepEqual(new Set(next.players[0].hand.map(card => card.instanceId)), new Set([fromDeck.instanceId, fromGraveyard.instanceId]))
+  assert.deepEqual(next.players[0].deck, [unmatched])
+  assert.deepEqual(next.players[0].graveyard, [lure])
+  assert.deepEqual(applyBattleAction(state, 0, action), next)
+})

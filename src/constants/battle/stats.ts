@@ -9,6 +9,7 @@ export const STAT = {
   TURN_SPELLS: 'spellsThisTurn',
   SPELL_MANA: 'spellManaSpent',
   ASSOCIATION: 'associationCardsPlayed',
+  UNIDENTIFIED_PLAYED: 'unidentifiedCardsPlayed',
   EMBERS: 'eternalFlamesCast',
   TURN_EMBERS: 'eternalFlamesThisTurn',
   CLUES: 'clueRecordsUsed',

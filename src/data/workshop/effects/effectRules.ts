@@ -52,6 +52,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.DRAW]: count,
   [EFFECT.DRAW_TO_HAND_LIMIT]: simple,
   [EFFECT.GAIN_MANA]: { ...simple, numbers: [F.AMOUNT] },
+  [EFFECT.GAIN_EMPTY_MANA_CRYSTAL]: { ...simple, numbers: [F.AMOUNT] },
   [EFFECT.BUFF]: { targets: UNIT_TARGETS, numbers: [F.ATTACK, F.HEALTH] },
   [EFFECT.APPLY_STATUS]: { targets: CHARACTERS, numbers: [F.STACKS], params: [P.STATUS] },
   [EFFECT.CREATE_CARD]: { ...count, referencesCard: true, params: [P.ZONE, P.SIDE] },
@@ -119,7 +120,8 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
   if (type === CARD_TYPES.EQUIPMENT) return [...common, TRIGGER.EQUIP, TRIGGER.UNEQUIP]
 
   return type === CARD_TYPES.UNIT ? [...common, TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END,
-    TRIGGER.KILLED_BY_ATTACK, TRIGGER.ATTACK_TARGETED, TRIGGER.COMBAT_SURVIVED, TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
+    TRIGGER.KILLED_BY_ATTACK, TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED, TRIGGER.COMBAT_SURVIVED, TRIGGER.ATTACK_SURVIVED,
+    TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
 }
 
 export function referenceCards(type: string) {
@@ -215,6 +217,8 @@ function validRule(rule: CardEffect, branchTarget = false): boolean {
     && (!rule.target?.startsWith(TARGET_PREFIX.CHOSEN) || typeof rule.targetKey === 'string')
     && spec.numbers.every(field => Number.isSafeInteger(rule[field]) && rule[field]! >= (numericMinimum(field) ?? Number.MIN_SAFE_INTEGER)
       && rule[field]! <= (spec.maxCount ?? Number.MAX_SAFE_INTEGER))
+    && (rule.type !== EFFECT.SEARCH_CARD || rule.amount === undefined
+      || (Number.isSafeInteger(rule.amount) && rule.amount >= 1 && rule.amount <= MAX_EFFECT_CARD_COUNT))
     && (!spec.referencesCard || cardsById.has(rule.cardId ?? '') || (rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined))
     && (rule.type !== EFFECT.SUMMON || cardsById.get(rule.cardId!)?.type === CARD_TYPES.UNIT)
     && (!params.includes(P.STATUS) || WORKSHOP_STATUSES.some(id => id === rule.status))

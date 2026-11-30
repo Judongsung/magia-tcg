@@ -1,0 +1,32 @@
+{
+  "id": "principia-lure",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 3,
+  "tags": [
+    "principia"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "to": "hand",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "combineSearchZones": true,
+      "amount": 2,
+      "filter": {
+        "type": "unit",
+        "tag": "unidentified"
+      }
+    }
+  ],
+  "artUrl": "assets/cards/principia-lure.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.08,
+    "zoom": 1
+  }
+}

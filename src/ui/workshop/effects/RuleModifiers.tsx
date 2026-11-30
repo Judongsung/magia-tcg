@@ -1,5 +1,5 @@
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { EFFECT } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, EFFECT } from '../../../constants/cards/effects.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
 import { cards } from '../../../data/cards/index.ts'
@@ -9,8 +9,10 @@ import type { GameText } from '../../../locales/types.ts'
 const FLAG = {
   SHUFFLE: 'shuffle', RECOVER: 'allowExileRecovery', REPLACE: 'replaceIfBoardFull',
   BYPASS: 'bypassAdmission', EQUIPPED: 'onlyIfEquipped', TEMPORARY: 'temporaryExile',
+  COMBINE_SEARCH_ZONES: 'combineSearchZones',
 } as const
 const NUMBER = {
+  INCREASE: 'costIncrease',
   DISCOUNT: 'costReduction', MIN_COST: 'minimumCost', DRAW: 'drawOnSuccess',
   FALLBACK: 'fallbackDraw', NEXT_DISCOUNT: 'nextUseCostReduction', NEXT_MIN: 'nextUseMinimumCost',
 } as const
@@ -29,8 +31,8 @@ const modifiers: Record<string, Modifiers> = {
   [EFFECT.SUMMON]: { flags: [FLAG.BYPASS] },
   [EFFECT.REPAIR]: { numbers: [NUMBER.DRAW], filter: true },
   [EFFECT.GRANT_TAG]: { flags: [FLAG.EQUIPPED], filter: true },
-  [EFFECT.SEARCH_CARD]: { flags: move.flags, numbers: [NUMBER.FALLBACK, NUMBER.DISCOUNT, NUMBER.MIN_COST], filter: true },
-  [EFFECT.MOVE_CARD]: move,
+  [EFFECT.SEARCH_CARD]: { flags: [...(move.flags ?? []), FLAG.COMBINE_SEARCH_ZONES], numbers: [NUMBER.FALLBACK, NUMBER.DISCOUNT, NUMBER.MIN_COST], filter: true },
+  [EFFECT.MOVE_CARD]: { ...move, numbers: [NUMBER.INCREASE, ...(move.numbers ?? [])] },
   [EFFECT.EXILE]: { flags: [FLAG.TEMPORARY], filter: true },
   [EFFECT.DISCOVER_CARD]: { filter: true },
   [EFFECT.TRANSFORM_ZONE_CARDS]: { filter: true },
@@ -59,6 +61,10 @@ export function RuleModifiers({ rule, text, onChange }: {
         {labels.params[key]}</label>)}
       {spec?.numbers?.map(key => <label key={key}>{labels.params[key]}<input type="number" min={0} max={MAX_EFFECT_CARD_COUNT}
         value={rule[key] ?? 0} onChange={event => onChange({ [key]: Math.min(MAX_EFFECT_CARD_COUNT, Math.max(0, Math.trunc(event.currentTarget.valueAsNumber) || 0)) })} /></label>)}
+      {rule.type === EFFECT.SEARCH_CARD && rule.to !== CARD_ZONE.BOARD && <label>{labels.fields.amount}
+        <input type="number" min={1} max={MAX_EFFECT_CARD_COUNT} value={rule.amount ?? 1}
+          onChange={event => onChange({ amount: Math.min(MAX_EFFECT_CARD_COUNT, Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1)) })} />
+      </label>}
       {rule.type === EFFECT.APPLY_STATUS && <label>{labels.params.duration}<input type="number" min={1} value={rule.duration ?? ''}
         placeholder={labels.defaultValue} onChange={event => onChange({ duration: event.currentTarget.value ? Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1) : undefined })} /></label>}
       {spec?.filter && <>

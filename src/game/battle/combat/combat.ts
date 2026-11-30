@@ -116,7 +116,7 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   beatAfterAttack(state, owner, attacker)
   state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, {
     kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, killed: Boolean(killed),
-    defender: defender ? { owner: defenderOwner, instanceId: defender.instanceId } : undefined,
+    defender: defender ? { owner: defenderOwner, instanceId: defender.instanceId, cardId: defender.cardId } : undefined,
   })
 }
 
@@ -138,8 +138,11 @@ export function afterAttack(state: BattleState, { owner, attackerId, killed, def
   if (!defender) return
 
   const survivingDefender = state.players[defender.owner].board.find(unit => unit?.instanceId === defender.instanceId)
+  const context = { eventSourceId: attackerId }
 
+  queueTrigger(state, defender.owner, defender, TRIGGER.ATTACK_RESOLVED, context)
   if (survivingDefender && survivingDefender.health > 0) {
-    queueTrigger(state, defender.owner, survivingDefender, TRIGGER.COMBAT_SURVIVED, { eventSourceId: attackerId })
+    queueTrigger(state, defender.owner, survivingDefender, TRIGGER.COMBAT_SURVIVED, context)
+    queueTrigger(state, defender.owner, survivingDefender, TRIGGER.ATTACK_SURVIVED, context)
   }
 }

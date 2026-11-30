@@ -75,6 +75,7 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
   } else throw new Error(`Invalid play for '${card.id}'`)
 
   if (card.tags.includes(CARD_TAG.ASSOCIATION)) addStat(player, STAT.ASSOCIATION)
+  if (card.tags.includes(CARD_TAG.UNIDENTIFIED)) addStat(player, STAT.UNIDENTIFIED_PLAYED)
   if (card.tags.includes(CARD_TAG.UNDYING_EMBER)) {
     addStat(player, STAT.EMBERS)
     addStat(player, STAT.TURN_EMBERS)

@@ -5,7 +5,42 @@
   },
   "principia-unleashed-yokai": {
     "name": "해방된 요괴",
-    "text": "{unidentified}. {taunt}. 전투에서 생존하면 +{effects.grow.attack}/+{effects.grow.health}을 얻는다."
+    "text": "{unidentified}. {taunt}. 공격을 받고 생존하면 +{effects.grow.attack}/+{effects.grow.health}을 얻는다."
+  },
+  "principia-city-labyrinth": {
+    "name": "도시 미궁",
+    "text": "{projectStart} 후 {unidentified} 카드를 {project.goal}번 내면 {onProjectComplete}: 빈 마나 수정 {effects.gainEmptyManaCrystal.amount}개를 얻는다.",
+    "project": {
+      "name": "정체불명 카드 사용 수"
+    }
+  },
+  "principia-anatomists-construct": {
+    "name": "인체술사의 개조체",
+    "text": "{unidentified}. 공격을 받아 사망하면 공격한 하수인에게 피해를 {effects.retaliate.amount} 준다."
+  },
+  "principia-mana-absorber": {
+    "name": "마나 흡수기",
+    "text": "{unidentified}. 공격을 받은 후 공격한 하수인에게 {effects.weaken.attack}/{effects.weaken.health}을 부여한다."
+  },
+  "principia-building-fortress": {
+    "name": "자동방호기관",
+    "text": "{unidentified}. {taunt}. 공격을 받고 생존하면 공격한 하수인에게 피해를 {effects.retaliate.amount} 준다."
+  },
+  "principia-guardian-heracles": {
+    "name": "수호자: 헤라클레스",
+    "text": "{unidentified}. {taunt}. {shield}. {immune}."
+  },
+  "principia-lure": {
+    "name": "유인",
+    "text": "덱 또는 무덤에서 무작위 {unidentified} 하수인을 {effects.searchCard.amount}장 가져온다."
+  },
+  "principia-doll-street": {
+    "name": "인형의 거리",
+    "text": "{unidentified}. {taunt}. 공격을 받아 사망하면 공격한 하수인을 소유자의 패로 되돌리고 비용을 {effects.returnAttacker.costIncrease} 증가시킨다."
+  },
+  "principia-bewildering-phantom": {
+    "name": "요새의 감시자들",
+    "text": "{stealth}. 내 턴이 끝날 때, 내 전장의 {unidentified} 하수인의 수만큼 상대 영웅에게 피해를 준다."
   },
   "principia-accelerator-cannon": {
     "name": "고속 연산포",

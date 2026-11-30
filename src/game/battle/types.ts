@@ -37,7 +37,7 @@ export type ResolutionStep =
     owner: PlayerIndex
     attackerId: number
     killed: boolean
-    defender?: { owner: PlayerIndex; instanceId: number }
+    defender?: { owner: PlayerIndex } & BattleCard
   }
   | { kind: typeof RESOLUTION_STEP.BLAST; owner: PlayerIndex; amount: number; damageSource?: BattleLogSubject }
   | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
