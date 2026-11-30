@@ -140,6 +140,7 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
   const candidates = shortlist(legal)
   let best: BattleAction | undefined = legal.find(action => action.type === BATTLE_ACTION.END_TURN)
   let bestScore = best ? evaluatePosition(view, owner, profile) : -Infinity
+  let openingProject: { action: BattleAction; score: number } | undefined
 
   for (const { action, next } of previewBattleActions(view, owner, simulationSeed, candidate => candidates.has(JSON.stringify(candidate)))) {
     if (next.result?.winner === owner) return action
@@ -155,15 +156,22 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
       return cost > own.mana && cost <= next.players[owner].mana
     })) score += SCORE.TOKEN_SETUP
     if (BATTLE_FIELD.INSTANCE_ID in action) {
-      const cardId = own.hand.find(entry => entry.instanceId === action.instanceId)?.cardId
+      const entry = own.hand.find(card => card.instanceId === action.instanceId)
 
-      if (cardId && profile.mulligan.coreIds.includes(cardId)) score += SCORE.CORE_CARD
+      if (entry && profile.mulligan.coreIds.includes(entry.cardId)) score += SCORE.CORE_CARD
+      if (entry && action.type === BATTLE_ACTION.PROJECT && !next.result && own.mana === SCORE.PROJECT_PRIORITY_MANA
+        && effectiveCardCost(entry, cardsById.get(entry.cardId)!, state, owner) === own.mana
+        && (!openingProject || score > openingProject.score)) {
+        openingProject = { action, score }
+      }
     }
     if (score > bestScore) {
       best = action
       bestScore = score
     }
   }
+
+  if (best?.type === BATTLE_ACTION.MANA_TOKEN && openingProject) return openingProject.action
 
   return best ?? legal.find(action => action.type !== BATTLE_ACTION.SURRENDER)
 }
