@@ -43,8 +43,8 @@ const DECK_SIDES = [DECK_SIDE.PLAYER, DECK_SIDE.OPPONENT] as const
 type Side = typeof DECK_SIDES[number]
 type DeckGroup = (typeof DECK_GROUP)[keyof typeof DECK_GROUP] | DeckDefinition['difficulty']
 
-export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
-  text: GameText; onBack: () => void
+export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSample }: {
+  text: GameText; onBackToTitle: () => void
   onStart: (decks: BattleDecks, cards: FreeBattleCards) => void
   onSample?: (decks: BattleDecks, cards: FreeBattleCards) => void
 }) {
@@ -77,6 +77,7 @@ export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
   const [group, setGroup] = useState<DeckGroup>(DECK_GROUP.PRESET)
   const [heroGroup, setHeroGroup] = useState<HeroGroup>(HERO_GROUP.OFFICIAL)
   const [orderError, setOrderError] = useState(false)
+  const matching = screen === SETUP_VIEW.MATCH
   const picking = screen === SETUP_VIEW.PICK
   const current = chosen[side]
   const eligibleDecks = side === DECK_SIDE.PLAYER ? playerDecks : opponentDecks
@@ -129,8 +130,8 @@ export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
       }} />
   }
 
-  return (
-    <section className="free-battle">
+  const setup = (
+    <section className={matching ? 'free-battle title-panel' : 'free-battle'}>
       <div className="free-battle__match">
         <h2 id="heading-freeBattle">{text.title.freeBattle}</h2>
         {battleCards.loadFailed && <p role="status">{text.workshop.readError}</p>}
@@ -163,19 +164,19 @@ export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
             <span className="free-battle__versus" aria-hidden="true">{labels.versus}</span>
           </div>
         ) : <p>{labels.noDecks}</p>}
-        {screen === SETUP_VIEW.MATCH && <button className="menu-button free-battle__start" type="button" disabled={!chosen.player || !chosen.opponent}
+        {matching && <button className="menu-button free-battle__start" type="button" disabled={!chosen.player || !chosen.opponent}
           onClick={() => { if (chosen.player && chosen.opponent) onStart([chosen.player, chosen.opponent], battleCards) }}>
           {text.battle.startFromOpening}
         </button>}
       </div>
-      <div className="free-battle__rail" data-preview={screen === SETUP_VIEW.MATCH && Boolean(onSample)}>
+      <div className="free-battle__rail" data-preview={matching && Boolean(onSample)}>
         {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} definitions={definitions}
           showPower={screen !== SETUP_VIEW.HERO} hideCards={current.difficulty === DECK_DIFFICULTY.HELLFIRE} />}
-        {screen === SETUP_VIEW.MATCH && onSample && <button className="menu-button" type="button" disabled={!chosen.player || !chosen.opponent}
+        {matching && onSample && <button className="menu-button" type="button" disabled={!chosen.player || !chosen.opponent}
             onClick={() => { if (chosen.player && chosen.opponent) onSample([chosen.player, chosen.opponent], battleCards) }}>
           {text.battle.preview}
         </button>}
-        {screen !== SETUP_VIEW.MATCH ? (
+        {!matching ? (
           <button type="button" className="menu-button" disabled={!picking || !choosingUserDeck || !current || !isUserDeck(current)}
             onClick={() => { if (picking && current && isUserDeck(current)) setDraft(current) }}>{labels.edit}</button>
         ) : (
@@ -183,10 +184,18 @@ export function FreeBattleSetup({ text: baseText, onBack, onStart, onSample }: {
             {labels.change}
           </button>
         )}
-        <button type="button" className="menu-button" onClick={screen === SETUP_VIEW.HERO ? () => setScreen(SETUP_VIEW.PICK) : picking ? () => setScreen(SETUP_VIEW.MATCH) : onBack}>
+        <button type="button" className="menu-button" disabled={matching}
+          onClick={() => setScreen(picking ? SETUP_VIEW.MATCH : SETUP_VIEW.PICK)}>
           {text.title.previous}
         </button>
       </div>
     </section>
   )
+
+  return <>
+    {matching && <div className="free-battle__toolbar">
+      <button className="menu-button menu-button--compact" type="button" onClick={onBackToTitle}>{text.title.back}</button>
+    </div>}
+    {setup}
+  </>
 }
