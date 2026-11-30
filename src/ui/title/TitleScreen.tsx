@@ -65,6 +65,11 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
     panels.current[item]?.showModal()
   }
 
+  function returnToTitle() {
+    panels.current.freeBattle?.close()
+    panels.current.start?.close()
+  }
+
   return (
     <main className="title-screen">
       <AssetImage className="title-background" assetPath={background} />
@@ -103,7 +108,7 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
       <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"
         onClose={() => setBattleOpen(false)} ref={element => { panels.current.freeBattle = element }}>
         {battleOpen && <Suspense fallback={<h2 id="heading-freeBattle">{text.freeBattle}</h2>}>
-          <FreeBattleSetup text={locale} onStart={onStart} onSample={onSample} onBack={() => panels.current.freeBattle?.close()} />
+          <FreeBattleSetup text={locale} onStart={onStart} onSample={onSample} onBackToTitle={returnToTitle} />
         </Suspense>}
       </TitlePanel>
     </main>

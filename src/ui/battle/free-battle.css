@@ -1,9 +1,27 @@
 .title-panel.free-battle-panel {
+  --free-battle-panel-padding: clamp(.9rem, 2.5vw, 2rem);
+  --free-battle-panel-height: 47rem;
+  --free-battle-dialog-height-limit: calc(100dvh - 2rem);
   width: min(74rem, calc(100% - 2rem));
-  height: min(47rem, calc(100dvh - 2rem));
+  height: min(var(--free-battle-panel-height), var(--free-battle-dialog-height-limit));
   max-height: none;
-  padding: clamp(.9rem, 2.5vw, 2rem);
+  padding: var(--free-battle-panel-padding);
 }
+.free-battle-panel[open]:has(> .free-battle__toolbar) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .65rem;
+  height: min(calc(var(--free-battle-panel-height) + 3rem), var(--free-battle-dialog-height-limit));
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.free-battle-panel > .free-battle.title-panel {
+  width: 100%;
+  padding: var(--free-battle-panel-padding);
+  overflow: auto;
+}
+.free-battle__toolbar { display: flex; justify-content: flex-end; }
 .free-battle {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(15rem, 26%);
