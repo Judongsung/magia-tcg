@@ -22,8 +22,8 @@ export function healHero(state: BattleState, owner: PlayerIndex, amount: number,
   return healed
 }
 
-export function loseTag(unit: BattleUnit, tag: string) {
-  unit.tags = unit.tags.filter(candidate => candidate !== tag)
+export function loseTag(unit: BattleUnit, tag: string, { keepAura = false } = {}) {
+  if (!keepAura || !unit.auraTags?.includes(tag)) unit.tags = unit.tags.filter(candidate => candidate !== tag)
   if (unit.permanentTags) unit.permanentTags = unit.permanentTags.filter(candidate => candidate !== tag)
 }
 

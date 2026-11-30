@@ -152,7 +152,6 @@ export interface CardDefinition {
   }[]
   forcedPlayFromHand?: boolean
   preventLethalOnce?: boolean
-  preventAttackWhile?: CardCondition[]
   preventAttackRetaliation?: boolean
   extraAttackOnCombatKill?: boolean
   engineerHeartSlot?: number

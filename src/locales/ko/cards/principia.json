@@ -40,7 +40,7 @@
   },
   "principia-bewildering-phantom": {
     "name": "요새의 감시자들",
-    "text": "내 전장에 {unidentified} 하수인이 존재하면 공격 대상이 되지 않는다. 내 턴이 끝날 때, 내 전장의 {unidentified} 하수인의 수만큼 상대 영웅에게 피해를 준다."
+    "text": "내 전장에 {unidentified} 하수인이 존재하는 동안 {stealth}을 얻는다. 내 턴이 끝날 때, 내 전장의 {unidentified} 하수인의 수만큼 상대 영웅에게 피해를 준다."
   },
   "principia-accelerator-cannon": {
     "name": "고속 연산포",

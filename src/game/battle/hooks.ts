@@ -26,7 +26,6 @@ function register(hooks: BattleHooks, owner: PlayerIndex, slot: number, entry: B
 
   if (card.costModifiers?.length) timings.push(BATTLE_HOOK.COST)
   if (card.type === CARD_TYPES.UNIT) {
-    if (card.preventAttackWhile) timings.push(BATTLE_HOOK.UNIT_ATTACK_TARGET)
     if (card.deathReplacement === CARD_ZONE.EXILE) timings.push(BATTLE_HOOK.DEATH_DESTINATION)
     for (const event of BOARD_EVENTS) {
       if (card.effects.some(effect => effect.trigger === event)) timings.push(event)
@@ -121,13 +120,6 @@ export function heroCanBeAttacked(state: BattleState, owner: PlayerIndex) {
 
     return conditions !== undefined && conditionsMet(state, owner, conditions)
   })
-}
-
-export function unitHasAttackProtection(state: BattleState, owner: PlayerIndex, instanceId: number) {
-  const registration = hooksFor(state)[BATTLE_HOOK.UNIT_ATTACK_TARGET]?.find(sub => sub.source.instanceId === instanceId)
-  const conditions = registration && cardsById.get(registration.source.cardId)?.preventAttackWhile
-
-  return conditions !== undefined && conditionsMet(state, owner, conditions)
 }
 
 export function heroCanPreventDamage(state: BattleState, owner: PlayerIndex) {

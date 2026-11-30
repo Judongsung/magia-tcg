@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BATTLE_ACTION } from '../src/constants/battle/rules.ts'
+import { BATTLE_ACTION, COMBAT_TAGS, HERO_TARGET } from '../src/constants/battle/rules.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { heroes, playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { startAdventureRewards } from '../src/game/adventure/rewards.ts'
 import { planningPosition } from '../src/game/ai/planning.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
+import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { revealUnit } from '../src/game/battle/board/concealment.ts'
 import { createUserDeck } from '../src/game/decks/userDeck.ts'
@@ -52,7 +53,7 @@ test('엄호는 아군이 있으면 조슈아를 공격에서 보호하고 마�
   assert.deepEqual(legalBattleActions(after, 0).find(action => action.type === 'attack'), faceAttack(reserve))
 })
 
-test('감시자들은 아군 정체불명 하수인이 사라지면 다시 공격할 수 있고, 주문은 그전에도 지정할 수 있다', () => {
+test('감시자들의 은신은 일반 공격과 지정 주문을 피하고 마지막 정체불명 하수인이 쓰러지면 해제된다', () => {
   const state = scenario('tower-spark', [playerDeck, opposingDeck])
   const attacker = addUnit(state, 0, 'emp-recruit')
   const reserve = addUnit(state, 0, 'emp-recruit')
@@ -60,28 +61,62 @@ test('감시자들은 아군 정체불명 하수인이 사라지면 다시 공�
   const guard = { cardId: 'principia-anatomists-construct', instanceId: state.nextInstanceId++ }
   const targets = (position, source) => legalBattleActions(position, 0).flatMap(action =>
     action.type === BATTLE_ACTION.ATTACK && action.attackerId === source.instanceId ? [action.target] : [])
+  const findSpell = position => legalBattleActions(position, 0).find(action => action.type === BATTLE_ACTION.CAST
+    && Object.values(action.choices ?? {}).includes(watchers.instanceId))
 
   placeUnit(state, 1, 0, watchers)
+  const watcherUnit = state.players[1].board[0]
+
+  assert.equal(watcherUnit.health, 5)
   assert.deepEqual(targets(state, attacker), [watchers.instanceId])
+  assert.ok(findSpell(state))
 
   placeUnit(state, 1, 1, guard)
   const hidden = state.players[1].board[1]
+  const { view } = planningPosition(state, 0)
 
+  refreshAuras(state)
+  refreshAuras(view)
   assert.notEqual(hidden.concealedCost, undefined)
+  assert.ok(watcherUnit.tags.includes(COMBAT_TAGS.STEALTH))
+  assert.ok(view.players[1].board[0].tags.includes(COMBAT_TAGS.STEALTH))
   assert.deepEqual(targets(state, attacker), [guard.instanceId])
-  assert.deepEqual(targets(planningPosition(state, 0).view, attacker), [guard.instanceId])
-
-  const spell = legalBattleActions(state, 0).find(action => action.type === BATTLE_ACTION.CAST
-    && Object.values(action.choices ?? {}).includes(watchers.instanceId))
-
-  assert.ok(spell)
-  assert.equal(applyBattleAction(state, 0, spell).players[1].board[0].health, 2)
+  assert.deepEqual(targets(view, attacker), [guard.instanceId])
+  assert.equal(findSpell(state), undefined)
 
   revealUnit(state, 1, hidden)
-  assert.deepEqual(targets(state, attacker), [guard.instanceId])
+  refreshAuras(state)
+  assert.ok(watcherUnit.tags.includes(COMBAT_TAGS.STEALTH))
 
   const after = applyBattleAction(state, 0, { type: BATTLE_ACTION.ATTACK, attackerId: attacker.instanceId, target: guard.instanceId })
 
   assert.equal(after.players[1].board[1], null)
+  assert.ok(!after.players[1].board[0].tags.includes(COMBAT_TAGS.STEALTH))
   assert.deepEqual(targets(after, reserve), [watchers.instanceId])
+  assert.ok(findSpell(after))
+})
+
+test('감시자들은 조건을 충족하면 스스로 공격해도 은신을 유지하고 광역 피해는 받는다', () => {
+  const state = scenario('emp-volley', [playerDeck, opposingDeck])
+  const entry = { cardId: 'principia-bewildering-phantom', instanceId: state.nextInstanceId++ }
+  const guard = { cardId: 'principia-mana-absorber', instanceId: state.nextInstanceId++ }
+
+  placeUnit(state, 1, 0, entry, { baseAttack: 1 })
+  placeUnit(state, 1, 1, guard)
+  refreshAuras(state)
+
+  const spell = legalBattleActions(state, 0).find(action => action.type === BATTLE_ACTION.CAST)
+  const afterSpell = applyBattleAction(state, 0, spell)
+  const watchers = afterSpell.players[1].board[0]
+
+  assert.equal(watchers.health, 2)
+  assert.ok(watchers.tags.includes(COMBAT_TAGS.STEALTH))
+
+  afterSpell.active = 1
+  watchers.attackReady = true
+
+  const afterAttack = applyBattleAction(afterSpell, 1, { type: BATTLE_ACTION.ATTACK, attackerId: entry.instanceId, target: HERO_TARGET })
+
+  assert.equal(afterAttack.players[0].health, state.players[0].health - 1)
+  assert.ok(afterAttack.players[1].board[0].tags.includes(COMBAT_TAGS.STEALTH))
 })

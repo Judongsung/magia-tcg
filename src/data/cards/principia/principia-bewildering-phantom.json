@@ -4,13 +4,20 @@
   "type": "unit",
   "cost": 3,
   "attack": 0,
-  "health": 4,
+  "health": 5,
   "tags": ["principia"],
-  "preventAttackWhile": [
+  "auras": [
     {
-      "type": "unitCount",
-      "side": "friendly",
-      "filter": { "tag": "unidentified" }
+      "type": "grantTag",
+      "target": "self",
+      "tag": "stealth",
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "filter": { "tag": "unidentified" }
+        }
+      ]
     }
   ],
   "effects": [
