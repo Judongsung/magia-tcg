@@ -3,8 +3,6 @@ import { opponent } from '../../../game/battle/players.ts'
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import type { BattleLogEntry, PlayerIndex } from '../../../game/battle/types.ts'
 
-export const BATTLE_MOTION_MS = 360
-
 export function battleMotion(events: BattleLogEntry[]) {
   const units = new Set<number>()
   const revealed = new Set<number>()

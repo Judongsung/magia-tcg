@@ -1,7 +1,9 @@
 import { BATTLE_END_REASON, BATTLE_PHASE } from '../../constants/battle/rules.ts'
 import type { BattleState } from './types.ts'
 
-export function checkHeroDefeats(state: BattleState, reason: 'hero-defeated' | 'fatigue' = BATTLE_END_REASON.HERO_DEFEATED) {
+type HeroDefeatReason = typeof BATTLE_END_REASON.HERO_DEFEATED | typeof BATTLE_END_REASON.FATIGUE
+
+export function checkHeroDefeats(state: BattleState, reason: HeroDefeatReason = BATTLE_END_REASON.HERO_DEFEATED) {
   const firstDefeated = state.players[0].health <= 0
   const secondDefeated = state.players[1].health <= 0
 

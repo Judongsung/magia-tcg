@@ -1,3 +1,4 @@
+import { designatedSlot } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, CARD_ZONE, EQUIPMENT_HOST_KEY, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
@@ -5,7 +6,6 @@ import { cardsById } from '../../../data/cards/index.ts'
 import type { CardDefinition, CardEffect, CardEffectOption } from '../../cards/definition.ts'
 import { conditionsMet } from './conditions.ts'
 import { summonCapacity } from '../board/board.ts'
-import { designatedSlot } from '../board/auras.ts'
 import { getEffectHandler } from '../effects/registry.ts'
 import { boardUnit, effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
 import type { BattleState, EffectSelections, PlayerIndex, TriggerContext } from '../types.ts'
@@ -137,19 +137,24 @@ export function playSelections(state: BattleState, owner: PlayerIndex, card: Car
     undefined, card.type === CARD_TYPES.UNIT, plan, ROOT_EFFECT_PATH, cardChoices))
 }
 
-export function playCommitments(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number) {
+export interface CardPlayPlan {
+  plans: EffectSelections[]
+  commitments: EffectSelections[]
+  hasDeferredChoices?: boolean
+}
+
+export function planCardPlay(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number): CardPlayPlan {
   const cardChoices = new Set<string>()
   const plans = playSelections(state, owner, card, sourceId, cardChoices)
 
-  if (!cardChoices.size) return plans
+  if (!cardChoices.size) return { plans, commitments: plans }
 
   const commitments = new Map<string, EffectSelections>()
 
   for (const plan of plans) {
     const visible = Object.fromEntries(Object.entries(plan).filter(([key]) => !cardChoices.has(key)))
-
     commitments.set(JSON.stringify(visible), visible)
   }
 
-  return [...commitments.values()]
+  return { plans, commitments: [...commitments.values()], hasDeferredChoices: true }
 }

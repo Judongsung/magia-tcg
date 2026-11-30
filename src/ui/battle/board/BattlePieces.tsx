@@ -1,6 +1,6 @@
+import { boardPosition } from '../../../game/battle/board/positions.ts'
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_SELECTION } from '../../../constants/battle/input.ts'
-import { boardPosition } from '../../../game/battle/board/board.ts'
 import { hasActiveTaunt } from '../../../game/battle/board/concealment.ts'
 import { UNIDENTIFIED_ART_PATH } from '../../../constants/assets.ts'
 import { CARD_TAG, CARD_TYPES, HIDDEN_CARD_STAT } from '../../../constants/cards/definition.ts'

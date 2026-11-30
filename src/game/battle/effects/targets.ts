@@ -2,7 +2,7 @@ import { opponent } from '../players.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
-import { EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
+import { EFFECT_TARGET, TARGET_PREFIX, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { matchesCard, matchesUnit } from '../resolution/conditions.ts'
@@ -11,10 +11,6 @@ import type { EffectContext } from './types.ts'
 
 export function isChosenTarget(selector: string) {
   return selector.startsWith(TARGET_PREFIX.CHOSEN) && selector !== EFFECT_TARGET.FRIENDLY_EMPTY_SLOT
-}
-
-export function effectOwner(owner: PlayerIndex, side?: string) {
-  return side === EFFECT_SIDE.ENEMY ? opponent(owner) : owner
 }
 
 export function effectTargetKey(effect: CardEffect, path: string) {

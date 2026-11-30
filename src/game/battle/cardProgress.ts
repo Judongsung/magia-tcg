@@ -1,9 +1,9 @@
+import { effectOwner } from './players.ts'
 import { PROJECT_PROGRESS_METRIC } from '../../constants/battle/stats.ts'
 import { CONDITION } from '../../constants/cards/effects.ts'
 import { HEART, STATUS } from '../../constants/battle/mechanics.ts'
 import type { CardCondition, CardDefinition, CardEffect } from '../cards/definition.ts'
 import { conditionValue, statValue } from './resolution/conditions.ts'
-import { effectOwner } from './effects/targets.ts'
 import type { BattleState, PlayerIndex } from './types.ts'
 
 export interface CardProgress {

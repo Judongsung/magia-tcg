@@ -5,3 +5,4 @@ export const BATTLE_SELECTION = {
 } as const
 
 export const DRAG_THRESHOLD_PX = 6
+export const BATTLE_MOTION_MS = 360

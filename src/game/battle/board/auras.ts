@@ -1,11 +1,11 @@
+import { boardPosition, inFormation } from './positions.ts'
 import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
-import { boardPosition } from './board.ts'
 import { COMBAT_TAGS, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { HEART, MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'
-import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+import type { BattleState, BattleUnit } from '../types.ts'
 
 const AURA_TYPE = {
   STAT: 'stat',
@@ -13,18 +13,6 @@ const AURA_TYPE = {
   SET_ATTACK_FROM_SOURCE: 'setAttackFromSource',
   STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack',
 } as const
-
-export function designatedSlot(state: BattleState, owner: PlayerIndex, cardId: string) {
-  const number = cardsById.get(cardId)?.engineerHeartSlot
-
-  if (number === undefined) return undefined
-
-  return owner === 0 ? number - 1 : state.players[owner].board.length - number
-}
-
-export function inFormation(state: BattleState, owner: PlayerIndex, unit: BattleUnit) {
-  return designatedSlot(state, owner, unit.cardId) === state.players[owner].board.indexOf(unit)
-}
 
 export function grantTag(unit: BattleUnit, tag: string) {
   unit.permanentTags ??= []

@@ -1,3 +1,4 @@
+import { effectOwner } from '../players.ts'
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
@@ -5,7 +6,7 @@ import { addStat } from '../resolution/conditions.ts'
 import { historySubject, recordBattleEvent } from '../history.ts'
 import { drawCards } from '../turn/drawCards.ts'
 import { addStatus, targetStatus } from '../board/status.ts'
-import { effectOwner, resolvedIds } from './targets.ts'
+import { resolvedIds } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
 export const applyStatus: EffectHandler = {

@@ -1,8 +1,8 @@
+import { effectOwner } from './players.ts'
 import { costSources, sourceCostModifiers } from './hooks.ts'
 import { COST_OPERATION } from '../../constants/cards/effects.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
 import { matchesCard } from './resolution/conditions.ts'
-import { effectOwner } from './effects/targets.ts'
 import type { BattleCard, BattleState, PlayerIndex } from './types.ts'
 
 export function effectiveCardCost(entry: BattleCard, card: CardDefinition, state?: BattleState, owner?: PlayerIndex) {

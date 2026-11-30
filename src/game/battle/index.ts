@@ -10,7 +10,7 @@ import { emptySlots } from './board/board.ts'
 import { effectiveCardCost } from './cardCost.ts'
 import { attackActions, resolveAttack } from './combat/combat.ts'
 import { conditionsMet } from './resolution/conditions.ts'
-import { effectSelections, playCommitments, playSelections, supportsCard } from './resolution/effectPlan.ts'
+import { effectSelections, planCardPlay, supportsCard, type CardPlayPlan } from './resolution/effectPlan.ts'
 import { resolveSummonPlacement, resumeChoice, runEffects } from './resolution/runEffects.ts'
 import { activateHeroPower, playEntry } from './resolution/play.ts'
 import { summonPlacementActions } from './effects/summon.ts'
@@ -50,6 +50,10 @@ function visiblePlans(state: BattleState, owner: PlayerIndex, plans: EffectSelec
 }
 
 export function legalBattleActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
+  return collectLegalActions(state, owner)
+}
+
+function collectLegalActions(state: BattleState, owner: PlayerIndex, cardPlans?: Map<number, CardPlayPlan>): BattleAction[] {
   if (state.phase === BATTLE_PHASE.FINISHED) return []
   if (state.pendingSummon) return summonPlacementActions(state, owner)
   if (state.pendingChoice) {
@@ -76,7 +80,10 @@ export function legalBattleActions(state: BattleState, owner: PlayerIndex): Batt
       actions.push({ type: BATTLE_ACTION.MANA_TOKEN, instanceId: entry.instanceId })
       continue
     }
-    for (const choices of visiblePlans(state, owner, playCommitments(state, owner, card, entry.instanceId))) {
+    const plan = planCardPlay(state, owner, card, entry.instanceId)
+
+    cardPlans?.set(entry.instanceId, plan)
+    for (const choices of visiblePlans(state, owner, plan.commitments)) {
       const selection = Object.keys(choices).length ? { choices } : {}
 
       if (card.type === CARD_TYPES.UNIT) {
@@ -115,38 +122,49 @@ function matchesAction(candidate: BattleAction, action: BattleAction) {
 }
 
 export function applyBattleAction(state: BattleState, owner: PlayerIndex, action: BattleAction, capture?: CaptureBattleCheckpoint): BattleState {
-  if (!legalBattleActions(state, owner).some(candidate => matchesAction(candidate, action))) {
+  const cardPlans = new Map<number, CardPlayPlan>()
+
+  if (!collectLegalActions(state, owner, cardPlans).some(candidate => matchesAction(candidate, action))) {
     throw new Error(`Illegal battle action '${action.type}' for player ${owner} in ${state.phase}, turn ${state.turn}`)
   }
 
-  return resolveLegalAction(state, owner, action, capture)
+  const plan = BATTLE_FIELD.INSTANCE_ID in action ? cardPlans.get(action.instanceId) : undefined
+
+  return resolveLegalAction(state, owner, action, capture, plan)
 }
 
 // Enumerate and validate candidates once, then resolve independent copies with a planning-only RNG.
 export function* previewBattleActions(state: BattleState, owner: PlayerIndex, simulationSeed: number, include: (action: BattleAction) => boolean) {
   const simulation = { ...state, randomState: simulationSeed }
+  const cardPlans = new Map<number, CardPlayPlan>()
 
-  for (const action of legalBattleActions(state, owner)) {
-    if (include(action)) yield { action, next: resolveLegalAction(simulation, owner, action) }
+  for (const action of collectLegalActions(state, owner, cardPlans)) {
+    if (!include(action)) continue
+
+    const plan = BATTLE_FIELD.INSTANCE_ID in action ? cardPlans.get(action.instanceId) : undefined
+
+    yield { action, next: resolveLegalAction(simulation, owner, action, undefined, plan) }
   }
 }
 
 type ActionByType = { [Action in BattleAction as Action['type']]: Action }
 type ActionHandlers = {
-  [Kind in keyof ActionByType]: (state: BattleState, owner: PlayerIndex, action: ActionByType[Kind], capture?: CaptureBattleCheckpoint) => void
+  [Kind in keyof ActionByType]: (state: BattleState, owner: PlayerIndex, action: ActionByType[Kind],
+    capture?: CaptureBattleCheckpoint, cardPlan?: CardPlayPlan) => void
 }
 
-function resolveCardPlay(next: BattleState, owner: PlayerIndex, action: Extract<BattleAction, { instanceId: number }>) {
+function resolveCardPlay(next: BattleState, owner: PlayerIndex, action: Extract<BattleAction, { instanceId: number }>,
+  _capture?: CaptureBattleCheckpoint, cardPlan?: CardPlayPlan) {
   const player = next.players[owner]
   const entry = player.hand.find(card => card.instanceId === action.instanceId)!
   const card = cardsById.get(entry.cardId)!
   const committed = BATTLE_FIELD.CHOICES in action ? action.choices ?? {} : {}
-  const plans = playSelections(next, owner, card, entry.instanceId)
+  const plan = cardPlan ?? planCardPlay(next, owner, card, entry.instanceId)
   const automatic = usesAutomaticChoices(next, owner)
-  const choices = automatic ? automaticSelection(next, plans) : committed
-  const options = automatic ? [] : plans
-    .filter(plan => Object.entries(committed).every(([key, value]) => plan[key] === value))
-    .map(plan => Object.fromEntries(Object.entries(plan).filter(([key]) => !Object.hasOwn(committed, key))))
+  const choices = automatic ? automaticSelection(next, plan.plans) : committed
+  const options = automatic || !plan.hasDeferredChoices ? [] : plan.plans
+    .filter(selection => Object.entries(committed).every(([key, value]) => selection[key] === value))
+    .map(selection => Object.fromEntries(Object.entries(selection).filter(([key]) => !Object.hasOwn(committed, key))))
 
   playEntry(next, owner, entry, choices, BATTLE_FIELD.SLOT in action ? action.slot : undefined, options)
 }
@@ -179,11 +197,12 @@ const ACTION_HANDLERS: ActionHandlers = {
 }
 
 function resolveLegalAction<Kind extends keyof ActionByType>(
-  state: BattleState, owner: PlayerIndex, action: ActionByType[Kind] & { type: Kind }, capture?: CaptureBattleCheckpoint,
+  state: BattleState, owner: PlayerIndex, action: ActionByType[Kind] & { type: Kind },
+  capture?: CaptureBattleCheckpoint, cardPlan?: CardPlayPlan,
 ): BattleState {
   const next = structuredClone(state)
 
-  ACTION_HANDLERS[action.type](next, owner, action, capture)
+  ACTION_HANDLERS[action.type](next, owner, action, capture, cardPlan)
 
   if (next.phase === BATTLE_PHASE.PLAYING && !next.pendingChoice && !next.pendingSummon) {
     next.actionSteps.push({ kind: RESOLUTION_STEP.TURN, phase: TURN_STEP.FORCED, owner: next.active })

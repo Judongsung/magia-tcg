@@ -1,9 +1,9 @@
+import { effectOwner } from '../players.ts'
 import { CONDITION } from '../../../constants/cards/effects.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { heroes } from '../../../data/heroes/index.ts'
 import type { CardCondition, CardDefinition, CardFilter } from '../../cards/definition.ts'
-import { effectOwner } from '../effects/targets.ts'
 import type { BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function addStat(player: BattlePlayer, stat: string, amount = 1) {

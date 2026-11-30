@@ -1,6 +1,6 @@
+import { designatedSlot } from '../board/positions.ts'
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { TRIGGER, STOP_SELECTION, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
-import { designatedSlot } from '../board/auras.ts'
 import { emptySlots, placeUnit } from '../board/board.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { effectDecision } from './decision.ts'
