@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { cardsById } from '../src/data/cards/index.ts'
+import { placeUnit } from '../src/game/battle/board.ts'
+import { dealDamage } from '../src/game/battle/damage.ts'
+import { collectDeaths } from '../src/game/battle/deaths.ts'
+import { runEffects } from '../src/game/battle/effects.ts'
+import { applyBattleAction } from '../src/game/battle/index.ts'
+import { addUnit, scenario } from './scenario.mjs'
+
+const TOME = 'principia-infi-forbidden-tome'
+
+function setup() {
+  const state = scenario(TOME)
+  const attacker = addUnit(state, 0, 'emp-recruit')
+  const entry = { cardId: TOME, instanceId: state.nextInstanceId++ }
+
+  attacker.attack = 4
+  attacker.health = attacker.maxHealth = 12
+  placeUnit(state, 1, 0, entry)
+
+  return { state, attacker, tome: state.players[1].board[0] }
+}
+
+function attack(state, attacker, target) {
+  return applyBattleAction(state, state.active, { type: 'attack', attackerId: attacker.instanceId, target: target.instanceId })
+}
+
+function attacks(state) {
+  return state.history.filter(entry => entry.kind === 'attack')
+}
+
+test('금서는 양쪽 하수인을 공격하게 하며 반격·보호막·공개·로그 소유자와 시드 순서를 보존한다', () => {
+  const { state, attacker, tome } = setup()
+  const ally = addUnit(state, 0, 'emp-recruit', ['shield'])
+  const enemy = addUnit(state, 1, 'emp-recruit', ['stealth'])
+  const heroes = state.players.map(player => player.health)
+  const result = attack(state, attacker, tome)
+  const sequence = attacks(result)
+
+  assert.equal(tome.concealedCost, 6)
+  assert.deepEqual(cardsById.get(TOME).tags, ['unique', 'unidentified', 'principia'])
+  assert.deepEqual(sequence.map(entry => entry.target).sort(), [tome.instanceId, ally.instanceId, ally.instanceId, enemy.instanceId].sort())
+  assert.ok(sequence.every(entry => entry.attackerId === attacker.instanceId))
+  assert.ok(sequence.filter(entry => entry.target === ally.instanceId).every(entry => entry.targets[0].owner === 0))
+  assert.deepEqual(attacks(attack(state, attacker, tome)), sequence)
+
+  const firstTargets = [1, 0x80000000].map(seed => {
+    const seeded = { ...state, randomState: seed }
+
+    return attacks(attack(seeded, attacker, tome))[1].target
+  })
+
+  assert.deepEqual(new Set(firstTargets), new Set([ally.instanceId, enemy.instanceId]))
+  assert.deepEqual(result.players.map(player => player.health), heroes)
+  assert.equal(result.players.flatMap(player => player.board).filter(Boolean).length, 1)
+  assert.equal(result.players[0].board[0].health, attacker.health - 3)
+  assert.ok(result.history.findIndex(entry => entry.kind === 'reveal') < result.history.indexOf(sequence[0]))
+})
+
+test('반격으로 공격자가 죽거나 금서가 죽고 공격자만 남으면 즉시 끝난다', () => {
+  const { state, attacker, tome } = setup()
+
+  assert.equal(attacks(attack(state, attacker, tome)).length, 1)
+
+  const ally = addUnit(state, 0, 'emp-recruit')
+
+  ally.attack = attacker.health
+  ally.health = ally.maxHealth = 10
+
+  const result = attack(state, attacker, tome)
+
+  assert.equal(attacks(result).length, 2)
+  assert.equal(result.players[0].board[0], null)
+  assert.equal(result.players[0].board[1].health, 6)
+})
+
+test('비치명 공격 뒤 효과 피해로 죽거나 금서가 공격을 걸어 반격으로 죽으면 발동하지 않는다', () => {
+  const { state, attacker, tome } = setup()
+
+  attacker.attack = 3
+  addUnit(state, 0, 'emp-recruit')
+
+  const result = attack(state, attacker, tome)
+
+  assert.equal(result.players[1].board[0].health, 1)
+  dealDamage(result, 0, attacker.instanceId, tome.instanceId, 1)
+  collectDeaths(result)
+  runEffects(result)
+  assert.equal(attacks(result).length, 1)
+  assert.equal(result.players[1].board[0], null)
+
+  state.active = 1
+  tome.summonedTurn = 0
+  tome.attack = 1
+  attacker.attack = 4
+
+  const retaliation = attack(state, tome, attacker)
+
+  assert.equal(retaliation.players[1].board[0], null)
+  assert.equal(attacks(retaliation).length, 1)
+})
+
+test('두 번째 금서도 같은 공격자를 중복 실행하지 않으며 긴 연속 공격을 끝까지 해결한다', () => {
+  const { state, attacker, tome } = setup()
+  const second = { cardId: TOME, instanceId: state.nextInstanceId++ }
+  const ally = addUnit(state, 0, 'emp-recruit')
+
+  placeUnit(state, 1, 1, second)
+  ally.attack = 0
+  ally.health = ally.maxHealth = 800
+
+  const result = attack(state, attacker, tome)
+
+  assert.equal(attacks(result).length, 202)
+  assert.equal(result.players[0].board[1], null)
+  assert.ok(result.players[1].board.every(unit => unit === null))
+  assert.deepEqual(result.actionSteps, [])
+})

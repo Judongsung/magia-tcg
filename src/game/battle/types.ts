@@ -29,7 +29,8 @@ export interface TriggerStep {
 export type ResolutionStep =
   | TriggerStep
   | { kind: typeof RESOLUTION_STEP.TURN; owner: PlayerIndex; phase: (typeof TURN_STEP)[keyof typeof TURN_STEP] }
-  | { kind: typeof RESOLUTION_STEP.COMBAT_DAMAGE; owner: PlayerIndex; attackerId: number; target: AttackTarget; comboBonus: number }
+  | { kind: typeof RESOLUTION_STEP.RAMPAGE_ATTACK; owner: PlayerIndex; attackerId: number }
+  | { kind: typeof RESOLUTION_STEP.COMBAT_DAMAGE; defenderOwner?: PlayerIndex; owner: PlayerIndex; attackerId: number; target: AttackTarget; comboBonus: number }
   | { kind: typeof RESOLUTION_STEP.AFTER_ATTACK; owner: PlayerIndex; attackerId: number; killed: boolean }
   | { kind: typeof RESOLUTION_STEP.BLAST; owner: PlayerIndex; amount: number; damageSource?: BattleLogSubject }
   | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
@@ -100,7 +101,7 @@ export interface BattleUnit extends BattleCard {
   absorbedHealth?: number
   intrinsicTags?: string[]
   auraTags?: string[]
-  lastDamagedBy?: { owner: PlayerIndex; instanceId: number }
+  lastDamagedBy?: { owner: PlayerIndex; instanceId: number; lethalAttack?: boolean }
   suppressIntrinsicAuras?: boolean
   equipmentBonusUsed?: boolean
   derivedAttack?: number

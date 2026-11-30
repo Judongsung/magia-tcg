@@ -7,6 +7,7 @@ export const LOG_SUBJECT = {
 export const RESOLUTION_STEP = {
   TRIGGER: 'trigger',
   TURN: 'turn',
+  RAMPAGE_ATTACK: 'rampage-attack',
   COMBAT_DAMAGE: 'combat-damage',
   AFTER_ATTACK: 'after-attack',
   BLAST: 'blast',
