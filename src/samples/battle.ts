@@ -7,14 +7,29 @@ import { decks } from '../data/decks/index.ts'
 import { applyBattleAction, createBattle } from '../game/battle/index.ts'
 import { placeUnit } from '../game/battle/board.ts'
 import { refreshAuras } from '../game/battle/auras.ts'
+import type { BattleState } from '../game/battle/types.ts'
 import type { BattleDecks } from '../game/decks/definition.ts'
 
 export const SAMPLE_DECKS: BattleDecks = [decks.find(deck => deck.id === PRESET_DECK_ID.EMPIRE)!, decks.find(deck => deck.id === PRESET_DECK_ID.SUWUME)!]
 
-export function createBattleSample(pair: BattleDecks) {
+export const TOME_SAMPLE_DECKS: BattleDecks = [SAMPLE_DECKS[0], decks.find(deck => deck.id === PRESET_DECK_ID.PRINCIPIA_AUTOMATA)!]
+
+const TOME_SAMPLE_BOARD = [
+  ['emp-bishin-master', 'emp-recruit'],
+  ['principia-infi-forbidden-tome', 'principia-utility-drone'],
+] as const
+const TOME_SAMPLE_FIRST_SLOT = 2
+
+function openSampleBattle(pair: BattleDecks) {
   let state = createBattle(pair, { seed: 44, startingPlayer: 0, deferOpponentChoices: true })
 
   for (const owner of PLAYER_INDICES) state = applyBattleAction(state, owner, { type: BATTLE_ACTION.MULLIGAN, replace: [] })
+
+  return state
+}
+
+export function createBattleSample(pair: BattleDecks) {
+  const state = openSampleBattle(pair)
 
   state.turn = 9
   for (const owner of PLAYER_INDICES) {
@@ -38,6 +53,26 @@ export function createBattleSample(pair: BattleDecks) {
     player.graveyard.push(...player.deck.splice(0, owner === 0 ? 2 : 3))
     player.exile.push(...player.deck.splice(0, 1))
   }
+  return finishBattleSample(state)
+}
+
+export function createTomeBattleSample(pair: BattleDecks) {
+  const state = openSampleBattle(pair)
+
+  for (const owner of PLAYER_INDICES) {
+    TOME_SAMPLE_BOARD[owner].forEach((cardId, offset) => {
+      const slot = TOME_SAMPLE_FIRST_SLOT + offset
+      const entry = { cardId, instanceId: state.nextInstanceId++ }
+
+      placeUnit(state, owner, slot, entry)
+      state.players[owner].board[slot]!.summonedTurn = state.turn - 1
+    })
+  }
+
+  return finishBattleSample(state)
+}
+
+function finishBattleSample(state: BattleState) {
   refreshAuras(state)
   state.history = [{ kind: BATTLE_EVENT.SAMPLE, turn: state.turn, owner: state.active }]
 
