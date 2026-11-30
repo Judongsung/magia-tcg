@@ -4,6 +4,7 @@ import {
 import { DECK_MODE } from '../../constants/decks.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import type { AdventureRewards } from '../../game/adventure/rewards.ts'
+import { limitRestOffer } from '../../game/adventure/restOffer.ts'
 import { isValidSeed } from '../../game/battle/random.ts'
 import type { AdventureDeck, DeckCardEntry } from '../../game/decks/definition.ts'
 import { deckSize } from '../../game/decks/rules.ts'
@@ -99,7 +100,10 @@ export function loadAdventureSave(): AdventureSave {
       throw new Error('Invalid adventure save')
     }
 
-    return { token, checkpoint: data.checkpoint, loadFailed: false }
+    const { checkpoint } = data
+    const run = limitRestOffer(checkpoint.run)
+
+    return { token, checkpoint: { ...checkpoint, run }, loadFailed: false }
   } catch (error) {
     console.error('Could not load adventure save', error)
 

@@ -21,6 +21,7 @@ import type { BattleResult } from '../battle/types.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
 import type { DeckCardEntry } from '../decks/definition.ts'
 import { canBuildWith, changeCardCount } from '../decks/rules.ts'
+import { limitRestOffer } from './restOffer.ts'
 
 export type RestReward = typeof REST_REWARDS[number]
 type OfferedReward = typeof STEP.LEAD | typeof STEP.CARDS | typeof STEP.UNIQUE
@@ -177,7 +178,7 @@ export function chooseAdventureReward(state: AdventureRewards, selected: readonl
     const hasUniqueOffer = rewardPool({ ...state, cards }, STEP.UNIQUE).pool.length >= ADVENTURE_REWARDS[STEP.UNIQUE].OFFER
     const options = REST_REWARDS.filter(option => option !== REST_REWARD.UNIQUE || hasUniqueOffer)
 
-    return { ...state, cards, step: { kind: STEP.REST, options } }
+    return limitRestOffer({ ...state, cards, step: { kind: STEP.REST, options } })
   }
 
   return { ...state, cards, step: { kind: next } }

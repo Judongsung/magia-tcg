@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ACT_ONE_ENCOUNTERS } from '../src/data/adventure/encounters.ts'
+import { ADVENTURE_STEP, REST_OFFER_COUNT, REST_REWARDS } from '../src/constants/adventure.ts'
+import { BATTLE_END_REASON } from '../src/constants/battle/rules.ts'
 import { DECK_MODE } from '../src/constants/decks.ts'
+import { ACT_ONE_ENCOUNTERS } from '../src/data/adventure/encounters.ts'
 import { loadAdventureSave, writeAdventureSave } from '../src/data/adventure/save.ts'
 import { encounterDeck } from '../src/game/adventure/encounter.ts'
-import { chooseAdventureReward, startAdventureRewards } from '../src/game/adventure/rewards.ts'
+import { chooseAdventureReward, finishAdventureBattle, startAdventureRewards } from '../src/game/adventure/rewards.ts'
 import { createBattle } from '../src/game/battle/index.ts'
 
 function useTestStorage(context) {
@@ -52,4 +54,23 @@ test('전투 체크포인트에서 같은 멀리건을 복원하고 다른 저�
   assert.deepEqual(loadAdventureSave().checkpoint, checkpoint)
   assert.equal(writeAdventureSave(null, token), null)
   assert.equal(loadAdventureSave().checkpoint, null)
+})
+
+test('기존 정비 저장본에서도 같은 보상 3개를 복원한다', context => {
+  useTestStorage(context)
+  const lead = startAdventureRewards('hero-virgil', 44)
+  const victory = { winner: 0, reason: BATTLE_END_REASON.HERO_DEFEATED }
+  const firstBattle = chooseAdventureReward(chooseAdventureReward(lead, []), [])
+  const secondBattle = chooseAdventureReward(finishAdventureBattle(firstBattle, victory), [])
+  const reward = finishAdventureBattle(secondBattle, victory)
+  const legacy = { ...reward, step: { kind: ADVENTURE_STEP.REST, options: REST_REWARDS } }
+  const token = writeAdventureSave({ run: legacy }, null)
+  const restored = loadAdventureSave()
+
+  assert.equal(restored.token, token)
+  assert.equal(restored.checkpoint.run.step.options.length, REST_OFFER_COUNT)
+  assert.deepEqual(loadAdventureSave(), restored)
+
+  writeAdventureSave(restored.checkpoint, restored.token)
+  assert.deepEqual(loadAdventureSave().checkpoint, restored.checkpoint)
 })
