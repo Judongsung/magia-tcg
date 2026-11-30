@@ -1,9 +1,11 @@
 import { TITLE_MENU } from '../../constants/title.ts'
-import { lazy, Suspense, useRef, useState } from 'react'
+import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../constants/workshop.ts'
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import type { FreeBattleCards } from '../../data/workshop/freeBattleCards.ts'
 import type { BattleDecks } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
+import { TitlePanel } from './TitlePanel.tsx'
 import type { TitleMenuItem } from './types.ts'
 import { Encyclopedia } from '../collection/Encyclopedia.tsx'
 import { AssetImage } from '../shared/AssetImage.tsx'
@@ -26,15 +28,22 @@ interface TitleScreenProps {
   onSample?: (decks: BattleDecks, cards: FreeBattleCards) => void
   onAdventure: () => void
   onTutorial: () => void
-  onWorkshop: () => void
+  openWorkshopMenu: boolean
+  onWorkshop: (editor: WorkshopEditor) => void
+  onCloseWorkshopMenu: () => void
 }
 
-export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample, onWorkshop }: TitleScreenProps) {
+export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample, openWorkshopMenu, onWorkshop, onCloseWorkshopMenu }: TitleScreenProps) {
   const text = locale.title
   const [background] = useState(pickBackground)
-  const [choosingMode, setChoosingMode] = useState(false)
   const [battleOpen, setBattleOpen] = useState(false)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
+
+  useLayoutEffect(() => {
+    const dialog = panels.current.workshop
+
+    if (openWorkshopMenu && dialog && !dialog.open) dialog.showModal()
+  }, [openWorkshopMenu])
 
   function selectItem(item: TitleMenuItem) {
     if (item === TITLE_MENU.ROGUELIKE) {
@@ -47,13 +56,8 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
 
       return
     }
-    if (item === TITLE_MENU.WORKSHOP) {
-      onWorkshop()
-
-      return
-    }
-    if (item === TITLE_MENU.START || item === TITLE_MENU.PREVIOUS) {
-      setChoosingMode(item === TITLE_MENU.START)
+    if (item === TITLE_MENU.PREVIOUS) {
+      panels.current.start?.close()
 
       return
     }
@@ -67,9 +71,25 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
       <section className="title-content" aria-labelledby="game-title">
         <span className="card-mark" aria-hidden="true" />
         <h1 id="game-title">{text.name}</h1>
-        <TitleMenu items={choosingMode ? MODE_ITEMS : MENU_ITEMS} labels={text} onSelect={selectItem} />
+        <TitleMenu items={MENU_ITEMS} labels={text} onSelect={selectItem} />
       </section>
-      <dialog className="title-panel" aria-labelledby="heading-settings" ref={element => { panels.current.settings = element }}>
+      <TitlePanel aria-labelledby="heading-start" ref={element => { panels.current.start = element }}>
+        <h2 id="heading-start">{text.start}</h2>
+        <TitleMenu items={MODE_ITEMS} labels={text} onSelect={selectItem} />
+      </TitlePanel>
+      <TitlePanel aria-labelledby="heading-workshop" ref={element => { panels.current.workshop = element }}
+        onClose={onCloseWorkshopMenu}>
+        <h2 id="heading-workshop">{text.workshop}</h2>
+        <div className="title-panel__actions">
+          {Object.values(WORKSHOP_EDITOR).map(editor => (
+            <button key={editor} type="button" className="menu-button" onClick={() => onWorkshop(editor)}>
+              {locale.workshop[editor]}
+            </button>
+          ))}
+          <form method="dialog"><button className="menu-button">{text.back}</button></form>
+        </div>
+      </TitlePanel>
+      <TitlePanel aria-labelledby="heading-settings" ref={element => { panels.current.settings = element }}>
         <h2 id="heading-settings">{text.settings}</h2>
         <label className="size-setting">
           <input type="checkbox" onChange={event => {
@@ -77,15 +97,15 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
           }} />
           {text.largeText}
         </label>
-        <form method="dialog"><button className="menu-button">{choosingMode ? text.previous : text.back}</button></form>
-      </dialog>
+        <form method="dialog"><button className="menu-button">{text.back}</button></form>
+      </TitlePanel>
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
-      <dialog className="title-panel free-battle-panel" aria-labelledby="heading-freeBattle"
+      <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"
         onClose={() => setBattleOpen(false)} ref={element => { panels.current.freeBattle = element }}>
         {battleOpen && <Suspense fallback={<h2 id="heading-freeBattle">{text.freeBattle}</h2>}>
           <FreeBattleSetup text={locale} onStart={onStart} onSample={onSample} onBack={() => panels.current.freeBattle?.close()} />
         </Suspense>}
-      </dialog>
+      </TitlePanel>
     </main>
   )
 }

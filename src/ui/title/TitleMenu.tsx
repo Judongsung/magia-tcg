@@ -2,6 +2,10 @@ import { TITLE_MENU } from '../../constants/title.ts'
 import type { GameText } from '../../locales/types.ts'
 import type { TitleMenuItem } from './types.ts'
 
+const DIALOG_ITEMS = new Set<TitleMenuItem>([
+  TITLE_MENU.START, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP, TITLE_MENU.SETTINGS, TITLE_MENU.FREE_BATTLE,
+])
+
 interface TitleMenuProps {
   items: readonly TitleMenuItem[]
   labels: Pick<GameText['title'], TitleMenuItem>
@@ -16,7 +20,7 @@ export function TitleMenu({ items, labels, onSelect }: TitleMenuProps) {
           <button
             type="button"
             className="menu-button"
-            aria-haspopup={item === TITLE_MENU.ENCYCLOPEDIA || item === TITLE_MENU.SETTINGS || item === TITLE_MENU.FREE_BATTLE ? 'dialog' : undefined}
+            aria-haspopup={DIALOG_ITEMS.has(item) ? 'dialog' : undefined}
             onClick={() => onSelect(item)}
           >
             {labels[item]}
