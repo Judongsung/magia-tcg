@@ -1,4 +1,4 @@
-import { DEFAULT_AI_STRATEGY } from '../../constants/battleAi.ts'
+import { DEFAULT_AI_STRATEGY } from '../../constants/battle/ai.ts'
 import profiles from '../../data/ai/strategies.json' with { type: 'json' }
 
 export interface Strategy {

@@ -1,7 +1,7 @@
 import { heroPowerInstanceId, opponent } from './players.ts'
-import { RESOLUTION_STEP, LOG_SUBJECT } from '../../constants/battleEvents.ts'
-import { HERO_TARGET, PLAYER_INDICES } from '../../constants/battle.ts'
-import { EFFECT_TARGET } from '../../constants/effects.ts'
+import { RESOLUTION_STEP, LOG_SUBJECT } from '../../constants/battle/events.ts'
+import { HERO_TARGET, PLAYER_INDICES } from '../../constants/battle/rules.ts'
+import { EFFECT_TARGET } from '../../constants/cards/effects.ts'
 import type { BattleCard, BattleLogDetails, BattleLogEvent, BattleLogSubject, BattleState, PlayerIndex, ResolutionStep } from './types.ts'
 
 export function cardSubject(owner: PlayerIndex, card: BattleCard): BattleLogSubject {

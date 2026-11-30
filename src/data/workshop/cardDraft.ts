@@ -1,11 +1,11 @@
-import { CARD_TYPES } from '../../constants/cards.ts'
-import { STAT } from '../../constants/battleStats.ts'
-import { COST_OPERATION, EFFECT, EFFECT_TARGET } from '../../constants/effects.ts'
-import { hasContinuousEffect, hasEffectRule, type DraftAbility } from './abilities.ts'
+import { CARD_TYPES } from '../../constants/cards/definition.ts'
+import { STAT } from '../../constants/battle/stats.ts'
+import { COST_OPERATION, EFFECT, EFFECT_TARGET } from '../../constants/cards/effects.ts'
+import { hasContinuousEffect, hasEffectRule, type DraftAbility } from './effects/abilities.ts'
 import { FACTION, FACTION_ORDER } from '../../constants/factions.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, type ContinuousEffect } from '../../constants/workshop.ts'
 import type { CardArtCrop, CardDefinition } from '../../game/cards/definition.ts'
-import type { DraftCondition, DraftEffect } from './effectRules.ts'
+import type { DraftCondition, DraftEffect } from './effects/effectRules.ts'
 
 export const DRAFT_CARD_TYPES = Object.values(CARD_TYPES)
 export const DRAFT_CARD_FACTIONS = [...FACTION_ORDER, FACTION.SYSTEM]

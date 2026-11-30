@@ -1,5 +1,5 @@
-import { BATTLE_EVENT } from '../../../constants/battleEvents.ts'
-import { drawCards } from '../setup.ts'
+import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
+import { drawCards } from '../turn/drawCards.ts'
 import { historySubject, recordBattleEvent } from '../history.ts'
 import type { BattleLogSubject } from '../types.ts'
 import { unitTargets } from './targets.ts'

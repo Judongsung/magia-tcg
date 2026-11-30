@@ -8,10 +8,10 @@ import { TitleMenu } from './TitleMenu.tsx'
 import { TitlePanel } from './TitlePanel.tsx'
 import type { TitleMenuItem } from './types.ts'
 import { Encyclopedia } from '../collection/Encyclopedia.tsx'
-import { AssetImage } from '../shared/AssetImage.tsx'
+import { AssetImage } from '../shared/artwork/AssetImage.tsx'
 import './title.css'
 
-const FreeBattleSetup = lazy(() => import('../battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
+const FreeBattleSetup = lazy(() => import('../free-battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
 const MENU_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP, TITLE_MENU.SETTINGS]
 const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
 const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [

@@ -3,8 +3,8 @@ import { ArtViewer } from './ArtViewer.tsx'
 import { decks } from '../../data/decks/index.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { CardFrame } from '../shared/CardFrame.tsx'
-import { cardGroupNames, deckTagIds } from '../shared/cardTagNames.ts'
+import { CardFrame } from '../shared/cards/CardFrame.tsx'
+import { cardGroupNames, deckTagIds } from '../shared/cards/cardTagNames.ts'
 
 export function CardDetails({ card, text }: { card: CardDefinition; text: GameText }) {
   const copy = text.cards[card.id]

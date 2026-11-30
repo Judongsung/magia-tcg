@@ -1,0 +1,132 @@
+import { TRIGGER } from '../../../constants/cards/effects.ts'
+import { revealUnit } from '../board/concealment.ts'
+import { queueTrigger } from '../resolution/events.ts'
+import { opponent } from '../players.ts'
+import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
+import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
+import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
+import { STAT } from '../../../constants/battle/stats.ts'
+import { cardsById } from '../../../data/cards/index.ts'
+import { grantTag, inFormation } from '../board/auras.ts'
+import { addStat } from '../resolution/conditions.ts'
+import { dealDamage, healHero, loseTag } from './damage.ts'
+import { heroCanBeAttacked } from '../hooks.ts'
+import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
+import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+
+export function attackActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
+  const defender = opponent(owner)
+  const canTargetHero = heroCanBeAttacked(state, defender)
+  const enemies = state.players[defender].board.filter((unit): unit is BattleUnit => unit !== null && unit.health > 0)
+  const visible = enemies.filter(unit => !unit.tags.includes(COMBAT_TAGS.STEALTH))
+  const taunts = visible.filter(unit => unit.tags.includes(COMBAT_TAGS.TAUNT))
+  const actions: BattleAction[] = []
+
+  for (const unit of state.players[owner].board) {
+    if (!unit || unit.attacked || unit.attack <= 0 || unit.statuses?.cooling || unit.health <= 0) continue
+
+    const fresh = unit.summonedTurn === state.turn
+    const charge = unit.tags.includes(COMBAT_TAGS.CHARGE)
+    const linked = enemies.filter(enemy => unit.links?.includes(enemy.instanceId))
+    const defenders = linked.length ? linked : taunts.length ? taunts : visible
+
+    if (fresh && !charge && !unit.tags.includes(COMBAT_TAGS.RUSH) && !unit.attackReady) continue
+
+    for (const defender of defenders) actions.push({ type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: defender.instanceId })
+    if (canTargetHero && !linked.length && !taunts.length && (!fresh || charge || (!unit.tags.includes(COMBAT_TAGS.RUSH) && unit.attackReady))) {
+      actions.push({ type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: HERO_TARGET })
+    }
+  }
+
+  return actions
+}
+
+function beatAfterAttack(state: BattleState, owner: PlayerIndex, attacker: BattleUnit) {
+  const player = state.players[owner]
+  const facing = state.players[opponent(owner)].board[player.board.indexOf(attacker)]
+
+  if (!attacker.tags.includes(HEART.TAG) || !facing) return
+
+  const limit = (player.statuses[STATUS.TECHNOLOGY]?.stacks ?? 0) >= MECHANICS.BEAT_TECHNOLOGY ? MECHANICS.UPGRADED_BEAT_USES : MECHANICS.BEAT_USES
+
+  for (const beat of player.board) {
+    if (beat?.cardId !== HEART.BEAT || !inFormation(state, owner, beat)) continue
+
+    if (beat.beatTurn !== state.turn) {
+      beat.beatTurn = state.turn
+      beat.beatUses = 0
+    }
+    if ((beat.beatUses ?? 0) >= limit) continue
+
+    beat.beatUses = (beat.beatUses ?? 0) + 1
+    dealDamage(state, owner, beat.instanceId, facing.instanceId, MECHANICS.BEAT_DAMAGE)
+  }
+}
+
+export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, defenderOwner = opponent(owner)) {
+  const player = state.players[owner]
+  const attacker = player.board.find(unit => unit?.instanceId === attackerId)!
+  const card = cardsById.get(attacker.cardId)!
+  const comboBonus = player.stats[STAT.TURN_ATTACKS] ? card.comboAttackBonus ?? 0 : 0
+  const defender = state.players[defenderOwner].board.find(unit => unit?.instanceId === target)
+
+  revealUnit(state, owner, attacker)
+  if (defender) revealUnit(state, defenderOwner, defender)
+
+  const victim = defender ? cardSubject(defenderOwner, defender) : heroSubject(state, defenderOwner)
+
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.ATTACK, attackerId, attackPower: attacker.attack + comboBonus, target, cardId: card.id, defenderId: defender?.cardId }, { targets: [victim] })
+  addStat(player, STAT.ATTACKS)
+  addStat(player, STAT.TURN_ATTACKS)
+  attacker.attacked = true
+  loseTag(attacker, COMBAT_TAGS.STEALTH)
+
+  if (defender) queueTrigger(state, defenderOwner, defender, TRIGGER.ATTACK_TARGETED, { eventSourceId: attackerId })
+  state.actionSteps.unshift({ kind: RESOLUTION_STEP.COMBAT_DAMAGE, owner, attackerId, target, comboBonus, defenderOwner })
+}
+
+export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, comboBonus: number, defenderOwner = opponent(owner)) {
+  const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
+  const defender = state.players[defenderOwner].board.find(unit => unit?.instanceId === target)
+
+  if (!attacker || attacker.health <= 0 || (target !== HERO_TARGET && (!defender || defender.health <= 0))) return
+
+  const rose = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.preventAttackRetaliation)
+  const retaliation = defender?.attack ?? 0
+  const attack = attacker.attack + comboBonus
+  const dealt = dealDamage(state, owner, attackerId, target, attack, DAMAGE_KIND.COMBAT)
+  const killed = defender && defender.health <= 0
+
+  if (killed && defender.lastDamagedBy) defender.lastDamagedBy.lethalAttack = true
+  if (attacker.tags.includes(COMBAT_TAGS.LIFESTEAL)) healHero(state, owner, dealt, cardSubject(owner, attacker))
+  if (defender && !rose) dealDamage(state, defenderOwner, defender.instanceId, attackerId, retaliation, DAMAGE_KIND.COMBAT)
+  if (target === HERO_TARGET) {
+    const weapon = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.heroAttackWinGoal)
+
+    if (weapon) {
+      weapon.heroAttackCount = (weapon.heroAttackCount ?? 0) + 1
+      if (weapon.heroAttackCount >= cardsById.get(weapon.cardId)!.heroAttackWinGoal!) {
+        state.phase = BATTLE_PHASE.FINISHED
+        state.result = { winner: owner, reason: BATTLE_END_REASON.GEHENNA }
+      }
+    }
+  }
+  beatAfterAttack(state, owner, attacker)
+  state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, { kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, killed: Boolean(killed) })
+}
+
+export function afterAttack(state: BattleState, owner: PlayerIndex, attackerId: number, killed: boolean) {
+  const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
+
+  if (!attacker) return
+
+  const rose = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.extraAttackOnCombatKill)
+
+  if (attacker.health > 0 && attacker.cardId === HEART.SPARK && inFormation(state, owner, attacker)) grantTag(attacker, COMBAT_TAGS.SHIELD)
+  if (killed && rose && rose.extraAttackTurn !== state.turn && attacker.health > 0) {
+    rose.extraAttackTurn = state.turn
+    attacker.attacked = false
+    attacker.attackReady = true
+    grantTag(attacker, COMBAT_TAGS.STEALTH)
+  }
+}

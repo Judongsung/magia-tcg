@@ -1,7 +1,7 @@
-import { COMBAT_TAGS } from '../../../constants/battle.ts'
+import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { cardsById } from '../../../data/cards/index.ts'
-import { leaveBoard } from '../zones.ts'
-import { enterBoard } from '../board.ts'
+import { leaveBoard } from '../board/zones.ts'
+import { enterBoard } from '../board/board.ts'
 import { boardUnit, unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

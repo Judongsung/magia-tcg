@@ -71,9 +71,6 @@
   overflow-wrap: anywhere;
 }
 .catalog-detail > .game-card { margin: 0 auto .8rem; }
-.hero-catalog__portrait { aspect-ratio: 16 / 9; overflow: hidden; border-radius: .4rem; }
-.hero-catalog__portrait img { width: 100%; height: 100%; object-fit: cover; }
-.hero-catalog__portrait + .menu-button { margin-top: .8rem; }
 .catalog-detail h3 { font-size: 1.15rem; margin: .9rem 0 .6rem; }
 .catalog-detail h4 { margin: 1.25rem 0 .6rem; }
 .catalog-detail p { margin: .8rem 0; font-size: .875rem; }

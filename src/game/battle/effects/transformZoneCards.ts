@@ -1,6 +1,6 @@
-import { CARD_ZONE } from '../../../constants/effects.ts'
+import { CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
-import { matchesCard } from '../conditions.ts'
+import { matchesCard } from '../resolution/conditions.ts'
 import type { EffectHandler } from './types.ts'
 
 export const transformZoneCards: EffectHandler = {

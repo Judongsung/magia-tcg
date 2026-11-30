@@ -1,4 +1,4 @@
-import { DRAG_THRESHOLD_PX } from '../../constants/input.ts'
+import { DRAG_THRESHOLD_PX } from '../../constants/battle/input.ts'
 import { useEffect, useRef, useState, type PointerEvent, type MouseEvent } from 'react'
 
 const SCROLL_EDGE = 36

@@ -1,28 +1,16 @@
 import { registerHeroPower } from './hooks.ts'
 import { opponent } from './players.ts'
-import { BATTLE_EVENT, RESOLUTION_STEP, TURN_STEP } from '../../constants/battleEvents.ts'
 import { DECK_MODE, DECK_FIELD } from '../../constants/decks.ts'
-import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES, MANA_TOKEN_ID } from '../../constants/battle.ts'
-import { queueTrigger } from './events.ts'
-import { TRIGGER } from '../../constants/effects.ts'
-import { runEffects } from './effects.ts'
-import { TURN_STATS } from '../../constants/battleStats.ts'
-import { CARD_TYPES } from '../../constants/cards.ts'
+import { BATTLE_PHASE, BATTLE_RULES, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
+import { runEffects } from './resolution/runEffects.ts'
+import { beginTurn } from './turn/turnEffects.ts'
+import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
-import { cardSubject, heroSubject, recordBattleEvent } from './history.ts'
 import { battleHeroHealth, type BattleDeck, type BattleDecks } from '../decks/definition.ts'
 import { deckIssue, deckSize, isCompleteDeck } from '../decks/rules.ts'
-import { checkHeroDefeats } from './result.ts'
 import { NONZERO_SEED, shuffle, randomSeed, isValidSeed } from './random.ts'
 import type { BattlePlayer, BattleState, PlayerIndex } from './types.ts'
-
-const TURN_START_SEQUENCE = [
-  TURN_STEP.FORCED, TURN_STEP.RETURN, TURN_STEP.POISON, TURN_STEP.START, TURN_STEP.DRAW, TURN_STEP.FORCED,
-] as const
-
-export { shuffle } from './random.ts'
-export { opponent } from './players.ts'
 
 function createPlayer(deck: BattleDeck, owner: PlayerIndex): BattlePlayer {
   const hero = heroes.find(candidate => candidate.id === deck.heroId)
@@ -134,58 +122,6 @@ export function createBattle(
   })
 
   return state
-}
-
-export function beginTurn(state: BattleState, owner: PlayerIndex) {
-  if (state.turn >= BATTLE_RULES.TURN_LIMIT) {
-    state.phase = BATTLE_PHASE.FINISHED
-    state.result = { winner: null, reason: BATTLE_END_REASON.TURN_LIMIT }
-
-    return
-  }
-
-  state.active = owner
-  state.turn++
-  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.TURN })
-
-  const player = state.players[owner]
-
-  player.maxMana = Math.min(BATTLE_RULES.MANA_LIMIT, player.maxMana + BATTLE_RULES.MANA_GROWTH)
-  player.mana = player.maxMana
-  player.powerUsed = false
-  for (const stat of TURN_STATS) player.stats[stat] = 0
-  for (const unit of player.board) {
-    if (unit) unit.attacked = false
-  }
-
-  state.actionSteps.unshift(...TURN_START_SEQUENCE.map(phase => ({ kind: RESOLUTION_STEP.TURN, owner, phase })))
-}
-
-export function drawCards(state: BattleState, owner: PlayerIndex, count: number) {
-  const player = state.players[owner]
-  const initialFatigue = player.fatigue
-
-  for (let i = 0; i < count; i++) {
-    const drawn = player.deck.pop()
-
-    if (drawn) {
-      const destination = player.hand.length < BATTLE_RULES.HAND_LIMIT ? player.hand : player.graveyard
-
-      destination.push(drawn)
-
-      const visible = owner === 0 || destination === player.graveyard || state.players[0].opponentHandRevealed
-
-      recordBattleEvent(state, owner, { kind: destination === player.hand ? BATTLE_EVENT.DRAW : BATTLE_EVENT.BURN },
-        visible ? { targets: [cardSubject(owner, drawn)] } : {})
-      if (destination === player.hand) queueTrigger(state, owner, drawn, TRIGGER.DRAW)
-      continue
-    }
-    player.fatigue += BATTLE_RULES.FATIGUE_GROWTH
-    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.FATIGUE, amount: player.fatigue }, { targets: [heroSubject(state, owner)] })
-    player.health = Math.max(0, player.health - player.fatigue)
-  }
-
-  if (player.fatigue > initialFatigue) checkHeroDefeats(state, BATTLE_END_REASON.FATIGUE)
 }
 
 export function resolveMulligan(state: BattleState, owner: PlayerIndex, replace: number[]) {

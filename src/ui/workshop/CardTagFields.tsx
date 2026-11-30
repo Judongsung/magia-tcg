@@ -1,4 +1,4 @@
-import { CARD_TAG } from '../../constants/cards.ts'
+import { CARD_TAG } from '../../constants/cards/definition.ts'
 import { useMemo } from 'react'
 import { cards } from '../../data/cards/index.ts'
 import type { GameText } from '../../locales/types.ts'

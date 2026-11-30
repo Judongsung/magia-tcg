@@ -1,4 +1,4 @@
-import { drawCards } from '../setup.ts'
+import { drawCards } from '../turn/drawCards.ts'
 import type { EffectHandler } from './types.ts'
 
 export const draw: EffectHandler = {

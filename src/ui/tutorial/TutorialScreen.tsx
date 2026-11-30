@@ -1,4 +1,4 @@
-import { TUTORIAL_WIN_ACTION } from '../../constants/battle.ts'
+import { TUTORIAL_WIN_ACTION } from '../../constants/tutorial.ts'
 import { useState } from 'react'
 import { TUTORIAL_CHAPTERS, type TutorialChapter } from '../../data/tutorial/chapters.ts'
 import { createTrainingBattle, TRAINING_DECKS } from '../../game/tutorial/training.ts'

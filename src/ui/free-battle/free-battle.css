@@ -1,0 +1,61 @@
+.title-panel.free-battle-panel {
+  --free-battle-panel-padding: clamp(.9rem, 2.5vw, 2rem);
+  --free-battle-panel-height: 47rem;
+  --free-battle-dialog-height-limit: calc(100dvh - 2rem);
+  width: min(74rem, calc(100% - 2rem));
+  height: min(var(--free-battle-panel-height), var(--free-battle-dialog-height-limit));
+  max-height: none;
+  padding: var(--free-battle-panel-padding);
+}
+.free-battle-panel[open]:has(> .free-battle__toolbar) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .65rem;
+  height: min(calc(var(--free-battle-panel-height) + 3rem), var(--free-battle-dialog-height-limit));
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.free-battle-panel > .free-battle.title-panel {
+  width: 100%;
+  padding: var(--free-battle-panel-padding);
+  overflow: auto;
+}
+.free-battle__toolbar { display: flex; justify-content: flex-end; }
+.free-battle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 26%);
+  gap: clamp(1rem, 3vw, 3rem);
+  height: 100%;
+}
+.free-battle__match { min-width: 0; min-height: 0; text-align: center; display: flex; flex-direction: column; }
+.free-battle__match h2 { font-size: clamp(1.6rem, 3vw, 2.5rem); }
+.free-battle__portraits {
+  margin: auto 0;
+  padding-block: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  row-gap: .8rem;
+  column-gap: clamp(.35rem, 1.2vw, 1rem);
+  align-items: start;
+}
+.free-battle__portraits > .deck-portrait { grid-column: 1; grid-row: 1 / 3; grid-template-rows: subgrid; row-gap: inherit; }
+.free-battle__portraits > .deck-portrait:nth-child(2) { grid-column: 3; }
+.free-battle__versus { grid-column: 2; grid-row: 1; align-self: center; color: #bca786; font: italic 1.2rem var(--font-ui); }
+.free-battle__deck-notice { margin: 0; text-align: center; }
+.free-battle__start { align-self: center; width: min(100%, 13.5rem); }
+.free-battle__rail { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: .65rem; }
+.free-battle__rail[data-preview="true"] { grid-template-rows: minmax(0, 1fr) repeat(3, auto); }
+.free-battle__rail > button:disabled { opacity: .45; cursor: default; }
+.free-battle__picker-title { margin: .6rem 0; font-size: 1rem; }
+.free-battle--editing .card-library { flex: 1; text-align: start; }
+.free-battle--editing .free-battle__rail { grid-template-rows: minmax(0, 1fr) auto auto auto; }
+.deck-editor-status { margin: 0; color: #f2c48a; font-size: .85rem; }
+.deck-editor-status:empty { display: none; }
+.free-battle--editing .free-battle__rail:has(.deck-editor-status:empty) { grid-template-rows: minmax(0, 1fr) auto auto; }
+@media (max-width: 43rem) {
+  .free-battle { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(14rem, 1fr); }
+  .free-battle:has(.deck-picker), .free-battle--editing { grid-template-rows: minmax(18rem, 1fr) minmax(14rem, 1fr); }
+  .free-battle__portraits { width: min(100%, 28rem); margin: auto; row-gap: .4rem; }
+}

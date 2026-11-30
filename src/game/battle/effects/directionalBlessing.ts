@@ -1,8 +1,8 @@
 import { opponent } from '../players.ts'
-import { COMBAT_TAGS } from '../../../constants/battle.ts'
-import { MECHANICS, STATUS } from '../../../constants/battleMechanics.ts'
-import { buffUnit, grantTag } from '../auras.ts'
-import { addStatus } from '../status.ts'
+import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
+import { MECHANICS, STATUS } from '../../../constants/battle/mechanics.ts'
+import { buffUnit, grantTag } from '../board/auras.ts'
+import { addStatus } from '../board/status.ts'
 import type { EffectHandler } from './types.ts'
 
 export const directionalBlessing: EffectHandler = {

@@ -1,4 +1,4 @@
-import { buffUnit } from '../auras.ts'
+import { buffUnit } from '../board/auras.ts'
 import { unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

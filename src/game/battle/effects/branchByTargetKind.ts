@@ -1,4 +1,4 @@
-import { EFFECT_TARGET, EFFECT_SIDE } from '../../../constants/effects.ts'
+import { EFFECT_TARGET, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { resolvedIds } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

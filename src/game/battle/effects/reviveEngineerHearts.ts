@@ -1,8 +1,8 @@
-import { MECHANICS } from '../../../constants/battleMechanics.ts'
-import { TRIGGER, STOP_SELECTION, CHOICE_SUFFIX } from '../../../constants/effects.ts'
-import { designatedSlot } from '../auras.ts'
-import { emptySlots, placeUnit } from '../board.ts'
-import { queueTrigger } from '../events.ts'
+import { MECHANICS } from '../../../constants/battle/mechanics.ts'
+import { TRIGGER, STOP_SELECTION, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
+import { designatedSlot } from '../board/auras.ts'
+import { emptySlots, placeUnit } from '../board/board.ts'
+import { queueTrigger } from '../resolution/events.ts'
 import { effectDecision } from './decision.ts'
 import type { EffectHandler } from './types.ts'
 

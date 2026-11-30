@@ -1,4 +1,4 @@
-import { BATTLE_RULES } from '../../../constants/battle.ts'
+import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import type { EffectHandler } from './types.ts'
 
 export const gainMana: EffectHandler = {

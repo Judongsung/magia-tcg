@@ -1,5 +1,5 @@
-import { BATTLE_RULES } from '../constants/battle.ts'
-import { MECHANICS } from '../constants/battleMechanics.ts'
+import { BATTLE_RULES } from '../constants/battle/rules.ts'
+import { MECHANICS } from '../constants/battle/mechanics.ts'
 import { cardsById } from '../data/cards/index.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroPowerDefinition } from '../game/heroes/definition.ts'

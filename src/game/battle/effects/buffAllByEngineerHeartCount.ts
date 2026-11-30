@@ -1,5 +1,5 @@
-import { HEART, MECHANICS } from '../../../constants/battleMechanics.ts'
-import { buffUnit } from '../auras.ts'
+import { HEART, MECHANICS } from '../../../constants/battle/mechanics.ts'
+import { buffUnit } from '../board/auras.ts'
 import type { EffectHandler } from './types.ts'
 
 export const buffAllByEngineerHeartCount: EffectHandler = {

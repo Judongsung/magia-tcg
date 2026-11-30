@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BATTLE_RULES, MANA_TOKEN_ID } from '../src/constants/battle.ts'
+import { BATTLE_RULES, MANA_TOKEN_ID } from '../src/constants/battle/rules.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { createBattle, applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 

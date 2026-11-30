@@ -1,0 +1,3 @@
+.hero-details__portrait { aspect-ratio: 16 / 9; overflow: hidden; border-radius: .4rem; }
+.hero-details__portrait img { width: 100%; height: 100%; object-fit: cover; }
+.hero-details__portrait + .menu-button { margin-top: .8rem; }

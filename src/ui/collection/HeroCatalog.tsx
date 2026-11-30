@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { ArtViewer } from './ArtViewer.tsx'
 import type { GameText } from '../../locales/types.ts'
-import { HeroDetails } from '../shared/HeroDetails.tsx'
-import { HeroPicker } from '../shared/HeroPicker.tsx'
+import { HeroDetails } from '../heroes/HeroDetails.tsx'
+import { HeroPicker } from '../heroes/HeroPicker.tsx'
 import { heroesByFaction } from '../shared/factionOrder.ts'
 
 export function HeroCatalog({ text }: { text: GameText }) {

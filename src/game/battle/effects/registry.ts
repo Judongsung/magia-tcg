@@ -1,4 +1,4 @@
-import { EFFECT } from '../../../constants/effects.ts'
+import { EFFECT } from '../../../constants/cards/effects.ts'
 import { buff } from './buff.ts'
 import { chooseOne } from './chooseOne.ts'
 import { createCard } from './createCard.ts'

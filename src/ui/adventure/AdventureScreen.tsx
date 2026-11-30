@@ -3,10 +3,10 @@ import { useId, useRef, useState } from 'react'
 import {
   ADVENTURE_HEALTH,
   ADVENTURE_REWARDS,
-  ACT_ONE_ENCOUNTERS,
   ENCOUNTER_STAGE,
   ADVENTURE_STEP,
 } from '../../constants/adventure.ts'
+import { ACT_ONE_ENCOUNTERS } from '../../data/adventure/encounters.ts'
 import { adventureStartingCards } from '../../data/adventure/starting-decks/index.ts'
 import type { AdventureCheckpoint } from '../../data/adventure/save.ts'
 import { encounterDeck } from '../../game/adventure/encounter.ts'
@@ -24,13 +24,12 @@ import type { HeroDefinition } from '../../game/heroes/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { BattleScreen } from '../battle/BattleScreen.tsx'
 import { DeckSidebar } from '../decks/DeckSidebar.tsx'
-import { HeroDetails } from '../shared/HeroDetails.tsx'
-import { HeroPicker } from '../shared/HeroPicker.tsx'
+import { HeroDetails } from '../heroes/HeroDetails.tsx'
+import { HeroPicker } from '../heroes/HeroPicker.tsx'
 import { playableHeroesByFaction } from '../shared/factionOrder.ts'
 import { AdventureProgress } from './AdventureProgress.tsx'
 import { RewardPicker } from './RewardPicker.tsx'
 import { RestRewardPicker } from './RestRewardPicker.tsx'
-import '../battle/free-battle.css'
 import './adventure.css'
 
 const PLAYER_DECK_PREFIX = 'adventure-'
@@ -131,8 +130,8 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
       {run && <AdventureProgress run={run} encounters={encounters} text={text} />}
       <button className="menu-button menu-button--compact" type="button" onClick={onBack}>{text.title.back}</button>
     </header>
-    <div className="free-battle adventure-layout">
-      <section className="free-battle__match" aria-label={heading}>
+    <div className="adventure-layout">
+      <section className="adventure-layout__main" aria-label={heading}>
         <h2>{heading}</h2>
         {notice && <p role="alert">{notice}</p>}
         {reward && <span>{labels.rewardLimit.replace('{count}', String(maxPicks))}</span>}

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
-import { battleMotion } from '../src/ui/battle/battleMotion.ts'
-import { nextEffectChoices } from '../src/ui/battle/effectChoices.ts'
+import { battleMotion } from '../src/ui/battle/playback/battleMotion.ts'
+import { nextEffectChoices } from '../src/ui/battle/input/effectChoices.ts'
 import { addUnit, scenario } from './scenario.mjs'
 
 test('효과와 공격이 같은 피격 대상을 사용하고 같은 카드의 다른 사본을 구분한다', () => {

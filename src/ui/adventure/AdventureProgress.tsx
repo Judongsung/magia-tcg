@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react'
-import { ADVENTURE_STEP, REST_AFTER_VICTORIES, type AdventureEncounter } from '../../constants/adventure.ts'
+import { ADVENTURE_STEP, REST_AFTER_VICTORIES } from '../../constants/adventure.ts'
+import type { AdventureEncounter } from '../../data/adventure/encounters.ts'
 import type { AdventureRewards } from '../../game/adventure/rewards.ts'
 import type { AdventureDeck } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { HoverPopup } from '../shared/HoverPopup.tsx'
+import { HoverPopup } from '../shared/overlays/HoverPopup.tsx'
 
 export function AdventureProgress({ run, encounters, text }: {
   run: AdventureRewards

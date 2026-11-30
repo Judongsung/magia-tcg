@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ADVENTURE_HEALTH, ADVENTURE_REWARDS, ADVENTURE_STEP, OPENING_HAND_REWARD, REST_REWARD, REST_REWARDS } from '../../constants/adventure.ts'
 import type { RestReward } from '../../game/adventure/rewards.ts'
 import type { GameText } from '../../locales/types.ts'
-import { CardFrame } from '../shared/CardFrame.tsx'
+import { CardFrame } from '../shared/cards/CardFrame.tsx'
 
 export function RestRewardPicker({ options, text, onConfirm }: {
   options: readonly RestReward[]; text: GameText; onConfirm: (reward: RestReward) => void

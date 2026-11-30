@@ -1,0 +1,68 @@
+import { CONDITION } from '../../../constants/cards/effects.ts'
+import { STAT } from '../../../constants/battle/stats.ts'
+import { cardsById } from '../../../data/cards/index.ts'
+import { heroes } from '../../../data/heroes/index.ts'
+import type { CardCondition, CardDefinition, CardFilter } from '../../cards/definition.ts'
+import { effectOwner } from '../effects/targets.ts'
+import type { BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+
+export function addStat(player: BattlePlayer, stat: string, amount = 1) {
+  player.stats[stat] = (player.stats[stat] ?? 0) + amount
+}
+
+export function statValue(player: BattlePlayer, stat: string, cardId?: string) {
+  if (stat === STAT.REPAIRS) return player.repairsPerformed
+  if (stat === STAT.SUMMONS && cardId) return player.summonedByCard[cardId] ?? 0
+
+  return player.stats[stat] ?? 0
+}
+
+export function matchesCard(card: CardDefinition, filter: CardFilter = {}) {
+  return (!filter.cardId || filter.cardId === card.id)
+    && filter.excludeCardId !== card.id && (!filter.faction || filter.faction === card.faction)
+    && (!filter.type || filter.type === card.type) && (!filter.tag || card.tags.includes(filter.tag))
+    && (!filter.excludeTag || !card.tags.includes(filter.excludeTag))
+    && (filter.collectible === undefined || filter.collectible === (card.collectible !== false))
+    && (filter.maxCost === undefined || card.cost <= filter.maxCost)
+}
+
+export function matchesUnit(unit: BattleUnit, filter: CardFilter = {}) {
+  const card = cardsById.get(unit.cardId)!
+
+  return (!filter.cardId || filter.cardId === unit.cardId)
+    && (!filter.tag || unit.tags.includes(filter.tag))
+    && (filter.maxCost === undefined || card.cost <= filter.maxCost)
+    && (filter.damaged === undefined || filter.damaged === (unit.health < unit.maxHealth))
+    && (filter.equipped === undefined || filter.equipped === Boolean(unit.equipment?.length))
+    && (filter.connected === undefined || filter.connected === Boolean(unit.links?.length))
+    && (!filter.status || Boolean(unit.statuses?.[filter.status]?.stacks))
+}
+
+type ConditionReader = (player: BattlePlayer, condition: CardCondition) => number
+
+const CONDITION_READERS = {
+  [CONDITION.UNIT_COUNT]: (player, condition) => player.board.filter(unit => unit && matchesUnit(unit, condition.filter)).length,
+  [CONDITION.HAND_CARD]: (player, condition) => player.hand.filter(entry => matchesCard(cardsById.get(entry.cardId)!, condition.filter)).length,
+  [CONDITION.HERO_STATUS]: (player, condition) => player.statuses[condition.status!]?.stacks ?? 0,
+  [CONDITION.GAME_STAT]: (player, condition) => statValue(player, condition.stat!, condition.cardId),
+  [CONDITION.PROJECT_STARTED]: (player, condition) => Number(player.project?.cardId === condition.cardId),
+  [CONDITION.PLAYER_FACTION]: (player, condition) => Number(heroes.find(hero => hero.id === player.heroId)?.faction === condition.faction),
+} satisfies Record<(typeof CONDITION)[keyof typeof CONDITION], ConditionReader>
+
+export function conditionValue(player: BattlePlayer, condition: CardCondition) {
+  if (!Object.hasOwn(CONDITION_READERS, condition.type)) throw new Error(`Unknown battle condition '${condition.type}'`)
+
+  const read = CONDITION_READERS[condition.type as keyof typeof CONDITION_READERS]
+
+  return read(player, condition)
+}
+
+export function conditionsMet(state: BattleState, owner: PlayerIndex, conditions: CardCondition[] = []) {
+  return conditions.every(condition => {
+    const player = state.players[effectOwner(owner, condition.side)]
+    const value = conditionValue(player, condition)
+    const matches = value >= (condition.min ?? 1) && (condition.max === undefined || value <= condition.max)
+
+    return condition.not ? !matches : matches
+  })
+}

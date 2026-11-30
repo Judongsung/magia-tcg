@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { cards } from '../src/data/index.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
-import { supportsCard } from '../src/game/battle/effectPlan.ts'
+import { supportsCard } from '../src/game/battle/resolution/effectPlan.ts'
 import { getGameText } from '../src/locales/index.ts'
 import { optionText } from '../src/locales/battleText.ts'
 

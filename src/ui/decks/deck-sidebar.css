@@ -1,0 +1,26 @@
+.deck-sidebar {
+  --deck-panel-padding: .8rem;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #524c43;
+  border-radius: .5rem;
+  background: #141313;
+  overflow: hidden;
+}
+.deck-sidebar header { padding: var(--deck-panel-padding); border-bottom: 1px solid #443e37; }
+.deck-sidebar header span { font-size: .78rem; color: #d2c5af; }
+.deck-sidebar .hero-power-details { margin-top: .5rem; font-size: .8rem; }
+.deck-sidebar .hero-power-details p { margin: 0; line-height: inherit; }
+.deck-sidebar h3 { margin: .2rem 0; font-size: 1rem; }
+.deck-sidebar header input { display: block; width: 100%; margin: .3rem 0; padding: .3rem; font: inherit; }
+.deck-sidebar__scroll { overflow-y: auto; overscroll-behavior: contain; padding: .35rem; }
+.deck-sidebar .deck-sidebar__hidden-deck {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--deck-panel-padding);
+  color: #d2c5af;
+  font-size: .85rem;
+  text-align: center;
+}

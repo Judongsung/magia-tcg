@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ACT_ONE_ENCOUNTERS } from '../src/constants/adventure.ts'
+import { ACT_ONE_ENCOUNTERS } from '../src/data/adventure/encounters.ts'
 import { DECK_MODE } from '../src/constants/decks.ts'
 import { loadAdventureSave, writeAdventureSave } from '../src/data/adventure/save.ts'
 import { encounterDeck } from '../src/game/adventure/encounter.ts'
