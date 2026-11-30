@@ -31,11 +31,14 @@ test('등록된 모든 효과를 개별 제작하고 조건·템플릿·기본 �
     try {
       let state = createBattleSample(SAMPLE_DECKS)
       const instanceId = state.nextInstanceId++
+      const searchTarget = type === EFFECT.SEARCH_CARD ? state.nextInstanceId++ : undefined
+
+      if (searchTarget !== undefined) state.players[0].deck.push({ cardId: rule.cardId, instanceId: searchTarget })
 
       state.players[0].hand.push({ cardId: draft.id, instanceId })
       const play = legalBattleActions(state, 0).find(action => action.instanceId === instanceId)
 
-      if (!play) continue
+      assert.ok(play, `No legal play for workshop effect ${type}`)
       state = applyBattleAction(state, 0, play)
       for (let i = 0; i < 15 && (state.pendingChoice || state.pendingSummon); i++) {
         const owner = state.pendingChoice?.owner ?? state.pendingSummon.controller
@@ -45,6 +48,7 @@ test('등록된 모든 효과를 개별 제작하고 조건·템플릿·기본 �
         state = applyBattleAction(state, owner, next)
       }
       assert.ok(!state.pendingChoice && !state.pendingSummon, type)
+      if (searchTarget !== undefined) assert.ok(state.players[0].hand.some(card => card.instanceId === searchTarget), type)
     } finally {
       release()
     }

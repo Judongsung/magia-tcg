@@ -36,15 +36,16 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
   const labels = text.workshop
   const [library, setLibrary] = useState(() => {
     try {
-      return { heroes: loadHeroDrafts(), message: '' }
+      const { entries, loadFailed } = loadHeroDrafts()
+
+      return { heroes: entries, message: '', loadFailed }
     } catch (error) {
       console.error('Could not read workshop heroes', error)
 
-      return { heroes: [], message: labels.heroReadError }
+      return { heroes: [], message: '', loadFailed: true }
     }
   })
-  const { draft, open, edit, hasChanges } = useWorkshopDraft(createHeroDraft)
-  const [proceed, setProceed] = useState<(() => void) | null>(null)
+  const { draft, open, edit, navigate, pendingNavigation, cancelNavigation, confirmNavigation } = useWorkshopDraft(createHeroDraft)
   const [deleting, setDeleting] = useState(false)
   const [transferringImage, setTransferringImage] = useState(false)
   const [battle, setBattle] = useState<{ decks: BattleDecks; text: GameText }>()
@@ -64,11 +65,6 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
     setLibrary(current => ({ ...current, message: '' }))
   }
 
-  function navigate(next: () => void) {
-    if (hasChanges()) setProceed(() => next)
-    else next()
-  }
-
   function save() {
     if (!draft || !complete) return false
 
@@ -79,7 +75,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
 
       open(hero)
 
-      setLibrary({ heroes, message: labels.heroSaved })
+      setLibrary({ ...library, heroes, message: labels.heroSaved })
 
       return true
     } catch (error) {
@@ -96,7 +92,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
     try {
       const heroes = saved ? deleteHeroDraft(draft.id) : library.heroes
 
-      setLibrary({ heroes, message: labels.heroDeleted })
+      setLibrary({ ...library, heroes, message: labels.heroDeleted })
       setDeleting(false)
       open(null)
     } catch (error) {
@@ -107,7 +103,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
 
   function setIncluded(heroId: string, included: boolean) {
     try {
-      setLibrary({ heroes: setWorkshopHeroIncluded(heroId, included), message: '' })
+      setLibrary({ ...library, heroes: setWorkshopHeroIncluded(heroId, included), message: '' })
     } catch (error) {
       console.error('Could not update workshop hero availability', heroId, error)
       setLibrary(previous => ({ ...previous, message: labels.heroSaveError }))
@@ -141,7 +137,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
       try {
         const { heroes, added } = addHeroDraft(hero)
 
-        setLibrary({ heroes, message: added ? labels.heroImageImported : labels.heroImageDuplicate })
+        setLibrary(current => ({ ...current, heroes, message: added ? labels.heroImageImported : labels.heroImageDuplicate }))
         if (added) open(hero)
       } catch (error) {
         console.error('Could not store imported workshop hero', hero.id, error)
@@ -212,6 +208,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
           </div>
         </aside>
         {library.message && <p role="status">{library.message}</p>}
+        {library.loadFailed && <p role="alert">{labels.heroReadError}</p>}
       </div>
       {draft && preview ? <section key={draft.id} className="card-workshop__editor">
         <div className="card-workshop__preview">
@@ -244,16 +241,11 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
         </div>
       </section> : <p className="card-workshop__empty">{labels.selectHero}</p>}
     </div>
-    {proceed && <CardWorkshopDialog title={labels.confirmHeroSave.replace(NAME_PLACEHOLDER, () => heading)}
-      message={library.message} onCancel={() => setProceed(null)}>
-      <button className="menu-button" disabled={!complete} onClick={() => {
-        if (!save()) return
-
-        setProceed(null)
-        proceed()
-      }}>{labels.saveCard}</button>
-      <button className="menu-button" onClick={() => { setProceed(null); proceed() }}>{labels.discard}</button>
-      <button className="menu-button" onClick={() => setProceed(null)}>{labels.cancel}</button>
+    {pendingNavigation && <CardWorkshopDialog title={labels.confirmHeroSave.replace(NAME_PLACEHOLDER, () => heading)}
+      message={library.message} onCancel={cancelNavigation}>
+      <button className="menu-button" disabled={!complete} onClick={() => confirmNavigation(save)}>{labels.saveCard}</button>
+      <button className="menu-button" onClick={() => confirmNavigation()}>{labels.discard}</button>
+      <button className="menu-button" onClick={cancelNavigation}>{labels.cancel}</button>
     </CardWorkshopDialog>}
     {deleting && <CardWorkshopDialog title={labels.confirmHeroDelete.replace(NAME_PLACEHOLDER, () => heading)}
       message={library.message} onCancel={() => setDeleting(false)}>
