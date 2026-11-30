@@ -12,6 +12,7 @@ const TEMPLATE_ROOT = {
 } as const
 
 const ABSOLUTE_FORMAT = 'abs'
+const PASSIVE_ABILITY_KEYWORD = 'passiveAbility'
 
 type Rules = CardDefinition | HeroPowerDefinition | undefined
 
@@ -102,6 +103,22 @@ export function renderRuleText(source: string, rules: Rules, keywords: GameText[
   if (/[{}]/.test(text)) throw new Error(`Malformed template at ${location}: ${source}`)
 
   return parts.some(part => typeof part !== 'string') ? { text, textParts: parts } : { text }
+}
+
+export function appendPassiveAbilities<T extends AbilityText>(
+  active: T, passive: RuleTextPart[][], keywords: GameText['keywords'],
+): T {
+  if (!passive.length) return active
+
+  const label = { keywordId: PASSIVE_ABILITY_KEYWORD, name: keywords[PASSIVE_ABILITY_KEYWORD].name }
+  const textParts = active.text ? [...(active.textParts ?? [active.text])] : []
+
+  for (const description of passive) {
+    if (textParts.length) textParts.push('\n')
+    textParts.push(label, ': ', ...description)
+  }
+
+  return { ...active, textParts, text: textParts.map(part => typeof part === 'string' ? part : part.name).join('') }
 }
 
 export function resolveAbilityText<T extends AbilityText>(template: T, rules: Rules, keywords: GameText['keywords'], ownerId: string) {

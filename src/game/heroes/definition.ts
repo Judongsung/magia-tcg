@@ -1,7 +1,10 @@
 import type { CardCondition, CardDefinition, CardEffect } from '../cards/definition.ts'
 
 export interface HeroPowerDefinition {
-  passive?: Pick<CardDefinition, 'effects' | 'costModifiers'> & { preventHeroAttackWhile?: CardCondition[] }
+  passive?: Pick<CardDefinition, 'effects' | 'costModifiers'> & {
+    preventHeroAttackWhile?: CardCondition[]
+    preventFirstDamageEachEnemyTurn?: boolean
+  }
   cost: number
   effects: CardEffect[]
   conditions?: CardCondition[]

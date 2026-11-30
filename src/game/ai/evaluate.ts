@@ -5,6 +5,7 @@ import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { inFormation } from '../battle/board/auras.ts'
 import { hasActiveTaunt } from '../battle/board/concealment.ts'
+import { heroCanPreventDamage } from '../battle/hooks.ts'
 import type { BattleState, PlayerIndex } from '../battle/types.ts'
 import type { Strategy } from './strategy.ts'
 
@@ -38,6 +39,7 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
   const board = boardValue(state, owner, profile) - (SCORE.ENEMY_BOARD + profile.control) * boardValue(state, other, profile)
   let value = board + own.health * profile.preservation - enemy.health * (SCORE.FACE_DAMAGE + profile.aggression) - danger * SCORE.DANGER_PENALTY
 
+  if (heroCanPreventDamage(state, other)) value -= SCORE.SHIELD
   value += own.hand.length * (1 + profile.resource) + own.mana * SCORE.MANA_VALUE
   for (const entry of own.hand) {
     const card = cardsById.get(entry.cardId)!

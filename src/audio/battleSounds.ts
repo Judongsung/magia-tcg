@@ -18,11 +18,16 @@ function damageSound(event: EventByKind[typeof BATTLE_EVENT.UNIT_DAMAGE | typeof
   return { name: SOUND_CUE.DAMAGE, amount: event.amount, hero, lethal: hero && event.lethal }
 }
 
+function shieldSound(event: EventByKind[typeof BATTLE_EVENT.SHIELD | typeof BATTLE_EVENT.HERO_DAMAGE_PREVENTED]): SoundCue {
+  return { name: SOUND_CUE.SHIELD, amount: event.amount }
+}
+
 const EVENT_SOUNDS: SoundHandlers = {
   [BATTLE_EVENT.ATTACK]: event => ({ name: SOUND_CUE.ATTACK, amount: event.attackPower }),
-  [BATTLE_EVENT.SHIELD]: event => ({ name: SOUND_CUE.SHIELD, amount: event.amount }),
+  [BATTLE_EVENT.SHIELD]: shieldSound,
   [BATTLE_EVENT.UNIT_DAMAGE]: damageSound,
   [BATTLE_EVENT.HERO_DAMAGE]: damageSound,
+  [BATTLE_EVENT.HERO_DAMAGE_PREVENTED]: shieldSound,
   [BATTLE_EVENT.FATIGUE]: event => ({ name: SOUND_CUE.DAMAGE, amount: event.amount, hero: true }),
   [BATTLE_EVENT.PLAY](event) {
     const card = cardsById.get(event.cardId)!

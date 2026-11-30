@@ -1,4 +1,4 @@
-import { opponent } from '../players.ts'
+import { heroPowerInstanceId, opponent } from '../players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
@@ -8,6 +8,7 @@ import { inFormation } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { boardUnit } from '../effects/targets.ts'
 import { cardSubject, heroSubject, historySubject, recordBattleEvent } from '../history.ts'
+import { heroCanPreventDamage } from '../hooks.ts'
 import type { BattleLogSubject, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function healHero(state: BattleState, owner: PlayerIndex, amount: number, source?: BattleLogSubject) {
@@ -26,9 +27,25 @@ export function loseTag(unit: BattleUnit, tag: string) {
   if (unit.permanentTags) unit.permanentTags = unit.permanentTags.filter(candidate => candidate !== tag)
 }
 
+export function preventHeroDamage(state: BattleState, owner: PlayerIndex, amount: number) {
+  const player = state.players[owner]
+
+  if (amount <= 0 || player.health <= 0 || !heroCanPreventDamage(state, owner)) return false
+
+  player.damagePreventedTurn = state.turn
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.HERO_DAMAGE_PREVENTED, amount }, {
+    source: historySubject(state, owner, heroPowerInstanceId(owner)),
+    targets: [heroSubject(state, owner)],
+  })
+
+  return true
+}
+
 export function damageHero(state: BattleState, owner: PlayerIndex, amount: number, poison = false, source?: BattleLogSubject) {
   const player = state.players[owner]
   const actual = Math.min(amount, player.health)
+
+  if (preventHeroDamage(state, owner, amount)) return 0
 
   if (actual > 0) {
     player.health -= actual

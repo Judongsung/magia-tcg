@@ -22,6 +22,10 @@ export interface AbilityText extends NamedText {
   effects?: Record<string, EffectText>
 }
 
+interface HeroAbilityText extends AbilityText {
+  passiveText?: string
+}
+
 export interface GameText {
   workshopEffects: {
     activationCondition: string; alwaysActive: string
@@ -113,6 +117,6 @@ export interface GameText {
   }
   keywords: Record<string, NamedText>
   cards: Record<string, AbilityText & { keywordIds: string[]; project?: { name: string } }>
-  heroes: Record<string, { name: string; dialogues: string[]; power: AbilityText }>
+  heroes: Record<string, { name: string; dialogues: string[]; power: HeroAbilityText }>
   battle: Record<string, string>
 }

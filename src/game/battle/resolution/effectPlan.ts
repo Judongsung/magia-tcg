@@ -5,6 +5,7 @@ import { cardsById } from '../../../data/cards/index.ts'
 import type { CardDefinition, CardEffect, CardEffectOption } from '../../cards/definition.ts'
 import { conditionsMet } from './conditions.ts'
 import { summonCapacity } from '../board/board.ts'
+import { designatedSlot } from '../board/auras.ts'
 import { getEffectHandler } from '../effects/registry.ts'
 import { boardUnit, effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
 import type { BattleState, EffectSelections, PlayerIndex, TriggerContext } from '../types.ts'
@@ -79,14 +80,19 @@ export function effectSelections(
       let values = targetCandidates(state, owner, sourceId, selector, effect, context)
 
       if (effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.BOARD) {
-        const capacity = summonCapacity(state.players[owner])
+        const player = state.players[owner]
+        const capacity = summonCapacity(player)
         const reserved = unitPlay && trigger === TRIGGER.PLAY && !boardUnit(state, sourceId) ? 1 : 0
 
         values = values.filter(id => {
-          const entry = [...state.players[owner].graveyard, ...state.players[owner].exile].find(card => card.instanceId === id)
+          const entry = [...player.graveyard, ...player.exile].find(card => card.instanceId === id)
           const card = entry && cardsById.get(entry.cardId)
 
-          return capacity > reserved && card?.type === CARD_TYPES.UNIT && conditionsMet(state, owner, card.admissionConditions)
+          if (capacity <= reserved || card?.type !== CARD_TYPES.UNIT || !conditionsMet(state, owner, card.admissionConditions)) return false
+
+          const fixed = designatedSlot(state, owner, card.id)
+
+          return fixed === undefined || player.board[fixed] === null
         })
       }
       plans = plans.flatMap(plan => {

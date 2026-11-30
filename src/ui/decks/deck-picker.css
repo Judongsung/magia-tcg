@@ -57,4 +57,4 @@
 .deck-picker__tooltip { position: fixed; z-index: 4; pointer-events: none; width: min(18rem, calc(100vw - 1rem)); padding: .7rem; border: 1px solid #746b59; border-radius: .4rem; background: #191817; color: #f2ece2; box-shadow: 0 .25rem .8rem #0007; }
 .hero-power-details { display: grid; gap: .2rem; font-size: .85rem; line-height: 1.45; text-align: left; }
 .hero-power-details small { color: #d2c5af; }
-.hero-power-details p { margin: 0; }
+.hero-power-details p { margin: 0; white-space: pre-line; }

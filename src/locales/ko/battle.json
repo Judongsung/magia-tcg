@@ -59,6 +59,7 @@
   "viewAll": "전체",
   "history_sample": "샘플 전장 시작",
   "history_shield": "{side} · 보호막으로 피해 {amount} 방어",
+  "history_heroDamagePrevented": "{side} · 영웅 능력으로 피해 {amount} 무효",
   "history_poison": "{side} · 중독 상태 적용",
   "history_repair": "{side} · 생명력 {amount} 봉합",
   "history_exile": "{side} · 카드 유폐",

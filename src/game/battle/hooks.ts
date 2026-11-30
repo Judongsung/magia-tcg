@@ -60,6 +60,7 @@ export function registerHeroPower(hooks: BattleHooks, owner: PlayerIndex, heroId
 
   if (passive.costModifiers?.length) timings.push(BATTLE_HOOK.COST)
   if (passive.preventHeroAttackWhile) timings.push(BATTLE_HOOK.HERO_ATTACK_TARGET)
+  if (passive.preventFirstDamageEachEnemyTurn) timings.push(BATTLE_HOOK.HERO_DAMAGE)
   subscribe(hooks, owner, HERO_SLOT, { cardId: heroId, instanceId: heroPowerInstanceId(owner) }, timings)
 }
 
@@ -119,6 +120,14 @@ export function heroCanBeAttacked(state: BattleState, owner: PlayerIndex) {
 
     return conditions !== undefined && conditionsMet(state, owner, conditions)
   })
+}
+
+export function heroCanPreventDamage(state: BattleState, owner: PlayerIndex) {
+  if (state.active === owner || state.players[owner].damagePreventedTurn === state.turn) return false
+
+  const protections = hooksFor(state)[BATTLE_HOOK.HERO_DAMAGE]
+
+  return protections?.some(registration => registration.owner === owner) ?? false
 }
 
 export function deathDestination(state: BattleState, instanceId: number) {
