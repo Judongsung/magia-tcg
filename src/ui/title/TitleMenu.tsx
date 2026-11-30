@@ -4,6 +4,7 @@ import type { TitleMenuItem } from './types.ts'
 
 const DIALOG_ITEMS = new Set<TitleMenuItem>([
   TITLE_MENU.START, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP, TITLE_MENU.SETTINGS, TITLE_MENU.FREE_BATTLE,
+  TITLE_MENU.ADVENTURE_RESTART,
 ])
 
 interface TitleMenuProps {

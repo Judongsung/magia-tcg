@@ -14,6 +14,9 @@ import './title.css'
 const FreeBattleSetup = lazy(() => import('../battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
 const MENU_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP, TITLE_MENU.SETTINGS]
 const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
+const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
+  TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
+]
 const PUBLIC_PATH_PREFIX = '/public/'
 const BACKGROUND_PATHS = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
   .map(path => path.slice(PUBLIC_PATH_PREFIX.length))
@@ -27,13 +30,19 @@ interface TitleScreenProps {
   onStart: (decks: BattleDecks, cards: FreeBattleCards) => void
   onSample?: (decks: BattleDecks, cards: FreeBattleCards) => void
   onAdventure: () => void
+  hasAdventureSave: boolean
+  adventureNotice?: string
+  onRestartAdventure: () => void
   onTutorial: () => void
   openWorkshopMenu: boolean
   onWorkshop: (editor: WorkshopEditor) => void
   onCloseWorkshopMenu: () => void
 }
 
-export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample, openWorkshopMenu, onWorkshop, onCloseWorkshopMenu }: TitleScreenProps) {
+export function TitleScreen({
+  locale, onAdventure, hasAdventureSave, adventureNotice, onRestartAdventure, onTutorial, onStart, onSample,
+  openWorkshopMenu, onWorkshop, onCloseWorkshopMenu,
+}: TitleScreenProps) {
   const text = locale.title
   const [background] = useState(pickBackground)
   const [battleOpen, setBattleOpen] = useState(false)
@@ -45,24 +54,22 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
     if (openWorkshopMenu && dialog && !dialog.open) dialog.showModal()
   }, [openWorkshopMenu])
 
+  const menuActions: Partial<Record<TitleMenuItem, () => void>> = {
+    [TITLE_MENU.ROGUELIKE]: onAdventure,
+    [TITLE_MENU.ADVENTURE_CONTINUE]: onAdventure,
+    [TITLE_MENU.TUTORIAL]: onTutorial,
+    [TITLE_MENU.PREVIOUS]: () => panels.current.start?.close(),
+    [TITLE_MENU.FREE_BATTLE]: () => {
+      setBattleOpen(true)
+      panels.current.freeBattle?.showModal()
+    },
+  }
+
   function selectItem(item: TitleMenuItem) {
-    if (item === TITLE_MENU.ROGUELIKE) {
-      onAdventure()
+    const action = menuActions[item]
 
-      return
-    }
-    if (item === TITLE_MENU.TUTORIAL) {
-      onTutorial()
-
-      return
-    }
-    if (item === TITLE_MENU.PREVIOUS) {
-      panels.current.start?.close()
-
-      return
-    }
-    if (item === TITLE_MENU.FREE_BATTLE) setBattleOpen(true)
-    panels.current[item]?.showModal()
+    if (action) action()
+    else panels.current[item]?.showModal()
   }
 
   function returnToTitle() {
@@ -80,7 +87,20 @@ export function TitleScreen({ locale, onAdventure, onTutorial, onStart, onSample
       </section>
       <TitlePanel aria-labelledby="heading-start" ref={element => { panels.current.start = element }}>
         <h2 id="heading-start">{text.start}</h2>
-        <TitleMenu items={MODE_ITEMS} labels={text} onSelect={selectItem} />
+        {adventureNotice && <p role="alert">{adventureNotice}</p>}
+        <TitleMenu items={hasAdventureSave ? SAVED_MODE_ITEMS : MODE_ITEMS} labels={text} onSelect={selectItem} />
+      </TitlePanel>
+      <TitlePanel aria-labelledby="heading-adventure-restart" aria-describedby="description-adventure-restart"
+        ref={element => { panels.current.adventureRestart = element }}>
+        <h2 id="heading-adventure-restart">{text.adventureRestart}</h2>
+        <p id="description-adventure-restart">{text.adventureRestartWarning}</p>
+        <div className="title-panel__actions">
+          <button type="button" className="menu-button" onClick={() => {
+            panels.current.adventureRestart?.close()
+            onRestartAdventure()
+          }}>{text.confirm}</button>
+          <form method="dialog"><button className="menu-button" autoFocus>{text.cancel}</button></form>
+        </div>
       </TitlePanel>
       <TitlePanel aria-labelledby="heading-workshop" ref={element => { panels.current.workshop = element }}
         onClose={onCloseWorkshopMenu}>

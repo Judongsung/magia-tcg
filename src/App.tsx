@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import type { WorkshopEditor } from './constants/workshop.ts'
+import { loadAdventureSave, writeAdventureSave, type AdventureCheckpoint } from './data/adventure/save.ts'
 import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
 import { registerBattleCards } from './data/cards/index.ts'
 import type { FreeBattleCards } from './data/workshop/freeBattleCards.ts'
@@ -37,6 +38,8 @@ type BattleSession = (
 export default function App() {
   const [text, setText] = useState(initialText)
   const [adventuring, setAdventuring] = useState(false)
+  const [adventureSave, setAdventureSave] = useState(() => ({ ...loadAdventureSave(), saveFailed: false }))
+  const adventureToken = useRef(adventureSave.token)
   const [training, setTraining] = useState(false)
   const [workshop, setWorkshop] = useState<WorkshopEditor | typeof WORKSHOP_MENU | null>(null)
   const [battle, setBattle] = useState<BattleSession | null>(() => {
@@ -46,6 +49,28 @@ export default function App() {
 
     return sample === SAMPLE_SCENE.BATTLE || sample === SAMPLE_SCENE.OPENING ? { mode: SESSION_MODE.SAMPLE, fromOpening: sample === SAMPLE_SCENE.OPENING } : null
   })
+  const adventureNotice = adventureSave.saveFailed ? text.adventure.saveError
+    : adventureSave.loadFailed ? text.adventure.loadError : undefined
+
+  function saveAdventure(checkpoint: AdventureCheckpoint | null) {
+    try {
+      const token = writeAdventureSave(checkpoint, adventureToken.current)
+
+      adventureToken.current = token
+      setAdventureSave({ token, checkpoint, loadFailed: false, saveFailed: false })
+
+      return true
+    } catch (error) {
+      console.error('Could not update adventure save', error)
+      setAdventureSave(previous => ({ ...previous, saveFailed: true }))
+
+      return false
+    }
+  }
+
+  function restartAdventure() {
+    if (saveAdventure(null)) setAdventuring(true)
+  }
 
   function startFreeBattle(decks: BattleDecks, cards: FreeBattleCards, sample = false) {
     const match = { decks, text: cards.text, unregisterCards: registerBattleCards(cards.customCards) }
@@ -90,7 +115,8 @@ export default function App() {
 
   if (adventuring) {
     return <Suspense fallback={<p role="status">{text.title.roguelike}</p>}>
-      <AdventureScreen text={text} onBack={() => setAdventuring(false)} />
+      <AdventureScreen text={text} initialCheckpoint={adventureSave.checkpoint} notice={adventureNotice}
+        onCheckpoint={saveAdventure} onBack={() => setAdventuring(false)} />
     </Suspense>
   }
 
@@ -102,6 +128,7 @@ export default function App() {
   }
 
   return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onTutorial={() => setTraining(true)} onStart={startFreeBattle}
+    hasAdventureSave={Boolean(adventureSave.checkpoint)} adventureNotice={adventureNotice} onRestartAdventure={restartAdventure}
     openWorkshopMenu={workshop === WORKSHOP_MENU} onWorkshop={setWorkshop}
     onCloseWorkshopMenu={() => setWorkshop(current => current === WORKSHOP_MENU ? null : current)}
     onSample={import.meta.env.DEV ? (decks, cards) => startFreeBattle(decks, cards, true) : undefined} />

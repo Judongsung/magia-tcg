@@ -5,6 +5,8 @@ export const TITLE_MENU = {
   SETTINGS: 'settings',
   WORKSHOP: 'workshop',
   ROGUELIKE: 'roguelike',
+  ADVENTURE_CONTINUE: 'adventureContinue',
+  ADVENTURE_RESTART: 'adventureRestart',
   FREE_BATTLE: 'freeBattle',
   PREVIOUS: 'previous',
 } as const
