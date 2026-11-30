@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { HoverPopup } from '../shared/HoverPopup.tsx'
+import { HoverPopup } from '../shared/overlays/HoverPopup.tsx'
 import { useItemReorder } from '../shared/useItemReorder.ts'
 import type { GameText } from '../../locales/types.ts'
 import './deck-picker.css'

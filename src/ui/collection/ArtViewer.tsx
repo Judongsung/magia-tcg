@@ -2,8 +2,8 @@ import { useRef, useState } from 'react'
 import { CENTERED_ART } from '../../constants/artwork.ts'
 import type { CardArtCrop } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { ArtViewport } from '../shared/ArtViewport.tsx'
-import { useBackdropDismiss } from '../shared/useBackdropDismiss.ts'
+import { ArtViewport } from '../shared/artwork/ArtViewport.tsx'
+import { useBackdropDismiss } from '../shared/overlays/useBackdropDismiss.ts'
 
 export function ArtViewer({ src, name, labels }: { src?: string; name: string; labels: GameText['catalog'] }) {
   const viewer = useRef<HTMLDialogElement>(null)

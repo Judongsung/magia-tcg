@@ -7,6 +7,7 @@ import type { GameText } from '../../locales/types.ts'
 import { DeckCardList } from './DeckCardList.tsx'
 import { HeroPowerDetails } from './HeroPowerDetails.tsx'
 import { deckName } from './deckName.ts'
+import './deck-sidebar.css'
 
 interface DeckSidebarProps {
   deck: BattleDeck
@@ -24,7 +25,7 @@ export function DeckSidebar({ deck, sideLabel, text, onRemove, nameField, deckDe
   const quantity = onRemove ? `${deckSize(deck.cards)} / ${DECK_LIMITS[DECK_ISSUES.SIZE]}` : undefined
 
   return (
-    <aside className="free-battle__sidebar" aria-label={sideLabel}>
+    <aside className="deck-sidebar" aria-label={sideLabel}>
       <header>
         <span>{sideLabel}</span>
         {nameField ?? <h3>{deckName(deck, text)}</h3>}
@@ -32,7 +33,7 @@ export function DeckSidebar({ deck, sideLabel, text, onRemove, nameField, deckDe
         {quantity && <span>{text.freeBattle.cardCount.replace('{count}', quantity)}</span>}
         {showPower && <HeroPowerDetails heroId={deck.heroId} text={text} />}
       </header>
-      {hideCards ? <p className="free-battle__hidden-deck">{text.freeBattle.hiddenDeck}</p> : <div className="free-battle__scroll">
+      {hideCards ? <p className="deck-sidebar__hidden-deck">{text.freeBattle.hiddenDeck}</p> : <div className="deck-sidebar__scroll">
         <DeckCardList entries={deck.cards} text={text} onRemove={onRemove} definitions={definitions} />
       </div>}
     </aside>

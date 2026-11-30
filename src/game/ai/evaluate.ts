@@ -1,9 +1,9 @@
 import { opponent } from '../battle/players.ts'
-import { STATUS } from '../../constants/battleMechanics.ts'
-import { AI_SETTINGS as SCORE } from '../../constants/battleAi.ts'
-import { COMBAT_TAGS } from '../../constants/battle.ts'
+import { STATUS } from '../../constants/battle/mechanics.ts'
+import { AI_SETTINGS as SCORE } from '../../constants/battle/ai.ts'
+import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import { inFormation } from '../battle/auras.ts'
+import { inFormation } from '../battle/board/auras.ts'
 import type { BattleState, PlayerIndex } from '../battle/types.ts'
 import type { Strategy } from './strategy.ts'
 

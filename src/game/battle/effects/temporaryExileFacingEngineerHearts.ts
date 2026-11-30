@@ -1,8 +1,8 @@
 import { opponent } from '../players.ts'
-import { EFFECT, CARD_ZONE } from '../../../constants/effects.ts'
-import { COMBAT_TAGS } from '../../../constants/battle.ts'
-import { HEART } from '../../../constants/battleMechanics.ts'
-import { moveCard } from '../zones.ts'
+import { EFFECT, CARD_ZONE } from '../../../constants/cards/effects.ts'
+import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
+import { HEART } from '../../../constants/battle/mechanics.ts'
+import { moveCard } from '../board/zones.ts'
 import type { EffectHandler } from './types.ts'
 
 export const temporaryExileFacingEngineerHearts: EffectHandler = {

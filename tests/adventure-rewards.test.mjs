@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ADVENTURE_ACT_COUNT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_REWARD } from '../src/constants/adventure.ts'
-import { CARD_TYPES, DECK_CARD_TAGS } from '../src/constants/cards.ts'
+import { CARD_TYPES, DECK_CARD_TAGS } from '../src/constants/cards/definition.ts'
 import { DECK_LIMITS, DECK_ISSUES } from '../src/constants/decks.ts'
 import { FACTION_ORDER } from '../src/constants/factions.ts'
 import { cardsById } from '../src/data/cards/index.ts'

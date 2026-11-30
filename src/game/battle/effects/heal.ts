@@ -1,6 +1,6 @@
 import { opponent } from '../players.ts'
-import { HERO_TARGET } from '../../../constants/battle.ts'
-import { healHero } from '../damage.ts'
+import { HERO_TARGET } from '../../../constants/battle/rules.ts'
+import { healHero } from '../combat/damage.ts'
 import { resolvedIds } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

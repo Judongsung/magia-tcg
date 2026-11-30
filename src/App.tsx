@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
-import { SAMPLE_SCENE, type SampleScene } from './constants/battleSamples.ts'
+import { SAMPLE_SCENE, type SampleScene } from './constants/battle/samples.ts'
 import type { WorkshopEditor } from './constants/workshop.ts'
 import { loadAdventureSave, writeAdventureSave, type AdventureCheckpoint } from './data/adventure/save.ts'
 import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'

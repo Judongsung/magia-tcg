@@ -1,4 +1,4 @@
-import { moveCard as move } from '../zones.ts'
+import { moveCard as move } from '../board/zones.ts'
 import { resolvedIds } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

@@ -10,9 +10,9 @@ import {
   REST_REWARD,
 } from '../../constants/adventure.ts'
 import { FACTION_ORDER } from '../../constants/factions.ts'
-import { CARD_TYPES, DECK_CARD_TAGS } from '../../constants/cards.ts'
+import { CARD_TYPES, DECK_CARD_TAGS } from '../../constants/cards/definition.ts'
 import { DECK_LIMITS, DECK_ISSUES } from '../../constants/decks.ts'
-import { EFFECT, EFFECT_SIDE, CONDITION } from '../../constants/effects.ts'
+import { EFFECT, EFFECT_SIDE, CONDITION } from '../../constants/cards/effects.ts'
 import { adventureStartingCards } from '../../data/adventure/starting-decks/index.ts'
 import { cards, cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'

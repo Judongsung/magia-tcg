@@ -1,5 +1,5 @@
 import { localeFiles } from '#locale-files'
-import { DECK_CARD_TAGS } from '../constants/cards.ts'
+import { DECK_CARD_TAGS } from '../constants/cards/definition.ts'
 import { DECK_LIMITS } from '../constants/decks.ts'
 import { BASE_LOCALE } from '../constants/locales.ts'
 import { cardsById } from '../data/cards/index.ts'

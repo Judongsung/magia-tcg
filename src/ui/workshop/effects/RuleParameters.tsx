@@ -1,0 +1,120 @@
+import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
+import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
+import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX } from '../../../constants/cards/effects.ts'
+import { EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedRule, newOption, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectRules.ts'
+import { cards } from '../../../data/cards/index.ts'
+import type { CardEffect } from '../../../game/cards/definition.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { RuleModifiers } from './RuleModifiers.tsx'
+
+interface RuleProps {
+  specs?: typeof EFFECT_SPECS
+  rule: CardEffect
+  text: GameText
+  onChange: (changes: Partial<CardEffect>) => void
+}
+
+function SubEffects({ effects, text, branch, specs, onChange }: {
+  specs: typeof EFFECT_SPECS; effects: CardEffect[]; text: GameText; branch: boolean; onChange: (effects: CardEffect[]) => void
+}) {
+  const labels = text.workshopEffects
+
+  function replace(index: number, rule: CardEffect) {
+    onChange(effects.map((item, position) => position === index ? rule : item))
+  }
+
+  return <div className="workshop-sub-effects">
+    {effects.map((effect, index) => {
+      const spec = specs[effect.type]
+      const targets = branch && spec.targets.length ? [...spec.targets, EFFECT_TARGET.BRANCH_TARGET] : spec.targets
+      const patch = (changes: Partial<CardEffect>) => replace(index, { ...effect, ...changes })
+
+      return <fieldset key={index}><legend>{index + 1}. {labels.names[effect.type]}</legend>
+        <label>{labels.effect}<select value={effect.type} onChange={event => replace(index, nestedRule(event.currentTarget.value))}>
+          {Object.keys(specs).map(id => <option key={id} value={id}>{labels.names[id]}</option>)}
+        </select></label>
+        {!!targets.length && <label>{labels.target}<select value={effect.target} onChange={event => {
+          const target = event.currentTarget.value
+
+          patch({ target, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })
+        }}>{targets.map(id => <option key={id} value={id}>{labels.targets[id]}</option>)}</select></label>}
+        <RuleParameters specs={specs} rule={effect} text={text} onChange={patch} />
+        <button type="button" disabled={effects.length === 1} onClick={() => onChange(effects.filter((_, position) => position !== index))}>{labels.remove}</button>
+      </fieldset>
+    })}
+    <button type="button" onClick={() => onChange([...effects, nestedRule(EFFECT.DRAW)])}>{labels.add}</button>
+  </div>
+}
+
+export function RuleParameters({ rule, text, specs = EFFECT_SPECS, onChange }: RuleProps) {
+  const labels = text.workshopEffects
+  const spec = specs[rule.type]
+  const params = spec.params ?? []
+  const cardName = (id: string) => text.cards[id].name
+  const zoneName = (id: string) => labels.zones[id]
+  const keywordName = (id: string) => text.keywords[id]?.name ?? text.cardFrame.tags[id] ?? id
+
+  function select(label: string, value: string | undefined, ids: readonly string[], name: (id: string) => string, update: (id: string) => void) {
+    return <label>{label}<select value={value} onChange={event => update(event.currentTarget.value)}>
+      {ids.map(id => <option key={id} value={id}>{name(id)}</option>)}
+    </select></label>
+  }
+
+  function multiple(label: string, values: string[], ids: string[], name: (id: string) => string, update: (values: string[]) => void) {
+    return <label>{label}<select multiple value={values} onChange={event => {
+      const selected = Array.from(event.currentTarget.selectedOptions, option => option.value)
+
+      if (selected.length) update(selected)
+    }}>{ids.map(id => <option key={id} value={id}>{name(id)}</option>)}</select></label>
+  }
+
+  return <>
+    {spec.referencesCard && <label>{labels.card}<select value={rule.cardId ?? ''} onChange={event => onChange({ cardId: event.currentTarget.value || undefined })}>
+      {rule.type === EFFECT.SEARCH_CARD && <option value="">{labels.any}</option>}
+      {referenceCards(rule.type).map(card => <option key={card.id} value={card.id}>{cardName(card.id)}</option>)}
+    </select></label>}
+    {params.includes(RULE_PARAM.TO_CARD) && select(labels.params.toCardId, rule.toCardId, cards.map(card => card.id), cardName, toCardId => onChange({ toCardId }))}
+    {params.includes(RULE_PARAM.CARDS) && multiple(labels.params.cardIds, rule.cardIds!, cards.map(card => card.id), cardName, cardIds => onChange({ cardIds }))}
+    {params.includes(RULE_PARAM.ZONE) && select(labels.zone, rule.zone, WORKSHOP_ZONES, zoneName, zone => onChange({ zone }))}
+    {params.includes(RULE_PARAM.TO) && select(labels.params.to, rule.to, Object.values(CARD_ZONE), zoneName, to => onChange({ to }))}
+    {params.includes(RULE_PARAM.FROM_ZONES) && multiple(labels.params.fromZones, rule.fromZones!, sourceZones(rule.type), zoneName, fromZones => onChange({ fromZones }))}
+    {params.includes(RULE_PARAM.SIDE) && select(labels.side, rule.side ?? EFFECT_SIDE.FRIENDLY, Object.values(EFFECT_SIDE), id => labels.sides[id], side => onChange({ side }))}
+    {params.includes(RULE_PARAM.STATUS) && select(labels.status, rule.status, WORKSHOP_STATUSES, keywordName, status => onChange({ status }))}
+    {params.includes(RULE_PARAM.TAG) && select(labels.params.tag, rule.tag, Object.values(COMBAT_TAGS), keywordName, tag => onChange({ tag }))}
+    {params.includes(RULE_PARAM.SECONDARY) && select(labels.params.secondaryTarget, rule.secondaryTarget, SECONDARY_TARGETS.filter(id => specs[EFFECT.BUFF].targets.includes(id)), id => labels.targets[id],
+      secondaryTarget => onChange({ secondaryTarget, secondaryTargetKey: secondaryTarget.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined }))}
+    {spec.numbers.map(field => {
+      const minimum = numericMinimum(field)
+
+      return <label key={field}>{labels.fields[field]}<input type="number" min={minimum} max={spec.maxCount} value={rule[field] ?? ''}
+        onChange={event => {
+          const value = Math.trunc(event.currentTarget.valueAsNumber) || 0
+          const maximum = spec.maxCount ?? Number.MAX_SAFE_INTEGER
+
+          onChange({ [field]: Math.min(maximum, Math.max(minimum ?? Number.MIN_SAFE_INTEGER, value)) })
+        }} /></label>
+    })}
+    {rule.options && <div className="card-workshop__wide workshop-sub-effects">
+      {rule.options.map((option, index) => {
+        const options = rule.options!
+        const label = labels.optionNumber.replace(OPTION_NUMBER_PLACEHOLDER, String(index + 1))
+        const change = (patch: Partial<typeof option>) => onChange({ options: options.map(item => item === option ? { ...item, ...patch } : item) })
+
+        return <fieldset key={option.id}><legend>{label}</legend>
+          {rule.type === EFFECT.CHOOSE_ONE && <label>{labels.optionName}<input value={String(option.name ?? label)}
+            onChange={event => change({ name: event.currentTarget.value })} /></label>}
+          <SubEffects specs={specs} effects={option.effects} text={text} branch={false} onChange={effects => change({ effects })} />
+          <button type="button" disabled={options.length === 1} onClick={() => onChange({ options: options.filter(item => item !== option) })}>{labels.removeOption}</button>
+        </fieldset>
+      })}
+      <button type="button" onClick={() => onChange({ options: [...rule.options!, newOption()] })}>{labels.addOption}</button>
+    </div>}
+    {rule.branches?.map((branch, index) => <fieldset className="card-workshop__wide" key={index}>
+      <legend>{labels.branches[String(branch.kind)]}</legend>
+      <SubEffects specs={specs} effects={branch.effects} text={text} branch onChange={effects => onChange({
+        branches: rule.branches!.map(item => item === branch ? { ...item, effects } : item),
+      })} />
+    </fieldset>)}
+    <RuleModifiers rule={rule} text={text} onChange={onChange} />
+  </>
+}

@@ -1,0 +1,34 @@
+import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
+import { BATTLE_END_REASON, BATTLE_RULES } from '../../../constants/battle/rules.ts'
+import { TRIGGER } from '../../../constants/cards/effects.ts'
+import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
+import { queueTrigger } from '../resolution/events.ts'
+import { checkHeroDefeats } from '../result.ts'
+import type { BattleState, PlayerIndex } from '../types.ts'
+
+export function drawCards(state: BattleState, owner: PlayerIndex, count: number) {
+  const player = state.players[owner]
+  const initialFatigue = player.fatigue
+
+  for (let i = 0; i < count; i++) {
+    const drawn = player.deck.pop()
+
+    if (drawn) {
+      const destination = player.hand.length < BATTLE_RULES.HAND_LIMIT ? player.hand : player.graveyard
+
+      destination.push(drawn)
+
+      const visible = owner === 0 || destination === player.graveyard || state.players[0].opponentHandRevealed
+
+      recordBattleEvent(state, owner, { kind: destination === player.hand ? BATTLE_EVENT.DRAW : BATTLE_EVENT.BURN },
+        visible ? { targets: [cardSubject(owner, drawn)] } : {})
+      if (destination === player.hand) queueTrigger(state, owner, drawn, TRIGGER.DRAW)
+      continue
+    }
+    player.fatigue += BATTLE_RULES.FATIGUE_GROWTH
+    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.FATIGUE, amount: player.fatigue }, { targets: [heroSubject(state, owner)] })
+    player.health = Math.max(0, player.health - player.fatigue)
+  }
+
+  if (player.fatigue > initialFatigue) checkHeroDefeats(state, BATTLE_END_REASON.FATIGUE)
+}

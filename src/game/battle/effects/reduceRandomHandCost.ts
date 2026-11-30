@@ -1,5 +1,5 @@
 import { cardsById } from '../../../data/cards/index.ts'
-import { EFFECT_TARGET } from '../../../constants/effects.ts'
+import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { resolvedIds } from './targets.ts'
 import { effectiveCardCost } from '../cardCost.ts'
 import { randomIndex } from '../random.ts'

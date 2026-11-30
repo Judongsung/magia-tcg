@@ -1,4 +1,4 @@
-import type { CARD_TYPES } from '../../constants/cards.ts'
+import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 
 type CardRule = Record<string, unknown>
 

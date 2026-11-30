@@ -1,6 +1,6 @@
 import { SOUND_CUE } from '../constants/sound.ts'
-import { BATTLE_EVENT } from '../constants/battleEvents.ts'
-import { CARD_TYPES, CARD_TAG } from '../constants/cards.ts'
+import { BATTLE_EVENT } from '../constants/battle/events.ts'
+import { CARD_TYPES, CARD_TAG } from '../constants/cards/definition.ts'
 import { cardsById } from '../data/cards/index.ts'
 import type { BattleLogEntry } from '../game/battle/types.ts'
 import type { SoundCue } from './soundCues.ts'

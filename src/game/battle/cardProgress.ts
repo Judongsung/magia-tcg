@@ -1,8 +1,8 @@
-import { PROJECT_PROGRESS_METRIC } from '../../constants/battleStats.ts'
-import { CONDITION } from '../../constants/effects.ts'
-import { HEART, STATUS } from '../../constants/battleMechanics.ts'
+import { PROJECT_PROGRESS_METRIC } from '../../constants/battle/stats.ts'
+import { CONDITION } from '../../constants/cards/effects.ts'
+import { HEART, STATUS } from '../../constants/battle/mechanics.ts'
 import type { CardCondition, CardDefinition, CardEffect } from '../cards/definition.ts'
-import { conditionValue, statValue } from './conditions.ts'
+import { conditionValue, statValue } from './resolution/conditions.ts'
 import { effectOwner } from './effects/targets.ts'
 import type { BattleState, PlayerIndex } from './types.ts'
 

@@ -1,6 +1,6 @@
 import { ENCOUNTER_STAGE } from '../../constants/adventure.ts'
 import { DECK_MODE } from '../../constants/decks.ts'
-import type { AdventureEncounter } from '../../constants/adventure.ts'
+import type { AdventureEncounter } from '../../data/adventure/encounters.ts'
 import { decks } from '../../data/decks/index.ts'
 import type { AdventureDeck, DeckCardEntry } from '../decks/definition.ts'
 import { deckSize } from '../decks/rules.ts'

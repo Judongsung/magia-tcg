@@ -1,5 +1,5 @@
-import { CARD_ZONE } from '../../../constants/effects.ts'
-import { moveCard as move } from '../zones.ts'
+import { CARD_ZONE } from '../../../constants/cards/effects.ts'
+import { moveCard as move } from '../board/zones.ts'
 import { resolvedIds } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

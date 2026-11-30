@@ -1,5 +1,5 @@
 import { FACTION } from '../../constants/factions.ts'
-import { CARD_TYPES, DECK_CARD_TAGS } from '../../constants/cards.ts'
+import { CARD_TYPES, DECK_CARD_TAGS } from '../../constants/cards/definition.ts'
 import type { CardDefinition } from '../cards/definition.ts'
 import { DECK_ISSUES, DECK_LIMITS, DECK_MODE } from '../../constants/decks.ts'
 import type { CardCountChange, DeckCardEntry, DeckIssue } from './definition.ts'

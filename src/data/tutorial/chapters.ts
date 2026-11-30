@@ -1,4 +1,5 @@
-import { BATTLE_ACTION, MANA_TOKEN_ID, TUTORIAL_WIN_ACTION } from '../../constants/battle.ts'
+import { BATTLE_ACTION, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
+import { TUTORIAL_WIN_ACTION } from '../../constants/tutorial.ts'
 import type { PlayerIndex } from '../../game/battle/types.ts'
 
 export type TutorialStep =

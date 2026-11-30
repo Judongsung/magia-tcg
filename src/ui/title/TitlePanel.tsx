@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react'
-import { useBackdropDismiss } from '../shared/useBackdropDismiss.ts'
+import { useBackdropDismiss } from '../shared/overlays/useBackdropDismiss.ts'
 
 export function TitlePanel({ className, ...props }: ComponentPropsWithRef<'dialog'>) {
   const backdrop = useBackdropDismiss()

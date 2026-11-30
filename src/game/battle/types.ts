@@ -1,8 +1,8 @@
-import { LOG_SUBJECT } from '../../constants/battleEvents.ts'
+import { LOG_SUBJECT } from '../../constants/battle/events.ts'
 import type { BattleHooks } from './hooks.ts'
-import type { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battleEvents.ts'
-import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET, PLAYER_INDICES } from '../../constants/battle.ts'
-import type { TRIGGER } from '../../constants/effects.ts'
+import type { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battle/events.ts'
+import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET, PLAYER_INDICES } from '../../constants/battle/rules.ts'
+import type { TRIGGER } from '../../constants/cards/effects.ts'
 import type { CardEffect, SummonTransform } from '../cards/definition.ts'
 
 export type PlayerIndex = (typeof PLAYER_INDICES)[number]

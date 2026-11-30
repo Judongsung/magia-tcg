@@ -1,4 +1,4 @@
-import { grantTag as grantUnitTag } from '../auras.ts'
+import { grantTag as grantUnitTag } from '../board/auras.ts'
 import { unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

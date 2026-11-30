@@ -1,7 +1,7 @@
 import { opponent } from '../battle/players.ts'
-import { AI_SETTINGS } from '../../constants/battleAi.ts'
+import { AI_SETTINGS } from '../../constants/battle/ai.ts'
 import { deactivateAbilities } from '../battle/hooks.ts'
-import { shuffle } from '../battle/setup.ts'
+import { shuffle } from '../battle/random.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../battle/types.ts'
 
 export function planningPosition(state: BattleState, owner: PlayerIndex) {

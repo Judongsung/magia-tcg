@@ -1,0 +1,166 @@
+import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
+import { BATTLE_SELECTION } from '../../../constants/battle/input.ts'
+import { boardPosition } from '../../../game/battle/board/board.ts'
+import { CARD_TAG, CARD_TYPES } from '../../../constants/cards/definition.ts'
+import { KeywordText } from '../../shared/KeywordText.tsx'
+import { AssetImage } from '../../shared/artwork/AssetImage.tsx'
+import { cardsById } from '../../../data/cards/index.ts'
+import { heroes } from '../../../data/heroes/index.ts'
+import { STATUS } from '../../../constants/battle/mechanics.ts'
+import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
+import type { BattleCard, BattlePlayer, BattleProject, BattleUnit, PlayerIndex, StatusStore } from '../../../game/battle/types.ts'
+import type { BattleDeck } from '../../../game/decks/definition.ts'
+import { battleMessage } from '../../../locales/battleText.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { DeckHeroArt } from '../../decks/DeckHeroArt.tsx'
+import { deckName } from '../../decks/deckName.ts'
+
+type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) => void
+
+const UNIDENTIFIED_ART_PATH = 'assets/cards/unidentified.webp'
+const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH]
+
+export function HeroBanner({ deck, player, side, text, target, hit, onTarget, onPower, canPower }: {
+  deck: BattleDeck; player: BattlePlayer; side: PlayerIndex; text: GameText
+  target?: string; hit?: boolean; onTarget?: () => void; onPower?: () => void; canPower?: boolean
+}) {
+  const copy = text.heroes[player.heroId]
+  const name = text.decks[deck.id]?.heroName ?? copy.name
+  const power = heroes.find(hero => hero.id === player.heroId)!.power
+
+  return <section className="arena-hero" data-side={side} data-hero={side} data-hit={hit || undefined} aria-label={name}>
+    <div className="arena-hero__art"><DeckHeroArt deck={deck} /></div>
+    <div className="arena-hero__identity">
+      <small>{deckName(deck, text)}</small>
+      <DebuffBadges statuses={player.statuses} text={text} />
+      <strong>{name}</strong>
+    </div>
+    <span className="arena-hero__hp" aria-label={text.cardFrame.health + ' ' + player.health}>♥ {player.health}</span>
+    <div className="arena-power">
+      <button type="button" className="arena-power-orb" aria-disabled={!canPower} onClick={canPower ? onPower : undefined}
+        data-drag-source={canPower ? BATTLE_SELECTION.POWER : undefined}
+        aria-label={text.battle.power + ' · ' + copy.power.name} aria-describedby={'arena-power-' + side}>
+        <span className="arena-power-crown" aria-hidden="true" />{power.effects.length > 0 && <b>{power.cost}</b>}
+      </button>
+      <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">
+        <strong>{copy.power.name}{power.effects.length > 0 && ` · ${text.cardFrame.cost} ${power.cost}`}</strong><KeywordText {...copy.power} />
+      </span>
+    </div>
+    {target && <button type="button" className="arena-hit" onClick={onTarget} aria-label={name + ' · ' + target} />}
+  </section>
+}
+
+function ProjectStatus({ project, text, onHover }: { project: BattleProject; text: GameText; onHover: CardHoverHandler }) {
+  const goal = cardsById.get(project.cardId)!.project!.goal
+  const copy = text.cards[project.cardId]
+
+  return <section className="arena-project" aria-label={copy.name}
+    onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(project, event.currentTarget) }}
+    onPointerLeave={() => onHover()}>
+    <strong>{copy.name}</strong>
+    <span>{project.progress} / {goal}{project.completed && <> · {text.battle.projectComplete}</>}</span>
+    <progress value={project.progress} max={goal} aria-label={copy.project?.name ?? copy.name} />
+  </section>
+}
+
+export function FieldResources({ player, manaLabel, text, onHover }: {
+  player: BattlePlayer; manaLabel: string; text: GameText; onHover: CardHoverHandler
+}) {
+  return <div className="arena-resources">
+    {player.project && <ProjectStatus project={player.project} text={text} onHover={onHover} />}
+    <section className="arena-mana" aria-label={manaLabel}>
+      <small>{manaLabel}</small>
+      <strong>{player.mana}<em> / {player.maxMana}</em></strong>
+      <div aria-hidden="true">{Array.from({ length: player.maxMana }, (_, i) => <i key={i} data-full={i < player.mana} />)}</div>
+    </section>
+  </div>
+}
+
+function DebuffBadges({ statuses, text }: { statuses?: StatusStore; text: GameText }) {
+  const active = Object.entries(statuses ?? {}).filter(([id, status]) => id !== STATUS.TECHNOLOGY && status.stacks > 0)
+
+  if (!active.length) return null
+
+  return <span className="arena-debuffs">
+    {active.map(([id, status]) => <span key={id}>
+      {text.keywords[id].name}
+      {(id === STATUS.POISON || status.stacks > 1) && <b> ×{status.stacks}</b>}
+    </span>)}
+  </span>
+}
+
+export function UnidentifiedFace({ cost, text }: { cost: number; text: GameText }) {
+  return <span className="arena-face arena-face--unidentified">
+    <AssetImage assetPath={UNIDENTIFIED_ART_PATH} draggable={false} />
+    <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>
+    <span className="arena-face__foot">
+      <small>{text.cardFrame.types[CARD_TYPES.UNIT]}</small>
+      <strong>{text.keywords[CARD_TAG.UNIDENTIFIED].name}</strong>
+      <span className="arena-stats">? / ?</span>
+    </span>
+  </span>
+}
+
+export function CardFace({ entry, text, battlefield, cost }: {
+  entry: BattleCard; text: GameText; battlefield?: BattleUnit; cost?: number
+}) {
+  const card = cardsById.get(entry.cardId)!
+  const name = text.cards[card.id].name
+
+  return <span className="arena-face">
+    <AssetImage draggable={false} assetPath={card.artUrl}
+      style={{ objectPosition: `${(card.artCrop?.x ?? .5) * 100}% ${(card.artCrop?.y ?? .5) * 100}%` }} />
+    {cost !== undefined && <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>}
+    <span className="arena-face__foot">
+      {battlefield && <DebuffBadges statuses={battlefield.statuses} text={text} />}
+      <strong>{name}</strong>
+      {card.type === CARD_TYPES.UNIT && <span className="arena-stats">
+        <span aria-label={text.cardFrame.attack + ' ' + (battlefield?.attack ?? card.attack)}>⚔ {battlefield?.attack ?? card.attack}</span>
+        <span aria-label={text.cardFrame.health + ' ' + (battlefield?.health ?? card.health)}>♥ {battlefield?.health ?? card.health}</span>
+      </span>}
+    </span>
+  </span>
+}
+
+export function FieldRow({ board, owner, text, enabled, selected, attacker, hitUnits, revealedUnits, canDrag, onSlot, onHover }: {
+  board: BattlePlayer['board']; owner: PlayerIndex; text: GameText
+  enabled: (index: number) => boolean; selected?: number; onSlot: (index: number) => void
+  revealedUnits?: ReadonlySet<number>
+  attacker?: number; hitUnits?: ReadonlySet<number>; canDrag?: (index: number) => boolean
+  onHover: CardHoverHandler
+}) {
+  const side = owner === 0 ? text.battle.myField : text.battle.enemyField
+  const combatTags = Object.values(COMBAT_TAGS)
+
+  return <section className="arena-row" data-side={owner} aria-label={side}>
+    {board.map((unit, index) => {
+      const position = boardPosition(owner, index, board.length)
+      const label = battleMessage(text, BATTLE_MESSAGE_KEY.SLOT, { side, slot: position })
+      const available = enabled(index)
+      const hidden = owner === 1 && unit?.concealedCost !== undefined && !revealedUnits?.has(unit.instanceId)
+      const name = hidden ? text.keywords[CARD_TAG.UNIDENTIFIED].name : unit && text.cards[unit.cardId].name
+      const keywords = hidden ? [] : FIELD_KEYWORDS.filter(tag => unit?.tags.includes(tag))
+
+      return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
+        data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
+        data-keywords={keywords.join(' ') || undefined}
+        aria-description={keywords.map(tag => text.keywords[tag].name).join(' · ') || undefined}
+        data-drag-source={unit && canDrag?.(index) ? BATTLE_SELECTION.ATTACK : undefined}
+        data-attacking={unit && unit.instanceId === attacker ? true : undefined}
+        data-hit={unit && hitUnits?.has(unit.instanceId) ? true : undefined}
+        data-occupied={Boolean(unit)} data-selected={unit !== null && selected === unit.instanceId}
+        data-available={available} onClick={() => { if (available) onSlot(index) }}
+        onPointerEnter={event => {
+          if (unit && !hidden && event.pointerType !== 'touch') {
+            const activeTags = combatTags.filter(tag => unit.tags.includes(tag))
+
+            onHover(unit, event.currentTarget, [...activeTags, ...Object.keys(unit.statuses ?? {})])
+          }
+        }}
+        onPointerLeave={() => onHover()} aria-label={name ? label + ' · ' + name : label}>
+        <span className="arena-slot__index">{position}</span>
+        {hidden ? <UnidentifiedFace cost={unit.concealedCost!} text={text} /> : unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
+      </button>
+    })}
+  </section>
+}

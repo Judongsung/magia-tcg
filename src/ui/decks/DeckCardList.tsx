@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
-import type { CardHoverTarget } from '../shared/cardHoverTarget.ts'
+import type { CardHoverTarget } from '../shared/cards/cardHoverTarget.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { DeckCardEntry } from '../../game/decks/definition.ts'
 import type { PlayerIndex } from '../../game/battle/types.ts'
 import type { GameText } from '../../locales/types.ts'
-import { cardOrder } from '../shared/cardOrder.ts'
-import { CardHoverPreview } from '../shared/CardHoverPreview.tsx'
-import { CardList } from '../shared/CardList.tsx'
+import { cardOrder } from '../shared/cards/cardOrder.ts'
+import { CardHoverPreview } from '../shared/cards/CardHoverPreview.tsx'
+import { CardList } from '../shared/cards/CardList.tsx'
 
 const CARD_ID_PLACEHOLDER = '{id}'
 

@@ -1,13 +1,13 @@
-import { CARD_ZONE } from '../../../constants/effects.ts'
+import { CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
-import { emptySlots } from '../board.ts'
+import { emptySlots } from '../board/board.ts'
 import { applyCardDiscount } from '../cardCost.ts'
-import { matchesCard } from '../conditions.ts'
+import { matchesCard } from '../resolution/conditions.ts'
 import { randomIndex } from '../random.ts'
-import { drawCards } from '../setup.ts'
+import { drawCards } from '../turn/drawCards.ts'
 import type { BattlePlayer } from '../types.ts'
-import { moveCard, pileName } from '../zones.ts'
+import { moveCard, pileName } from '../board/zones.ts'
 import type { EffectHandler } from './types.ts'
 
 function* candidates(player: BattlePlayer, effect: CardEffect) {

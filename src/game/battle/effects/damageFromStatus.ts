@@ -1,7 +1,7 @@
-import { TARGET_PREFIX } from '../../../constants/effects.ts'
-import { DAMAGE_KIND } from '../../../constants/battleMechanics.ts'
-import { dealDamage } from '../damage.ts'
-import { targetStatus } from '../status.ts'
+import { TARGET_PREFIX } from '../../../constants/cards/effects.ts'
+import { DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
+import { dealDamage } from '../combat/damage.ts'
+import { targetStatus } from '../board/status.ts'
 import { resolvedIds } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

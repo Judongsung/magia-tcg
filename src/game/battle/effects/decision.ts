@@ -1,6 +1,6 @@
-import { RESOLUTION_STEP } from '../../../constants/battleEvents.ts'
-import { TRIGGER } from '../../../constants/effects.ts'
-import { automaticSelection, usesAutomaticChoices } from '../autoChoice.ts'
+import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
+import { TRIGGER } from '../../../constants/cards/effects.ts'
+import { automaticSelection, usesAutomaticChoices } from '../resolution/autoChoice.ts'
 import type { EffectContext } from './types.ts'
 import type { EffectSelections } from '../types.ts'
 

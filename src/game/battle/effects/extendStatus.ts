@@ -1,4 +1,4 @@
-import { targetStatus } from '../status.ts'
+import { targetStatus } from '../board/status.ts'
 import { resolvedIds } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

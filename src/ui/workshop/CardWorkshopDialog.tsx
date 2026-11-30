@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { useBackdropDismiss } from '../shared/useBackdropDismiss.ts'
+import { useBackdropDismiss } from '../shared/overlays/useBackdropDismiss.ts'
 
 export function CardWorkshopDialog({ title, message, onCancel, children }: {
   title: string

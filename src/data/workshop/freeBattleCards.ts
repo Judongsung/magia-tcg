@@ -2,7 +2,7 @@ import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { cardsById } from '../cards/index.ts'
 import { draftCardDefinition } from './cardDraft.ts'
-import { draftPreview } from './effectCopy.ts'
+import { draftPreview } from './effects/effectCopy.ts'
 import { loadWorkshopCards } from './savedCards.ts'
 
 export interface FreeBattleCards {

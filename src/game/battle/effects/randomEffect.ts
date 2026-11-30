@@ -1,4 +1,4 @@
-import { RESOLUTION_STEP } from '../../../constants/battleEvents.ts'
+import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 
 import type { EffectHandler } from './types.ts'
 

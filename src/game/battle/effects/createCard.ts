@@ -1,7 +1,7 @@
-import { CARD_ZONE } from '../../../constants/effects.ts'
-import { BATTLE_RULES } from '../../../constants/battle.ts'
+import { CARD_ZONE } from '../../../constants/cards/effects.ts'
+import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { applyCardDiscount } from '../cardCost.ts'
-import { shuffle } from '../setup.ts'
+import { shuffle } from '../random.ts'
 import { effectOwner } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
 import type { GameText } from '../../locales/types.ts'
-import { CardChoiceButton } from '../shared/CardChoiceButton.tsx'
+import { CardChoiceButton } from '../shared/cards/CardChoiceButton.tsx'
 
 export function RewardPicker({ options, maxPicks, text, onConfirm }: {
   options: string[]; maxPicks: number; text: GameText; onConfirm: (ids: string[]) => void

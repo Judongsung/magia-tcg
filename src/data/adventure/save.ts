@@ -1,12 +1,13 @@
 import {
-  ACT_ONE_ENCOUNTERS, ADVENTURE_ACT_COUNT, ADVENTURE_FIRST_ACT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_REWARDS,
+  ADVENTURE_ACT_COUNT, ADVENTURE_FIRST_ACT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_REWARDS,
 } from '../../constants/adventure.ts'
 import { DECK_MODE } from '../../constants/decks.ts'
-import { BATTLE_RULES } from '../../constants/battle.ts'
+import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import type { AdventureRewards } from '../../game/adventure/rewards.ts'
 import { isValidSeed } from '../../game/battle/random.ts'
 import type { AdventureDeck, DeckCardEntry } from '../../game/decks/definition.ts'
 import { deckSize } from '../../game/decks/rules.ts'
+import { ACT_ONE_ENCOUNTERS } from './encounters.ts'
 import { cardsById } from '../cards/index.ts'
 import { officialHeroes, playableOfficialHeroes } from '../heroes/index.ts'
 
