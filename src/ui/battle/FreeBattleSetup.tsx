@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DECK_DIFFICULTY } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes, officialHeroes } from '../../data/heroes/index.ts'
-import { factionOrder, heroesByFaction } from '../shared/factionOrder.ts'
+import { factionOrder, playableHeroesByFaction } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
 import { loadFreeBattleCards, type FreeBattleCards } from '../../data/workshop/freeBattleCards.ts'
 import { HeroPicker } from '../shared/HeroPicker.tsx'
@@ -61,7 +61,11 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
   const labels = text.freeBattle
   const [{ library, loadFailed }, setLibrary] = useState(() =>
     loadDeckLibrary(deck => labels.editedDeckName.replace('{name}', deckName(deck, text)), definitions))
-  const playerDecks = library.filter(deck => isUserDeck(deck) || (deck.official && !deck.retiredOfficial))
+  const playerDecks = library.filter(deck => {
+    const hero = heroes.find(entry => entry.id === deck.heroId)
+
+    return hero && !hero.opponentOnly && (isUserDeck(deck) || (deck.official && !deck.retiredOfficial))
+  })
   const opponentDecks = library.filter(deck => deck.aiOpponent || deck.systemOpponent)
   const [chosenId, setChosenId] = useState(() => ({
     player: playerDecks[0]?.id,
@@ -82,7 +86,7 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart, onSamp
   const current = chosen[side]
   const eligibleDecks = side === DECK_SIDE.PLAYER ? playerDecks : opponentDecks
   const choosingUserDeck = group === DECK_GROUP.USER
-  const heroOptions = heroGroup === HERO_GROUP.OFFICIAL ? heroesByFaction
+  const heroOptions = heroGroup === HERO_GROUP.OFFICIAL ? playableHeroesByFaction
     : heroes.filter(hero => !officialHeroes.includes(hero)).sort(factionOrder)
   const options = choosingUserDeck ? eligibleDecks.filter(isUserDeck) : eligibleDecks
     .filter(deck => !isUserDeck(deck) && (group === DECK_GROUP.PRESET || deck.difficulty === group))

@@ -5,7 +5,7 @@ import { CARD_TYPES, DECK_CARD_TAGS } from '../src/constants/cards.ts'
 import { DECK_LIMITS, DECK_ISSUES } from '../src/constants/decks.ts'
 import { FACTION_ORDER } from '../src/constants/factions.ts'
 import { cardsById } from '../src/data/cards/index.ts'
-import { heroes } from '../src/data/heroes/index.ts'
+import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { createBattle } from '../src/game/battle/index.ts'
 import { resolveMulligan } from '../src/game/battle/setup.ts'
@@ -101,7 +101,7 @@ test('시작 손패 보상은 선후공 모두 멀리건 때 적용되고 교체
 })
 
 test('추가 일반·유일·타 세력 보상이 덱에 반영되고 타 세력 카드로 전투를 시작할 수 있다', () => {
-  for (const hero of heroes) {
+  for (const hero of playableOfficialHeroes) {
     const rest = reachRest(hero.id)
     const size = deckSize(rest.cards)
     const normal = chooseRestReward(rest, 'cards')
@@ -193,7 +193,7 @@ test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보�
   let exhaustedOffers = 0
   let repeatedCommon = false
 
-  for (const hero of heroes) {
+  for (const hero of playableOfficialHeroes) {
     const initial = adventureStartingCards(hero.id)
     let state = startAdventureRewards(hero.id, 44)
     let size = deckSize(initial)

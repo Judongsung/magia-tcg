@@ -8,7 +8,7 @@ import { isValidSeed } from '../../game/battle/random.ts'
 import type { AdventureDeck, DeckCardEntry } from '../../game/decks/definition.ts'
 import { deckSize } from '../../game/decks/rules.ts'
 import { cardsById } from '../cards/index.ts'
-import { officialHeroes } from '../heroes/index.ts'
+import { officialHeroes, playableOfficialHeroes } from '../heroes/index.ts'
 
 const SAVE_KEY = 'magia-tcg.adventure'
 const SAVE_VERSION = 1
@@ -73,7 +73,7 @@ function validCheckpoint(value: unknown): value is AdventureCheckpoint {
   const { run, battle } = value
   const { step } = run
 
-  return officialHeroes.some(hero => hero.id === run.heroId && hero.faction === run.faction)
+  return playableOfficialHeroes.some(hero => hero.id === run.heroId && hero.faction === run.faction)
     && isInteger(run.act, ADVENTURE_FIRST_ACT, ADVENTURE_ACT_COUNT)
     && isInteger(run.battlesWonThisAct, 0, ACT_ONE_ENCOUNTERS.length)
     && isInteger(run.maxHealth, 1) && isInteger(run.healthCap, run.maxHealth)

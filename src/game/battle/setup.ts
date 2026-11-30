@@ -24,7 +24,7 @@ const TURN_START_SEQUENCE = [
 export { shuffle } from './random.ts'
 export { opponent } from './players.ts'
 
-function createPlayer(deck: BattleDeck): BattlePlayer {
+function createPlayer(deck: BattleDeck, owner: PlayerIndex): BattlePlayer {
   const hero = heroes.find(candidate => candidate.id === deck.heroId)
   const handBonus = openingHandBonus(deck)
 
@@ -38,6 +38,8 @@ function createPlayer(deck: BattleDeck): BattlePlayer {
   if (!hero || hero.faction !== deck.faction || !validDeck) {
     throw new Error(`Invalid battle deck: ${deck.id}`)
   }
+
+  if (owner === 0 && hero.opponentOnly) throw new Error(`Opponent-only hero: ${hero.id}`)
 
   const maxHealth = battleHeroHealth(hero, deck)
 
@@ -99,7 +101,7 @@ export function createBattle(
     pendingChoice: null,
     events: [],
     actionSteps: [],
-    players: [createPlayer(decks[0]), createPlayer(decks[1])],
+    players: [createPlayer(decks[0], 0), createPlayer(decks[1], 1)],
     result: null,
   }
 

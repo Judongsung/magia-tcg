@@ -9,7 +9,7 @@ export function HeroCatalog({ text }: { text: GameText }) {
   const [selected, setSelected] = useState(heroesByFaction[0])
 
   return <div className="catalog-body">
-    <HeroPicker text={text} selectedId={selected?.id} onSelect={setSelected} />
+    <HeroPicker options={heroesByFaction} text={text} selectedId={selected?.id} onSelect={setSelected} />
     {selected && <aside className="catalog-detail" aria-label={text.heroes[selected.id].name}>
       <HeroDetails hero={selected} text={text}>
         <ArtViewer src={selected.portraitUrl} name={text.heroes[selected.id].name} labels={text.catalog} />

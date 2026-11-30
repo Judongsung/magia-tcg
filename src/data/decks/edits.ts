@@ -16,7 +16,7 @@ function validate(deck: UserDeck, cards: ReadonlyMap<string, CardDefinition>) {
   const hero = heroes.find(entry => entry.id === deck.heroId)
 
   if (!isUserDeck(deck) || !deck.id || defaults.has(deck.id) || !deck.userName.trim()
-    || !hero || hero.faction !== deck.faction || !Array.isArray(deck.cards)
+    || !hero || hero.opponentOnly || hero.faction !== deck.faction || !Array.isArray(deck.cards)
     || !isCompleteDeck(deck.cards, deck.faction, cards)) {
     throw new Error(`Invalid user deck: ${deck.id}`)
   }

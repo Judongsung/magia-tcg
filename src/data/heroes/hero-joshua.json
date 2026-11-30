@@ -1,0 +1,26 @@
+{
+  "id": "hero-joshua",
+  "faction": "principia",
+  "opponentOnly": true,
+  "maxHealth": 30,
+  "power": {
+    "cost": 0,
+    "effects": [],
+    "passive": {
+      "effects": [],
+      "preventHeroAttackWhile": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1
+        }
+      ]
+    }
+  },
+  "portraitUrl": "assets/cards/principia-missionary-joshua.webp",
+  "portraitCrop": {
+    "x": 0.59,
+    "y": 0,
+    "zoom": 1.1
+  }
+}

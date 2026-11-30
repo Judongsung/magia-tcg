@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { decks, heroes } from '../src/data/index.ts'
+import { decks } from '../src/data/index.ts'
+import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
 import { scenario, addUnit } from './scenario.mjs'
 
@@ -118,7 +119,7 @@ test('기록 회수는 무덤 대상이 있어야 쓸 수 있고, 비용 지불 
 })
 
 test('영웅 10명의 능력을 사용하고 비용과 턴당 사용 한도를 확인한다', () => {
-  for (const hero of heroes) {
+  for (const hero of playableOfficialHeroes) {
     const deck = decks.find(candidate => candidate.heroId === hero.id)
     const state = scenario('emp-recruit', [deck, deck])
     const ally = addUnit(state, 0, 'emp-guard')

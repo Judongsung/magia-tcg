@@ -26,7 +26,7 @@ import { BattleScreen } from '../battle/BattleScreen.tsx'
 import { DeckSidebar } from '../decks/DeckSidebar.tsx'
 import { HeroDetails } from '../shared/HeroDetails.tsx'
 import { HeroPicker } from '../shared/HeroPicker.tsx'
-import { heroesByFaction } from '../shared/factionOrder.ts'
+import { playableHeroesByFaction } from '../shared/factionOrder.ts'
 import { AdventureProgress } from './AdventureProgress.tsx'
 import { RewardPicker } from './RewardPicker.tsx'
 import { RestRewardPicker } from './RestRewardPicker.tsx'
@@ -53,7 +53,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
   const healthTooltipId = useId()
   const run = checkpoint?.run
   const battle = checkpoint?.battle
-  const hero = run ? heroes.find(entry => entry.id === run.heroId) : selectedHero ?? heroesByFaction[0]
+  const hero = run ? heroes.find(entry => entry.id === run.heroId) : selectedHero ?? playableHeroesByFaction[0]
   const labels = text.adventure
   const encounter = encounters[run?.battlesWonThisAct ?? 0]
 

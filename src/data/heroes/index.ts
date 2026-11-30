@@ -5,6 +5,8 @@ import { orderedCatalog } from '../orderedCatalog.ts'
 // Decks without a selected hero use the first eligible hero in catalog order.
 export const officialHeroes = orderedCatalog<HeroDefinition>(heroFiles)
 
+export const playableOfficialHeroes = officialHeroes.filter(hero => !hero.opponentOnly)
+
 export const heroes = [...officialHeroes]
 
 export function setWorkshopHeroes(workshop: HeroDefinition[]) {

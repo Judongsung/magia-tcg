@@ -2,6 +2,7 @@ import { TRIGGER } from './effects.ts'
 
 export const BATTLE_HOOK = {
   COST: 'calculateCost',
+  HERO_ATTACK_TARGET: 'heroAttackTarget',
   DEATH_DESTINATION: 'deathDestination',
   SPELL_PLAYED: TRIGGER.FRIENDLY_SPELL_PLAYED,
   TURN_START: TRIGGER.TURN_START,

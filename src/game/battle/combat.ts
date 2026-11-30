@@ -10,11 +10,14 @@ import { cardsById } from '../../data/cards/index.ts'
 import { grantTag, inFormation } from './auras.ts'
 import { addStat } from './conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
+import { heroCanBeAttacked } from './hooks.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from './history.ts'
 import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex } from './types.ts'
 
 export function attackActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
-  const enemies = state.players[opponent(owner)].board.filter((unit): unit is BattleUnit => unit !== null && unit.health > 0)
+  const defender = opponent(owner)
+  const canTargetHero = heroCanBeAttacked(state, defender)
+  const enemies = state.players[defender].board.filter((unit): unit is BattleUnit => unit !== null && unit.health > 0)
   const visible = enemies.filter(unit => !unit.tags.includes(COMBAT_TAGS.STEALTH))
   const taunts = visible.filter(unit => unit.tags.includes(COMBAT_TAGS.TAUNT))
   const actions: BattleAction[] = []
@@ -30,7 +33,7 @@ export function attackActions(state: BattleState, owner: PlayerIndex): BattleAct
     if (fresh && !charge && !unit.tags.includes(COMBAT_TAGS.RUSH) && !unit.attackReady) continue
 
     for (const defender of defenders) actions.push({ type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: defender.instanceId })
-    if (!linked.length && !taunts.length && (!fresh || charge || (!unit.tags.includes(COMBAT_TAGS.RUSH) && unit.attackReady))) {
+    if (canTargetHero && !linked.length && !taunts.length && (!fresh || charge || (!unit.tags.includes(COMBAT_TAGS.RUSH) && unit.attackReady))) {
       actions.push({ type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: HERO_TARGET })
     }
   }
