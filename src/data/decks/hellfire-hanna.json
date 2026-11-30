@@ -1,7 +1,7 @@
 {
   "id": "hellfire-hanna",
   "faction": "tower",
-  "heroId": "hero-virgil",
+  "heroId": "hero-hanna",
   "systemOpponent": true,
   "hellfireOpponent": true,
   "cards": [

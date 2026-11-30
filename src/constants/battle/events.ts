@@ -48,6 +48,7 @@ export const BATTLE_EVENT = {
   REVEAL: 'reveal',
   ATTACK: 'attack',
   HERO_DAMAGE: 'heroDamage',
+  HERO_DAMAGE_PREVENTED: 'heroDamagePrevented',
   FATIGUE: 'fatigue',
   HERO_HEAL: 'heroHeal',
   RESULT: 'result',

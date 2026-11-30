@@ -132,6 +132,7 @@ export interface BattlePlayer {
   mana: number
   maxMana: number
   fatigue: number
+  damagePreventedTurn?: number
   repairsPerformed: number
   mulliganDone: boolean
   opponentHandRevealed: boolean
@@ -160,7 +161,7 @@ export type BattleLogEvent =
       | typeof BATTLE_EVENT.PROJECT_PROGRESS
       | typeof BATTLE_EVENT.PROJECT_COMPLETE
   }
-  | { kind: typeof BATTLE_EVENT.SHIELD | typeof BATTLE_EVENT.REPAIR; amount: number }
+  | { kind: typeof BATTLE_EVENT.SHIELD | typeof BATTLE_EVENT.REPAIR | typeof BATTLE_EVENT.HERO_DAMAGE_PREVENTED; amount: number }
   | { kind: typeof BATTLE_EVENT.PLAY | typeof BATTLE_EVENT.SUMMON | typeof BATTLE_EVENT.DEATH; cardId: string }
   | { kind: typeof BATTLE_EVENT.REVEAL; cardId: string; instanceId: number }
   | { kind: typeof BATTLE_EVENT.POWER; heroId: string }

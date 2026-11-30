@@ -4,7 +4,7 @@ import { DECK_LIMITS } from '../constants/decks.ts'
 import { BASE_LOCALE } from '../constants/locales.ts'
 import { cardsById } from '../data/cards/index.ts'
 import { heroes } from '../data/heroes/index.ts'
-import { renderRuleText, resolveAbilityText } from './abilityTemplate.ts'
+import { appendPassiveAbilities, renderRuleText, resolveAbilityText } from './abilityTemplate.ts'
 import type { GameText } from './types.ts'
 
 export { BASE_LOCALE }
@@ -99,7 +99,15 @@ export function getGameText(locale = BASE_LOCALE): GameText {
 
     if (!hero) throw new Error(`Unknown localized hero: ${id}`)
 
-    return [id, { ...copy, power: resolveAbilityText(copy.power, hero.power, keywords, id) }]
+    const { passiveText, ...activeText } = copy.power
+
+    if (hero.power.passive && !passiveText?.trim()) throw new Error(`Missing passive power description: ${id}`)
+
+    const active = resolveAbilityText(activeText, hero.power, keywords, id)
+    const passive = passiveText && renderRuleText(passiveText, hero.power, keywords, `${id}.passiveText`)
+    const power = passive ? appendPassiveAbilities(active, [passive.textParts ?? [passive.text]], keywords) : active
+
+    return [id, { ...copy, power }]
   }))
 
   return { ...text, keywords, cards, heroes: heroText }

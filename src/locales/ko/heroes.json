@@ -66,7 +66,8 @@
     "name": "선교사 조슈아",
     "power": {
       "name": "함정 설치",
-      "text": "내 전장에 하수인이 존재하면 공격 대상이 되지 않는다."
+      "text": "",
+      "passiveText": "내 전장에 하수인이 존재하면 공격 대상이 되지 않는다."
     },
     "dialogues": []
   },
@@ -102,6 +103,15 @@
       "가끔은 들판의 바람을 맞으며 생각을 정리하는 것도 좋지.",
       "호오...."
     ]
+  },
+  "hero-hanna": {
+    "name": "트릭스터 한나",
+    "power": {
+      "name": "만화경",
+      "text": "내 {exile} 공간의 비용 {effects.moveCard.filter.maxCost} 이하의 하수인 하나를 빈 아군 전장 칸으로 돌려보낸다.",
+      "passiveText": "상대 턴마다 처음 받는 피해를 무효로 한다."
+    },
+    "dialogues": []
   },
   "hero-abraham": {
     "name": "추기경 아브라함",

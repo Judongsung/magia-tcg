@@ -5,7 +5,7 @@ import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/work
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
 import { statLabel } from '../../../locales/battleText.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
-import { renderRuleText } from '../../../locales/abilityTemplate.ts'
+import { appendPassiveAbilities, renderRuleText } from '../../../locales/abilityTemplate.ts'
 import type { AbilityText, GameText, RuleTextPart } from '../../../locales/types.ts'
 import { draftCardDefinition, type CardDraft } from '../cardDraft.ts'
 
@@ -50,7 +50,8 @@ export function draftPreview(draft: CardDraft, text: GameText) {
 export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'conditions' | 'abilities'> & Partial<Pick<CardDraft, 'effectText' | 'type'>>,
   rules: Parameters<typeof renderRuleText>[1], text: GameText) {
   const labels = text.workshopEffects
-  const supportsContinuous = draft.type === undefined || draft.type === CARD_TYPES.UNIT
+  const heroPower = draft.type === undefined
+  const supportsContinuous = heroPower || draft.type === CARD_TYPES.UNIT
   const ids = new Set<string>()
   const choices: NonNullable<AbilityText['effects']> = {}
 
@@ -63,6 +64,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     for (const group of [...rule.options ?? [], ...rule.branches ?? []]) group.effects.forEach(collectOptions)
   }
   const parts: RuleTextPart[] = draft.effectText ? [draft.effectText] : []
+  const passive: RuleTextPart[][] = []
   const render = (source: string, location: string, usedKeywords?: Set<string>) =>
     renderRuleText(source, rules, text.keywords, location, usedKeywords)
   const describeConditions = (conditions: DraftCondition[] = []) => conditions.map((condition, index) =>
@@ -73,11 +75,18 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       stat: condition.stat ? statLabel(text, condition.stat) : '',
     }, source => render(source, `${draft.id}.conditions.${index}`), text))
   const joinConditions = (conditions: ReturnType<typeof describeConditions>) => conditions.map(item => item.expanded).filter(Boolean).join(', ')
-  const append = (preview: DescriptionPreview) => {
+  const append = (preview: DescriptionPreview, isContinuous = false) => {
     if (!preview.text) return
+
+    const description = preview.textParts ?? [preview.text]
+
+    if (heroPower && isContinuous) {
+      passive.push(description)
+      return
+    }
     if (parts.length) parts.push(' ')
 
-    parts.push(...(preview.textParts ?? [preview.text]))
+    parts.push(...description)
   }
 
   const conditions = describeConditions(draft.conditions)
@@ -96,7 +105,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
 
       const { preview } = renderDescription(abilityTemplate(row, text), tokens, source => render(source, row.id, ids), text)
 
-      if (supportsContinuous) append(preview)
+      if (supportsContinuous) append(preview, row.kind === ABILITY_KIND.CONTINUOUS)
 
       return { ...preview, conditions: [] }
     }
@@ -123,7 +132,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
 
     const { preview } = renderDescription(effectTemplate(row, text), tokens, source => render(source, row.id, ids), text)
 
-    if (row.kind === ABILITY_KIND.TRIGGERED || supportsContinuous) append(preview)
+    if (row.kind === ABILITY_KIND.TRIGGERED || supportsContinuous) append(preview, row.kind === ABILITY_KIND.CONTINUOUS)
 
     return { ...preview, conditions: effectConditions.map(item => item.preview) }
   })
@@ -139,7 +148,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
   const conditionPreviews = conditions.map(item => item.preview)
 
   return {
-    copy,
+    copy: appendPassiveAbilities(copy, passive, text.keywords),
     rows,
     conditions: conditionPreviews,
     valid: conditionPreviews.every(condition => !condition.error)

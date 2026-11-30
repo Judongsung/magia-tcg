@@ -1,6 +1,7 @@
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { TRIGGER } from '../../../constants/cards/effects.ts'
+import { preventHeroDamage } from '../combat/damage.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { checkHeroDefeats } from '../result.ts'
@@ -26,6 +27,8 @@ export function drawCards(state: BattleState, owner: PlayerIndex, count: number)
       continue
     }
     player.fatigue += BATTLE_RULES.FATIGUE_GROWTH
+    if (preventHeroDamage(state, owner, player.fatigue)) continue
+
     recordBattleEvent(state, owner, { kind: BATTLE_EVENT.FATIGUE, amount: player.fatigue }, { targets: [heroSubject(state, owner)] })
     player.health = Math.max(0, player.health - player.fatigue)
   }

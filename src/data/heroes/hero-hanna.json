@@ -1,0 +1,31 @@
+{
+  "id": "hero-hanna",
+  "faction": "tower",
+  "opponentOnly": true,
+  "maxHealth": 30,
+  "power": {
+    "cost": 5,
+    "effects": [
+      {
+        "type": "moveCard",
+        "target": "chosenFriendlyExileCard",
+        "to": "board",
+        "filter": {
+          "type": "unit",
+          "maxCost": 6
+        },
+        "allowExileRecovery": true
+      }
+    ],
+    "passive": {
+      "effects": [],
+      "preventFirstDamageEachEnemyTurn": true
+    }
+  },
+  "portraitUrl": "assets/cards/hanna-trickster.webp",
+  "portraitCrop": {
+    "x": 0.53,
+    "y": 0.151,
+    "zoom": 1.22
+  }
+}
