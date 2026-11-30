@@ -75,6 +75,20 @@ test('반격으로 공격자가 죽거나 금서가 죽고 공격자만 남으�
   assert.equal(result.players[0].board[1].health, 6)
 })
 
+test('금서의 연속 공격은 정체불명 하수인이 엄호하는 감시자들을 후보에서 제외한다', () => {
+  const { state, attacker, tome } = setup()
+  const watchers = { cardId: 'principia-bewildering-phantom', instanceId: state.nextInstanceId++ }
+  const guard = { cardId: 'principia-anatomists-construct', instanceId: state.nextInstanceId++ }
+
+  placeUnit(state, 1, 1, watchers)
+  placeUnit(state, 1, 2, guard)
+  state.randomState = 1
+
+  const result = attack(state, attacker, tome)
+
+  assert.deepEqual(attacks(result).map(entry => entry.target), [tome.instanceId, guard.instanceId, watchers.instanceId])
+})
+
 test('비치명 공격 뒤 효과 피해로 죽거나 금서가 공격을 걸어 반격으로 죽으면 발동하지 않는다', () => {
   const { state, attacker, tome } = setup()
 
