@@ -65,7 +65,7 @@
   "hero-joshua": {
     "name": "선교사 조슈아",
     "power": {
-      "name": "엄호",
+      "name": "함정 설치",
       "text": "내 전장에 하수인이 존재하면 공격 대상이 되지 않는다."
     },
     "dialogues": []

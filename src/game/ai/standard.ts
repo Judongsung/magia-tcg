@@ -2,15 +2,61 @@ import { opponent } from '../battle/players.ts'
 import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { AI_SETTINGS as SCORE } from '../../constants/battle/ai.ts'
 import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET, BATTLE_FIELD } from '../../constants/battle/rules.ts'
-import { EFFECT } from '../../constants/cards/effects.ts'
+import { CARD_TAG } from '../../constants/cards/definition.ts'
+import { EFFECT, TRIGGER } from '../../constants/cards/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { effectiveCardCost } from '../battle/cardCost.ts'
 import { legalBattleActions, previewBattleActions } from '../battle/index.ts'
-import type { BattleAction, BattleState, PlayerIndex } from '../battle/types.ts'
+import type { BattleAction, BattleState, BattleUnit, PlayerIndex } from '../battle/types.ts'
 import { evaluatePosition } from './evaluate.ts'
 import { chooseMulligan } from './mulligan.ts'
 import { planningPosition } from './planning.ts'
 import { strategyFor, type Strategy } from './strategy.ts'
+
+const DEFENDER_TRIGGERS = new Set<string>([
+  TRIGGER.ATTACK_TARGETED,
+  TRIGGER.ATTACK_RESOLVED,
+  TRIGGER.ATTACK_SURVIVED,
+  TRIGGER.KILLED_BY_ATTACK,
+])
+
+function holdsPosition(unit: BattleUnit) {
+  if (unit.concealedCost !== undefined) return true
+
+  const card = cardsById.get(unit.cardId)
+
+  return card?.tags.includes(CARD_TAG.UNIDENTIFIED) &&
+    card.effects.some(effect => effect.trigger !== undefined && DEFENDER_TRIGGERS.has(effect.trigger))
+}
+
+function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions: BattleAction[], holding: Set<number>) {
+  const ready = actions.flatMap(action =>
+    action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET ? [action.attackerId] : [])
+
+  if (!ready.some(id => holding.has(id))) return
+
+  const board = view.players[owner].board
+  const attackers = board.filter((unit): unit is BattleUnit => unit !== null && ready.includes(unit.instanceId))
+  const comboBonus = (unit: BattleUnit) => cardsById.get(unit.cardId)?.comboAttackBonus ?? 0
+
+  // Attack first with units that do not need a previous attack to gain their bonus.
+  attackers.sort((left, right) => comboBonus(left) - comboBonus(right) ||
+    Number(holding.has(left.instanceId)) - Number(holding.has(right.instanceId)))
+
+  let position = view
+  let first: BattleAction | undefined
+
+  for (const unit of attackers) {
+    const preview = previewBattleActions(position, owner, position.randomState, action =>
+      action.type === BATTLE_ACTION.ATTACK && action.attackerId === unit.instanceId && action.target === HERO_TARGET).next()
+
+    if (preview.done) continue
+
+    first ??= preview.value.action
+    position = preview.value.next
+    if (position.result?.winner === owner) return first
+  }
+}
 
 export function decisionOwner(state: BattleState): PlayerIndex {
   return state.pendingChoice?.owner ?? state.pendingSummon?.controller ?? state.active
@@ -72,8 +118,16 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
   }
   if (decisionOwner(state) !== owner) return
 
-  const legal = legalBattleActions(state, owner)
   const own = state.players[owner]
+  const holding = new Set(own.board.flatMap(unit => unit && holdsPosition(unit) ? [unit.instanceId] : []))
+  const actions = legalBattleActions(state, owner)
+  const { view, simulationSeed } = planningPosition(state, owner)
+  const winningAttack = holding.size ? winningHeroAttack(view, owner, actions, holding) : undefined
+
+  if (winningAttack) return winningAttack
+
+  const legal = actions.filter(action =>
+    action.type !== BATTLE_ACTION.ATTACK || !holding.has(action.attackerId))
   const profile = strategyFor(own.deckId)
   const enemy = state.players[opponent(owner)]
   const facePower = legal.reduce((total, action) => {
@@ -83,7 +137,6 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
 
     return total + attacker.attack
   }, 0)
-  const { view, simulationSeed } = planningPosition(state, owner)
   const candidates = shortlist(legal)
   let best: BattleAction | undefined = legal.find(action => action.type === BATTLE_ACTION.END_TURN)
   let bestScore = best ? evaluatePosition(view, owner, profile) : -Infinity
