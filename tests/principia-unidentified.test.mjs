@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_EVENT } from '../src/constants/battle/events.ts'
 import { BATTLE_ACTION, BATTLE_RULES, COMBAT_TAGS, HERO_TARGET } from '../src/constants/battle/rules.ts'
+import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { revealUnit } from '../src/game/battle/board/concealment.ts'
 import { dealDamage } from '../src/game/battle/combat/damage.ts'
@@ -35,13 +36,14 @@ test('요새의 감시자들은 자신의 턴 종료에 공개 여부와 관계�
   placeUnit(state, 0, 3, { cardId: phantom, instanceId: state.nextInstanceId++ })
   placeUnit(state, 1, 0, { cardId: unidentified, instanceId: state.nextInstanceId++ })
   revealUnit(state, 0, state.players[0].board[2])
+  refreshAuras(state)
 
   const afterOwnTurn = applyBattleAction(state, 0, endTurn)
   const afterEnemyTurn = applyBattleAction(afterOwnTurn, 1, endTurn)
 
   assert.equal(afterOwnTurn.players[1].health, enemyHealth - 4)
   assert.equal(afterEnemyTurn.players[1].health, enemyHealth - 4)
-  assert.ok(!afterOwnTurn.players[0].board[0].tags.includes(COMBAT_TAGS.STEALTH))
+  assert.ok(afterOwnTurn.players[0].board[0].tags.includes(COMBAT_TAGS.STEALTH))
 })
 
 test('인체술사의 개조체는 공격으로 사망하면 공격자에게 반격과 별도로 피해 3을 준다', () => {

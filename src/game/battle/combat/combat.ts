@@ -10,7 +10,7 @@ import { cardsById } from '../../../data/cards/index.ts'
 import { grantTag, inFormation } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
-import { heroCanBeAttacked, unitHasAttackProtection } from '../hooks.ts'
+import { heroCanBeAttacked } from '../hooks.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
 import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex, ResolutionStep } from '../types.ts'
 
@@ -19,8 +19,7 @@ type AfterAttackStep = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.AF
 export function attackActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
   const defender = opponent(owner)
   const canTargetHero = heroCanBeAttacked(state, defender)
-  const enemies = state.players[defender].board.filter((unit): unit is BattleUnit =>
-    unit !== null && unit.health > 0 && !unitHasAttackProtection(state, defender, unit.instanceId))
+  const enemies = state.players[defender].board.filter((unit): unit is BattleUnit => unit !== null && unit.health > 0)
   const visible = enemies.filter(unit => !unit.tags.includes(COMBAT_TAGS.STEALTH))
   const taunts = visible.filter(hasActiveTaunt)
   const actions: BattleAction[] = []
@@ -82,7 +81,7 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
   addStat(player, STAT.ATTACKS)
   addStat(player, STAT.TURN_ATTACKS)
   attacker.attacked = true
-  loseTag(attacker, COMBAT_TAGS.STEALTH)
+  loseTag(attacker, COMBAT_TAGS.STEALTH, { keepAura: true })
 
   if (defender) queueTrigger(state, defenderOwner, defender, TRIGGER.ATTACK_TARGETED, { eventSourceId: attackerId })
   state.actionSteps.unshift({ kind: RESOLUTION_STEP.COMBAT_DAMAGE, owner, attackerId, target, comboBonus, defenderOwner })

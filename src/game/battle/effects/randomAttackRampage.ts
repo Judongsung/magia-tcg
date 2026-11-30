@@ -1,7 +1,6 @@
 import { PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { resolveAttack } from '../combat/combat.ts'
-import { unitHasAttackProtection } from '../hooks.ts'
 import { randomIndex } from '../random.ts'
 import type { BattleState, CaptureBattleCheckpoint, ResolutionStep } from '../types.ts'
 import { unitTargets } from './targets.ts'
@@ -34,8 +33,7 @@ export function resolveRampageAttack(state: BattleState, step: RampageAttack, ca
   if (!attacker || attacker.health <= 0) return
 
   const targets = PLAYER_INDICES.flatMap(side => state.players[side].board.flatMap(unit =>
-    unit && unit.health > 0 && unit !== attacker && !unitHasAttackProtection(state, side, unit.instanceId)
-      ? [{ owner: side, id: unit.instanceId }] : []))
+    unit && unit.health > 0 && unit !== attacker ? [{ owner: side, id: unit.instanceId }] : []))
 
   if (!targets.length) return
 
