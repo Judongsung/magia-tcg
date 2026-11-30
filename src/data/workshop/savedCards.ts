@@ -1,3 +1,4 @@
+import { createDraftLibrary } from './draftLibrary.ts'
 import { ART_ZOOM } from '../../constants/artwork.ts'
 import { isBoardEvent } from '../../constants/battle/hooks.ts'
 import { EFFECT_SIDE } from '../../constants/cards/effects.ts'
@@ -94,58 +95,30 @@ export function parseWorkshopCard(value: unknown): CardDraft {
     row.kind === ABILITY_KIND.TRIGGERED && isBoardEvent(row.rule.trigger) ? { ...row, kind: ABILITY_KIND.CONTINUOUS } : row) }
 }
 
-export function loadWorkshopCards(): CardDraft[] {
-  const raw = localStorage.getItem(STORAGE_KEY)
-
-  if (raw === null) return []
-
-  const records: unknown = JSON.parse(raw)
-
-  if (!Array.isArray(records)) throw new Error('Invalid saved workshop card list')
-
-  const cards = records.map(parseWorkshopCard)
-
-  if (new Set(cards.map(card => card.id)).size !== cards.length) throw new Error('Duplicate saved workshop card ID')
-
-  return cards
-}
-
-function writeWorkshopCards(cards: CardDraft[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(cards))
-
-  return cards
-}
+const library = createDraftLibrary(STORAGE_KEY, parseWorkshopCard)
+export const loadWorkshopCards = library.list
 
 export function saveWorkshopCard(card: CardDraft) {
   if (!isCardDraft(card)) throw new Error('Invalid workshop card')
 
-  const saved = loadWorkshopCards()
-  const cards = saved.some(entry => entry.id === card.id)
-    ? saved.map(entry => entry.id === card.id ? { ...card, includedInGame: entry.includedInGame } : entry)
-    : [...saved, card]
-
-  return writeWorkshopCards(cards)
+  return library.update(card.id, previous => previous ? { ...card, includedInGame: previous.includedInGame } : card)
 }
 
 export function setWorkshopCardIncluded(cardId: string, includedInGame: boolean) {
-  const cards = loadWorkshopCards()
-  const index = cards.findIndex(card => card.id === cardId)
+  return library.update(cardId, card => {
+    if (!card) throw new Error(`Unknown workshop card: ${cardId}`)
 
-  if (index < 0) throw new Error(`Unknown workshop card: ${cardId}`)
-
-  cards[index] = { ...cards[index], includedInGame }
-
-  return writeWorkshopCards(cards)
+    return { ...card, includedInGame }
+  })
 }
 
 export function addWorkshopCard(card: CardDraft) {
-  const cards = loadWorkshopCards()
+  const draft = parseWorkshopCard(card)
+  const cards = library.update(draft.id, previous => previous ?? draft)
 
-  if (cards.some(entry => entry.id === card.id)) return { cards, added: false }
-
-  return { cards: writeWorkshopCards([...cards, card]), added: true }
+  return { cards, added: cards.includes(draft) }
 }
 
 export function deleteWorkshopCard(cardId: string) {
-  return writeWorkshopCards(loadWorkshopCards().filter(card => card.id !== cardId))
+  return library.update(cardId, () => undefined)
 }

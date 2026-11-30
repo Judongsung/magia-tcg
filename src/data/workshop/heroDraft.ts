@@ -1,3 +1,4 @@
+import { createDraftLibrary } from './draftLibrary.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
@@ -62,60 +63,37 @@ export function validHero(value: unknown): value is HeroDraft {
     && hero.abilities.every(row => row.kind === ABILITY_KIND.CONTINUOUS || (row.kind === ABILITY_KIND.TRIGGERED && row.rule.trigger === TRIGGER.PLAY))
 }
 
-export function loadHeroDrafts(): HeroDraft[] {
-  const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]')
+const library = createDraftLibrary(STORAGE_KEY, value => {
+  if (!validHero(value)) throw new Error('Invalid workshop hero')
 
-  if (!Array.isArray(saved) || !saved.every(validHero) || new Set(saved.map(hero => hero.id)).size !== saved.length) {
-    throw new Error('Invalid workshop hero library')
-  }
-
-  return saved
-}
+  return value
+})
+export const loadHeroDrafts = library.list
 
 export function saveHeroDraft(draft: HeroDraft) {
   if (!validHero(draft)) throw new Error('Invalid workshop hero')
 
-  const heroes = loadHeroDrafts()
-  const index = heroes.findIndex(hero => hero.id === draft.id)
-
-  if (index < 0) heroes.push(draft)
-  else heroes[index] = { ...draft, includedInGame: heroes[index].includedInGame }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes))
-
-  return heroes
+  return library.update(draft.id, previous => previous ? { ...draft, includedInGame: previous.includedInGame } : draft)
 }
 
 export function deleteHeroDraft(id: string) {
-  const heroes = loadHeroDrafts().filter(hero => hero.id !== id)
-
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes))
-
-  return heroes
+  return library.update(id, () => undefined)
 }
 
 export function addHeroDraft(draft: HeroDraft) {
   if (!validHero(draft)) throw new Error('Invalid workshop hero')
 
-  const heroes = loadHeroDrafts()
+  const heroes = library.update(draft.id, previous => previous ?? draft)
 
-  if (heroes.some(hero => hero.id === draft.id)) return { heroes, added: false }
-
-  heroes.push(draft)
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes))
-
-  return { heroes, added: true }
+  return { heroes, added: heroes.includes(draft) }
 }
 
 export function setWorkshopHeroIncluded(heroId: string, includedInGame: boolean) {
-  const heroes = loadHeroDrafts()
-  const index = heroes.findIndex(hero => hero.id === heroId)
+  return library.update(heroId, hero => {
+    if (!hero) throw new Error(`Unknown workshop hero: ${heroId}`)
 
-  if (index < 0) throw new Error(`Unknown workshop hero: ${heroId}`)
-
-  heroes[index] = { ...heroes[index], includedInGame }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(heroes))
-
-  return heroes
+    return { ...hero, includedInGame }
+  })
 }
 
 export function heroDefinition(draft: HeroDraft): HeroDefinition {
@@ -155,11 +133,24 @@ export function heroPowerPreview(draft: HeroDraft, text: GameText) {
 
 export function withWorkshopHeroes(base: GameText) {
   try {
-    const drafts = loadHeroDrafts().filter(hero => hero.includedInGame !== false)
+    const drafts = loadHeroDrafts().entries.filter(hero => hero.includedInGame !== false)
     const localized = heroEditorText(base)
-    const copies = drafts.map(hero => [hero.id, { name: hero.name, dialogues: hero.dialogues, power: heroPowerPreview(hero, localized).copy }])
+    const included = drafts.flatMap(hero => {
+      try {
+        const preview = heroPowerPreview(hero, localized)
 
-    setWorkshopHeroes(drafts.map(heroDefinition))
+        if (!preview.valid) throw new Error(`Invalid workshop hero description: ${hero.id}`)
+
+        return [{ definition: heroDefinition(hero), copy: { name: hero.name, dialogues: hero.dialogues, power: preview.copy } }]
+      } catch (error) {
+        console.error('Could not include workshop hero', hero.id, error)
+
+        return []
+      }
+    })
+    const copies = included.map(entry => [entry.definition.id, entry.copy])
+
+    setWorkshopHeroes(included.map(entry => entry.definition))
 
     return { ...base, heroes: { ...base.heroes, ...Object.fromEntries(copies) } }
   } catch (error) {
