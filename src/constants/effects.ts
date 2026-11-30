@@ -13,6 +13,7 @@ export const TARGET_PREFIX = {
 
 export const EFFECT = {
   DAMAGE: 'damage',
+  RANDOM_ATTACK_RAMPAGE: 'randomAttackRampage',
   HEAL: 'heal',
   REPAIR: 'repair',
   BUFF: 'buff',
@@ -73,6 +74,7 @@ export const TRIGGER = {
   PROJECT: 'onProjectComplete',
   TURN_START: 'turnStart',
   TURN_END: 'turnEnd',
+  KILLED_BY_ATTACK: 'onKilledByAttack',
   ATTACK_TARGETED: 'onAttackTargeted',
   TAKE_DAMAGE: 'onTakeDamage',
   FRIENDLY_SPELL_PLAYED: 'onFriendlySpellPlayed',

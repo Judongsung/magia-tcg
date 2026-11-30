@@ -30,6 +30,7 @@ import { exile } from './exile.ts'
 import { extendStatus } from './extendStatus.ts'
 import { grantTag } from './grantTag.ts'
 import { moveCard } from './moveCard.ts'
+import { randomAttackRampage } from './randomAttackRampage.ts'
 import { randomEffect } from './randomEffect.ts'
 import { reduceRandomHandCost } from './reduceRandomHandCost.ts'
 import { removeNegativeStatuses } from './removeNegativeStatuses.ts'
@@ -44,6 +45,7 @@ import type { EffectHandler } from './types.ts'
 type EffectKey = (typeof EFFECT)[keyof typeof EFFECT]
 
 const EFFECT_HANDLERS = {
+  [EFFECT.RANDOM_ATTACK_RAMPAGE]: randomAttackRampage,
   [EFFECT.DAMAGE]: damage,
   [EFFECT.HEAL]: heal,
   [EFFECT.REPAIR]: repair,

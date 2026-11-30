@@ -1,0 +1,44 @@
+import { PLAYER_INDICES } from '../../../constants/battle.ts'
+import { RESOLUTION_STEP } from '../../../constants/battleEvents.ts'
+import { resolveAttack } from '../combat.ts'
+import { randomIndex } from '../random.ts'
+import type { BattleState, ResolutionStep } from '../types.ts'
+import { unitTargets } from './targets.ts'
+import type { EffectHandler } from './types.ts'
+
+type RampageAttack = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.RAMPAGE_ATTACK }>
+
+export const randomAttackRampage: EffectHandler = {
+  apply(context) {
+    const { state } = context
+
+    for (const attacker of unitTargets(context)) {
+      const attackerId = attacker.instanceId
+      const pending = state.actionSteps.some(step => step.kind === RESOLUTION_STEP.RAMPAGE_ATTACK && step.attackerId === attackerId)
+
+      if (pending || attacker.health <= 0) continue
+
+      const owner = state.players[0].board.includes(attacker) ? 0 : 1
+      const afterAttack = state.actionSteps.findIndex(step => step.kind === RESOLUTION_STEP.AFTER_ATTACK && step.attackerId === attackerId)
+
+      state.actionSteps.splice(afterAttack + 1, 0, { kind: RESOLUTION_STEP.RAMPAGE_ATTACK, owner, attackerId })
+    }
+  },
+}
+
+export function resolveRampageAttack(state: BattleState, step: RampageAttack) {
+  const { owner, attackerId } = step
+  const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
+
+  if (!attacker || attacker.health <= 0) return
+
+  const targets = PLAYER_INDICES.flatMap(side => state.players[side].board.flatMap(unit =>
+    unit && unit.health > 0 && unit !== attacker ? [{ owner: side, id: unit.instanceId }] : []))
+
+  if (!targets.length) return
+
+  const target = targets[randomIndex(state, targets.length)]
+
+  state.actionSteps.unshift(step)
+  resolveAttack(state, owner, attackerId, target.id, target.owner)
+}

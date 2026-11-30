@@ -1,0 +1,16 @@
+{
+  "id": "principia-infi-forbidden-tome",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 6,
+  "attack": 0,
+  "health": 4,
+  "tags": ["unique", "unidentified", "principia"],
+  "effects": [
+    {
+      "trigger": "onKilledByAttack",
+      "type": "randomAttackRampage",
+      "target": "eventSourceUnit"
+    }
+  ]
+}

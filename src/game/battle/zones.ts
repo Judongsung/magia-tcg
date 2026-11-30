@@ -33,8 +33,11 @@ export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number)
   const player = state.players[owner]
   const unit = player.board[slot]!
 
+  const rampage = state.actionSteps.findIndex(step => step.kind === RESOLUTION_STEP.RAMPAGE_ATTACK && step.attackerId === unit.instanceId)
+
   deactivateAbilities(state, unit.instanceId)
   player.board[slot] = null
+  if (rampage >= 0) state.actionSteps.splice(rampage, 1)
   if (unit.links?.length) {
     const targets = unit.links.map(id => historySubject(state, owner, id)).filter(subject => subject !== undefined)
 

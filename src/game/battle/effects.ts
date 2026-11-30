@@ -5,6 +5,7 @@ import { cardsById } from '../../data/cards/index.ts'
 import { designatedSlot, refreshAuras } from './auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
 import { emptySlots } from './board.ts'
+import { resolveRampageAttack } from './effects/randomAttackRampage.ts'
 import { afterAttack, resolveCombatDamage } from './combat.ts'
 import { conditionsMet } from './conditions.ts'
 import { collectDeaths } from './deaths.ts'
@@ -78,7 +79,8 @@ type StepHandlers = {
 }
 
 const STEP_HANDLERS: StepHandlers = {
-  [RESOLUTION_STEP.COMBAT_DAMAGE]: (state, step) => resolveCombatDamage(state, step.owner, step.attackerId, step.target, step.comboBonus),
+  [RESOLUTION_STEP.RAMPAGE_ATTACK]: (state, step) => resolveRampageAttack(state, step),
+  [RESOLUTION_STEP.COMBAT_DAMAGE]: (state, step) => resolveCombatDamage(state, step.owner, step.attackerId, step.target, step.comboBonus, step.defenderOwner),
   [RESOLUTION_STEP.AFTER_ATTACK]: (state, step) => afterAttack(state, step.owner, step.attackerId, step.killed),
   [RESOLUTION_STEP.TURN]: turnStep,
   [RESOLUTION_STEP.BLAST]: (state, step) => damageHero(state, step.owner, step.amount, false, step.damageSource),
@@ -150,6 +152,7 @@ function resolveStep<Kind extends keyof StepByKind>(
 
 export function runEffects(state: BattleState) {
   let processed = 0
+  let lowestRampageHealth = Infinity
 
   while (!state.result && !state.pendingChoice) {
     if (++processed > BATTLE_RULES.EVENT_LIMIT) throw new Error('Battle resolution exceeded its event limit')
@@ -167,6 +170,16 @@ export function runEffects(state: BattleState) {
     const step = queue.shift()
 
     if (!step) break
+    if (step.kind === RESOLUTION_STEP.RAMPAGE_ATTACK) {
+      // A long combat with steadily falling health is making progress, even across many queued triggers.
+      const units = state.players.flatMap(player => player.board)
+      const health = units.reduce((sum, unit) => sum + (unit?.health ?? 0), 0)
+
+      if (health < lowestRampageHealth) {
+        lowestRampageHealth = health
+        processed = 0
+      }
+    }
     if (step.kind === RESOLUTION_STEP.EFFECT && !conditionsMet(state, step.owner, step.effect.conditions)) continue
 
     resolveStep(state, step, queue)

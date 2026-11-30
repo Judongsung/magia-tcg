@@ -45,6 +45,7 @@ const P = RULE_PARAM
 const simple: EffectSpec = { targets: [], numbers: [] }
 const count = { targets: [], numbers: [F.AMOUNT], maxCount: MAX_EFFECT_CARD_COUNT }
 const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
+  [EFFECT.RANDOM_ATTACK_RAMPAGE]: { targets: UNIT_TARGETS, numbers: [] },
   [EFFECT.DAMAGE]: { targets: CHARACTERS, numbers: [F.AMOUNT] },
   [EFFECT.HEAL]: { targets: HERO_TARGETS, numbers: [F.AMOUNT] },
   [EFFECT.REPAIR]: { targets: UNIT_TARGETS, numbers: [F.AMOUNT] },
@@ -118,7 +119,7 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
   if (type === CARD_TYPES.EQUIPMENT) return [...common, TRIGGER.EQUIP, TRIGGER.UNEQUIP]
 
   return type === CARD_TYPES.UNIT ? [...common, TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END,
-    TRIGGER.ATTACK_TARGETED, TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
+    TRIGGER.KILLED_BY_ATTACK, TRIGGER.ATTACK_TARGETED, TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
 }
 
 export function referenceCards(type: string) {
