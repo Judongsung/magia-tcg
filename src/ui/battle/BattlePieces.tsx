@@ -17,6 +17,7 @@ import { deckName } from '../decks/deckName.ts'
 
 type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) => void
 
+const UNIDENTIFIED_ART_PATH = 'assets/cards/unidentified.webp'
 const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH]
 
 export function HeroBanner({ deck, player, side, text, target, hit, onTarget, onPower, canPower }: {
@@ -90,6 +91,7 @@ function DebuffBadges({ statuses, text }: { statuses?: StatusStore; text: GameTe
 
 export function UnidentifiedFace({ cost, text }: { cost: number; text: GameText }) {
   return <span className="arena-face arena-face--unidentified">
+    <AssetImage assetPath={UNIDENTIFIED_ART_PATH} draggable={false} />
     <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>
     <span className="arena-face__foot">
       <small>{text.cardFrame.types[CARD_TYPES.UNIT]}</small>
