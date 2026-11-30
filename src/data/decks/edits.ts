@@ -1,7 +1,7 @@
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import { heroes } from '../heroes/index.ts'
 import type { DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
-import { isCompleteDeck } from '../../game/decks/rules.ts'
+import { deckIssue } from '../../game/decks/rules.ts'
 import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
 import { orderedUserDecks } from '../../game/decks/userDeckOrder.ts'
 import { decks } from './index.ts'
@@ -17,7 +17,7 @@ function validate(deck: UserDeck, cards: ReadonlyMap<string, CardDefinition>) {
 
   if (!isUserDeck(deck) || !deck.id || defaults.has(deck.id) || !deck.userName.trim()
     || !hero || hero.opponentOnly || hero.faction !== deck.faction || !Array.isArray(deck.cards)
-    || !isCompleteDeck(deck.cards, deck.faction, cards)) {
+    || deckIssue(deck.cards, deck.faction, cards) !== null) {
     throw new Error(`Invalid user deck: ${deck.id}`)
   }
 }

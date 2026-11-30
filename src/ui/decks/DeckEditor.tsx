@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { CardCountChange, UserDeck, DeckIssue } from '../../game/decks/definition.ts'
 import { DECK_LIMITS, DECK_ISSUES } from '../../constants/decks.ts'
-import { canBuildWith, changeCardCount, deckIssue, isCompleteDeck } from '../../game/decks/rules.ts'
+import { canBuildWith, changeCardCount, deckIssue } from '../../game/decks/rules.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardLibrary } from '../collection/CardLibrary.tsx'
 import { DeckSidebar } from './DeckSidebar.tsx'
@@ -22,7 +22,7 @@ export function DeckEditor({ deck, sideLabel, text, definitions, workshopCardIds
   const [name, setName] = useState(deck.userName)
   const [message, setMessage] = useState('')
   const pool = useMemo(() => [...definitions.values()].filter(card => canBuildWith(card, deck.faction)), [definitions, deck.faction])
-  const complete = isCompleteDeck(entries, deck.faction, definitions)
+  const canSave = deckIssue(entries, deck.faction, definitions) === null
 
   function explain(issue: DeckIssue) {
     const label = text.freeBattle.issues[issue]
@@ -63,7 +63,7 @@ export function DeckEditor({ deck, sideLabel, text, definitions, workshopCardIds
           nameField={<input aria-label={text.freeBattle.deckName} value={name} onChange={event => setName(event.target.value)} />}
           onRemove={id => change(id, -1)} />
         <p className="deck-editor-status" role="status">{message}</p>
-        <button type="button" className="menu-button" disabled={!complete} onClick={finish}>{text.freeBattle.done}</button>
+        <button type="button" className="menu-button" disabled={!canSave} onClick={finish}>{text.freeBattle.done}</button>
         <button type="button" className="menu-button" onClick={onBack}>{text.title.previous}</button>
       </div>
     </section>
