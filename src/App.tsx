@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import type { WorkshopEditor } from './constants/workshop.ts'
 import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
 import { registerBattleCards } from './data/cards/index.ts'
 import type { FreeBattleCards } from './data/workshop/freeBattleCards.ts'
@@ -26,6 +27,7 @@ const baseText = getGameText(document.documentElement.lang)
 const initialText = withWorkshopHeroes(baseText)
 
 const SAMPLE_QUERY_KEY = 'sample'
+const WORKSHOP_MENU = 'menu'
 
 type BattleSession = (
   { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks }
@@ -36,7 +38,7 @@ export default function App() {
   const [text, setText] = useState(initialText)
   const [adventuring, setAdventuring] = useState(false)
   const [training, setTraining] = useState(false)
-  const [workshopOpen, setWorkshopOpen] = useState(false)
+  const [workshop, setWorkshop] = useState<WorkshopEditor | typeof WORKSHOP_MENU | null>(null)
   const [battle, setBattle] = useState<BattleSession | null>(() => {
     if (!import.meta.env.DEV) return null
 
@@ -63,6 +65,11 @@ export default function App() {
     setBattle(null)
   }
 
+  function leaveWorkshop(next: typeof WORKSHOP_MENU | null) {
+    setText(withWorkshopHeroes(baseText))
+    setWorkshop(next)
+  }
+
   if (battle?.mode === SESSION_MODE.SAMPLE && BattlePreview) {
     return <Suspense fallback={<p role="status">{text.battle.preview}</p>}>
       <BattlePreview decks={battle.decks} fromOpening={battle.fromOpening} text={battle.text ?? text} onBack={leaveBoard} />
@@ -87,16 +94,15 @@ export default function App() {
     </Suspense>
   }
 
-  if (workshopOpen) {
+  if (workshop && workshop !== WORKSHOP_MENU) {
     return <Suspense fallback={<p role="status">{text.title.workshop}</p>}>
-      <WorkshopScreen text={text} onBack={() => {
-        setText(withWorkshopHeroes(baseText))
-        setWorkshopOpen(false)
-      }} />
+      <WorkshopScreen text={text} editor={workshop} onBack={() => leaveWorkshop(WORKSHOP_MENU)}
+        onBackToTitle={() => leaveWorkshop(null)} />
     </Suspense>
   }
 
   return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onTutorial={() => setTraining(true)} onStart={startFreeBattle}
-    onWorkshop={() => setWorkshopOpen(true)}
+    openWorkshopMenu={workshop === WORKSHOP_MENU} onWorkshop={setWorkshop}
+    onCloseWorkshopMenu={() => setWorkshop(current => current === WORKSHOP_MENU ? null : current)}
     onSample={import.meta.env.DEV ? (decks, cards) => startFreeBattle(decks, cards, true) : undefined} />
 }

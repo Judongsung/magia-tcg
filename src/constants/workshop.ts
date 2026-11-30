@@ -1,5 +1,8 @@
 import { INLINE_ART_MIME_TYPE, PNG_MIME_TYPE } from './assets.ts'
 
+export const WORKSHOP_EDITOR = { CARD: 'createCard', HERO: 'createHero' } as const
+export type WorkshopEditor = typeof WORKSHOP_EDITOR[keyof typeof WORKSHOP_EDITOR]
+
 export const ABILITY_KIND = { TRIGGERED: 'triggered', CONTINUOUS: 'continuous', REPLACEMENT: 'replacement' } as const
 export const CONTINUOUS_EFFECT = { COST_INCREASE: 'costIncrease', COST_DECREASE: 'costDecrease' } as const
 export type ContinuousEffect = typeof CONTINUOUS_EFFECT[keyof typeof CONTINUOUS_EFFECT]

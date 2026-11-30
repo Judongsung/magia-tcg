@@ -89,7 +89,8 @@
 
 .title-panel::backdrop { background: rgb(0 0 0 / 75%); }
 .title-panel h2 { margin: 0; font-size: 1.4rem; }
-.encyclopedia-menu { display: grid; gap: .45rem; margin-top: 1rem; }
+.title-panel .title-menu { width: 100%; margin: 1rem 0 0; }
+.title-panel__actions { display: grid; gap: .45rem; margin-top: 1rem; }
 .title-panel p, .size-setting { margin: 1.25rem 0; line-height: 1.65; }
 .size-setting { display: flex; align-items: center; gap: .55rem; cursor: pointer; }
 .size-setting input { width: 1.1rem; height: 1.1rem; accent-color: var(--foreground); }
