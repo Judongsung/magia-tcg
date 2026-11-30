@@ -12,5 +12,6 @@
       "type": "randomAttackRampage",
       "target": "eventSourceUnit"
     }
-  ]
+  ],
+  "artUrl": "assets/cards/principia-infi-forbidden-tome.webp"
 }
