@@ -20,6 +20,7 @@ export const EFFECT = {
   DRAW: 'draw',
   DRAW_TO_HAND_LIMIT: 'drawToHandLimit',
   GAIN_MANA: 'gainMana',
+  GAIN_EMPTY_MANA_CRYSTAL: 'gainEmptyManaCrystal',
   CHOOSE_ONE: 'chooseOne',
   CREATE_CARD: 'createCard',
   SEARCH_CARD: 'searchCard',
@@ -76,7 +77,9 @@ export const TRIGGER = {
   TURN_END: 'turnEnd',
   KILLED_BY_ATTACK: 'onKilledByAttack',
   ATTACK_TARGETED: 'onAttackTargeted',
+  ATTACK_RESOLVED: 'onAttackResolved',
   COMBAT_SURVIVED: 'onCombatSurvived',
+  ATTACK_SURVIVED: 'onAttackSurvived',
   TAKE_DAMAGE: 'onTakeDamage',
   FRIENDLY_SPELL_PLAYED: 'onFriendlySpellPlayed',
 } as const

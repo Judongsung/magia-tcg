@@ -48,6 +48,7 @@ export interface CardEffect extends CardRule {
   type: string
   trigger?: string
   amount?: number
+  amountPerFriendlyUnit?: CardFilter
   drawOnSuccess?: number
   attack?: number
   health?: number
@@ -59,7 +60,9 @@ export interface CardEffect extends CardRule {
   side?: string
   to?: string
   fromZones?: string[]
+  combineSearchZones?: boolean
   fallbackDraw?: number
+  costIncrease?: number
   costReduction?: number
   minimumCost?: number
   oncePerGameKey?: string

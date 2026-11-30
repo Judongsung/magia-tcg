@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { BATTLE_RULES } from '../src/constants/battle/rules.ts'
 import { decks } from '../src/data/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
+import { placeUnit } from '../src/game/battle/board/board.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
 import { scenario, addUnit } from './scenario.mjs'
 
@@ -159,6 +161,64 @@ test('소급 프로젝트는 착수 시점에 보상을 한 번만 지급하고 
   assert.equal(owner.hand.filter(entry => entry.cardId === 'principia-utility-drone').length, 2)
   assert.ok(legalBattleActions(done, 0).every(action => action.type !== 'start-project'))
   assert.equal(pass(pass(done)).players[0].hand.filter(entry => entry.cardId === 'principia-utility-drone').length, 2)
+})
+
+test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 빈 마나 수정 하나를 한 번 얻는다', () => {
+  const city = 'principia-city-labyrinth'
+  const tome = 'principia-infi-forbidden-tome'
+  const yokai = 'principia-unleashed-yokai'
+  let state = play(scenario(tome))
+
+  function playFromHand(cardId) {
+    const instanceId = state.nextInstanceId++
+
+    state.players[0].hand.push({ cardId, instanceId })
+    state = play(state, instanceId)
+  }
+
+  playFromHand(city)
+  assert.equal(state.players[0].project.progress, 0)
+
+  placeUnit(state, 0, 1, { cardId: tome, instanceId: state.nextInstanceId++ })
+  playFromHand('emp-recruit')
+  assert.equal(state.players[0].project.progress, 0)
+
+  state.players[0].mana = 6
+  playFromHand(yokai)
+  assert.equal(state.players[0].project.progress, 1)
+  assert.equal(state.players[0].project.completed, false)
+
+  state.players[0].mana = 7
+  const previousMaxMana = state.players[0].maxMana
+
+  playFromHand(tome)
+  assert.equal(state.players[0].project.progress, 2)
+  assert.equal(state.players[0].project.completed, true)
+  assert.equal(state.players[0].maxMana, previousMaxMana + 1)
+  assert.equal(state.players[0].mana, 1)
+
+  state.players[0].mana = 6
+  playFromHand(yokai)
+  assert.equal(state.players[0].maxMana, previousMaxMana + 1)
+  assert.equal(state.history.filter(entry => entry.kind === 'projectComplete').length, 1)
+})
+
+test('도시 미궁은 마나 수정이 상한에 도달해도 완료되며 마나를 충전하지 않는다', () => {
+  let state = play(scenario('principia-city-labyrinth'))
+  const cardId = 'principia-unleashed-yokai'
+
+  state.players[0].maxMana = BATTLE_RULES.MANA_LIMIT
+  for (let index = 0; index < 2; index++) {
+    const instanceId = state.nextInstanceId++
+
+    state.players[0].mana = 6
+    state.players[0].hand.push({ cardId, instanceId })
+    state = play(state, instanceId)
+  }
+
+  assert.equal(state.players[0].project.completed, true)
+  assert.equal(state.players[0].maxMana, BATTLE_RULES.MANA_LIMIT)
+  assert.equal(state.players[0].mana, 0)
 })
 
 test('폭독은 하수인이 죽을 때 남아 있는 중독 중첩만큼 조종자에게 피해를 준다', () => {

@@ -8,6 +8,7 @@ import { cardSubject, historySubject, recordBattleEvent } from '../history.ts'
 import { CARD_ZONE, TRIGGER } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
+import { applyCardCostAdjustment } from '../cardCost.ts'
 import { designatedSlot, refreshAuras } from './auras.ts'
 import { emptySlots, placeUnit } from './board.ts'
 import { addStat, conditionsMet } from '../resolution/conditions.ts'
@@ -79,6 +80,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
       if (fixed !== undefined && !open.includes(fixed)) return false
       if (replace && !player.board.some(existing => existing && existing.cardId !== entry.cardId)) return false
 
+      applyCardCostAdjustment(entry, effect)
       state.pendingSummon = { controller, boardOwner: owner, cardId: card.id, remaining: 1, placedSlots: [],
         entry, transform: effect.summonTransform, replace }
 
@@ -99,6 +101,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     else if (from) player[from].splice(player[from].indexOf(entry), 1)
 
     delete moved.returnTurn
+    applyCardCostAdjustment(moved, effect)
     if (effect.nextUseCostReduction) moved.nextUseCostReduction = Math.max(moved.nextUseCostReduction ?? 0, effect.nextUseCostReduction)
     if (effect.nextUseMinimumCost) moved.nextUseMinimumCost = Math.max(moved.nextUseMinimumCost ?? 0, effect.nextUseMinimumCost)
     if (effect.to === CARD_ZONE.EXILE) {

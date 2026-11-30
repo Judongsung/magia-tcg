@@ -29,7 +29,9 @@ export function effectiveCardCost(entry: BattleCard, card: CardDefinition, state
   return Math.max(minimum, nextFloor, permanent - (entry.nextUseCostReduction ?? 0))
 }
 
-export function applyCardDiscount(entry: BattleCard, effect: CardEffect) {
-  if (effect.costReduction) entry.costAdjustment = (entry.costAdjustment ?? 0) - effect.costReduction
+export function applyCardCostAdjustment(entry: BattleCard, effect: CardEffect) {
+  const adjustment = (effect.costIncrease ?? 0) - (effect.costReduction ?? 0)
+
+  if (adjustment) entry.costAdjustment = (entry.costAdjustment ?? 0) + adjustment
   if (effect.minimumCost) entry.minimumCost = Math.max(entry.minimumCost ?? 0, effect.minimumCost)
 }

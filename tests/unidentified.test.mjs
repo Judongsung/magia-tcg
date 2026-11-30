@@ -47,7 +47,7 @@ test('해방된 요괴는 공개 뒤에만 도발이 적용되고 방어할 때�
   assert.deepEqual([grown.attack, grown.health, grown.maxHealth], [8, 10, 12])
 })
 
-test('해방된 요괴는 자신이 시작한 하수인 전투에서도 강화되고 치명 피해를 받으면 사망한다', () => {
+test('해방된 요괴는 직접 공격하면 정체만 공개되고 반격을 받고 생존해도 강화되지 않는다', () => {
   const state = scenario('emp-recruit')
   const attacker = place(state, 0, { id: UNLEASHED_YOKAI_ID })
   const enemy = addUnit(state, 1, 'emp-recruit')
@@ -63,14 +63,21 @@ test('해방된 요괴는 자신이 시작한 하수인 전투에서도 강화�
   const combat = { type: 'attack', attackerId: attacker.instanceId, target: enemy.instanceId }
   const afterCombat = applyBattleAction(state, 0, combat).players[0].board[0]
 
-  assert.deepEqual([afterCombat.attack, afterCombat.health, afterCombat.maxHealth], [5, 8, 9])
+  assert.equal(afterCombat.concealedCost, undefined)
+  assert.deepEqual([afterCombat.attack, afterCombat.health, afterCombat.maxHealth], [2, 5, 6])
+})
 
-  enemy.attack = attacker.health
+test('해방된 요괴는 방어 중 치명 피해를 받으면 강화 없이 사망한다', () => {
+  const state = scenario('emp-recruit')
+  const defender = place(state, 1, { id: UNLEASHED_YOKAI_ID })
+  const attacker = addUnit(state, 0, 'emp-recruit')
 
-  const lethal = applyBattleAction(state, 0, combat)
+  attacker.attack = defender.health
 
-  assert.equal(lethal.players[0].board[0], null)
-  assert.equal(lethal.players[0].graveyard.at(-1).cardId, UNLEASHED_YOKAI_ID)
+  const lethal = applyBattleAction(state, 0, { type: 'attack', attackerId: attacker.instanceId, target: defender.instanceId })
+
+  assert.equal(lethal.players[1].board[0], null)
+  assert.equal(lethal.players[1].graveyard.at(-1).cardId, UNLEASHED_YOKAI_ID)
 })
 
 test('지정·광역·무작위 주문 피해로 생존하면 계속 가리고, 치명 피해로 죽으면 정체가 기록된다', t => {

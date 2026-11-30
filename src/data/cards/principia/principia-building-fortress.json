@@ -1,0 +1,29 @@
+{
+  "id": "principia-building-fortress",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 4,
+  "attack": 2,
+  "health": 6,
+  "tags": [
+    "unidentified",
+    "taunt",
+    "machine",
+    "principia"
+  ],
+  "effects": [
+    {
+      "id": "retaliate",
+      "trigger": "onAttackSurvived",
+      "type": "damage",
+      "target": "eventSourceUnit",
+      "amount": 2
+    }
+  ],
+  "artUrl": "assets/cards/principia-building-fortress.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.12,
+    "zoom": 1
+  }
+}

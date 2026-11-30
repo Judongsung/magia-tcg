@@ -335,7 +335,10 @@ test('모든 카드의 합법 행동을 끝까지 적용하며, 입장 조건과
     Object.assign(player.stats, { heroPowerUses: 1, spellsPlayed: 6, unitsDestroyed: 3, associationCardsPlayed: 5, heroHealingDone: 16 })
     player.summonedByCard['krapadila-dragon-god'] = 1
     player.statuses.technologyProgress = { stacks: 3, duration: null, applier: 0, sourceId: source.instanceId }
-    player.graveyard.push(...['emp-recruit', 'emp-haran', 'bloodline-natalia', 'bloodline-rose-familiar', 'principia-engineer-heart-rose'].map(entry))
+    player.graveyard.push(...[
+      'emp-recruit', 'emp-haran', 'bloodline-natalia', 'bloodline-rose-familiar',
+      'principia-engineer-heart-rose', 'principia-mana-absorber',
+    ].map(entry))
     player.exile.push(entry('emp-recruit'))
     player.deck.push(entry('principia-engineer-heart-code'))
     player.hand.push(entry('krapadila-undying-ember'), entry('krapadila-undying-ember'), entry('krapadila-undying-ember'))

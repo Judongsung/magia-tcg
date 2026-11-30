@@ -1,0 +1,25 @@
+{
+  "id": "principia-bewildering-phantom",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 3,
+  "attack": 0,
+  "health": 4,
+  "tags": ["stealth", "principia"],
+  "effects": [
+    {
+      "trigger": "turnEnd",
+      "type": "damage",
+      "target": "enemyHero",
+      "amountPerFriendlyUnit": {
+        "tag": "unidentified"
+      }
+    }
+  ],
+  "artUrl": "assets/cards/principia-bewildering-phantom.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.32,
+    "zoom": 1
+  }
+}

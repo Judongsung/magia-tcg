@@ -9,7 +9,7 @@
   "effects": [
     {
       "id": "grow",
-      "trigger": "onCombatSurvived",
+      "trigger": "onAttackSurvived",
       "type": "buff",
       "target": "self",
       "attack": 3,

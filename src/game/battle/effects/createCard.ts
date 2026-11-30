@@ -1,6 +1,6 @@
 import { CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
-import { applyCardDiscount } from '../cardCost.ts'
+import { applyCardCostAdjustment } from '../cardCost.ts'
 import { shuffle } from '../random.ts'
 import { effectOwner } from './targets.ts'
 import type { EffectHandler } from './types.ts'
@@ -12,7 +12,7 @@ export const createCard: EffectHandler = {
     for (let i = 0; i < (effect.amount ?? 1); i++) {
       const entry = { cardId: effect.cardId!, instanceId: state.nextInstanceId++ }
 
-      applyCardDiscount(entry, effect)
+      applyCardCostAdjustment(entry, effect)
       if (effect.zone === CARD_ZONE.DECK) {
         player.deck.push(entry)
         if (effect.shuffle) shuffle(state, player.deck)

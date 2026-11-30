@@ -1,0 +1,29 @@
+{
+  "id": "principia-mana-absorber",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 2,
+  "attack": 1,
+  "health": 4,
+  "tags": [
+    "unidentified",
+    "machine",
+    "principia"
+  ],
+  "effects": [
+    {
+      "id": "weaken",
+      "trigger": "onAttackResolved",
+      "type": "buff",
+      "target": "eventSourceUnit",
+      "attack": -2,
+      "health": 0
+    }
+  ],
+  "artUrl": "assets/cards/principia-mana-absorber.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.9,
+    "zoom": 1
+  }
+}

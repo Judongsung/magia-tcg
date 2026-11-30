@@ -147,7 +147,8 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
       const name = hidden ? text.keywords[CARD_TAG.UNIDENTIFIED].name : unit && text.cards[unit.cardId].name
       const activeTags = unit && !hidden ? combatTags.filter(tag =>
         tag === COMBAT_TAGS.TAUNT ? hasActiveTaunt(unit) : unit.tags.includes(tag)) : []
-      const keywords = FIELD_KEYWORDS.filter(tag => activeTags.includes(tag))
+      const shieldVisible = unit?.concealedCost === undefined || revealedUnits?.has(unit.instanceId)
+      const keywords = FIELD_KEYWORDS.filter(tag => activeTags.includes(tag) && (tag !== COMBAT_TAGS.SHIELD || shieldVisible))
 
       return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
         data-slot={index} data-owner={owner} data-instance={unit?.instanceId}

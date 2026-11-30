@@ -1,0 +1,24 @@
+{
+  "id": "principia-city-labyrinth",
+  "faction": "principia",
+  "type": "project",
+  "cost": 1,
+  "project": {
+    "stat": "unidentifiedCardsPlayed",
+    "goal": 2
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "gainEmptyManaCrystal",
+      "amount": 1
+    }
+  ],
+  "tags": ["project", "principia"],
+  "artUrl": "assets/cards/principia-city-labyrinth.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.64,
+    "zoom": 1
+  }
+}

@@ -1,5 +1,5 @@
 import { EFFECT_FIELD, type DraftCondition, type DraftEffect } from './effectRules.ts'
-import { EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -115,6 +115,10 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
 
     for (const field of Object.values(EFFECT_FIELD)) {
       if (rule[field] !== undefined) tokens[field] = String(rule[field])
+    }
+
+    if (rule.type === EFFECT.SEARCH_CARD) {
+      tokens[EFFECT_FIELD.AMOUNT] = String(rule.to === CARD_ZONE.BOARD ? 1 : rule.amount ?? 1)
     }
 
     const { preview } = renderDescription(effectTemplate(row, text), tokens, source => render(source, row.id, ids), text)

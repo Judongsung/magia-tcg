@@ -5,6 +5,7 @@ import { createCard } from './createCard.ts'
 import { damage } from './damage.ts'
 import { draw } from './draw.ts'
 import { drawToHandLimit } from './drawToHandLimit.ts'
+import { gainEmptyManaCrystal } from './gainEmptyManaCrystal.ts'
 import { gainMana } from './gainMana.ts'
 import { heal } from './heal.ts'
 import { repair } from './repair.ts'
@@ -53,6 +54,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.DRAW]: draw,
   [EFFECT.DRAW_TO_HAND_LIMIT]: drawToHandLimit,
   [EFFECT.GAIN_MANA]: gainMana,
+  [EFFECT.GAIN_EMPTY_MANA_CRYSTAL]: gainEmptyManaCrystal,
   [EFFECT.CHOOSE_ONE]: chooseOne,
   [EFFECT.CREATE_CARD]: createCard,
   [EFFECT.SEARCH_CARD]: searchCard,
