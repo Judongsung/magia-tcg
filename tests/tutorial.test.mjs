@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { TUTORIAL_CHAPTERS } from '../src/data/tutorial/chapters.ts'
-import { emptyProgress, finishChapter } from '../src/data/tutorial/progress.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { createTrainingBattle, matchesTrainingStep } from '../src/game/tutorial/training.ts'
 
@@ -66,16 +65,4 @@ test('승리 계산 훈련은 어느 아군을 강화하든 두 공격 순서 �
       assert.equal(applyBattleAction(remaining, 0, last[0]).result.winner, 0)
     }
   }
-})
-
-test('재훈련은 완료 수를 중복 집계하지 않고 다음 미완료 장을 안내한다', () => {
-  const combat = finishChapter(emptyProgress(), 'combat')
-  const mana = finishChapter(finishChapter(combat, 'combat'), 'mana')
-  const complete = finishChapter(mana, 'lethal')
-
-  assert.deepEqual(combat.completed, ['combat'])
-  assert.equal(combat.currentChapter, 'mana')
-  assert.equal(mana.currentChapter, 'lethal')
-  assert.equal(complete.completed.length, 3)
-  assert.ok(complete.completedAt)
 })

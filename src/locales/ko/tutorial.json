@@ -1,21 +1,13 @@
 {
   "title": "기초 전투 훈련",
   "chapter": "제{number}장",
-  "progress": "{count} / {total}장 완료",
   "start": "훈련 시작",
-  "replay": "다시 훈련",
-  "completed": "완료",
-  "unfinished": "미완료",
   "chapterComplete": "제{number}장 완료",
   "list": "훈련 목록",
   "next": "다음 장 시작",
   "leave": "훈련 나가기",
   "restart": "현재 장면 다시 시작",
   "hint": "힌트",
-  "reset": "진행 기록 초기화",
-  "confirmReset": "튜토리얼 진행 기록을 초기화하시겠습니까?",
-  "readError": "저장된 훈련 진행 기록을 읽을 수 없습니다.",
-  "saveError": "훈련 진행 기록을 저장할 수 없습니다.",
   "chapters": {
     "mana": {
       "title": "손패와 마나",
