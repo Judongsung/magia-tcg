@@ -75,6 +75,7 @@
   cursor: pointer;
 }
 
+.menu-button--compact { width: auto; min-height: 2.3rem; }
 .menu-button:hover { background: #e5e5e5; }
 .menu-button:focus-visible, .size-setting input:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
 

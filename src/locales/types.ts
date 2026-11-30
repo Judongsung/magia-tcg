@@ -43,9 +43,8 @@ export interface GameText {
     rest: string; unique: string; remove: string; playerHealth: string; healthGrowth: string; uniqueUnavailable: string
     restRewards: Record<RestReward, NamedText> }
   tutorial: {
-    title: string; chapter: string; progress: string; start: string; replay: string; completed: string; unfinished: string
+    title: string; chapter: string; start: string
     chapterComplete: string; list: string; next: string; leave: string; restart: string; hint: string
-    reset: string; confirmReset: string; readError: string; saveError: string
     chapters: Record<string, { title: string; subtitle: string; steps: Record<string, { title: string; text: string; hint: string }> }>
   }
   freeBattle: {

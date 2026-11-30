@@ -1,13 +1,14 @@
-.training-hub { width: min(62rem, 100%); margin: auto; padding: clamp(1rem, 5vw, 4rem); min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
-.training-hub header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.training-hub { width: min(62rem, 100%); margin: auto; padding: clamp(.8rem, 3vw, 2rem); min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
+.training-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.training-header h1 { font-size: 1.4rem; }
 .training-hub h1, .training-hub h2, .training-hub p, .training-guide p { margin: 0; }
 .training-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .8rem; }
 .training-chapters section { border: 1px solid #524c43; border-radius: .5rem; padding: 1rem; display: flex; flex-direction: column; align-items: start; gap: .7rem; }
 .training-chapters p { flex: 1; font-size: .9rem; line-height: 1.5; }
-.training-hub small, .training-hub header span { color: #c7baa2; }
+.training-hub small { color: #c7baa2; }
 .training-hub footer { display: flex; flex-wrap: wrap; gap: .6rem; }
 .training-hub footer button, .training-guide summary { padding: .45rem .8rem; border: 1px solid #646458; background: #242823; color: #eee9dd; border-radius: .25rem; font: inherit; cursor: pointer; }
-.training-result { align-items: center; text-align: center; }
+.training-result { display: grid; justify-items: center; gap: 1rem; text-align: center; }
 .training-guide { width: min(100%, 108rem); margin: .5rem auto 0; padding: .6rem .8rem; display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .5rem; background: #202621; border-left: 2px solid var(--brass); font-size: .85rem; }
 .training-guide small { color: var(--brass); margin-right: .7rem; }
 .training-guide p { margin-top: .3rem; line-height: 1.45; }
