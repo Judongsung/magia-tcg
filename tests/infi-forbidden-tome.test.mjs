@@ -117,3 +117,22 @@ test('두 번째 금서도 같은 공격자를 중복 실행하지 않으며 긴
   assert.ok(result.players[1].board.every(unit => unit === null))
   assert.deepEqual(result.actionSteps, [])
 })
+
+test('연속 공격 재생용 전장은 직전 공격의 처리 결과만 담고 최종 판정은 동일하다', () => {
+  const { state, attacker, tome } = setup()
+  const ally = addUnit(state, 0, 'emp-recruit')
+  const enemy = addUnit(state, 1, 'emp-recruit')
+  const checkpoints = []
+  const action = { type: 'attack', attackerId: attacker.instanceId, target: tome.instanceId }
+
+  const result = applyBattleAction(state, 0, action, snapshot => checkpoints.push(snapshot))
+  const sequence = attacks(result)
+
+  assert.deepEqual(result, applyBattleAction(state, 0, action))
+  assert.deepEqual(checkpoints.map(snapshot => attacks(snapshot).length), [1, 2])
+  assert.equal(checkpoints[0].players[1].board[0], null)
+  assert.deepEqual(checkpoints[0].players.flatMap(player => player.board.filter(Boolean).map(unit => unit.instanceId)),
+    [attacker.instanceId, ally.instanceId, enemy.instanceId])
+  assert.ok(checkpoints[1].players.flatMap(player => player.board).every(unit => unit?.instanceId !== sequence[1].target))
+  assert.equal(state.players[1].board[0].concealedCost, 6)
+})

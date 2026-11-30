@@ -12,7 +12,13 @@ import type { BattleDecks } from '../game/decks/definition.ts'
 
 export const SAMPLE_DECKS: BattleDecks = [decks.find(deck => deck.id === PRESET_DECK_ID.EMPIRE)!, decks.find(deck => deck.id === PRESET_DECK_ID.SUWUME)!]
 
-export const TOME_SAMPLE_DECKS: BattleDecks = [SAMPLE_DECKS[0], decks.find(deck => deck.id === PRESET_DECK_ID.PRINCIPIA_AUTOMATA)!]
+const TOME_SAMPLE_OPPONENT_HERO_ID = 'hero-joshua'
+const principiaSampleDeck = decks.find(deck => deck.id === PRESET_DECK_ID.PRINCIPIA_AUTOMATA)!
+
+export const TOME_SAMPLE_DECKS: BattleDecks = [
+  SAMPLE_DECKS[0],
+  { ...principiaSampleDeck, heroId: TOME_SAMPLE_OPPONENT_HERO_ID },
+]
 
 const TOME_SAMPLE_BOARD = [
   ['emp-bishin-master', 'emp-recruit'],

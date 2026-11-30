@@ -1,3 +1,5 @@
+export const HIDDEN_CARD_STAT = '?'
+
 export const CARD_VARIANT = {
   DETAILED: 'detailed',
   COMPACT: 'compact',

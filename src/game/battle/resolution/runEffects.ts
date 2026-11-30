@@ -17,7 +17,7 @@ import { placeSummonedUnit } from '../effects/summon.ts'
 import { refreshProjects } from '../projects.ts'
 import { randomIndex } from '../random.ts'
 import { checkHeroDefeats } from '../result.ts'
-import type { BattleState, EffectSelections, ResolutionStep } from '../types.ts'
+import type { BattleState, CaptureBattleCheckpoint, EffectSelections, ResolutionStep } from '../types.ts'
 import { planSteps } from './planSteps.ts'
 import { turnStep } from '../turn/turnEffects.ts'
 import { cardSubject, plannedTargets } from '../history.ts'
@@ -45,12 +45,12 @@ function finishPlacement(state: BattleState, slot: number) {
   refreshProjects(state)
 }
 
-export function resolveSummonPlacement(state: BattleState, slot: number) {
+export function resolveSummonPlacement(state: BattleState, slot: number, capture?: CaptureBattleCheckpoint) {
   finishPlacement(state, slot)
-  runEffects(state)
+  runEffects(state, capture)
 }
 
-export function resumeChoice(state: BattleState, choices: EffectSelections) {
+export function resumeChoice(state: BattleState, choices: EffectSelections, capture?: CaptureBattleCheckpoint) {
   const pending = state.pendingChoice!
 
   state.pendingChoice = null
@@ -70,16 +70,16 @@ export function resumeChoice(state: BattleState, choices: EffectSelections) {
     }
   }
   if (pending.step.kind === RESOLUTION_STEP.EFFECT) state.events.unshift({ ...pending.step, choices: { ...pending.step.choices, ...choices } })
-  runEffects(state)
+  runEffects(state, capture)
 }
 
 type StepByKind = { [Step in ResolutionStep as Step['kind']]: Step }
 type StepHandlers = {
-  [Kind in keyof StepByKind]: (state: BattleState, step: StepByKind[Kind], queue: ResolutionStep[]) => void
+  [Kind in keyof StepByKind]: (state: BattleState, step: StepByKind[Kind], queue: ResolutionStep[], capture?: CaptureBattleCheckpoint) => void
 }
 
 const STEP_HANDLERS: StepHandlers = {
-  [RESOLUTION_STEP.RAMPAGE_ATTACK]: (state, step) => resolveRampageAttack(state, step),
+  [RESOLUTION_STEP.RAMPAGE_ATTACK]: (state, step, _queue, capture) => resolveRampageAttack(state, step, capture),
   [RESOLUTION_STEP.COMBAT_DAMAGE]: (state, step) => resolveCombatDamage(state, step.owner, step.attackerId, step.target, step.comboBonus, step.defenderOwner),
   [RESOLUTION_STEP.AFTER_ATTACK]: (state, step) => afterAttack(state, step.owner, step.attackerId, step.killed),
   [RESOLUTION_STEP.TURN]: turnStep,
@@ -145,12 +145,12 @@ const STEP_HANDLERS: StepHandlers = {
 }
 
 function resolveStep<Kind extends keyof StepByKind>(
-  state: BattleState, step: StepByKind[Kind] & { kind: Kind }, queue: ResolutionStep[],
+  state: BattleState, step: StepByKind[Kind] & { kind: Kind }, queue: ResolutionStep[], capture?: CaptureBattleCheckpoint,
 ) {
-  STEP_HANDLERS[step.kind](state, step, queue)
+  STEP_HANDLERS[step.kind](state, step, queue, capture)
 }
 
-export function runEffects(state: BattleState) {
+export function runEffects(state: BattleState, capture?: CaptureBattleCheckpoint) {
   let processed = 0
   let lowestRampageHealth = Infinity
 
@@ -182,7 +182,7 @@ export function runEffects(state: BattleState) {
     }
     if (step.kind === RESOLUTION_STEP.EFFECT && !conditionsMet(state, step.owner, step.effect.conditions)) continue
 
-    resolveStep(state, step, queue)
+    resolveStep(state, step, queue, capture)
     if (step.kind === RESOLUTION_STEP.TRIGGER && state.pendingChoice) return
 
     refreshProjects(state)

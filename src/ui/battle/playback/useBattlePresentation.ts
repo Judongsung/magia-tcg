@@ -5,17 +5,26 @@ import { soundForEvent } from '../../../audio/battleSounds.ts'
 import { SoundEffects } from '../../../audio/soundEffects.ts'
 import type { SoundCue } from '../../../audio/soundCues.ts'
 import type { BattleState } from '../../../game/battle/types.ts'
+import type { BattleResolution } from './battleResolution.ts'
 import { battleMotion, BATTLE_MOTION_MS } from './battleMotion.ts'
 
 const OPPONENT_PLAY_HOLD_MS = 1200
+const BATTLE_MOTION_PAUSE_MS = 160
 const CUE_SPACING_SECONDS = 0.065
 const ATTACK_CONTACT_SECONDS = BATTLE_MOTION_MS * 0.42 / 1000
 
-interface Transition {
+interface PresentationFrame {
   plays: { type: typeof LOG_SUBJECT.CARD | typeof LOG_SUBJECT.POWER; id: string; concealedCost?: number }[]
   motion: ReturnType<typeof battleMotion>
   cues: SoundCue[]
   next: BattleState
+}
+
+interface Transition {
+  frames: PresentationFrame[]
+  index: number
+  plays: PresentationFrame['plays']
+  pause?: boolean
 }
 
 export function useBattlePresentation(createInitial: () => BattleState, onPresented?: (next: BattleState) => void) {
@@ -43,57 +52,82 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
     onPresented?.(next)
   }
 
+  function finishFrame(pending: Transition) {
+    const frame = pending.frames[pending.index]
+    const index = pending.index + 1
+
+    if (index === pending.frames.length) {
+      finish(frame.next)
+
+      return
+    }
+
+    setState(frame.next)
+    setTransition({ frames: pending.frames, index, plays: [], pause: true })
+  }
+
   function resolve(pending: Transition) {
-    const spacing = Math.min(CUE_SPACING_SECONDS, BATTLE_MOTION_MS / 1000 / Math.max(1, pending.cues.length))
+    const frame = pending.frames[pending.index]
+    const spacing = Math.min(CUE_SPACING_SECONDS, BATTLE_MOTION_MS / 1000 / Math.max(1, frame.cues.length))
     let delay = 0
 
-    for (const cue of pending.cues) {
+    for (const cue of frame.cues) {
       sounds.play(cue, delay)
       delay += cue.name === SOUND_CUE.ATTACK ? ATTACK_CONTACT_SECONDS : spacing
     }
 
-    if (pending.motion && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setTransition(pending)
-    } else {
-      finish(pending.next)
-    }
+    if (frame.motion) setTransition(pending)
+    else finishFrame(pending)
+  }
+
+  function showFrame(frames: PresentationFrame[], index: number) {
+    const pending = { frames, index, plays: frames[index].plays }
+
+    if (pending.plays.length) setTransition(pending)
+    else resolve(pending)
   }
 
   const advance = useEffectEvent((pending: Transition) => {
-    if (pending.plays.length > 0) {
+    if (pending.pause) {
+      showFrame(pending.frames, pending.index)
+    } else if (pending.plays.length) {
       const remaining = { ...pending, plays: pending.plays.slice(1) }
 
       if (remaining.plays.length) setTransition(remaining)
       else resolve(remaining)
     } else {
-      finish(pending.next)
+      finishFrame(pending)
     }
   })
 
   useEffect(() => {
     if (!transition) return
 
-    const duration = transition.plays.length ? OPPONENT_PLAY_HOLD_MS : BATTLE_MOTION_MS
+    const duration = transition.pause ? BATTLE_MOTION_PAUSE_MS : transition.plays.length ? OPPONENT_PLAY_HOLD_MS : BATTLE_MOTION_MS
     const timer = window.setTimeout(() => advance(transition), duration)
 
     return () => window.clearTimeout(timer)
   }, [transition])
 
-  function present(next: BattleState) {
-    const events = next.history.slice(state.history.length)
-    const plays: Transition['plays'] = []
-    const cues = events.map(soundForEvent).filter(cue => cue !== undefined)
+  function present({ next, checkpoints }: BattleResolution) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const snapshots = reducedMotion ? [next] : [...checkpoints, next]
+    const frames = snapshots.map((snapshot, index): PresentationFrame => {
+      const previous = snapshots[index - 1] ?? state
+      const events = snapshot.history.slice(previous.history.length)
+      const plays: PresentationFrame['plays'] = []
+      const cues = events.map(soundForEvent).filter(cue => cue !== undefined)
 
-    for (const entry of events) {
-      if (entry.owner !== 1) continue
-      if (entry.kind === BATTLE_EVENT.PLAY) plays.push({ type: LOG_SUBJECT.CARD, id: entry.cardId, concealedCost: entry.concealedCost })
-      if (entry.kind === BATTLE_EVENT.POWER) plays.push({ type: LOG_SUBJECT.POWER, id: entry.heroId })
-    }
+      for (const entry of events) {
+        if (entry.owner !== 1) continue
+        if (entry.kind === BATTLE_EVENT.PLAY) plays.push({ type: LOG_SUBJECT.CARD, id: entry.cardId, concealedCost: entry.concealedCost })
+        if (entry.kind === BATTLE_EVENT.POWER) plays.push({ type: LOG_SUBJECT.POWER, id: entry.heroId })
+      }
 
-    const pending = { next, plays, cues, motion: battleMotion(events) }
+      return { next: snapshot, plays, cues, motion: reducedMotion ? null : battleMotion(events) }
+    })
 
-    if (plays.length) setTransition(pending)
-    else resolve(pending)
+    showFrame(frames, 0)
   }
 
   function reset() {
@@ -109,7 +143,7 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
     state,
     busy: transition !== null,
     opponentPlay,
-    motion: opponentPlay ? undefined : transition?.motion,
+    motion: transition?.pause || opponentPlay ? undefined : transition?.frames[transition.index].motion,
     present,
     reset,
     selectCard: () => sounds.play({ name: SOUND_CUE.CARD }),

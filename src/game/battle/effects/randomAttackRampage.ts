@@ -2,7 +2,7 @@ import { PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { resolveAttack } from '../combat/combat.ts'
 import { randomIndex } from '../random.ts'
-import type { BattleState, ResolutionStep } from '../types.ts'
+import type { BattleState, CaptureBattleCheckpoint, ResolutionStep } from '../types.ts'
 import { unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
@@ -26,7 +26,7 @@ export const randomAttackRampage: EffectHandler = {
   },
 }
 
-export function resolveRampageAttack(state: BattleState, step: RampageAttack) {
+export function resolveRampageAttack(state: BattleState, step: RampageAttack, capture?: CaptureBattleCheckpoint) {
   const { owner, attackerId } = step
   const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
 
@@ -36,6 +36,8 @@ export function resolveRampageAttack(state: BattleState, step: RampageAttack) {
     unit && unit.health > 0 && unit !== attacker ? [{ owner: side, id: unit.instanceId }] : []))
 
   if (!targets.length) return
+
+  capture?.(structuredClone(state))
 
   const target = targets[randomIndex(state, targets.length)]
 
