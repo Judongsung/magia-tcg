@@ -6,6 +6,7 @@ import type { CardHoverTarget } from './cardHoverTarget.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardFrame } from './CardFrame.tsx'
 import { cardKeywords } from './cardKeywords.ts'
+import { bindHoverScroll } from './bindHoverScroll.ts'
 import './card-hover-preview.css'
 
 interface CardHoverPreviewProps extends CardHoverTarget {
@@ -23,26 +24,7 @@ export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, ow
   useEffect(() => {
     const notes = list.current
 
-    if (!notes) return
-    notes.scrollTop = 0
-
-    function scrollNotes(event: WheelEvent) {
-      if (!notes || event.ctrlKey || !event.deltaY) return
-
-      const max = notes.scrollHeight - notes.clientHeight
-
-      if (event.deltaY > 0 ? notes.scrollTop >= max - 1 : notes.scrollTop <= 0) return
-
-      const unit = event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? notes.clientHeight
-        : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? parseFloat(getComputedStyle(notes).lineHeight) : 1
-
-      event.preventDefault()
-      notes.scrollTop += event.deltaY * unit
-    }
-
-    anchor.addEventListener('wheel', scrollNotes, { passive: false })
-
-    return () => anchor.removeEventListener('wheel', scrollNotes)
+    if (notes) return bindHoverScroll(anchor, notes)
   }, [anchor, keywords])
 
   if (notesOnly && !hasNotes) return null

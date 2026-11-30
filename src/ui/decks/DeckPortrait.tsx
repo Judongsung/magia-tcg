@@ -1,6 +1,6 @@
 import { DeckHeroArt } from './DeckHeroArt.tsx'
 import { deckName } from './deckName.ts'
-import type { DeckDefinition } from '../../game/decks/definition.ts'
+import type { BattleDeck, DeckDefinition } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import './deck-portrait.css'
 
@@ -13,19 +13,31 @@ interface DeckPortraitProps {
 }
 
 export function DeckPortrait({ deck, text, sideLabel, selected, onInspect }: DeckPortraitProps) {
-  const name = text.decks[deck.id]?.heroName ?? text.heroes[deck.heroId].name
+  return <section className="deck-portrait" aria-label={sideLabel}>
+    <DeckPortraitFace deck={deck} text={text} inspection={{ sideLabel, selected, onInspect }} />
+    <h2>{deckName(deck, text)}</h2>
+  </section>
+}
 
-  return (
-    <section className="deck-portrait" aria-label={sideLabel}>
-      <button type="button" className="deck-portrait__face" onClick={onInspect}
-        aria-pressed={selected} aria-label={`${sideLabel} · ${name} · ${text.freeBattle.viewCards}`}>
-        <DeckHeroArt deck={deck} />
-        <span className="deck-portrait__caption">
-          <span>{sideLabel}</span>
-          <strong>{name}</strong>
-        </span>
-      </button>
-      <h2>{deckName(deck, text)}</h2>
-    </section>
-  )
+export function DeckPortraitFace({ deck, text, inspection }: {
+  deck: BattleDeck; text: GameText
+  inspection?: Pick<DeckPortraitProps, 'sideLabel' | 'selected' | 'onInspect'>
+}) {
+  const name = text.decks[deck.id]?.heroName ?? text.heroes[deck.heroId].name
+  const portrait = <>
+    <DeckHeroArt deck={deck} />
+    <span className="deck-portrait__caption">
+      {inspection && <span>{inspection.sideLabel}</span>}
+      <strong>{name}</strong>
+    </span>
+  </>
+
+  if (inspection) {
+    return <button type="button" className="deck-portrait__face" onClick={inspection.onInspect}
+      aria-pressed={inspection.selected} aria-label={`${inspection.sideLabel} · ${name} · ${text.freeBattle.viewCards}`}>
+      {portrait}
+    </button>
+  }
+
+  return <div className="deck-portrait__face">{portrait}</div>
 }

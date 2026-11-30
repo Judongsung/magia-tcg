@@ -1,4 +1,5 @@
 import { BATTLE_MESSAGE_KEY } from '../../constants/locales.ts'
+import { BATTLE_RULES } from '../../constants/battle.ts'
 import { DECK_FIELD } from '../../constants/decks.ts'
 import { BATTLE_SELECTION } from '../../constants/input.ts'
 import { LOG_SUBJECT } from '../../constants/battleEvents.ts'
@@ -337,7 +338,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
           onTarget={() => { if (enemyHero) pickEffect(enemyHero); else if (heroAttack) act(heroAttack) }} />
         {hand(1)}
       </div>
-      <div className="arena-field">
+      <div className="arena-field" style={{ '--mana-slot-count': BATTLE_RULES.MANA_LIMIT } as CSSProperties}>
         <FieldRow owner={1} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
           enabled={i => Boolean(directOption(enemy.board[i]?.instanceId) || slotActions(1, i).length)}
           onSlot={i => pickSlot(1, i)} onHover={onHover.bind(null, 1)} />
@@ -352,10 +353,14 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
           selected={selection?.kind === BATTLE_SELECTION.ATTACK ? selection.id : undefined} onSlot={i => pickSlot(0, i)} onHover={onHover.bind(null, 0)} />
         <FieldResources player={me} manaLabel={labels.myMana} text={text} onHover={onHover.bind(null, 0)} />
       </div>
-      <div className="arena-band arena-band--mine">
-        <HeroBanner deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)} hit={motion?.heroes.has(0)}
-          target={allyHero ? labels.chooseTarget : undefined} onTarget={() => { if (allyHero) pickEffect(allyHero) }}
-          onPower={selectPower} />{hand(0)}
+      <div className="arena-player-row">
+        <div className="arena-band">
+          <HeroBanner deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)} hit={motion?.heroes.has(0)}
+            target={allyHero ? labels.chooseTarget : undefined} onTarget={() => { if (allyHero) pickEffect(allyHero) }}
+            onPower={selectPower} />
+          {hand(0)}
+        </div>
+        <BattleHistory decks={decks} entries={state.history} text={text} />
       </div>
       <aside className="arena-rail">
         <ZoneButtons owner={1} player={enemy} text={text} open={setZone} />
@@ -364,7 +369,6 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
         </button>
         <ZoneButtons owner={0} player={me} text={text} open={setZone} />
       </aside>
-      <BattleHistory entries={state.history} text={text} />
     </div>
     {state.phase === BATTLE_PHASE.MULLIGAN && <MulliganPanel hand={me.hand} headerAction={autoWin}
       actions={actions.filter(action => action.type === BATTLE_ACTION.MULLIGAN)}
