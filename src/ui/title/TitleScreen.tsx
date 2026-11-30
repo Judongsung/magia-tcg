@@ -94,7 +94,7 @@ export function TitleScreen({
         ref={element => { panels.current.adventureRestart = element }}>
         <h2 id="heading-adventure-restart">{text.adventureRestart}</h2>
         <p id="description-adventure-restart">{text.adventureRestartWarning}</p>
-        <div className="title-panel__actions">
+        <div className="title-panel__actions title-panel__actions--row">
           <button type="button" className="menu-button" onClick={() => {
             panels.current.adventureRestart?.close()
             onRestartAdventure()
