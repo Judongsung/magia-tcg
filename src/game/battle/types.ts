@@ -7,6 +7,7 @@ import type { CardEffect, SummonTransform } from '../cards/definition.ts'
 
 export type PlayerIndex = (typeof PLAYER_INDICES)[number]
 export type AttackTarget = number | typeof HERO_TARGET
+export type CaptureBattleCheckpoint = (snapshot: BattleState) => void
 export type EffectSelections = Record<string, string | number>
 export type EffectTrigger = (typeof TRIGGER)[keyof typeof TRIGGER]
 

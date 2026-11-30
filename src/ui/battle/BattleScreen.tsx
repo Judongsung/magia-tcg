@@ -1,3 +1,4 @@
+import { CARD_TAG } from '../../constants/cards/definition.ts'
 import { BATTLE_MESSAGE_KEY } from '../../constants/battle/messages.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import { DECK_FIELD } from '../../constants/decks.ts'
@@ -7,7 +8,7 @@ import { EFFECT_TARGET } from '../../constants/cards/effects.ts'
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { cardsById } from '../../data/cards/index.ts'
-import { applyBattleAction, createBattle, legalBattleActions } from '../../game/battle/index.ts'
+import { createBattle, legalBattleActions } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
 import type { BattleAction, BattleCard, BattleResult, BattleState, EffectSelections, PlayerIndex } from '../../game/battle/types.ts'
 import { battleMessage, battleResultText, progressText } from '../../locales/battleText.ts'
@@ -20,7 +21,7 @@ import { CardFrame } from '../shared/cards/CardFrame.tsx'
 import { CardChoiceButton } from '../shared/cards/CardChoiceButton.tsx'
 import { EffectChoiceDialog } from './input/EffectChoiceDialog.tsx'
 import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
-import { CardHoverPreview } from '../shared/cards/CardHoverPreview.tsx'
+import { CardHoverPopup, CardHoverPreview } from '../shared/cards/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cards/cardHoverTarget.ts'
 import { BattleHistory } from './panels/BattleHistory.tsx'
 import { BattleResultDialog } from './panels/BattleResultDialog.tsx'
@@ -32,6 +33,7 @@ import { matchesTrainingStep } from '../../game/tutorial/training.ts'
 import type { TutorialStep } from '../../data/tutorial/chapters.ts'
 import { actionChoices, nextEffectChoices, optionLabel, type EffectOption } from './input/effectChoices.ts'
 import { useBattleDrag } from './input/useBattleDrag.ts'
+import { resolveBattleAction, type BattleResolution } from './playback/battleResolution.ts'
 import { BATTLE_MOTION_MS } from './playback/battleMotion.ts'
 import { useBattlePresentation } from './playback/useBattlePresentation.ts'
 import { CardFace, UnidentifiedFace, FieldRow, HeroBanner, FieldResources } from './board/BattlePieces.tsx'
@@ -39,7 +41,9 @@ import { ZoneButtons, ZoneDialog, type ZoneSelection } from './panels/BattleZone
 import './battle-screen.css'
 
 type Selection = { kind: typeof BATTLE_SELECTION.HAND | typeof BATTLE_SELECTION.ATTACK; id: number; slot?: number }
-  | { kind: typeof BATTLE_SELECTION.POWER; placement?: BattleState }
+  | { kind: typeof BATTLE_SELECTION.POWER; placement?: BattleResolution }
+
+type BattleHoverTarget = (CardHoverTarget & { concealedCost?: never }) | { anchor: HTMLElement; concealedCost: number }
 
 export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, headerContent, onResult, onFinish }: {
   decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
@@ -56,19 +60,22 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   const [selection, setSelection] = useState<Selection | null>(null)
   const [picked, setPicked] = useState<EffectSelections>({})
   const [zone, setZone] = useState<ZoneSelection | null>(null)
-  const [hover, setHover] = useState<CardHoverTarget | null>(null)
+  const [hover, setHover] = useState<BattleHoverTarget | null>(null)
   const dismissHover = useCallback(() => setHover(null), [])
   const step = training?.step
   const actions = useMemo(() => {
+    if (busy) return []
+
     const legal = legalBattleActions(state, 0)
 
     return step ? legal.filter(action => matchesTrainingStep(state, step, action)) : legal
-  }, [state, step])
+  }, [state, step, busy])
   const powerPlacement = selection?.kind === BATTLE_SELECTION.POWER ? selection.placement : undefined
-  const placementActions = useMemo(() => powerPlacement ? legalBattleActions(powerPlacement, 0) : actions, [powerPlacement, actions])
-  const pendingSummon = powerPlacement?.pendingSummon ?? state.pendingSummon
+  const placementActions = useMemo(() => powerPlacement ? legalBattleActions(powerPlacement.next, 0) : actions, [powerPlacement, actions])
+  const pendingSummon = powerPlacement?.next.pendingSummon ?? state.pendingSummon
   const [me, enemy] = state.players
   const labels = text.battle
+  const unidentified = { id: CARD_TAG.UNIDENTIFIED, ...text.keywords[CARD_TAG.UNIDENTIFIED] }
   const selectedActions = actions.filter(a => {
     if (selection?.kind === BATTLE_SELECTION.HAND) return BATTLE_FIELD.INSTANCE_ID in a && a.instanceId === selection.id
     if (selection?.kind === BATTLE_SELECTION.ATTACK) return a.type === BATTLE_ACTION.ATTACK && a.attackerId === selection.id
@@ -122,10 +129,12 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     else setPicked(next)
   }
 
-  function commit(next: BattleState) {
-    if (next.result) onResult?.(next.result)
+  function commit(resolution: BattleResolution) {
+    const result = resolution.next.result
 
-    present(next)
+    if (result) onResult?.(result)
+
+    present(resolution)
     select(null)
     dismissHover()
   }
@@ -133,13 +142,13 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   useOpponentTurn(state, busy || Boolean(training), commit)
 
   function preparePower(action: Extract<BattleAction, { type: typeof BATTLE_ACTION.POWER }>, confirmed: boolean) {
-    const next = applyBattleAction(state, 0, action)
+    const resolution = resolveBattleAction(state, 0, action)
 
-    if (next.pendingSummon?.controller === 0) {
+    if (resolution.next.pendingSummon?.controller === 0) {
       // Use the engine's placement options, but spend mana only when the player picks a slot.
-      select({ kind: BATTLE_SELECTION.POWER, placement: next })
+      select({ kind: BATTLE_SELECTION.POWER, placement: resolution })
     } else if (confirmed) {
-      commit(next)
+      commit(resolution)
     } else {
       select({ kind: BATTLE_SELECTION.POWER })
     }
@@ -159,9 +168,10 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
       return
     }
 
-    const base = action.type === BATTLE_ACTION.PLACE_SUMMON && powerPlacement ? powerPlacement : state
+    const prep = action.type === BATTLE_ACTION.PLACE_SUMMON ? powerPlacement : undefined
+    const resolution = resolveBattleAction(prep?.next ?? state, owner, action)
 
-    commit(applyBattleAction(base, owner, action))
+    commit({ ...resolution, checkpoints: [...prep?.checkpoints ?? [], ...resolution.checkpoints] })
   }
 
   function selectHand(id: number) {
@@ -346,7 +356,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
       <div className="arena-field" style={{ '--mana-slot-count': BATTLE_RULES.MANA_LIMIT } as CSSProperties}>
         <FieldRow owner={1} revealedUnits={motion?.revealed} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
           enabled={i => Boolean(directOption(enemy.board[i]?.instanceId) || slotActions(1, i).length)}
-          onSlot={i => pickSlot(1, i)} onHover={onHover.bind(null, 1)} />
+          onSlot={i => pickSlot(1, i)} onHover={onHover.bind(null, 1)}
+          onHoverUnidentified={(concealedCost, anchor) => setHover({ concealedCost, anchor })} />
         <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} onHover={onHover.bind(null, 1)} />
         <div className="arena-divider" role="status"><i />
           <span>{instruction}</span><i />
@@ -378,9 +389,10 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     {state.phase === BATTLE_PHASE.MULLIGAN && <MulliganPanel hand={me.hand} headerAction={autoWin}
       actions={actions.filter(action => action.type === BATTLE_ACTION.MULLIGAN)}
       text={text} onConfirm={action => {
-        const confirmed = applyBattleAction(state, 0, action)
+        const confirmed = resolveBattleAction(state, 0, action)
+        const opponent = resolveBattleAction(confirmed.next, 1, chooseMulligan(confirmed.next.players[1]))
 
-        commit(applyBattleAction(confirmed, 1, chooseMulligan(confirmed.players[1])))
+        commit({ ...opponent, checkpoints: [...confirmed.checkpoints, ...opponent.checkpoints] })
       }} />}
     {!drag.dragging && !busy && menuOptions.length > 0 && <EffectChoiceDialog title={ability?.name ?? labels.chooseMode}
       modal={!decision.options.some(option => option.direct)} onCancel={canCancel ? () => select(null) : undefined}
@@ -408,7 +420,15 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
         : <CardFrame card={cardsById.get(opponentPlay.id)!} text={text} />}
     </aside>}
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
-    {hover && !busy && !drag.dragging && <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />}
+    {hover && !busy && !drag.dragging && (hover.concealedCost === undefined
+      ? <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />
+      : <CardHoverPopup anchor={hover.anchor} onDismiss={dismissHover} keywords={[unidentified]}>
+        <CardFrame concealedCost={hover.concealedCost} text={text} copy={{
+          name: unidentified.name,
+          text: unidentified.name,
+          textParts: [{ keywordId: unidentified.id, name: unidentified.name }],
+        }} />
+      </CardHoverPopup>)}
     {resultTitle && <BattleResultDialog title={resultTitle} actionLabel={resultAction} onContinue={continueFromResult} />}
   </main></CardProgressContext>
 }

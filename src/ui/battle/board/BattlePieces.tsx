@@ -1,7 +1,8 @@
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_SELECTION } from '../../../constants/battle/input.ts'
 import { boardPosition } from '../../../game/battle/board/board.ts'
-import { CARD_TAG, CARD_TYPES } from '../../../constants/cards/definition.ts'
+import { UNIDENTIFIED_ART_PATH } from '../../../constants/assets.ts'
+import { CARD_TAG, CARD_TYPES, HIDDEN_CARD_STAT } from '../../../constants/cards/definition.ts'
 import { KeywordText } from '../../shared/KeywordText.tsx'
 import { AssetImage } from '../../shared/artwork/AssetImage.tsx'
 import { cardsById } from '../../../data/cards/index.ts'
@@ -17,7 +18,6 @@ import { deckName } from '../../decks/deckName.ts'
 
 type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) => void
 
-const UNIDENTIFIED_ART_PATH = 'assets/cards/unidentified.webp'
 const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH]
 
 export function HeroBanner({ deck, player, side, text, target, hit, onTarget, onPower, canPower }: {
@@ -89,14 +89,20 @@ function DebuffBadges({ statuses, text }: { statuses?: StatusStore; text: GameTe
   </span>
 }
 
+function UnitStats({ attack, health, text }: { attack: number | typeof HIDDEN_CARD_STAT; health: number | typeof HIDDEN_CARD_STAT; text: GameText }) {
+  return <span className="arena-stats">
+    <span aria-label={text.cardFrame.attack + ' ' + attack}>⚔ {attack}</span>
+    <span aria-label={text.cardFrame.health + ' ' + health}>♥ {health}</span>
+  </span>
+}
+
 export function UnidentifiedFace({ cost, text }: { cost: number; text: GameText }) {
   return <span className="arena-face arena-face--unidentified">
     <AssetImage assetPath={UNIDENTIFIED_ART_PATH} draggable={false} />
     <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>
     <span className="arena-face__foot">
-      <small>{text.cardFrame.types[CARD_TYPES.UNIT]}</small>
       <strong>{text.keywords[CARD_TAG.UNIDENTIFIED].name}</strong>
-      <span className="arena-stats">? / ?</span>
+      <UnitStats attack={HIDDEN_CARD_STAT} health={HIDDEN_CARD_STAT} text={text} />
     </span>
   </span>
 }
@@ -114,20 +120,18 @@ export function CardFace({ entry, text, battlefield, cost }: {
     <span className="arena-face__foot">
       {battlefield && <DebuffBadges statuses={battlefield.statuses} text={text} />}
       <strong>{name}</strong>
-      {card.type === CARD_TYPES.UNIT && <span className="arena-stats">
-        <span aria-label={text.cardFrame.attack + ' ' + (battlefield?.attack ?? card.attack)}>⚔ {battlefield?.attack ?? card.attack}</span>
-        <span aria-label={text.cardFrame.health + ' ' + (battlefield?.health ?? card.health)}>♥ {battlefield?.health ?? card.health}</span>
-      </span>}
+      {card.type === CARD_TYPES.UNIT && <UnitStats attack={battlefield?.attack ?? card.attack!} health={battlefield?.health ?? card.health!} text={text} />}
     </span>
   </span>
 }
 
-export function FieldRow({ board, owner, text, enabled, selected, attacker, hitUnits, revealedUnits, canDrag, onSlot, onHover }: {
+export function FieldRow({ board, owner, text, enabled, selected, attacker, hitUnits, revealedUnits, canDrag, onSlot, onHover, onHoverUnidentified }: {
   board: BattlePlayer['board']; owner: PlayerIndex; text: GameText
   enabled: (index: number) => boolean; selected?: number; onSlot: (index: number) => void
   revealedUnits?: ReadonlySet<number>
   attacker?: number; hitUnits?: ReadonlySet<number>; canDrag?: (index: number) => boolean
   onHover: CardHoverHandler
+  onHoverUnidentified?: (cost: number, anchor: HTMLElement) => void
 }) {
   const side = owner === 0 ? text.battle.myField : text.battle.enemyField
   const combatTags = Object.values(COMBAT_TAGS)
@@ -137,7 +141,8 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
       const position = boardPosition(owner, index, board.length)
       const label = battleMessage(text, BATTLE_MESSAGE_KEY.SLOT, { side, slot: position })
       const available = enabled(index)
-      const hidden = owner === 1 && unit?.concealedCost !== undefined && !revealedUnits?.has(unit.instanceId)
+      const concealedCost = owner === 1 && unit && !revealedUnits?.has(unit.instanceId) ? unit.concealedCost : undefined
+      const hidden = concealedCost !== undefined
       const name = hidden ? text.keywords[CARD_TAG.UNIDENTIFIED].name : unit && text.cards[unit.cardId].name
       const keywords = hidden ? [] : FIELD_KEYWORDS.filter(tag => unit?.tags.includes(tag))
 
@@ -151,15 +156,20 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
         data-occupied={Boolean(unit)} data-selected={unit !== null && selected === unit.instanceId}
         data-available={available} onClick={() => { if (available) onSlot(index) }}
         onPointerEnter={event => {
-          if (unit && !hidden && event.pointerType !== 'touch') {
-            const activeTags = combatTags.filter(tag => unit.tags.includes(tag))
+          if (!unit || event.pointerType === 'touch') return
+          if (hidden) {
+            onHoverUnidentified?.(concealedCost, event.currentTarget)
 
-            onHover(unit, event.currentTarget, [...activeTags, ...Object.keys(unit.statuses ?? {})])
+            return
           }
+
+          const activeTags = combatTags.filter(tag => unit.tags.includes(tag))
+
+          onHover(unit, event.currentTarget, [...activeTags, ...Object.keys(unit.statuses ?? {})])
         }}
         onPointerLeave={() => onHover()} aria-label={name ? label + ' · ' + name : label}>
         <span className="arena-slot__index">{position}</span>
-        {hidden ? <UnidentifiedFace cost={unit.concealedCost!} text={text} /> : unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
+        {hidden ? <UnidentifiedFace cost={concealedCost} text={text} /> : unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
       </button>
     })}
   </section>

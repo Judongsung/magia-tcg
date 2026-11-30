@@ -17,7 +17,7 @@ import { summonPlacementActions } from './effects/summon.ts'
 import { publishBoardEvent } from './hooks.ts'
 import { resolveMulligan } from './setup.ts'
 import { recordBattleEvent } from './history.ts'
-import type { BattleAction, BattleCard, BattleState, EffectSelections, PlayerIndex } from './types.ts'
+import type { BattleAction, BattleCard, BattleState, CaptureBattleCheckpoint, EffectSelections, PlayerIndex } from './types.ts'
 
 export { createBattle } from './setup.ts'
 export type { BattleAction, BattleState, PlayerIndex } from './types.ts'
@@ -114,12 +114,12 @@ function matchesAction(candidate: BattleAction, action: BattleAction) {
   return sameSelections(BATTLE_FIELD.CHOICES in candidate ? candidate.choices : {}, BATTLE_FIELD.CHOICES in action ? action.choices : {})
 }
 
-export function applyBattleAction(state: BattleState, owner: PlayerIndex, action: BattleAction): BattleState {
+export function applyBattleAction(state: BattleState, owner: PlayerIndex, action: BattleAction, capture?: CaptureBattleCheckpoint): BattleState {
   if (!legalBattleActions(state, owner).some(candidate => matchesAction(candidate, action))) {
     throw new Error(`Illegal battle action '${action.type}' for player ${owner} in ${state.phase}, turn ${state.turn}`)
   }
 
-  return resolveLegalAction(state, owner, action)
+  return resolveLegalAction(state, owner, action, capture)
 }
 
 // Enumerate and validate candidates once, then resolve independent copies with a planning-only RNG.
@@ -133,7 +133,7 @@ export function* previewBattleActions(state: BattleState, owner: PlayerIndex, si
 
 type ActionByType = { [Action in BattleAction as Action['type']]: Action }
 type ActionHandlers = {
-  [Kind in keyof ActionByType]: (state: BattleState, owner: PlayerIndex, action: ActionByType[Kind]) => void
+  [Kind in keyof ActionByType]: (state: BattleState, owner: PlayerIndex, action: ActionByType[Kind], capture?: CaptureBattleCheckpoint) => void
 }
 
 function resolveCardPlay(next: BattleState, owner: PlayerIndex, action: Extract<BattleAction, { instanceId: number }>) {
@@ -153,8 +153,8 @@ function resolveCardPlay(next: BattleState, owner: PlayerIndex, action: Extract<
 
 const ACTION_HANDLERS: ActionHandlers = {
   [BATTLE_ACTION.MULLIGAN]: (state, owner, action) => resolveMulligan(state, owner, action.replace),
-  [BATTLE_ACTION.SELECT_EFFECT]: (state, _owner, action) => resumeChoice(state, action.choices),
-  [BATTLE_ACTION.PLACE_SUMMON]: (state, _owner, action) => resolveSummonPlacement(state, action.slot),
+  [BATTLE_ACTION.SELECT_EFFECT]: (state, _owner, action, capture) => resumeChoice(state, action.choices, capture),
+  [BATTLE_ACTION.PLACE_SUMMON]: (state, _owner, action, capture) => resolveSummonPlacement(state, action.slot, capture),
   [BATTLE_ACTION.ATTACK]: (state, owner, action) => resolveAttack(state, owner, action.attackerId, action.target),
   [BATTLE_ACTION.END_TURN](state, owner) {
     publishBoardEvent(state, owner, TRIGGER.TURN_END)
@@ -179,15 +179,15 @@ const ACTION_HANDLERS: ActionHandlers = {
 }
 
 function resolveLegalAction<Kind extends keyof ActionByType>(
-  state: BattleState, owner: PlayerIndex, action: ActionByType[Kind] & { type: Kind },
+  state: BattleState, owner: PlayerIndex, action: ActionByType[Kind] & { type: Kind }, capture?: CaptureBattleCheckpoint,
 ): BattleState {
   const next = structuredClone(state)
 
-  ACTION_HANDLERS[action.type](next, owner, action)
+  ACTION_HANDLERS[action.type](next, owner, action, capture)
 
   if (next.phase === BATTLE_PHASE.PLAYING && !next.pendingChoice && !next.pendingSummon) {
     next.actionSteps.push({ kind: RESOLUTION_STEP.TURN, phase: TURN_STEP.FORCED, owner: next.active })
-    runEffects(next)
+    runEffects(next, capture)
   }
 
   if (next.result) recordBattleEvent(next, owner, { kind: BATTLE_EVENT.RESULT, winner: next.result.winner })

@@ -2,7 +2,8 @@ import type { Ref } from 'react'
 import { KeywordText } from '../KeywordText.tsx'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { AbilityText, GameText } from '../../../locales/types.ts'
-import { CARD_TYPES, CARD_VARIANT } from '../../../constants/cards/definition.ts'
+import { UNIDENTIFIED_ART_PATH } from '../../../constants/assets.ts'
+import { CARD_TYPES, CARD_VARIANT, HIDDEN_CARD_STAT } from '../../../constants/cards/definition.ts'
 import { cardGroupNames, deckTagIds } from './cardTagNames.ts'
 import { AssetImage } from '../artwork/AssetImage.tsx'
 import { artImageStyle } from '../artwork/artImageStyle.ts'
@@ -24,31 +25,39 @@ type CardFrameProps = {
   disabled?: boolean
   selected?: boolean
   artworkRef?: Ref<HTMLSpanElement>
-} & ({ card: CardDefinition; copy?: AbilityText } | { card?: never; copy: AbilityText })
+} & (
+  { card: CardDefinition; copy?: AbilityText; concealedCost?: never }
+  | { card?: never; copy: AbilityText; concealedCost?: number }
+)
 
-export function CardFrame({ card, text, copy, variant = CARD_VARIANT.DETAILED, onPick, disabled, selected, artworkRef }: CardFrameProps) {
+export function CardFrame({ card, text, copy, concealedCost, variant = CARD_VARIANT.DETAILED, onPick, disabled, selected, artworkRef }: CardFrameProps) {
   const contentText = card ? copy ?? text.cards[card.id] : copy
   const labels = text.cardFrame
+  const cost = card?.cost ?? concealedCost
+  const artPath = concealedCost === undefined ? card?.artUrl : UNIDENTIFIED_ART_PATH
+  const type = concealedCost === undefined ? card?.type : CARD_TYPES.UNIT
+  const attack = concealedCost === undefined ? card?.attack : HIDDEN_CARD_STAT
+  const health = concealedCost === undefined ? card?.health : HIDDEN_CARD_STAT
   const tags = card ? [text.catalog.factions[card.faction], ...deckTagIds(card).map(id => text.keywords[id].name), ...cardGroupNames(card, text)] : []
 
   const content = <>
     <span className="game-card__header">
-      {card && <span className="game-card__cost" aria-label={`${labels.cost} ${card.cost}`}>{card.cost}</span>}
+      {cost !== undefined && <span className="game-card__cost" aria-label={`${labels.cost} ${cost}`}>{cost}</span>}
       <strong className="game-card__name" title={contentText.name}>{contentText.name}</strong>
-      {card && <span className="game-card__sigil" role="img" aria-label={labels.types[card.type]} title={labels.types[card.type]}>
-        {CARD_SIGILS[card.type]}
+      {type && <span className="game-card__sigil" role="img" aria-label={labels.types[type]} title={labels.types[type]}>
+        {CARD_SIGILS[type]}
       </span>}
     </span>
     <span className="game-card__crop" ref={artworkRef}>
-      <AssetImage assetPath={card?.artUrl} loading="lazy" style={artImageStyle(card?.artCrop)} />
+      <AssetImage assetPath={artPath} loading="lazy" style={artImageStyle(card?.artCrop)} />
     </span>
     {variant === CARD_VARIANT.DETAILED && <span className="game-card__rules"><KeywordText {...contentText} /></span>}
     <span className="game-card__stats">
       {card && <span className="game-card__tags">{tags.join(' · ')}</span>}
-      {card?.type === CARD_TYPES.UNIT && <span className="game-card__attributes">
-        <span aria-label={`${labels.attack} ${card.attack}`}>{card.attack}</span>
+      {type === CARD_TYPES.UNIT && <span className="game-card__attributes">
+        <span aria-label={`${labels.attack} ${attack}`}>{attack}</span>
         {' / '}
-        <span aria-label={`${labels.health} ${card.health}`}>{card.health}</span>
+        <span aria-label={`${labels.health} ${health}`}>{health}</span>
       </span>}
     </span>
   </>

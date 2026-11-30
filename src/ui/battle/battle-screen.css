@@ -95,7 +95,6 @@
 }
 .arena-face { position: relative; display: block; height: 100%; width: 100%; isolation: isolate; overflow: hidden; background: #272d28; }
 .arena-face--unidentified { background: linear-gradient(145deg, #363b38, #171b19); color: #eee9df; }
-.arena-face--unidentified small { color: #c1c6c1; }
 .arena-slot .arena-face--unidentified .arena-cost { left: auto; right: .18rem; }
 .arena-opponent-play .arena-face--unidentified, .arena-history-tip .arena-face--unidentified {
   width: min(13rem, 36vw); height: auto; aspect-ratio: 5 / 7; border: 1px solid #706e64; border-radius: .45rem;
