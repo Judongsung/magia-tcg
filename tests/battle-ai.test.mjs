@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { decks } from '../src/data/decks/index.ts'
-import { applyBattleAction, createBattle } from '../src/game/battle/index.ts'
+import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
+import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
 import { chooseStandardAction, decisionOwner } from '../src/game/ai/standard.ts'
 import { planningPosition } from '../src/game/ai/planning.ts'
 import { chooseMulligan } from '../src/game/ai/mulligan.ts'
@@ -68,6 +69,70 @@ test('상대의 숨은 손패와 양쪽 덱 순서가 달라도 같은 수를 �
   assert.equal(applyBattleAction(state, 1, action).result.winner, 1)
 })
 
+test('AI는 비공개 헤라클레스를 대기시키되 영웅을 처치할 수 있으면 공격한다', () => {
+  const state = enemyTurn('hero-moses')
+  const attacker = addUnit(state, 1, 'principia-guardian-heracles')
+  const attack = { type: 'attack', attackerId: attacker.instanceId, target: 'hero' }
+
+  state.players[1].mana = 0
+  state.players[0].health = attacker.attack + 1
+  attacker.concealedCost = 6
+
+  assert.ok(legalBattleActions(state, 1).some(action =>
+    action.type === 'attack' && action.attackerId === attacker.instanceId))
+  assert.notEqual(chooseStandardAction(state, 1).type, 'attack')
+
+  state.players[0].health = attacker.attack
+  assert.deepEqual(chooseStandardAction(state, 1), attack)
+  assert.equal(applyBattleAction(state, 1, attack).result.winner, 1)
+
+  state.players[0].health = attacker.attack + 1
+  delete attacker.concealedCost
+  assert.deepEqual(chooseStandardAction(state, 1), attack)
+})
+
+test('AI는 비공개 하수인과 공개된 피격 하수인의 합공으로 영웅을 처치하고 도발이 막으면 대기한다', () => {
+  const state = enemyTurn('hero-moses')
+  const hidden = addUnit(state, 1, 'principia-guardian-heracles')
+  const defender = addUnit(state, 1, 'principia-mana-absorber')
+
+  hidden.concealedCost = 6
+  state.players[1].mana = 0
+  state.players[0].health = hidden.attack + defender.attack
+
+  const blocked = structuredClone(state)
+
+  addUnit(blocked, 0, 'emp-recruit', ['taunt'])
+  assert.notEqual(chooseStandardAction(blocked, 1).type, 'attack')
+
+  let position = state
+
+  for (let index = 0; index < 2; index++) {
+    const action = chooseStandardAction(position, 1)
+
+    assert.equal(action.type, 'attack')
+    assert.equal(action.target, 'hero')
+    position = applyBattleAction(position, 1, action)
+  }
+
+  assert.equal(position.result.winner, 1)
+})
+
+test('피격 효과가 있는 정체불명 하수인이 공개되어도 AI는 다른 하수인으로 공격한다', () => {
+  for (const cardId of ['principia-mana-absorber', 'principia-building-fortress', 'principia-doll-street']) {
+    const state = enemyTurn('hero-moses')
+
+    addUnit(state, 1, cardId)
+    const attacker = addUnit(state, 1, 'emp-recruit')
+
+    state.players[1].mana = 0
+    state.players[0].health = 1
+
+    assert.deepEqual(chooseStandardAction(state, 1),
+      { type: 'attack', attackerId: attacker.instanceId, target: 'hero' }, cardId)
+  }
+})
+
 test('효과로 대기 중인 소환은 현재 턴보다 실제 선택권을 우선한다', () => {
   const state = enemyTurn('hero-pyeonggang')
   const placed = applyBattleAction(state, 1, { type: 'hero-power' })
@@ -84,8 +149,10 @@ test('효과로 대기 중인 소환은 현재 턴보다 실제 선택권을 우
   assert.equal(decisionOwner(resolved), 0)
 })
 
-test('공식 덱 22종이 멀리건부터 마지막 행동까지 표준 AI로 대전을 완주한다', () => {
+test('프리셋 덱으로 멀리건부터 마지막 행동까지 표준 AI가 대전을 완주한다', () => {
   for (const [index, deck] of decks.entries()) {
+    if (!playableOfficialHeroes.some(hero => hero.id === deck.heroId)) continue
+
     const pair = [deck, decks[(index + 1) % decks.length]]
     let state = createBattle(pair, { seed: 44 + index, deferOpponentChoices: true })
 

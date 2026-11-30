@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_RULES, MANA_TOKEN_ID } from '../src/constants/battle/rules.ts'
 import { decks } from '../src/data/decks/index.ts'
+import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { createBattle, applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 
 const pair = ['deck-empire', 'deck-suwume'].map(id => decks.find(deck => deck.id === id))
@@ -206,9 +207,10 @@ test('실제 덱으로 가능한 행동만 선택해 영웅 격파까지 재현�
   assert.deepEqual(play(), final)
 })
 
-test('기본 덱 22종의 진입과 잘못된 덱 거부', () => {
+test('프리셋 덱의 전투 진입과 잘못된 덱 거부', () => {
   for (const deck of decks) {
-    const state = createBattle([deck, deck], { seed: 7 })
+    const playerDeck = playableOfficialHeroes.some(hero => hero.id === deck.heroId) ? deck : pair[0]
+    const state = createBattle([playerDeck, deck], { seed: 7 })
     const copies = state.players.flatMap(p => [...p.deck, ...p.hand])
 
     assert.equal(new Set(copies.map(c => c.instanceId)).size, copies.length)

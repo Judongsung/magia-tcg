@@ -9,10 +9,12 @@ import { addUnit, scenario } from './scenario.mjs'
 
 const joshua = heroes.find(hero => hero.id === 'hero-joshua')
 const playerDeck = decks.find(deck => deck.id === 'deck-empire')
-const opposingDeck = { ...decks.find(deck => deck.id === 'deck-principia-automata'), heroId: joshua.id }
+const opposingDeck = decks.find(deck => deck.id === 'hellfire-joshua')
 
 test('선교사 조슈아는 상대 편으로만 전투에 들어갈 수 있다', () => {
   assert.equal(joshua.faction, 'principia')
+  assert.equal(opposingDeck.difficulty, 'hellfire')
+  assert.equal(opposingDeck.systemOpponent, true)
   assert.ok(!playableOfficialHeroes.includes(joshua))
   assert.throws(() => createUserDeck(joshua, '조슈아 덱'), /Opponent-only hero/)
   assert.throws(() => startAdventureRewards(joshua.id, 44), /Unavailable adventure hero/)

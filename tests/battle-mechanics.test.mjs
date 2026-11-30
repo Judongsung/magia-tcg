@@ -20,8 +20,10 @@ function pass(state) {
   return applyBattleAction(state, state.active, { type: 'end-turn' })
 }
 
-test('기본 덱 22종의 대전이 합법 행동만으로 종료되고 카드 ID와 전장 상태가 일관된다', () => {
+test('프리셋 덱 대전이 합법 행동만으로 종료되고 카드 ID와 전장 상태가 일관된다', () => {
   for (const [index, deck] of decks.entries()) {
+    if (!playableOfficialHeroes.some(hero => hero.id === deck.heroId)) continue
+
     const seed = 44
     let state = createBattle([deck, decks[(index + 1) % decks.length]], { seed })
     let sequence = seed + index
