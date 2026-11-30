@@ -1,0 +1,25 @@
+{
+  "id": "principia-unleashed-yokai",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 6,
+  "attack": 2,
+  "health": 6,
+  "tags": ["unidentified", "taunt", "principia"],
+  "effects": [
+    {
+      "id": "grow",
+      "trigger": "onCombatSurvived",
+      "type": "buff",
+      "target": "self",
+      "attack": 3,
+      "health": 3
+    }
+  ],
+  "artUrl": "assets/cards/principia-unleashed-yokai.webp",
+  "artCrop": {
+    "x": 0.58,
+    "y": 0.37,
+    "zoom": 1
+  }
+}

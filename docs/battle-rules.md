@@ -31,6 +31,8 @@
 
 소환 위치는 카드 사용이 확정된 뒤 정한다. `pendingSummon`이 있으면 효과의 조종자(`controller`)가 배치할 전장(`boardOwner`)의 빈칸 중 하나를 `place-summon` 행동으로 선택한다. 플레이어 0은 상대 차례에 발생한 자신의 죽음 효과도 직접 선택한다. 부활할 하수인이나 버릴 카드 등 추가 선택은 `pendingChoice`에서 조회하고 `select-effect`로 확정한다. 자유 대전에서는 표준 AI가 플레이어 1의 행동, 효과 대상과 소환 위치를 선택한다. 결정권이 플레이어 0에게 넘어오면 그 선택을 확정할 때까지 AI가 대기한다. 엔진을 단독으로 호출할 때는 기존 시드 기반 자동 선택이 기본이며, 게임 화면은 `deferOpponentChoices` 옵션으로 양측의 선택을 명시적으로 제출한다. 한 효과로 여러 체를 소환하면 한 체씩 빈칸을 고르고, 전장이 차면 그만둔다. 배치가 끝나면 같은 묶음의 등장 효과를 전장 인덱스 순으로 대기열에 등록한다. 효과로 소환된 하수인에게는 출전 효과가 발동하지 않는다. [소환 효과](../src/game/battle/effects/summon.ts) · [효과 처리 순서](../src/game/battle/resolution/runEffects.ts)
 
+**정체불명과 도발.** 비공개 하수인의 도발은 정체가 공개된 시점부터 적용한다. **전투 생존.** 하수인 간 공격에서 피해와 사망 처리가 끝난 뒤, 전장에 남아 있는 공격자와 방어자에게 각각 전투 생존 효과를 한 번씩 발동한다. 해방된 요괴는 이때 자신에게 공격력과 생명력 +3을 부여한다. [공개 판정](../src/game/battle/board/concealment.ts) · [공격 판정](../src/game/battle/combat/combat.ts) · [카드 정의](../src/data/cards/principia/principia-unleashed-yokai.json)
+
 **거미모신 세리아의 오라**는 세리아가 전장에 있는 동안 아군 또는 적 하수인과 연결된 다른 아군 하수인에게 +1/+1을 부여한다. 원본은 연결 후 다음 오라 재계산까지 강화를 미뤘다. 새 엔진은 연결 효과가 끝나는 즉시 오라를 갱신한다. 따라서 세리아의 출전으로 연결된 아군은 이어지는 봉합과 드로우 전에 강화된다. [연결 효과](../src/game/battle/effects/connect.ts) · [오라 판정](../src/game/battle/board/auras.ts)
 
 카드 후보에서 고르는 효과는 사용을 확정한 뒤에 선택한다. 주문은 비용을 지불하고 손을 떠나며, 하수인은 지정한 칸에 출전한 뒤 후보를 공개한다. 발견 후보는 이때 한 번만 추첨한다. 공개한 뒤에는 제시된 후보 중에서 선택해야 하며 카드 사용을 취소할 수 없다. [카드 사용](../src/game/battle/resolution/play.ts) · [발견 처리](../src/game/battle/effects/discoverCard.ts)

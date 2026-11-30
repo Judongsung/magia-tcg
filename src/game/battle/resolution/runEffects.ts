@@ -81,7 +81,7 @@ type StepHandlers = {
 const STEP_HANDLERS: StepHandlers = {
   [RESOLUTION_STEP.RAMPAGE_ATTACK]: (state, step, _queue, capture) => resolveRampageAttack(state, step, capture),
   [RESOLUTION_STEP.COMBAT_DAMAGE]: (state, step) => resolveCombatDamage(state, step.owner, step.attackerId, step.target, step.comboBonus, step.defenderOwner),
-  [RESOLUTION_STEP.AFTER_ATTACK]: (state, step) => afterAttack(state, step.owner, step.attackerId, step.killed),
+  [RESOLUTION_STEP.AFTER_ATTACK]: afterAttack,
   [RESOLUTION_STEP.TURN]: turnStep,
   [RESOLUTION_STEP.BLAST]: (state, step) => damageHero(state, step.owner, step.amount, false, step.damageSource),
   [RESOLUTION_STEP.REPLACE](state, step) {

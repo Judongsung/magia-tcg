@@ -32,7 +32,13 @@ export type ResolutionStep =
   | { kind: typeof RESOLUTION_STEP.TURN; owner: PlayerIndex; phase: (typeof TURN_STEP)[keyof typeof TURN_STEP] }
   | { kind: typeof RESOLUTION_STEP.RAMPAGE_ATTACK; owner: PlayerIndex; attackerId: number }
   | { kind: typeof RESOLUTION_STEP.COMBAT_DAMAGE; defenderOwner?: PlayerIndex; owner: PlayerIndex; attackerId: number; target: AttackTarget; comboBonus: number }
-  | { kind: typeof RESOLUTION_STEP.AFTER_ATTACK; owner: PlayerIndex; attackerId: number; killed: boolean }
+  | {
+    kind: typeof RESOLUTION_STEP.AFTER_ATTACK
+    owner: PlayerIndex
+    attackerId: number
+    killed: boolean
+    defender?: { owner: PlayerIndex; instanceId: number }
+  }
   | { kind: typeof RESOLUTION_STEP.BLAST; owner: PlayerIndex; amount: number; damageSource?: BattleLogSubject }
   | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
   | { kind: typeof RESOLUTION_STEP.REPLACE; pending: PendingSummon; slot: number }

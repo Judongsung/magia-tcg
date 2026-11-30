@@ -1,6 +1,7 @@
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_SELECTION } from '../../../constants/battle/input.ts'
 import { boardPosition } from '../../../game/battle/board/board.ts'
+import { hasActiveTaunt } from '../../../game/battle/board/concealment.ts'
 import { UNIDENTIFIED_ART_PATH } from '../../../constants/assets.ts'
 import { CARD_TAG, CARD_TYPES, HIDDEN_CARD_STAT } from '../../../constants/cards/definition.ts'
 import { KeywordText } from '../../shared/KeywordText.tsx'
@@ -144,7 +145,9 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
       const concealedCost = owner === 1 && unit && !revealedUnits?.has(unit.instanceId) ? unit.concealedCost : undefined
       const hidden = concealedCost !== undefined
       const name = hidden ? text.keywords[CARD_TAG.UNIDENTIFIED].name : unit && text.cards[unit.cardId].name
-      const keywords = hidden ? [] : FIELD_KEYWORDS.filter(tag => unit?.tags.includes(tag))
+      const activeTags = unit && !hidden ? combatTags.filter(tag =>
+        tag === COMBAT_TAGS.TAUNT ? hasActiveTaunt(unit) : unit.tags.includes(tag)) : []
+      const keywords = FIELD_KEYWORDS.filter(tag => activeTags.includes(tag))
 
       return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
         data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
@@ -162,8 +165,6 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
 
             return
           }
-
-          const activeTags = combatTags.filter(tag => unit.tags.includes(tag))
 
           onHover(unit, event.currentTarget, [...activeTags, ...Object.keys(unit.statuses ?? {})])
         }}

@@ -1,5 +1,5 @@
 import { TRIGGER } from '../../../constants/cards/effects.ts'
-import { revealUnit } from '../board/concealment.ts'
+import { hasActiveTaunt, revealUnit } from '../board/concealment.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { opponent } from '../players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
@@ -12,14 +12,16 @@ import { addStat } from '../resolution/conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
 import { heroCanBeAttacked } from '../hooks.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
-import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex, ResolutionStep } from '../types.ts'
+
+type AfterAttackStep = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.AFTER_ATTACK }>
 
 export function attackActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
   const defender = opponent(owner)
   const canTargetHero = heroCanBeAttacked(state, defender)
   const enemies = state.players[defender].board.filter((unit): unit is BattleUnit => unit !== null && unit.health > 0)
   const visible = enemies.filter(unit => !unit.tags.includes(COMBAT_TAGS.STEALTH))
-  const taunts = visible.filter(unit => unit.tags.includes(COMBAT_TAGS.TAUNT))
+  const taunts = visible.filter(hasActiveTaunt)
   const actions: BattleAction[] = []
 
   for (const unit of state.players[owner].board) {
@@ -112,21 +114,32 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
     }
   }
   beatAfterAttack(state, owner, attacker)
-  state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, { kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, killed: Boolean(killed) })
+  state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, {
+    kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, killed: Boolean(killed),
+    defender: defender ? { owner: defenderOwner, instanceId: defender.instanceId } : undefined,
+  })
 }
 
-export function afterAttack(state: BattleState, owner: PlayerIndex, attackerId: number, killed: boolean) {
+export function afterAttack(state: BattleState, { owner, attackerId, killed, defender }: AfterAttackStep) {
   const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
+  const rose = attacker?.equipment?.find(entry => cardsById.get(entry.cardId)?.extraAttackOnCombatKill)
 
-  if (!attacker) return
+  if (attacker && attacker.health > 0) {
+    if (attacker.cardId === HEART.SPARK && inFormation(state, owner, attacker)) grantTag(attacker, COMBAT_TAGS.SHIELD)
+    if (killed && rose && rose.extraAttackTurn !== state.turn) {
+      rose.extraAttackTurn = state.turn
+      attacker.attacked = false
+      attacker.attackReady = true
+      grantTag(attacker, COMBAT_TAGS.STEALTH)
+    }
+    if (defender) queueTrigger(state, owner, attacker, TRIGGER.COMBAT_SURVIVED, { eventSourceId: defender.instanceId })
+  }
 
-  const rose = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.extraAttackOnCombatKill)
+  if (!defender) return
 
-  if (attacker.health > 0 && attacker.cardId === HEART.SPARK && inFormation(state, owner, attacker)) grantTag(attacker, COMBAT_TAGS.SHIELD)
-  if (killed && rose && rose.extraAttackTurn !== state.turn && attacker.health > 0) {
-    rose.extraAttackTurn = state.turn
-    attacker.attacked = false
-    attacker.attackReady = true
-    grantTag(attacker, COMBAT_TAGS.STEALTH)
+  const survivingDefender = state.players[defender.owner].board.find(unit => unit?.instanceId === defender.instanceId)
+
+  if (survivingDefender && survivingDefender.health > 0) {
+    queueTrigger(state, defender.owner, survivingDefender, TRIGGER.COMBAT_SURVIVED, { eventSourceId: attackerId })
   }
 }
