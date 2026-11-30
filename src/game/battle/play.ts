@@ -1,4 +1,5 @@
 import { heroPowerInstanceId } from './players.ts'
+import { initialConcealment } from './concealment.ts'
 import { activateAbilities, publishBoardEvent } from './hooks.ts'
 import { RESOLUTION_STEP, BATTLE_EVENT } from '../../constants/battleEvents.ts'
 import { CARD_TYPES, CARD_TAG } from '../../constants/cards.ts'
@@ -33,7 +34,9 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
   const hostId = card.type === CARD_TYPES.EQUIPMENT ? choices[card.equip?.targetKey ?? EQUIPMENT_HOST_KEY] : undefined
   const historyIndex = state.history.length
 
-  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.PLAY, cardId: card.id }, plannedTargets(state, owner, steps, hostId))
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.PLAY, cardId: card.id }, {
+    ...plannedTargets(state, owner, steps, hostId), ...initialConcealment(card),
+  })
   player.mana -= cost
   player.hand.splice(handIndex, 1)
   delete source.nextUseCostReduction

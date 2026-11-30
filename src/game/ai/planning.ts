@@ -1,5 +1,6 @@
 import { opponent } from '../battle/players.ts'
 import { AI_SETTINGS } from '../../constants/battleAi.ts'
+import { deactivateAbilities } from '../battle/hooks.ts'
 import { shuffle } from '../battle/setup.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../battle/types.ts'
 
@@ -20,6 +21,19 @@ export function planningPosition(state: BattleState, owner: PlayerIndex) {
   shuffle(view, own.deck)
   enemy.deck = mask(enemy.deck)
   if (!own.opponentHandRevealed) enemy.hand = mask(enemy.hand)
+
+  // Estimate an unidentified unit from its public cost. Its real abilities must not run in previews.
+  for (const [slot, unit] of enemy.board.entries()) {
+    if (!unit || unit.concealedCost === undefined) continue
+
+    const estimate = Math.max(1, unit.concealedCost)
+
+    deactivateAbilities(view, unit.instanceId)
+    enemy.board[slot] = {
+      cardId: AI_SETTINGS.UNKNOWN_CARD, instanceId: unit.instanceId, attack: estimate, health: estimate, maxHealth: estimate,
+      summonedTurn: unit.summonedTurn, attacked: unit.attacked, tags: [],
+    }
+  }
 
   const simulationSeed = view.randomState
 

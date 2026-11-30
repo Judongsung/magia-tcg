@@ -1,4 +1,5 @@
 import { CARD_TAG } from '../../constants/cards.ts'
+import { initialConcealment } from './concealment.ts'
 import { activateAbilities } from './hooks.ts'
 import { BATTLE_EVENT } from '../../constants/battleEvents.ts'
 import { inFormation } from './auras.ts'
@@ -29,6 +30,7 @@ export function emptySlots(player: BattlePlayer) {
 }
 
 export function enterBoard(state: BattleState, owner: PlayerIndex, slot: number, unit: BattleUnit) {
+  Object.assign(unit, initialConcealment(cardsById.get(unit.cardId)!))
   state.players[owner].board[slot] = unit
   activateAbilities(state, owner, slot, unit)
 }
@@ -45,14 +47,6 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
   const health = transform?.baseHealth ?? card.health
   const tags = [...new Set([...card.tags, ...(transform?.grantTags ?? [])])]
 
-  if (count) {
-    const source = state.pendingSummon?.source
-    const details = source ? { source, targets: [cardSubject(owner, entry)] } : {}
-
-    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.SUMMON, cardId: card.id }, details)
-    addStat(player, STAT.SUMMONS)
-    player.summonedByCard[card.id] = (player.summonedByCard[card.id] ?? 0) + 1
-  }
   const unit: BattleUnit = {
     cardId: entry.cardId,
     instanceId: entry.instanceId,
@@ -67,6 +61,17 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
   const reserve = player.stats[STAT.ARMOR_RESERVE] ?? 0
 
   enterBoard(state, owner, slot, unit)
+  if (count) {
+    const source = state.pendingSummon?.source
+    const subject = cardSubject(owner, unit)
+    const details = source ? { source, targets: [subject] } : {}
+
+    recordBattleEvent(state, owner, { kind: BATTLE_EVENT.SUMMON, cardId: card.id }, {
+      ...details, ...initialConcealment(card),
+    })
+    addStat(player, STAT.SUMMONS)
+    player.summonedByCard[card.id] = (player.summonedByCard[card.id] ?? 0) + 1
+  }
   if (count && reserve && card.cost >= MECHANICS.HEAVY_MACHINE_COST && card.tags.includes(CARD_TAG.MACHINE)) {
     unit.health += reserve
     unit.maxHealth += reserve

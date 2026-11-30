@@ -8,7 +8,7 @@ import { draftPreview } from '../../data/workshop/effectCopy.ts'
 import { availableTriggers } from '../../data/workshop/effectRules.ts'
 import { ConditionFields, AbilityFields } from './EffectFields.tsx'
 import { WorkshopBattle } from './WorkshopBattle.tsx'
-import { CARD_TYPES } from '../../constants/cards.ts'
+import { CARD_TYPES, CARD_TAG } from '../../constants/cards.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
 import { createCardDraft, draftCardDefinition, DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft } from '../../data/workshop/cardDraft.ts'
 import { readWorkshopCardImage, writeWorkshopCardImage } from '../../data/workshop/cardImage.ts'
@@ -103,7 +103,9 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
     const abilities = selected.abilities.map(row => row.kind !== ABILITY_KIND.TRIGGERED || triggers.includes(row.rule.trigger!)
       ? row : { ...row, rule: { ...row.rule, trigger: TRIGGER.PLAY } })
 
-    update({ type, abilities })
+    const tags = type === CARD_TYPES.UNIT ? selected.tags : selected.tags.filter(tag => tag !== CARD_TAG.UNIDENTIFIED)
+
+    update({ type, abilities, tags })
   }
 
   function save() {
@@ -286,7 +288,7 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
               {DRAFT_CARD_TYPES.map(type => <option value={type} key={type}>{text.cardFrame.types[type]}</option>)}
             </select>
           </label>
-          <CardTagFields tags={selected.tags} text={text} onChange={tags => update({ tags })} />
+          <CardTagFields unit={selected.type === CARD_TYPES.UNIT} tags={selected.tags} text={text} onChange={tags => update({ tags })} />
           <div className="card-workshop__wide">
             <ConditionFields label={text.workshopEffects.useCondition} conditions={selected.conditions}
               previews={preview?.conditions ?? []} text={text} onChange={conditions => update({ conditions })} />

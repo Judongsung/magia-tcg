@@ -1,4 +1,5 @@
 import { opponent } from './players.ts'
+import { revealUnit } from './concealment.ts'
 import { deathDestination } from './hooks.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../constants/battleEvents.ts'
 import { BATTLE_RULES } from '../../constants/battle.ts'
@@ -35,6 +36,8 @@ export function collectDeaths(state: BattleState) {
   for (const { owner, slot, unit, destination } of dead) {
     const player = state.players[owner]
     const card = cardsById.get(unit.cardId)!
+    revealUnit(state, owner, unit)
+
     const entry = leaveBoard(state, owner, slot)
 
     const damage = unit.lastDamagedBy

@@ -1,7 +1,7 @@
 import { BATTLE_MESSAGE_KEY } from '../../constants/locales.ts'
 import { BATTLE_SELECTION } from '../../constants/input.ts'
 import { boardPosition } from '../../game/battle/board.ts'
-import { CARD_TYPES } from '../../constants/cards.ts'
+import { CARD_TAG, CARD_TYPES } from '../../constants/cards.ts'
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { AssetImage } from '../shared/AssetImage.tsx'
 import { cardsById } from '../../data/cards/index.ts'
@@ -88,6 +88,17 @@ function DebuffBadges({ statuses, text }: { statuses?: StatusStore; text: GameTe
   </span>
 }
 
+export function UnidentifiedFace({ cost, text }: { cost: number; text: GameText }) {
+  return <span className="arena-face arena-face--unidentified">
+    <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>
+    <span className="arena-face__foot">
+      <small>{text.cardFrame.types[CARD_TYPES.UNIT]}</small>
+      <strong>{text.keywords[CARD_TAG.UNIDENTIFIED].name}</strong>
+      <span className="arena-stats">? / ?</span>
+    </span>
+  </span>
+}
+
 export function CardFace({ entry, text, battlefield, cost }: {
   entry: BattleCard; text: GameText; battlefield?: BattleUnit; cost?: number
 }) {
@@ -109,9 +120,10 @@ export function CardFace({ entry, text, battlefield, cost }: {
   </span>
 }
 
-export function FieldRow({ board, owner, text, enabled, selected, attacker, hitUnits, canDrag, onSlot, onHover }: {
+export function FieldRow({ board, owner, text, enabled, selected, attacker, hitUnits, revealedUnits, canDrag, onSlot, onHover }: {
   board: BattlePlayer['board']; owner: PlayerIndex; text: GameText
   enabled: (index: number) => boolean; selected?: number; onSlot: (index: number) => void
+  revealedUnits?: ReadonlySet<number>
   attacker?: number; hitUnits?: ReadonlySet<number>; canDrag?: (index: number) => boolean
   onHover: CardHoverHandler
 }) {
@@ -123,7 +135,9 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
       const position = boardPosition(owner, index, board.length)
       const label = battleMessage(text, BATTLE_MESSAGE_KEY.SLOT, { side, slot: position })
       const available = enabled(index)
-      const keywords = FIELD_KEYWORDS.filter(tag => unit?.tags.includes(tag))
+      const hidden = owner === 1 && unit?.concealedCost !== undefined && !revealedUnits?.has(unit.instanceId)
+      const name = hidden ? text.keywords[CARD_TAG.UNIDENTIFIED].name : unit && text.cards[unit.cardId].name
+      const keywords = hidden ? [] : FIELD_KEYWORDS.filter(tag => unit?.tags.includes(tag))
 
       return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
         data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
@@ -135,15 +149,15 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
         data-occupied={Boolean(unit)} data-selected={unit !== null && selected === unit.instanceId}
         data-available={available} onClick={() => { if (available) onSlot(index) }}
         onPointerEnter={event => {
-          if (unit && event.pointerType !== 'touch') {
+          if (unit && !hidden && event.pointerType !== 'touch') {
             const activeTags = combatTags.filter(tag => unit.tags.includes(tag))
 
             onHover(unit, event.currentTarget, [...activeTags, ...Object.keys(unit.statuses ?? {})])
           }
         }}
-        onPointerLeave={() => onHover()} aria-label={unit ? label + ' · ' + text.cards[unit.cardId].name : label}>
+        onPointerLeave={() => onHover()} aria-label={name ? label + ' · ' + name : label}>
         <span className="arena-slot__index">{position}</span>
-        {unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
+        {hidden ? <UnidentifiedFace cost={unit.concealedCost!} text={text} /> : unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
       </button>
     })}
   </section>
