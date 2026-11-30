@@ -62,6 +62,14 @@
       "이런, 이런."
     ]
   },
+  "hero-joshua": {
+    "name": "선교사 조슈아",
+    "power": {
+      "name": "엄호",
+      "text": "내 전장에 하수인이 존재하면 공격 대상이 되지 않는다."
+    },
+    "dialogues": []
+  },
   "hero-moses": {
     "name": "모제스 아인슈타인",
     "power": {

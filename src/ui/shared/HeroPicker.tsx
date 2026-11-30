@@ -3,9 +3,9 @@ import type { GameText } from '../../locales/types.ts'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { DeckPicker } from '../decks/DeckPicker.tsx'
 import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
-import { heroesByFaction } from './factionOrder.ts'
+import { playableHeroesByFaction } from './factionOrder.ts'
 
-export function HeroPicker({ text, selectedId, onSelect, previewPower, options: available = heroesByFaction }: {
+export function HeroPicker({ text, selectedId, onSelect, previewPower, options: available = playableHeroesByFaction }: {
   options?: HeroDefinition[]; text: GameText; selectedId?: string; onSelect: (hero: HeroDefinition) => void; previewPower?: boolean
 }) {
   const options = available.map(hero => ({

@@ -6,6 +6,7 @@ import { BATTLE_HOOK, BOARD_EVENTS } from '../../constants/battleHooks.ts'
 import { CARD_TYPES } from '../../constants/cards.ts'
 import { CARD_ZONE } from '../../constants/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
+import { conditionsMet } from './conditions.ts'
 import { queueTrigger } from './events.ts'
 import type { BattleCard, BattleState, PlayerIndex } from './types.ts'
 
@@ -58,6 +59,7 @@ export function registerHeroPower(hooks: BattleHooks, owner: PlayerIndex, heroId
   const timings: Timing[] = BOARD_EVENTS.filter(event => passive.effects.some(effect => effect.trigger === event))
 
   if (passive.costModifiers?.length) timings.push(BATTLE_HOOK.COST)
+  if (passive.preventHeroAttackWhile) timings.push(BATTLE_HOOK.HERO_ATTACK_TARGET)
   subscribe(hooks, owner, HERO_SLOT, { cardId: heroId, instanceId: heroPowerInstanceId(owner) }, timings)
 }
 
@@ -105,6 +107,18 @@ export function activateAbilities(state: BattleState, owner: PlayerIndex, slot: 
 
 export function costSources(state: BattleState) {
   return hooksFor(state)[BATTLE_HOOK.COST] ?? []
+}
+
+export function heroCanBeAttacked(state: BattleState, owner: PlayerIndex) {
+  const protections = hooksFor(state)[BATTLE_HOOK.HERO_ATTACK_TARGET] ?? []
+
+  return !protections.some(({ owner: side, source }) => {
+    if (side !== owner) return false
+
+    const conditions = heroPassive(source.cardId)?.preventHeroAttackWhile
+
+    return conditions !== undefined && conditionsMet(state, owner, conditions)
+  })
 }
 
 export function deathDestination(state: BattleState, instanceId: number) {

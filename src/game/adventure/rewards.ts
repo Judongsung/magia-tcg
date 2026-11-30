@@ -139,7 +139,7 @@ function makeOffer(state: AdventureRewards, kind: OfferedReward, nextStep: After
 export function startAdventureRewards(heroId: string, seed = randomSeed()): AdventureRewards {
   const hero = heroes.find(entry => entry.id === heroId)
 
-  if (!hero) throw new Error(`Unknown adventure hero: ${heroId}`)
+  if (!hero || hero.opponentOnly) throw new Error(`Unavailable adventure hero: ${heroId}`)
   if (!isValidSeed(seed)) throw new RangeError('Invalid adventure reward seed')
 
   return makeOffer({
