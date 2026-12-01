@@ -201,6 +201,7 @@
     "removeStatus": "{trigger}: {condition}{target}의 {status} 상태를 제거한다.",
     "removeNegativeStatuses": "{trigger}: {condition}{target}의 해로운 상태를 제거한다.",
     "extendStatus": "{trigger}: {condition}{target}의 {status} 지속 시간을 {duration}턴 늘린다.",
+    "extendPoison": "{trigger}: {condition}지정 대상({target})이 {poison} 상태라면 {duration}중첩을 추가한다.",
     "damageFromStatus": "{trigger}: {condition}{target}에게 {status} 중첩당 피해를 {multiplier} 준다.",
     "moveCard": "{trigger}: {condition}{target} 카드를 {to}(으)로 옮긴다.",
     "exile": "{trigger}: {condition}{target} 유폐.",

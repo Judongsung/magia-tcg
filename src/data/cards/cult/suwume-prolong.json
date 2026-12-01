@@ -6,10 +6,10 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "extendStatus",
+      "type": "applyStatus",
       "target": "chosenPoisonedEnemyUnit",
       "status": "poison",
-      "duration": 1
+      "stacks": 1
     },
     {
       "trigger": "onPlay",

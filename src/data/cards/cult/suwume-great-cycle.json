@@ -9,8 +9,7 @@
       "type": "applyStatus",
       "target": "allEnemyUnits",
       "status": "poison",
-      "stacks": 1,
-      "duration": 2
+      "stacks": 1
     },
     {
       "trigger": "onPlay",

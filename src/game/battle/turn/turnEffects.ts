@@ -1,7 +1,7 @@
 import { opponent } from '../players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP, TURN_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_FIELD, BATTLE_PHASE, BATTLE_RULES, HERO_TARGET } from '../../../constants/battle/rules.ts'
-import { STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
+import { STATUS, DAMAGE_KIND, MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { automaticSelection } from '../resolution/autoChoice.ts'
@@ -93,14 +93,16 @@ const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
     const player = state.players[owner]
 
     for (const target of [player, ...player.board.filter(unit => unit !== null)]) {
-      const poison = target.statuses?.[STATUS.POISON]
+      const statuses = target.statuses
+      const poison = statuses?.[STATUS.POISON]
 
-      if (!poison) continue
+      if (!statuses || !poison) continue
 
       const id = BATTLE_FIELD.INSTANCE_ID in target ? target.instanceId : poison.applier === owner ? EFFECT_TARGET.FRIENDLY_HERO : HERO_TARGET
 
       dealDamage(state, poison.applier, poison.sourceId, id, poison.stacks, DAMAGE_KIND.POISON)
-      tickStatus(target.statuses, STATUS.POISON)
+      poison.stacks -= MECHANICS.POISON_STACK_DECAY
+      if (poison.stacks <= 0) delete statuses[STATUS.POISON]
     }
     state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS })
   },

@@ -1,4 +1,5 @@
 import { STAT } from '../../../constants/battle/stats.ts'
+import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { EFFECT_FIELD, type CardReferences, type DraftCondition, type DraftEffect } from './effectRules.ts'
 import { CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
@@ -11,13 +12,18 @@ import type { AbilityText, GameText, RuleTextPart } from '../../../locales/types
 import { validCardAbilities, draftCardDefinition, type CardDraft } from '../cardDraft.ts'
 
 const CONDITIONS_PLACEHOLDER = '{conditions}'
+const EXTEND_POISON_TEMPLATE = 'extendPoison'
 
 export function conditionTemplate(condition: DraftCondition, text: GameText) {
   return condition.template ?? text.workshopEffects.conditionNames[condition.type]
 }
 
 export function effectTemplate(row: DraftEffect, text: GameText) {
-  return row.template ?? text.workshopEffects.templates[row.rule.type]
+  const { rule } = row
+  const template = rule.type === EFFECT.EXTEND_STATUS && rule.status === STATUS.POISON
+    ? EXTEND_POISON_TEMPLATE : rule.type
+
+  return row.template ?? text.workshopEffects.templates[template]
 }
 
 export function abilityTemplate(row: DraftAbility, text: GameText) {

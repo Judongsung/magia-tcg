@@ -8,10 +8,11 @@ import type { EffectHandler } from './types.ts'
 import type { BattleStatus } from '../types.ts'
 
 function absorptionScore(key: string, status: BattleStatus) {
+  if (key === STATUS.POISON) return status.stacks
+
   const duration = status.duration ?? ABSORPTION_STATUS_SCORE.PERMANENT_DURATION
   const weight = ABSORPTION_STATUS_SCORE.PRIMARY_WEIGHT
 
-  if (key === STATUS.POISON) return status.stacks * duration
   if (key === STATUS.COOLING) return duration * weight + status.stacks
 
   return status.stacks * weight + duration

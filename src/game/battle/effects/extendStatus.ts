@@ -1,3 +1,4 @@
+import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { targetStatus } from '../board/status.ts'
 import { resolvedIds } from './targets.ts'
 import type { EffectHandler } from './types.ts'
@@ -8,13 +9,13 @@ export const extendStatus: EffectHandler = {
     const { state, owner, effect } = context
 
     for (const id of resolvedIds(context)) {
-      const store = targetStatus(state, owner, id)?.store
+      const statusKey = effect.status!
+      const status = targetStatus(state, owner, id)?.store[statusKey]
+      const extension = effect.duration ?? 0
 
-      if (!store) continue
-
-      const status = store[effect.status!]
-
-      if (status && status.duration !== null) status.duration += effect.duration ?? 0
+      if (!status) continue
+      if (statusKey === STATUS.POISON) status.stacks += extension
+      else if (status.duration !== null) status.duration += extension
     }
   },
 }

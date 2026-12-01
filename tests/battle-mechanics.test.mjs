@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_RULES, COMBAT_TAGS } from '../src/constants/battle/rules.ts'
 import { dealDamage } from '../src/game/battle/combat/damage.ts'
-import { DAMAGE_KIND } from '../src/constants/battle/mechanics.ts'
+import { DAMAGE_KIND, STATUS } from '../src/constants/battle/mechanics.ts'
 import { decks } from '../src/data/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
+import { addStatus } from '../src/game/battle/board/status.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
 import { scenario, addUnit } from './scenario.mjs'
 
@@ -224,11 +225,62 @@ test('도시 미궁은 마나 수정이 상한에 도달해도 완료되며 마�
   assert.equal(state.players[0].mana, 0)
 })
 
+test('중독은 해당 진영의 턴 시작에 현재 중첩만큼 피해를 주고 한 중첩씩 소모된다', () => {
+  let state = scenario('neutral-missile')
+  const opponent = state.players[1]
+  const startingHealth = opponent.health
+  const sourceId = state.players[0].hand[0].instanceId
+  const unit = addUnit(state, 1, 'emp-recruit')
+  unit.statuses = {}
+  unit.health = unit.maxHealth = 10
+
+  addStatus(opponent.statuses, STATUS.POISON, 0, sourceId, 2, 1)
+  addStatus(opponent.statuses, STATUS.POISON, 0, sourceId, 1, 5)
+  addStatus(unit.statuses, STATUS.POISON, 0, sourceId, 3)
+  assert.equal(opponent.statuses.poison.duration, null)
+
+  for (const [index, totalDamage] of [3, 5, 6].entries()) {
+    state = pass(state)
+    const player = state.players[1]
+    const minion = player.board[0]
+
+    assert.equal(player.health, startingHealth - totalDamage)
+    assert.equal(minion.health, 10 - totalDamage)
+    assert.equal(player.statuses.poison?.stacks, [2, 1, undefined][index])
+    assert.equal(minion.statuses.poison?.stacks, [2, 1, undefined][index])
+
+    state = pass(state)
+    assert.equal(state.players[1].health, startingHealth - totalDamage)
+    assert.equal(state.players[1].board[0].health, 10 - totalDamage)
+  }
+})
+
+test('독성의 연명은 중독된 적에게만 사용하여 중첩을 하나 추가하고 한 장을 뽑는다', () => {
+  const state = scenario('suwume-prolong')
+  const victim = addUnit(state, 1, 'emp-recruit')
+  addUnit(state, 1, 'emp-recruit')
+  const source = state.players[0].hand[0]
+  const playActions = () => legalBattleActions(state, 0).filter(action => action.instanceId === source.instanceId)
+
+  assert.deepEqual(playActions(), [])
+
+  victim.statuses = {}
+  addStatus(victim.statuses, STATUS.POISON, 0, source.instanceId, 2)
+  assert.equal(playActions().length, 1)
+
+  const drawn = state.players[0].deck.at(-1)
+  const done = play(state)
+
+  assert.equal(done.players[1].board[0].statuses.poison.stacks, 3)
+  assert.equal(done.players[1].board[1].statuses?.poison, undefined)
+  assert.deepEqual(done.players[0].hand, [drawn])
+})
+
 test('폭독은 하수인이 죽을 때 남아 있는 중독 중첩만큼 조종자에게 피해를 준다', () => {
   const state = scenario('suwume-burst')
   const victim = addUnit(state, 1, 'emp-recruit')
 
-  victim.statuses = { poison: { applier: 0, sourceId: 1, stacks: 3, duration: 2 } }
+  victim.statuses = { poison: { applier: 0, sourceId: 1, stacks: 3, duration: null } }
 
   const done = play(state)
 
