@@ -41,7 +41,7 @@
 }
 .keyword-catalog { margin: 0; line-height: 1.5; }
 .keyword-catalog > div + div { margin-top: 1rem; }
-.keyword-catalog dd { margin: .2rem 0 0; }
+.keyword-catalog dd { margin: .2rem 0 0; white-space: pre-line; }
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
