@@ -9,6 +9,7 @@ import { summonCapacity } from '../board/board.ts'
 import { getEffectHandler } from '../effects/registry.ts'
 import { boardUnit, effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
 import type { BattleState, EffectSelections, PlayerIndex, TriggerContext } from '../types.ts'
+import { COMPLETE_CHOICE, joinChoices, normalizeSelections, omitChoices, type ChoicePlan } from './choicePlan.ts'
 
 export function supportsCard(card: CardDefinition): boolean {
   function supported(effect: CardEffect): boolean {
@@ -29,132 +30,197 @@ export function offeredCardId(option: CardEffectOption) {
   if (option.effects.length === 1 && reward.type === EFFECT.CREATE_CARD && reward.zone === CARD_ZONE.HAND) return reward.cardId
 }
 
-function alternatives(plans: EffectSelections[], key: string, values: (string | number)[]) {
-  return plans.flatMap(plan => {
-    if (Object.hasOwn(plan, key)) return values.includes(plan[key]) ? [plan] : []
+type ChoiceValue = EffectSelections[string]
+type BuildPlan = (picked: EffectSelections) => ChoicePlan
 
-    return values.map(value => ({ ...plan, [key]: value }))
+type SelectionStage = {
+  reads: ReadonlySet<string>
+  build: BuildPlan
+}
+
+type PlanQuery = {
+  state: BattleState
+  owner: PlayerIndex
+  sourceId: number
+  context?: TriggerContext
+  deferred: Set<string>
+  overwritesChoice?: boolean
+}
+
+const COMPLETE_STAGE: SelectionStage = { reads: new Set(), build: () => COMPLETE_CHOICE }
+const BLOCKED_STAGE: SelectionStage = { reads: new Set(), build: () => null }
+
+function selectionStage(reads: Iterable<string>, build: BuildPlan): SelectionStage {
+  const keys = new Set(reads)
+  const cache = new Map<string, ChoicePlan>()
+
+  return {
+    reads: keys,
+    build(picked) {
+      // Only choices used by the rest of the effect can change its continuation.
+      const key = JSON.stringify([...keys].map(id => Object.hasOwn(picked, id) ? picked[id] : null))
+
+      if (!cache.has(key)) cache.set(key, build(picked))
+
+      return cache.get(key)!
+    },
+  }
+}
+
+function selectValue(key: string, values: ChoiceValue[], picked: EffectSelections, next: SelectionStage): ChoicePlan {
+  if (Object.hasOwn(picked, key)) return values.includes(picked[key]) ? next.build(picked) : null
+
+  return joinChoices(values.map(value => ({ choice: [key, value], next: next.build({ ...picked, [key]: value }) })))
+}
+
+function boardMoveTargets(query: PlanQuery, values: ChoiceValue[], reserveSlot: boolean) {
+  const { state, owner, sourceId } = query
+  const player = state.players[owner]
+  const reserved = reserveSlot && !boardUnit(state, sourceId) ? 1 : 0
+  const capacity = summonCapacity(player)
+
+  if (capacity <= reserved) return []
+
+  return values.filter(id => {
+    const entry = [...player.graveyard, ...player.exile].find(card => card.instanceId === id)
+    const card = entry && cardsById.get(entry.cardId)
+
+    if (card?.type !== CARD_TYPES.UNIT || !conditionsMet(state, owner, card.admissionConditions)) return false
+
+    const fixed = designatedSlot(state, owner, card.id)
+
+    return fixed === undefined || player.board[fixed] === null
   })
 }
 
-export function effectSelections(
-  state: BattleState, owner: PlayerIndex, sourceId: number, effects: CardEffect[], trigger?: string,
-  context?: TriggerContext, unitPlay = false, initial: EffectSelections = {}, prefix = ROOT_EFFECT_PATH as string,
-  cardChoices?: Set<string>,
-): EffectSelections[] {
-  let plans = [initial]
+function distinctTargets(state: BattleState, values: ChoiceValue[], primary: ChoiceValue, link: boolean) {
+  return values.filter(id => {
+    if (id === primary) return false
+    if (!link) return true
 
-  for (const [index, effect] of effects.entries()) {
-    if (effect.trigger !== trigger || !conditionsMet(state, owner, effect.conditions)) continue
+    const links = boardUnit(state, primary)?.links ?? []
+    const other = boardUnit(state, id)?.links ?? []
 
-    const path = `${prefix}/${index}`
-    const handler = getEffectHandler(effect.type)
-
-    if (!handler) throw new Error(`Missing handler for ${effect.type}`)
-    if (handler.canPlay && !handler.canPlay(state, owner, effect)) return []
-    if (effect.type === EFFECT.CHOOSE_ONE) {
-      if (cardChoices && effect.options!.some(offeredCardId)) cardChoices.add(effect.choiceId!)
-      plans = plans.flatMap(plan => effect.options!.filter(option => conditionsMet(state, owner, option.conditions))
-        .flatMap(option => effectSelections(state, owner, sourceId, option.effects, undefined, context, false,
-          { ...plan, [effect.choiceId!]: option.id }, path + '/' + option.id, cardChoices)))
-      continue
-    }
-    if (effect.type === EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE) {
-      for (const id of effect.cardIds!) {
-        const copies = state.players[owner].hand.filter(entry => entry.cardId === id).length
-
-        plans = alternatives(plans, path + '/' + id, Array.from({ length: copies + 1 }, (_, count) => count))
-      }
-    }
-
-    for (const secondary of [false, true]) {
-      const selector = secondary ? effect.secondaryTarget : effect.target
-
-      if (!selector || !isChosenTarget(selector)) continue
-
-      const primaryKey = effectTargetKey(effect, path)
-      const key = secondary ? effect.secondaryTargetKey ?? path + CHOICE_SUFFIX.SECONDARY : primaryKey
-
-      if (CARD_TARGETS.has(selector)) cardChoices?.add(key)
-
-      let values = targetCandidates(state, owner, sourceId, selector, effect, context)
-
-      if (effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.BOARD) {
-        const player = state.players[owner]
-        const capacity = summonCapacity(player)
-        const reserved = unitPlay && trigger === TRIGGER.PLAY && !boardUnit(state, sourceId) ? 1 : 0
-
-        values = values.filter(id => {
-          const entry = [...player.graveyard, ...player.exile].find(card => card.instanceId === id)
-          const card = entry && cardsById.get(entry.cardId)
-
-          if (capacity <= reserved || card?.type !== CARD_TYPES.UNIT || !conditionsMet(state, owner, card.admissionConditions)) return false
-
-          const fixed = designatedSlot(state, owner, card.id)
-
-          return fixed === undefined || player.board[fixed] === null
-        })
-      }
-      plans = plans.flatMap(plan => {
-        if (effect.requiresTargetKey && !Object.hasOwn(plan, effect.requiresTargetKey)) return [plan]
-
-        const primary = plan[primaryKey] ?? sourceId
-        const candidates = secondary && (effect.type === EFFECT.CONNECT || effect.distinctSecondaryTarget)
-          ? values.filter(id => {
-            if (id === primary) return false
-            if (effect.type !== EFFECT.CONNECT) return true
-
-            const links = boardUnit(state, primary)?.links ?? []
-            const other = boardUnit(state, id)?.links ?? []
-
-            return links.length < BATTLE_RULES.LINK_LIMIT && other.length < BATTLE_RULES.LINK_LIMIT && !links.includes(Number(id))
-          })
-          : values
-        const optional = secondary ? effect.optionalSecondaryTarget : effect.optionalTarget
-
-        if (!candidates.length && (optional || unitPlay)) return [plan]
-
-        return alternatives([plan], key, candidates)
-      })
-    }
-  }
-
-  return plans
+    return links.length < BATTLE_RULES.LINK_LIMIT && other.length < BATTLE_RULES.LINK_LIMIT && !links.includes(Number(id))
+  })
 }
 
-export function playSelections(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number, cardChoices?: Set<string>) {
-  if (!conditionsMet(state, owner, card.conditions) || !conditionsMet(state, owner, card.admissionConditions)) return []
+function targetStage(query: PlanQuery, effect: CardEffect, path: string, secondary: boolean, unitPlay: boolean,
+  trigger: string | undefined, next: SelectionStage): SelectionStage {
+  const selector = secondary ? effect.secondaryTarget : effect.target
 
-  let plans: EffectSelections[] = [{}]
+  if (!selector || !isChosenTarget(selector)) return next
 
-  if (card.equip) {
-    const hosts = targetCandidates(state, owner, sourceId, card.equip.target, { filter: card.equip.filter })
+  const { state, owner, sourceId, context } = query
+  const primaryKey = effectTargetKey(effect, path)
+  const key = secondary ? effect.secondaryTargetKey ?? path + CHOICE_SUFFIX.SECONDARY : primaryKey
+  const distinct = secondary && (effect.type === EFFECT.CONNECT || effect.distinctSecondaryTarget)
+  const optional = secondary ? effect.optionalSecondaryTarget : effect.optionalTarget
+  const required = effect.requiresTargetKey
+  const reads = new Set([...next.reads, key])
+  const targets = targetCandidates(state, owner, sourceId, selector, effect, context)
+  const values = effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.BOARD
+    ? boardMoveTargets(query, targets, unitPlay && trigger === TRIGGER.PLAY) : targets
 
-    plans = alternatives(plans, card.equip.targetKey ?? EQUIPMENT_HOST_KEY, hosts)
-  }
+  if (required) reads.add(required)
+  if (distinct) reads.add(primaryKey)
+  if (CARD_TARGETS.has(selector)) query.deferred.add(key)
 
-  return plans.flatMap(plan => effectSelections(state, owner, sourceId, card.effects, TRIGGER.PLAY,
-    undefined, card.type === CARD_TYPES.UNIT, plan, ROOT_EFFECT_PATH, cardChoices))
+  return selectionStage(reads, picked => {
+    if (required && !Object.hasOwn(picked, required)) return next.build(picked)
+
+    const candidates = distinct ? distinctTargets(state, values, picked[primaryKey] ?? sourceId, effect.type === EFFECT.CONNECT) : values
+
+    if (!candidates.length && (optional || unitPlay)) return next.build(picked)
+
+    return selectValue(key, candidates, picked, next)
+  })
+}
+
+function optionStage(query: PlanQuery, effect: CardEffect, path: string, next: SelectionStage) {
+  const key = effect.choiceId!
+  const options = effect.options!
+  const branches = options.filter(option => conditionsMet(query.state, query.owner, option.conditions)).map(option => ({
+    id: option.id, stage: effectStages(query, option.effects, undefined, false, path + '/' + option.id, next),
+  }))
+  const reads = new Set(branches.flatMap(({ stage }) => [...stage.reads]))
+
+  reads.add(key)
+  if (options.some(offeredCardId)) query.deferred.add(key)
+
+  return selectionStage(reads, picked => {
+    if (Object.hasOwn(picked, key)) query.overwritesChoice = true
+
+    return joinChoices(branches.map(({ id, stage }) => ({ choice: [key, id], next: stage.build({ ...picked, [key]: id }) })))
+  })
+}
+
+function effectStages(query: PlanQuery, effects: CardEffect[], trigger: string | undefined, unitPlay: boolean,
+  prefix: string, continuation = COMPLETE_STAGE): SelectionStage {
+  const { state, owner } = query
+
+  return effects.reduceRight((next, effect, index) => {
+    if (effect.trigger !== trigger || !conditionsMet(state, owner, effect.conditions)) return next
+
+    const path = prefix + '/' + index
+    const handler = getEffectHandler(effect.type)
+
+    if (!handler) throw new Error('Missing handler for ' + effect.type)
+    if (handler.canPlay && !handler.canPlay(state, owner, effect)) return BLOCKED_STAGE
+    if (effect.type === EFFECT.CHOOSE_ONE) return optionStage(query, effect, path, next)
+
+    const secondary = targetStage(query, effect, path, true, unitPlay, trigger, next)
+    const primary = targetStage(query, effect, path, false, unitPlay, trigger, secondary)
+
+    if (effect.type !== EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE) return primary
+
+    return effect.cardIds!.reduceRight((stage, id) => {
+      const key = path + '/' + id
+      const copies = state.players[owner].hand.filter(entry => entry.cardId === id).length
+      const values = Array.from({ length: copies + 1 }, (_, count) => count)
+
+      return selectionStage([key, ...stage.reads], picked => selectValue(key, values, picked, stage))
+    }, primary)
+  }, continuation)
+}
+
+function buildPlan(query: PlanQuery, first: SelectionStage) {
+  const plan = first.build({})
+
+  return query.overwritesChoice ? normalizeSelections(plan) : plan
+}
+
+export function effectSelections(state: BattleState, owner: PlayerIndex, sourceId: number, effects: CardEffect[], trigger?: string,
+  context?: TriggerContext, unitPlay = false, prefix: string = ROOT_EFFECT_PATH) {
+  const query = { state, owner, sourceId, context, deferred: new Set<string>() }
+
+  return buildPlan(query, effectStages(query, effects, trigger, unitPlay, prefix))
 }
 
 export interface CardPlayPlan {
-  plans: EffectSelections[]
-  commitments: EffectSelections[]
-  hasDeferredChoices?: boolean
+  plans: ChoicePlan
+  commitments: ChoicePlan
+  hasDeferredChoices: boolean
 }
 
-export function planCardPlay(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number): CardPlayPlan {
-  const cardChoices = new Set<string>()
-  const plans = playSelections(state, owner, card, sourceId, cardChoices)
-
-  if (!cardChoices.size) return { plans, commitments: plans }
-
-  const commitments = new Map<string, EffectSelections>()
-
-  for (const plan of plans) {
-    const visible = Object.fromEntries(Object.entries(plan).filter(([key]) => !cardChoices.has(key)))
-    commitments.set(JSON.stringify(visible), visible)
+export function planCardPlay(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number, automatic = false): CardPlayPlan {
+  if (!conditionsMet(state, owner, card.conditions) || !conditionsMet(state, owner, card.admissionConditions)) {
+    return { plans: null, commitments: null, hasDeferredChoices: false }
   }
 
-  return { plans, commitments: [...commitments.values()], hasDeferredChoices: true }
+  const query = { state, owner, sourceId, deferred: new Set<string>() }
+  const effects = effectStages(query, card.effects, TRIGGER.PLAY, card.type === CARD_TYPES.UNIT, ROOT_EFFECT_PATH)
+  let first = effects
+
+  if (card.equip) {
+    const key = card.equip.targetKey ?? EQUIPMENT_HOST_KEY
+    const hosts = targetCandidates(state, owner, sourceId, card.equip.target, { filter: card.equip.filter })
+
+    first = selectionStage([key, ...effects.reads], picked => selectValue(key, hosts, picked, effects))
+  }
+
+  const plans = buildPlan(query, first)
+  const hasDeferredChoices = !automatic && query.deferred.size > 0
+
+  return { plans, commitments: hasDeferredChoices ? omitChoices(plans, query.deferred) : plans, hasDeferredChoices }
 }

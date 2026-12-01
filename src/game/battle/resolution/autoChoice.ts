@@ -3,17 +3,20 @@ import { PLACEMENT_SCORE } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { emptySlots } from '../board/board.ts'
-import { randomIndex } from '../random.ts'
-import type { BattleState, EffectSelections, PendingSummon, PlayerIndex } from '../types.ts'
+import { randomChoiceIndex, randomIndex } from '../random.ts'
+import type { BattleState, PendingSummon, PlayerIndex } from '../types.ts'
+import { selectionAt, type ChoicePlan } from './choicePlan.ts'
 
 export function usesAutomaticChoices(state: BattleState, owner: PlayerIndex) {
   return owner === 1 && !state.deferOpponentChoices
 }
 
-export function automaticSelection(state: BattleState, plans: EffectSelections[]) {
-  if (!plans.length || !Object.keys(plans[0]).length) return plans[0] ?? {}
+export function automaticSelection(state: BattleState, plans: ChoicePlan) {
+  const first = selectionAt(plans, 0n) ?? {}
 
-  return plans[randomIndex(state, plans.length)]
+  if (!plans || !Object.keys(first).length) return first
+
+  return selectionAt(plans, randomChoiceIndex(state, plans.count))!
 }
 
 export function automaticSlot(state: BattleState, pending: PendingSummon) {

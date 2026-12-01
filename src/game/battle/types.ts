@@ -4,6 +4,7 @@ import type { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/b
 import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET, PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import type { TRIGGER } from '../../constants/cards/effects.ts'
 import type { CardEffect, SummonTransform } from '../cards/definition.ts'
+import type { ChoicePlan } from './resolution/choicePlan.ts'
 
 export type PlayerIndex = (typeof PLAYER_INDICES)[number]
 export type AttackTarget = number | typeof HERO_TARGET
@@ -207,7 +208,7 @@ export interface BattleState {
   pendingChoice: {
     owner: PlayerIndex
     step: ResolutionStep
-    options: EffectSelections[]
+    options: ChoicePlan
     committedPlay?: { choices: EffectSelections; historyIndex: number }
   } | null
   events: ResolutionStep[]

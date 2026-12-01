@@ -5,14 +5,11 @@ import type { BattleAction, BattleState, EffectSelections } from '../../../game/
 import { cardsById } from '../../../data/cards/index.ts'
 import { heroes } from '../../../data/heroes/index.ts'
 import { EFFECT, STOP_SELECTION, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
+import { nextBattleChoices, type BattleActionGroup } from '../../../game/battle/actions.ts'
 import { offeredCardId } from '../../../game/battle/resolution/effectPlan.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
 import type { AbilityText, GameText } from '../../../locales/types.ts'
 import { battleMessage } from '../../../locales/battleText.ts'
-
-export function actionChoices(action: BattleAction): EffectSelections {
-  return BATTLE_FIELD.CHOICES in action ? action.choices ?? {} : {}
-}
 
 export interface EffectOption {
   key: string
@@ -64,28 +61,13 @@ export function optionLabel(option: EffectOption, text: GameText, ability?: Abil
   }
 }
 
-// Each remaining plan is a complete legal action. Expose only its next decision.
-export function nextEffectChoices(actions: BattleAction[], picked: EffectSelections, state: BattleState) {
-  const options: EffectOption[] = []
-  const effects = choiceEffects(state, actions[0])
-  let complete: BattleAction | undefined
+export function nextEffectChoices(group: BattleActionGroup | undefined, action: BattleAction | undefined,
+  picked: EffectSelections, state: BattleState) {
+  if (!group || !action) return { options: [] }
 
-  for (const action of actions) {
-    const choices = actionChoices(action)
-
-    if (Object.entries(picked).some(([key, value]) => choices[key] !== value)) continue
-
-    const next = Object.entries(choices).find(([key]) => !Object.hasOwn(picked, key))
-
-    if (!next) {
-      complete = action
-      continue
-    }
-
-    const [key, value] = next
-
-    if (options.some(option => option.key === key && option.value === value)) continue
-
+  const effects = choiceEffects(state, action)
+  const decision = nextBattleChoices(group, action, picked)
+  const options: EffectOption[] = decision.options.map(([key, value]) => {
     const isCount = cardsById.has(key.split('/').at(-1)!)
     const isHero = value === HERO_TARGET || value === EFFECT_TARGET.FRIENDLY_HERO
     const direct = isHero || (!isCount && state.players.some(player =>
@@ -99,8 +81,8 @@ export function nextEffectChoices(actions: BattleAction[], picked: EffectSelecti
       cardId = cards.find(entry => entry.instanceId === value)?.cardId
     }
 
-    options.push({ key, value, direct, cardId })
-  }
+    return { key, value, direct, cardId }
+  })
 
-  return { options, complete }
+  return { options, complete: decision.complete }
 }

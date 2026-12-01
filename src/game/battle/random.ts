@@ -21,6 +21,14 @@ export function randomIndex(state: { randomState: number }, count: number) {
   return Math.floor(state.randomState / UINT32_RANGE * count)
 }
 
+export function randomChoiceIndex(state: { randomState: number }, count: bigint) {
+  if (count <= BigInt(Number.MAX_SAFE_INTEGER)) return BigInt(randomIndex(state, Number(count)))
+
+  const roll = randomIndex(state, UINT32_RANGE)
+
+  return BigInt(roll) * count / BigInt(UINT32_RANGE)
+}
+
 export function shuffle<T>(state: { randomState: number }, pile: T[]) {
   for (let i = pile.length - 1; i > 0; i--) {
     const j = randomIndex(state, i + 1)

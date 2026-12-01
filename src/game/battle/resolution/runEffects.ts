@@ -12,6 +12,7 @@ import { conditionsMet } from './conditions.ts'
 import { collectDeaths } from '../combat/deaths.ts'
 import { damageHero } from '../combat/damage.ts'
 import { effectSelections } from './effectPlan.ts'
+import { selectionAt } from './choicePlan.ts'
 import { queueTrigger } from './events.ts'
 import { getEffectHandler } from '../effects/registry.ts'
 import { placeSummonedUnit } from '../effects/summon.ts'
@@ -109,15 +110,17 @@ const STEP_HANDLERS: StepHandlers = {
   [RESOLUTION_STEP.TRIGGER](state, step, queue) {
     const effects = step.effects ?? cardsById.get(step.source.cardId)!.effects
     const plans = effectSelections(state, step.owner, step.source.instanceId, effects,
-      step.effects ? undefined : step.trigger, step.context, true, {}, step.path)
+      step.effects ? undefined : step.trigger, step.context, true, step.path)
+    const automatic = usesAutomaticChoices(state, step.owner)
+    const first = selectionAt(plans, 0n) ?? {}
 
-    if (!usesAutomaticChoices(state, step.owner) && plans[0] && Object.keys(plans[0]).length) {
+    if (!automatic && Object.keys(first).length) {
       state.pendingChoice = { owner: step.owner, step, options: plans }
 
       return
     }
 
-    const choices = usesAutomaticChoices(state, step.owner) ? automaticSelection(state, plans) : plans[0] ?? {}
+    const choices = automatic ? automaticSelection(state, plans) : first
 
     queue.unshift(...planSteps(state, step, choices))
   },
