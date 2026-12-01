@@ -6,6 +6,6 @@ import { developCatalog } from './scripts/development/catalog.node.ts'
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
-  build: { sourcemap: 'inline' },
+  build: { sourcemap: true },
   plugins: [react(), developOpponentDecks(), developCatalog()],
 })
