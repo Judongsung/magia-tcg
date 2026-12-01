@@ -95,6 +95,7 @@ export interface GameText {
     encyclopedia: string
     settings: string
     workshop: string
+    opponentDecks: string
     largeText: string
     back: string
   }
