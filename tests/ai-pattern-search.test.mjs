@@ -8,7 +8,7 @@ import { ACTION_STRATEGIES } from '../src/game/ai/strategies/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { simulateMatch, replayMatch } from '../scripts/ai-simulation/match.ts'
 
-const evidence = (bySeed, changed = 10) => ({ bySeed, delta: bySeed.reduce((a, b) => a + b, 0), changed, games: 20 })
+const evidence = (better, worse, changed = 10) => ({ better, worse, delta: better - worse, changed, games: 20 })
 
 test('패턴 탐색은 한 축씩 반·두 배로 평가하고, 개선 방향으로 이동한 뒤 폭을 줄여 미세 조정한다', () => {
   const center = { FACE_DAMAGE: 1, ENEMY_BOARD: 2 }
@@ -23,7 +23,7 @@ test('패턴 탐색은 한 축씩 반·두 배로 평가하고, 개선 방향으
   const result = searchPattern(center, ['FACE_DAMAGE'], 3, (current, candidate) => {
     const gain = score(candidate) - score(current)
 
-    return evidence([gain, gain])
+    return gain > 0 ? evidence(4, 0) : evidence(0, 4)
   })
 
   assert.deepEqual(result.history.map(row => row.decision), [PATTERN.MOVE, PATTERN.CONTRACT, PATTERN.MOVE])
@@ -33,18 +33,19 @@ test('패턴 탐색은 한 축씩 반·두 배로 평가하고, 개선 방향으
 })
 
 test('행동이 같으면 한 번만 넓히고, 시드 결과가 엇갈리면 탐색 폭을 유지하고 추가 시드를 사용한다', () => {
-  const flat = [evidence([0, 0], 0)]
-  const mixed = [evidence([3, -1])]
+  const flat = [evidence(0, 0, 0)]
+  const mixed = [evidence(3, 2)]
 
   assert.equal(nextStep(flat, false, false).decision, PATTERN.EXPAND)
   assert.equal(nextStep(flat, true, false).decision, PATTERN.FLAT)
   assert.equal(nextStep(mixed, false, false).decision, PATTERN.MORE_SEEDS)
-  assert.equal(nextStep(mixed, false, true).decision, PATTERN.UNCERTAIN)
-  assert.equal(nextStep([evidence([3, -1, 2])], false, true).decision, PATTERN.MOVE)
+  assert.equal(nextStep(mixed, false, true).decision, PATTERN.CONTRACT)
+  assert.equal(nextStep([evidence(4, 2)], false, true).decision, PATTERN.MOVE)
+  assert.equal(nextStep([evidence(8, 6)], false, true).decision, PATTERN.CONTRACT)
 
   const runs = searchPattern({ FACE_DAMAGE: 1 }, ['FACE_DAMAGE'], 2, (_center, _candidate, extra) =>
-    extra ? evidence([3, -1, -1]) : mixed[0])
-  assert.deepEqual(runs.history.map(row => [row.step, row.extraSeeds]), [[1, false], [1, true]])
+    extra ? evidence(3, 3) : mixed[0])
+  assert.deepEqual(runs.history.map(row => [row.round, row.step, row.extraSeeds]), [[1, 1, false], [1, 1, true], [2, 0.5, true]])
   assert.equal(runs.selected.FACE_DAMAGE, 1)
 })
 
@@ -52,6 +53,16 @@ test('실험 설정은 전략을 고정하고 추가 학습 시드와 최종 검
   const config = patternOptions({ strategy: SEARCH_POLICY.COMBINED, seeds: [0, 0x80000000] })
 
   assert.equal(new Set([...config.seeds, config.extra, ...config.holdout]).size, 5)
+  assert.equal(config.opponentStrategy, SEARCH_POLICY.COMBINED)
+  const fixed = patternOptions({ opponentStrategy: SEARCH_POLICY.BEAM, seeds: [1, 2], fixedCandidate: { FACE_DAMAGE: 0.35 } })
+
+  assert.deepEqual(fixed.seeds, fixed.holdout)
+  assert.deepEqual(fixed.weights, ['FACE_DAMAGE'])
+  assert.equal(fixed.opponentStrategy, SEARCH_POLICY.BEAM)
+  assert.throws(() => patternOptions({ fixedCandidate: { FACE_DAMAGE: 0.35 } }), /seeds/)
+  assert.throws(() => patternOptions({ fixedCandidate: { invalid: 1 }, seeds: [1, 2] }), /weight/)
+  assert.throws(() => patternOptions({ fixedCandidate: { FACE_DAMAGE: 0.35 }, seeds: [1, 2], rounds: 1 }), /rounds/)
+  assert.throws(() => patternOptions({ opponentStrategy: 'missing' }))
   assert.throws(() => patternOptions({ weights: ['MAX_PREVIEWS'] }))
   assert.throws(() => patternOptions({ seeds: [1, 1] }))
   assert.throws(() => patternOptions({ rounds: -1 }))
@@ -76,4 +87,19 @@ test('결합 전략과 실험 가중치를 함께 기록해도 동일한 판단�
   assert.equal(result.match.error, undefined)
   assert.ok(result.match.result)
   assert.deepEqual(replayMatch(pair, saved.match, saved.actions, true), result.match.result)
+})
+
+test('동일 정책·예산·기본 가중치에서 실험 측을 뒤집어도 양측의 수순이 일치한다', () => {
+  const deckIds = ['deck-empire', 'hellfire-joshua']
+  const pair = deckIds.map(id => decks.find(deck => deck.id === id))
+  const setup = { matchId: 1, deckIds, startingPlayer: 1, seed: 313 }
+  const trial = { phase: 'symmetric', variant: 'baseline', weights: {}, search: SEARCH_POLICY.COMBINED,
+    opponentSearch: SEARCH_POLICY.COMBINED, previewLimit: 24 }
+  const left = simulateMatch(pair, { ...setup, trial: { ...trial, owner: 0 } })
+  const right = simulateMatch(pair, { ...setup, trial: { ...trial, owner: 1 } })
+
+  assert.ok(left.match.result)
+  assert.deepEqual(left.actions, right.actions)
+  assert.equal(left.match.stateHash, right.match.stateHash)
+  assert.deepEqual(replayMatch(pair, left.match, left.actions, true), left.match.result)
 })

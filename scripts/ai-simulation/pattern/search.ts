@@ -4,16 +4,20 @@ export type Key = keyof EvaluationWeights
 export type Weights = Partial<EvaluationWeights>
 
 export const PATTERN = {
-  MOVE: 'move', CONTRACT: 'contract', EXPAND: 'expand', MORE_SEEDS: 'more-seeds', FLAT: 'flat', UNCERTAIN: 'uncertain',
+  MOVE: 'move', CONTRACT: 'contract', EXPAND: 'expand', MORE_SEEDS: 'more-seeds', FLAT: 'flat',
 } as const
 
 const FLAT_ACTION_RATE = 0.1
 const INITIAL_STEP = 1
 const MIN_STEP = 0.125
+// A screening threshold for proposals. Promotion still needs independent validation.
+const MIN_POINT_GAIN = 2
+const MIN_IMPROVED_SHARE = 2 / 3
 
 export interface Evidence {
   delta: number
-  bySeed: number[]
+  better: number
+  worse: number
   changed: number
   games: number
 }
@@ -31,10 +35,9 @@ export function neighbours(center: Weights, keys: readonly Key[], step: number) 
 export function nextStep(rows: Evidence[], widened: boolean, addedSeeds: boolean) {
   const best = rows.map((row, index) => ({ ...row, index }))
     .filter(row => {
-      const wins = row.bySeed.filter(points => points > 0).length
-      const confirmed = addedSeeds && row.bySeed.at(-1)! > 0 && wins > row.bySeed.length / 2
+      const different = row.better + row.worse
 
-      return row.delta > 0 && wins >= 2 && (row.bySeed.every(points => points >= 0) || confirmed)
+      return row.delta >= MIN_POINT_GAIN && row.better >= different * MIN_IMPROVED_SHARE
     })
     .sort((a, b) => b.delta - a.delta)[0]
 
@@ -42,8 +45,8 @@ export function nextStep(rows: Evidence[], widened: boolean, addedSeeds: boolean
   if (rows.every(row => row.changed <= row.games * FLAT_ACTION_RATE)) {
     return { decision: widened ? PATTERN.FLAT : PATTERN.EXPAND }
   }
-  if (rows.some(row => row.bySeed.some(points => points > 0))) {
-    return { decision: addedSeeds ? PATTERN.UNCERTAIN : PATTERN.MORE_SEEDS }
+  if (!addedSeeds && rows.some(row => row.better > 0)) {
+    return { decision: PATTERN.MORE_SEEDS }
   }
 
   return { decision: PATTERN.CONTRACT }
@@ -55,22 +58,29 @@ export function searchPattern(initial: Weights, keys: readonly Key[], rounds: nu
   let step = INITIAL_STEP
   let widened = false
   let addedSeeds = false
+  let round = 1
   const history = []
 
-  for (let round = 1; round <= rounds && step >= MIN_STEP; round++) {
+  while (round <= rounds && step >= MIN_STEP) {
     const candidates = neighbours(center, keys, step).map(candidate => ({
       ...candidate, ...compare(center, candidate.weights, addedSeeds),
     }))
     const { decision, index } = nextStep(candidates, widened, addedSeeds)
 
     history.push({ round, center, step, extraSeeds: addedSeeds, candidates, decision, index })
+    if (decision === PATTERN.MORE_SEEDS) {
+      addedSeeds = true
+      continue
+    }
+
     if (decision === PATTERN.MOVE) center = candidates[index!].weights
     else if (decision === PATTERN.CONTRACT) step /= 2
     else if (decision === PATTERN.EXPAND) {
       step *= 2
       widened = true
-    } else if (decision === PATTERN.MORE_SEEDS) addedSeeds = true
-    else break
+    } else break
+
+    round++
   }
 
   return { selected: center, history }

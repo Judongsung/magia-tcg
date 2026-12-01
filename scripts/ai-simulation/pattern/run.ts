@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { AI_SETTINGS, EVALUATION_WEIGHTS, SEARCH_POLICY, type SearchPolicy } from '../../../src/constants/battle/ai.ts'
 import { decks } from '../../../src/data/decks/index.ts'
 import { NONZERO_SEED } from '../../../src/game/battle/random.ts'
-import { validationSeeds } from '../compare.ts'
+import { pairedResults, parseVariants, validationSeeds } from '../compare.ts'
 import { pairedGames, SUITE_DECKS } from '../fixtures.ts'
 import { createRunDirectory, saveMatch, startLog } from '../logs.ts'
 import { simulateMatch } from '../match.ts'
@@ -13,7 +13,9 @@ import { searchPattern, type Key, type Weights } from './search.ts'
 
 const DEFAULTS = {
   strategy: SEARCH_POLICY.STANDARD as SearchPolicy, weights: ['FACE_DAMAGE', 'ENEMY_BOARD'] as Key[],
-  rounds: 3, seeds: [313, 1061],
+  rounds: 3, seeds: [313, 1061, 2017, 3253, 4519, 5821],
+  opponentStrategy: undefined as SearchPolicy | undefined,
+  fixedCandidate: undefined as Weights | undefined,
 }
 const HOLDOUT_OPPONENT = 'deck-niels-detective'
 const PHASE = { SEARCH: 'pattern-search', HOLDOUT: 'pattern-holdout' } as const
@@ -23,24 +25,35 @@ export function patternOptions(input: unknown = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Expected a pattern configuration object')
 
   const options = { ...DEFAULTS, ...input }
+  const opponentStrategy = options.opponentStrategy === undefined ? options.strategy : options.opponentStrategy
 
   for (const key of Object.keys(input)) {
     if (!Object.hasOwn(DEFAULTS, key)) throw new Error(`Unknown pattern option: ${key}`)
   }
   if (!Object.values(SEARCH_POLICY).includes(options.strategy)) throw new Error('Unknown search strategy')
+  if (!Object.values(SEARCH_POLICY).includes(opponentStrategy)) throw new Error('Unknown opponent strategy')
+  if (options.fixedCandidate !== undefined) {
+    if (!Object.hasOwn(input, 'seeds')) throw new Error('Specify validation seeds for the fixed candidate')
+    parseVariants([{ name: PHASE.HOLDOUT, weights: options.fixedCandidate }])
+    if (Object.hasOwn(input, 'weights') || Object.hasOwn(input, 'rounds')) {
+      throw new Error('A fixed candidate uses its own weight keys and skips search rounds')
+    }
+    options.weights = Object.keys(options.fixedCandidate) as Key[]
+  }
   if (!Number.isSafeInteger(options.rounds) || options.rounds < 1) throw new Error('rounds must be a positive integer')
   if (!Array.isArray(options.weights) || !options.weights.length || new Set(options.weights).size !== options.weights.length ||
     !options.weights.every(key => typeof key === 'string' && Object.hasOwn(EVALUATION_WEIGHTS, key))) {
     throw new Error(`Choose distinct weights from: ${Object.keys(EVALUATION_WEIGHTS).join(', ')}`)
   }
-  if (!Array.isArray(options.seeds) || options.seeds.length < 2) throw new Error('At least two distinct training seeds are required')
+  if (!Array.isArray(options.seeds) || options.seeds.length < 2) throw new Error('At least two distinct seeds are required')
+
   const holdout = validationSeeds(options.seeds)
   const reserved = new Set([...options.seeds, ...holdout, 0, NONZERO_SEED])
   let extra = (options.seeds.at(-1)! + 1) >>> 0
 
   while (reserved.has(extra)) extra = (extra + 1) >>> 0
 
-  return { ...options, holdout, extra }
+  return { ...options, opponentStrategy, holdout: options.fixedCandidate ? options.seeds : holdout, extra }
 }
 
 interface Outcome {
@@ -62,9 +75,10 @@ export function runPattern(file?: string) {
   const directory = createRunDirectory()
   const caches = targets.map(() => new Map<string, Outcome>())
   const initial: Weights = Object.fromEntries(config.weights.map(key => [key, EVALUATION_WEIGHTS[key]]))
+  const seeds = config.fixedCandidate ? config.holdout : [...config.seeds, config.extra, ...config.holdout]
   const logs = targets.map(target => startLog([...targets, unseen], {
     target: target.id, opponents: [...targets, unseen].filter(deck => deck !== target).map(deck => deck.id),
-    seeds: [...config.seeds, config.extra, ...config.holdout], first: FIRST.BOTH,
+    seeds, first: FIRST.BOTH,
   }, directory))
   const matchIds = targets.map(() => 0)
   let matches = 0
@@ -84,7 +98,8 @@ export function runPattern(file?: string) {
         if (!outcome) {
           const { match, actions } = simulateMatch(pair, {
             matchId: ++matchIds[index], deckIds: [pair[0].id, pair[1].id], seed, startingPlayer,
-            trial: { phase, owner, variant, weights, search: config.strategy, previewLimit: AI_SETTINGS.MAX_PREVIEWS },
+            trial: { phase, owner, variant, weights, search: config.strategy, opponentSearch: config.opponentStrategy,
+              previewLimit: AI_SETTINGS.MAX_PREVIEWS },
           })
 
           saveMatch(logs[index], match, actions)
@@ -96,7 +111,7 @@ export function runPattern(file?: string) {
           caches[index].set(cacheKey, outcome)
           matches++
         }
-        outcomes.push({ seed, target: target.id, ...outcome })
+        outcomes.push({ seed, target: target.id, opponent: opponent.id, startingPlayer, ...outcome })
       }
     }
 
@@ -108,22 +123,25 @@ export function runPattern(file?: string) {
     const after = measure(candidate, seeds, phase, unseenOnly)
     const bySeed = new Map(seeds.map(seed => [seed, 0]))
     const byDeck = Object.fromEntries(targets.map(deck => [deck.id, 0]))
+    const paired = pairedResults(baseline.map(row => row.points), after.map(row => row.points))
+    const flips = []
     let changed = 0
-    let delta = 0
-    let baselinePoints = 0
 
     for (const [index, row] of after.entries()) {
       const previous = baseline[index]
       const gain = row.points - previous.points
 
-      baselinePoints += previous.points
-      delta += gain
       bySeed.set(row.seed, bySeed.get(row.seed)! + gain)
       byDeck[row.target] += gain
       if (row.actionsHash !== previous.actionsHash) changed++
+      if (gain) {
+        const { target, opponent, seed, startingPlayer } = row
+
+        flips.push({ target, opponent, seed, startingPlayer, before: previous.points, after: row.points })
+      }
     }
 
-    return { delta, bySeed: [...bySeed.values()], byDeck, changed, games: after.length, baselinePoints, candidatePoints: baselinePoints + delta }
+    return { ...paired, bySeed: [...bySeed.values()], byDeck, changed, games: after.length, flips }
   }
 
   const path = join(directory, REPORT_FILE)
@@ -132,14 +150,18 @@ export function runPattern(file?: string) {
   writeFileSync(path, JSON.stringify(experiment, null, 2) + '\n')
   console.log(`패턴 탐색 · ${config.strategy} · ${directory}`)
 
-  const search = searchPattern(initial, config.weights, config.rounds, (center, candidate, extraSeeds) => {
+  function compareTraining(center: Weights, candidate: Weights, extraSeeds: boolean) {
     const seeds = extraSeeds ? [...config.seeds, config.extra] : config.seeds
     const evidence = compare(center, candidate, seeds, PHASE.SEARCH)
 
     console.log(`${JSON.stringify(candidate)} · ${evidence.games}쌍 · 행동 변화 ${evidence.changed} · 승점 차 ${evidence.delta}`)
 
     return evidence
-  })
+  }
+
+  const search = config.fixedCandidate
+    ? { selected: config.fixedCandidate, history: [] }
+    : searchPattern(initial, config.weights, config.rounds, compareTraining)
   const knownOpponents = compare(initial, search.selected, config.holdout, PHASE.HOLDOUT)
   const unseenOpponent = compare(initial, search.selected, config.holdout, PHASE.HOLDOUT, true)
   const changedFromDefault = config.weights.some(key => search.selected[key] !== initial[key])

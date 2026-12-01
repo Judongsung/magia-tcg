@@ -16,7 +16,15 @@ export interface MatchSetup {
   deckIds: [string, string]
   seed: number
   startingPlayer: PlayerIndex
-  trial?: { phase: string; variant: string; owner: PlayerIndex; weights: Partial<EvaluationWeights>; search?: SearchPolicy; previewLimit?: number }
+  trial?: {
+    phase: string
+    variant: string
+    owner: PlayerIndex
+    weights: Partial<EvaluationWeights>
+    search?: SearchPolicy
+    opponentSearch?: SearchPolicy
+    previewLimit?: number
+  }
 }
 
 export interface ActionRecord {
@@ -49,14 +57,21 @@ function stateHash(state: BattleState) {
 type SearchSample = (milliseconds: number, previews: number) => void
 
 function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup['trial'], weights?: EvaluationWeights, sample?: SearchSample) {
-  if (!trial || owner !== trial.owner) return chooseStandardAction(state, owner)
-  if (!trial.search) return chooseStandardAction(state, owner, weights)
+  if (!trial) return chooseStandardAction(state, owner)
+
+  const isTarget = owner === trial.owner
+  const search = isTarget ? trial.search : trial.opponentSearch
+  const activeWeights = isTarget ? weights : undefined
+
+  // Older logs used unbudgeted standard play on the opposing side.
+  if (!search) return chooseStandardAction(state, owner, activeWeights)
 
   const budget = { limit: trial.previewLimit ?? AI_SETTINGS.MAX_PREVIEWS, used: 0 }
-  const start = sample ? performance.now() : 0
-  const action = ACTION_STRATEGIES[trial.search](state, owner, weights, budget)
+  const measure = isTarget ? sample : undefined
+  const start = measure ? performance.now() : 0
+  const action = ACTION_STRATEGIES[search](state, owner, activeWeights, budget)
 
-  sample?.(performance.now() - start, budget.used)
+  measure?.(performance.now() - start, budget.used)
 
   return action
 }
