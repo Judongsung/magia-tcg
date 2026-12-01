@@ -34,6 +34,7 @@ export interface GameText {
     editCards: string; editHeroes: string; editNpc: string; backup: string; backingUp: string; backupSaved: string; backupError: string
     catalogLoadError: string; catalogInvalid: string; definitionJson: string; translationJson: string; editSource: string
     unsaved: string; selectEntry: string; opponentOnly: string; invalidJson: string; searchEntry: string; missingStartingDeck: string
+    officialId: string; officialIdHint: string; duplicateId: string; missingCatalogNames: string
   }
   workshopEffects: {
     activationCondition: string; alwaysActive: string

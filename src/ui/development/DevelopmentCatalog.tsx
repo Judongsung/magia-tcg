@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { DEVELOPMENT_HISTORY, DEVELOPMENT_UPDATE } from '../../constants/development.ts'
-import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../constants/workshop.ts'
-import type { CatalogEntry, CatalogSource, DevelopmentCatalog as Catalog } from '../../data/developmentCatalog.ts'
+import { canSaveCatalogSource, parseCatalogSource, reidentifyCatalogSource,
+  type CatalogEntry, type CatalogSource, type DevelopmentCatalog as Catalog } from '../../data/developmentCatalog.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardList } from '../shared/cards/CardList.tsx'
 import { CardWorkshop } from '../workshop/CardWorkshop.tsx'
@@ -30,20 +30,9 @@ function rememberEntry(id: string) {
 
 function parseDraft(draft: EditorDraft): CatalogSource | undefined {
   try {
-    const definition = JSON.parse(draft.definition)
-    const copy = JSON.parse(draft.copy)
+    const source = parseCatalogSource(draft.entry.type, JSON.parse(draft.definition), JSON.parse(draft.copy))
 
-    if (definition?.id !== draft.entry.definition.id || typeof definition.faction !== 'string' || typeof copy?.name !== 'string') return
-    if (draft.entry.type === DEVELOPMENT_UPDATE.CARD) {
-      if (!Object.values(CARD_TYPES).includes(definition.type) || typeof definition.cost !== 'number' || !Array.isArray(definition.tags)
-        || definition.tags.some((tag: unknown) => typeof tag !== 'string') || typeof copy.text !== 'string'
-        || (definition.artUrl !== undefined && typeof definition.artUrl !== 'string')) return
-    } else if (!Array.isArray(definition.power?.effects) || typeof definition.power.cost !== 'number'
-      || typeof copy.power?.name !== 'string' || typeof copy.power.text !== 'string'
-      || !Array.isArray(copy.dialogues) || copy.dialogues.some((line: unknown) => typeof line !== 'string')
-      || (definition.portraitUrl !== undefined && typeof definition.portraitUrl !== 'string')) return
-
-    return { type: draft.entry.type, definition, copy }
+    if (source?.definition.id === draft.entry.definition.id) return source
   } catch {
     return undefined
   }
@@ -62,6 +51,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
   const cardEditor = editor === WORKSHOP_EDITOR.CARD
   const heading = cardEditor ? labels.editCards : labels.editHeroes
   const source = draft ? parseDraft(draft) : undefined
+  const canSave = source && canSaveCatalogSource(source)
   const entries: CatalogEntry[] = (cardEditor ? catalog?.cards : catalog?.heroes) ?? []
   const search = query.trim().toLocaleLowerCase()
   const rows = entries.filter(({ definition, copy }) => `${copy.name} ${definition.id}`.toLocaleLowerCase().includes(search))
@@ -112,7 +102,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
   }
 
   async function save() {
-    if (!draft || !source || saving) return false
+    if (!draft || !source || !canSave || saving) return false
 
     setSaving(true)
     setNotice('')
@@ -131,13 +121,8 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
     }
   }
 
-  async function publish(source: CatalogSource) {
-    const id = crypto.randomUUID()
-    const originalId = source.definition.id
-    // Imported workshop items keep their own identity and storage.
-    const definition = JSON.parse(JSON.stringify(source.definition, (_, value) => value === originalId ? id : value))
-
-    await store({ ...source, definition }, null)
+  async function publish(source: CatalogSource, id: string) {
+    await store(reidentifyCatalogSource(source, id), null)
     setCreating(false)
   }
 
@@ -181,20 +166,21 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
         {notice && <p role="status">{notice}</p>}
       </div>
       {draft ? <section className="card-workshop__editor" key={draft.entry.definition.id}>
+        <small>{labels.officialId} <code>{draft.entry.definition.id}</code></small>
         {source && <CatalogFields source={source} text={text} onChange={changed => edit({ definition: format(changed.definition), copy: format(changed.copy) })} />}
         <details className="card-workshop__fields development-catalog__source" open={!source || undefined}>
           <summary>{labels.editSource}</summary>
           <label>{labels.definitionJson}<textarea rows={13} spellCheck={false} value={draft.definition} onChange={event => edit({ definition: event.currentTarget.value })} /></label>
           <label>{labels.translationJson}<textarea rows={7} spellCheck={false} value={draft.copy} onChange={event => edit({ copy: event.currentTarget.value })} /></label>
         </details>
-        {!source && <p role="alert">{labels.invalidJson}</p>}
+        {!canSave && <p role="alert">{source ? labels.missingCatalogNames : labels.invalidJson}</p>}
         <div className="card-workshop__preview">
-          <button type="button" className="menu-button" disabled={!source || saving} onClick={save}>{labels.save}</button>
+          <button type="button" className="menu-button" disabled={!canSave || saving} onClick={save}>{labels.save}</button>
         </div>
       </section> : <p className="card-workshop__empty">{catalog ? labels.selectEntry : notice || labels.loading}</p>}
     </div>
     {pendingNavigation && <CardWorkshopDialog title={labels.unsaved} message={notice} onCancel={() => { if (!saving) cancelNavigation() }}>
-      <button className="menu-button" type="button" disabled={saving || !source} onClick={() => confirmNavigation(save)}>{labels.save}</button>
+      <button className="menu-button" type="button" disabled={saving || !canSave} onClick={() => confirmNavigation(save)}>{labels.save}</button>
       <button className="menu-button" type="button" disabled={saving} onClick={() => confirmNavigation()}>{text.workshop.discard}</button>
       <button className="menu-button" type="button" disabled={saving} onClick={cancelNavigation}>{text.title.cancel}</button>
     </CardWorkshopDialog>}
