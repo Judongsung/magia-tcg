@@ -1,0 +1,36 @@
+import { EFFECT } from '../../../constants/cards/effects.ts'
+
+const FLAG = {
+  SHUFFLE: 'shuffle', RECOVER: 'allowExileRecovery', REPLACE: 'replaceIfBoardFull',
+  BYPASS: 'bypassAdmission', EQUIPPED: 'onlyIfEquipped', TEMPORARY: 'temporaryExile',
+  COMBINE_SEARCH_ZONES: 'combineSearchZones',
+} as const
+const NUMBER = {
+  INCREASE: 'costIncrease',
+  DISCOUNT: 'costReduction', MIN_COST: 'minimumCost', DRAW: 'drawOnSuccess',
+  FALLBACK: 'fallbackDraw', NEXT_DISCOUNT: 'nextUseCostReduction', NEXT_MIN: 'nextUseMinimumCost',
+} as const
+
+interface Modifiers {
+  flags?: (typeof FLAG[keyof typeof FLAG])[]
+  numbers?: (typeof NUMBER[keyof typeof NUMBER])[]
+  filter?: boolean
+}
+
+const create: Modifiers = { flags: [FLAG.SHUFFLE], numbers: [NUMBER.DISCOUNT, NUMBER.MIN_COST] }
+const move: Modifiers = { flags: [FLAG.RECOVER, FLAG.REPLACE], numbers: [NUMBER.NEXT_DISCOUNT, NUMBER.NEXT_MIN], filter: true }
+export const EFFECT_MODIFIERS: Record<string, Modifiers> = {
+  [EFFECT.DAMAGE]: {},
+  [EFFECT.CREATE_CARD]: create,
+  [EFFECT.CREATE_CARD_IF_TARGET_SURVIVES]: create,
+  [EFFECT.SUMMON]: { flags: [FLAG.BYPASS] },
+  [EFFECT.REPAIR]: { numbers: [NUMBER.DRAW], filter: true },
+  [EFFECT.GRANT_TAG]: { flags: [FLAG.EQUIPPED], filter: true },
+  [EFFECT.SEARCH_CARD]: { flags: [...(move.flags ?? []), FLAG.COMBINE_SEARCH_ZONES], numbers: [NUMBER.FALLBACK, NUMBER.DISCOUNT, NUMBER.MIN_COST], filter: true },
+  [EFFECT.MOVE_CARD]: { ...move, numbers: [NUMBER.INCREASE, ...(move.numbers ?? [])] },
+  [EFFECT.EXILE]: { flags: [FLAG.TEMPORARY], filter: true },
+  [EFFECT.DISCOVER_CARD]: { filter: true },
+  [EFFECT.TRANSFORM_ZONE_CARDS]: { filter: true },
+  [EFFECT.SACRIFICE_UNIT]: { filter: true },
+  [EFFECT.BUFF]: { filter: true },
+}

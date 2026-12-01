@@ -110,6 +110,14 @@ export interface CardArtCrop {
   zoom: number
 }
 
+export interface PositionBonus {
+  slot?: number
+  attack?: number
+  tag?: string
+  adjacentReduction?: number
+  afterAttackTag?: string
+}
+
 export interface CardDefinition {
   id: string
   faction: string
@@ -154,6 +162,7 @@ export interface CardDefinition {
   preventLethalOnce?: boolean
   preventAttackRetaliation?: boolean
   extraAttackOnCombatKill?: boolean
+  positionBonuses?: PositionBonus[]
   engineerHeartSlot?: number
   comboAttackBonus?: number
   equipmentAttachedBuff?: { attack?: number; health?: number; once?: boolean }

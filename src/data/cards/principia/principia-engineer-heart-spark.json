@@ -14,6 +14,7 @@
     "set-v085"
   ],
   "effects": [],
+  "positionBonuses": [{ "attack": 1, "tag": "rush", "afterAttackTag": "shield" }],
   "engineerHeartSlot": 2,
   "artUrl": "assets/cards/principia-engineer-heart-spark.webp",
   "artCrop": {

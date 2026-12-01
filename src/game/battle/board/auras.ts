@@ -1,18 +1,11 @@
-import { boardPosition, inFormation } from './positions.ts'
-import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
+import { activePositionBonuses, boardPosition, inFormation } from './positions.ts'
+import { AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
 import { COMBAT_TAGS, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { HEART, MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'
 import type { BattleState, BattleUnit } from '../types.ts'
-
-const AURA_TYPE = {
-  STAT: 'stat',
-  GRANT_TAG: 'grantTag',
-  SET_ATTACK_FROM_SOURCE: 'setAttackFromSource',
-  STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack',
-} as const
 
 export function grantTag(unit: BattleUnit, tag: string) {
   unit.permanentTags ??= []
@@ -79,6 +72,12 @@ export function refreshAuras(state: BattleState) {
           }
         }
       }
+      const own = bonuses.get(source)!
+
+      for (const bonus of activePositionBonuses(state, owner, source)) {
+        own.attack += bonus.attack ?? 0
+        if (bonus.tag) own.tags.add(bonus.tag)
+      }
       if (!inFormation(state, owner, source)) continue
 
       for (const unit of friendly) {
@@ -95,14 +94,6 @@ export function refreshAuras(state: BattleState) {
           bonus.health += MECHANICS.ROSE_BUFF
         }
       }
-
-      const own = bonuses.get(source)!
-
-      if (card.id === HEART.SPARK) {
-        own.attack += MECHANICS.SPARK_ATTACK
-        own.tags.add(COMBAT_TAGS.RUSH)
-      }
-      if (card.id === HEART.ANCHOR) own.tags.add(COMBAT_TAGS.TAUNT)
     }
   }
 

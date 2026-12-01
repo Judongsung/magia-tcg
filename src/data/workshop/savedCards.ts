@@ -3,10 +3,10 @@ import { ART_ZOOM } from '../../constants/artwork.ts'
 import { isBoardEvent } from '../../constants/battle/hooks.ts'
 import { EFFECT_SIDE } from '../../constants/cards/effects.ts'
 import { createAbility, validAbilities } from './effects/abilities.ts'
-import { validConditions, validDraftEffects, type DraftEffect } from './effects/effectRules.ts'
+import { WORKSHOP_STATS, validConditions, validDraftEffects, type DraftEffect } from './effects/effectRules.ts'
 import { INLINE_ART_PREFIX } from '../../constants/assets.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, WORKSHOP_ABILITY_FIELD } from '../../constants/workshop.ts'
-import { DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft, type CardDraftArtwork } from './cardDraft.ts'
+import { validCardAbilities, workshopCardReferences, DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft, type CardDraftArtwork } from './cardDraft.ts'
 
 const STORAGE_KEY = 'magia-tcg.workshop.cards'
 const STORED_FIELD = { KIND: 'kind', LEGACY_DELTA: 'delta', ABILITIES: 'abilities' } as const
@@ -82,8 +82,9 @@ function isCardDraft(value: unknown): value is CardDraft {
     && Array.isArray(card.tags) && card.tags.every(tag => typeof tag === 'string' && tag.length > 0)
     && new Set(card.tags).size === card.tags.length
     && (card.artwork === undefined || isArtwork(card.artwork))
+    && (card.projectStat === undefined || WORKSHOP_STATS.some(stat => stat === card.projectStat))
     && (card.projectGoal === undefined || (Number.isSafeInteger(card.projectGoal) && card.projectGoal >= 1))
-    && validConditions(card.conditions) && validAbilities(card.abilities, card.type)
+    && validConditions(card.conditions, null) && validAbilities(card.abilities, card.type, null)
 }
 
 export function parseWorkshopCard(value: unknown): CardDraft {
@@ -100,6 +101,10 @@ export const loadWorkshopCards = library.list
 
 export function saveWorkshopCard(card: CardDraft) {
   if (!isCardDraft(card)) throw new Error('Invalid workshop card')
+
+  const references = workshopCardReferences([...library.list().entries, card])
+
+  if (!validCardAbilities(card, references)) throw new Error('Invalid workshop card abilities')
 
   return library.update(card.id, previous => previous ? { ...card, includedInGame: previous.includedInGame } : card)
 }

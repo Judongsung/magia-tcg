@@ -1,11 +1,12 @@
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { STAT } from '../../constants/battle/stats.ts'
-import { COST_OPERATION, EFFECT, EFFECT_TARGET } from '../../constants/cards/effects.ts'
-import { hasContinuousEffect, hasEffectRule, type DraftAbility } from './effects/abilities.ts'
+import { AURA_TYPE, COST_OPERATION, EFFECT, EFFECT_TARGET } from '../../constants/cards/effects.ts'
+import { cardsById } from '../cards/index.ts'
+import { validAbilities, hasContinuousEffect, hasEffectRule, type DraftAbility } from './effects/abilities.ts'
 import { FACTION, FACTION_ORDER } from '../../constants/factions.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, type ContinuousEffect } from '../../constants/workshop.ts'
 import type { CardArtCrop, CardDefinition } from '../../game/cards/definition.ts'
-import type { DraftCondition, DraftEffect } from './effects/effectRules.ts'
+import { validConditions, type CardReferences, type DraftCondition, type DraftEffect } from './effects/effectRules.ts'
 
 export const DRAFT_CARD_TYPES = Object.values(CARD_TYPES)
 export const DRAFT_CARD_FACTIONS = [...FACTION_ORDER, FACTION.SYSTEM]
@@ -20,6 +21,7 @@ export interface CardDraft extends Pick<CardDefinition, 'id' | 'type' | 'faction
   effectText: string
   conditions?: DraftCondition[]
   abilities: DraftAbility[]
+  projectStat?: string
   projectGoal?: number
   tags: string[]
   attack: number
@@ -43,6 +45,20 @@ export function createCardDraft(): CardDraft {
   }
 }
 
+export function workshopCardReferences(drafts: readonly CardDraft[]) {
+  const references = new Map<string, Pick<CardDefinition, 'type'>>(cardsById)
+
+  for (const draft of drafts) references.set(draft.id, draft)
+
+  return references
+}
+
+export function validCardAbilities(draft: CardDraft, references?: CardReferences) {
+  const compatible = draft.type === CARD_TYPES.UNIT || draft.abilities.every(row => row.kind === ABILITY_KIND.TRIGGERED)
+
+  return compatible && validConditions(draft.conditions, references) && validAbilities(draft.abilities, draft.type, references)
+}
+
 export function draftCardDefinition(draft: CardDraft): CardDefinition {
   const { abilities, artwork } = draft
   const unit = draft.type === CARD_TYPES.UNIT
@@ -59,7 +75,7 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
     effects: abilities.flatMap(row => hasEffectRule(row) && (unit || row.kind === ABILITY_KIND.TRIGGERED) ? [battleEffect(row.rule)] : []),
     ...(unit && replacement && { deathReplacement: replacement.destination }),
     ...(draft.type === CARD_TYPES.EQUIPMENT && { equip: { target: EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT } }),
-    ...(draft.type === CARD_TYPES.PROJECT && { project: { stat: STAT.SPELLS, goal: draft.projectGoal ?? 1 } }),
+    ...(draft.type === CARD_TYPES.PROJECT && { project: { stat: draft.projectStat ?? STAT.SPELLS, goal: draft.projectGoal ?? 1 } }),
     ...(artwork && {
       artUrl: artwork.url,
       artCrop: { ...artwork.crop, origin: { x: artwork.crop.x, y: artwork.crop.y } },
@@ -69,6 +85,14 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
 
   const modifiers = unit ? draftCostModifiers(abilities) : []
 
+  const auras = abilities.flatMap(row => row.kind === ABILITY_KIND.AURA ? [{
+    type: AURA_TYPE.GRANT_TAG, target: EFFECT_TARGET.SELF, tag: row.tag, conditions: battleConditions(row.conditions),
+  }] : [])
+
+  const positionBonuses = abilities.flatMap(row => row.kind === ABILITY_KIND.POSITION ? [row.bonus] : [])
+
+  if (unit && positionBonuses.length) card.positionBonuses = positionBonuses
+  if (unit && auras.length) card.auras = auras
   if (modifiers.length) card.costModifiers = modifiers
 
   return card

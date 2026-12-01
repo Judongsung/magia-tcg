@@ -1,4 +1,4 @@
-import { inFormation } from '../board/positions.ts'
+import { activePositionBonuses, inFormation } from '../board/positions.ts'
 import { TRIGGER } from '../../../constants/cards/effects.ts'
 import { hasActiveTaunt, revealUnit } from '../board/concealment.ts'
 import { queueTrigger } from '../resolution/events.ts'
@@ -126,7 +126,9 @@ export function afterAttack(state: BattleState, { owner, attackerId, killed, def
   const rose = attacker?.equipment?.find(entry => cardsById.get(entry.cardId)?.extraAttackOnCombatKill)
 
   if (attacker && attacker.health > 0) {
-    if (attacker.cardId === HEART.SPARK && inFormation(state, owner, attacker)) grantTag(attacker, COMBAT_TAGS.SHIELD)
+    for (const bonus of activePositionBonuses(state, owner, attacker)) {
+      if (bonus.afterAttackTag) grantTag(attacker, bonus.afterAttackTag)
+    }
     if (killed && rose && rose.extraAttackTurn !== state.turn) {
       rose.extraAttackTurn = state.turn
       attacker.attacked = false

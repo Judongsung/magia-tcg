@@ -1,7 +1,7 @@
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { cardsById } from '../cards/index.ts'
-import { draftCardDefinition } from './cardDraft.ts'
+import { workshopCardReferences, draftCardDefinition, type CardDraft } from './cardDraft.ts'
 import { draftPreview } from './effects/effectCopy.ts'
 import { loadWorkshopCards } from './savedCards.ts'
 
@@ -11,33 +11,55 @@ export interface IncludedWorkshopCards {
   loadFailed: boolean
 }
 
+export function workshopReferenceText(baseText: GameText, drafts: CardDraft[]): GameText {
+  const names = drafts.map(draft => [draft.id, { name: draft.name || baseText.workshop.newCard, text: '' }])
+
+  return { ...baseText, cards: { ...baseText.cards, ...Object.fromEntries(names) } }
+}
+
+export function workshopBattleLibrary(baseText: GameText, entries: CardDraft[]): IncludedWorkshopCards {
+  let drafts = entries.filter(draft => !cardsById.has(draft.id))
+  const names = workshopReferenceText(baseText, drafts)
+  let loadFailed = drafts.length !== entries.length
+
+  // Removing an invalid dependency can invalidate its dependants, regardless of save order.
+  while (drafts.length) {
+    const references = workshopCardReferences(drafts)
+
+    const usable = drafts.filter(draft => {
+      try {
+        if (draftPreview(draft, names, references).valid) return true
+        throw new Error('Unavailable card reference or invalid ability')
+      } catch (error) {
+        console.error('Could not include workshop card', draft.id, error)
+        return false
+      }
+    })
+
+    if (usable.length === drafts.length) break
+    loadFailed = true
+    drafts = usable
+  }
+
+  const customCards: CardDefinition[] = []
+  const copies = new Map<string, GameText['cards'][string]>()
+
+  for (const draft of drafts) {
+    customCards.push(draftCardDefinition(draft))
+    copies.set(draft.id, draftPreview(draft, names, null).copy)
+  }
+
+  const text = copies.size ? { ...baseText, cards: { ...baseText.cards, ...Object.fromEntries(copies) } } : baseText
+
+  return { customCards, text, loadFailed }
+}
+
 export function loadIncludedWorkshopCards(baseText: GameText): IncludedWorkshopCards {
   try {
     const library = loadWorkshopCards()
-    const drafts = library.entries.filter(draft => draft.includedInGame !== false)
-    const customCards: CardDefinition[] = []
-    const copies = new Map<string, GameText['cards'][string]>()
-    let loadFailed = library.loadFailed
+    const result = workshopBattleLibrary(baseText, library.entries.filter(draft => draft.includedInGame !== false))
 
-    for (const draft of drafts) {
-      try {
-        if (cardsById.has(draft.id)) throw new Error(`Workshop card ID already exists: ${draft.id}`)
-
-        const preview = draftPreview(draft, baseText)
-
-        if (!preview.valid) throw new Error(`Invalid workshop card description: ${draft.id}`)
-
-        customCards.push(draftCardDefinition(draft))
-        copies.set(draft.id, preview.copy)
-      } catch (error) {
-        loadFailed = true
-        console.error('Could not include workshop card', draft.id, error)
-      }
-    }
-
-    const text = copies.size ? { ...baseText, cards: { ...baseText.cards, ...Object.fromEntries(copies) } } : baseText
-
-    return { customCards, text, loadFailed }
+    return { ...result, loadFailed: result.loadFailed || library.loadFailed }
   } catch (error) {
     console.error('Could not load included workshop cards', error)
 

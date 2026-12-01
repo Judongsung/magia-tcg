@@ -16,3 +16,14 @@ export function designatedSlot(state: BattleState, owner: PlayerIndex, cardId: s
 export function inFormation(state: BattleState, owner: PlayerIndex, unit: BattleUnit) {
   return designatedSlot(state, owner, unit.cardId) === state.players[owner].board.indexOf(unit)
 }
+
+export function activePositionBonuses(state: BattleState, owner: PlayerIndex, unit: BattleUnit) {
+  const card = cardsById.get(unit.cardId)
+  const board = state.players[owner].board
+
+  if (!card?.positionBonuses) return []
+
+  const position = boardPosition(owner, board.indexOf(unit), board.length)
+
+  return card.positionBonuses.filter(bonus => (bonus.slot ?? card.engineerHeartSlot) === position)
+}

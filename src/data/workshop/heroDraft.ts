@@ -59,7 +59,7 @@ export function validHero(value: unknown): value is HeroDraft {
     && (hero.artwork === undefined || isArtwork(hero.artwork)) && Array.isArray(hero.conditions) && validConditions(hero.conditions)
     && Array.isArray(hero.dialogues) && hero.dialogues.every(line => typeof line === 'string')
     && validAbilities(hero.abilities, CARD_TYPES.UNIT) && hero.abilities.length > 0
-    && hero.abilities.every(row => !hasEffectRule(row) || validHeroRule(row.rule))
+    && hero.abilities.every(row => row.kind !== ABILITY_KIND.AURA && (!hasEffectRule(row) || validHeroRule(row.rule)))
     && hero.abilities.every(row => row.kind === ABILITY_KIND.CONTINUOUS || (row.kind === ABILITY_KIND.TRIGGERED && row.rule.trigger === TRIGGER.PLAY))
 }
 

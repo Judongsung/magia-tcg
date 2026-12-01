@@ -25,7 +25,8 @@
   "addAbility": "+ 능력 추가",
   "activationCondition": "발동 조건",
   "alwaysActive": "이 하수인이 전장에 있는 동안 항상",
-  "kinds": { "triggered": "발동 효과", "continuous": "지속 효과", "replacement": "대체 규칙" },
+  "kinds": {
+    "positionBonus": "지정 칸 효과", "aura": "조건부 키워드", "triggered": "발동 효과", "continuous": "지속 효과", "replacement": "대체 규칙" },
   "unitOnly": "카드 종류가 하수인일 때 적용됩니다.",
   "amount": "변경량",
   "continuousEffects": {
@@ -36,7 +37,7 @@
   "effectDescription": "효과 설명",
   "conditionDescription": "조건 설명",
   "reset": "기본 문구로 복원",
-  "invalid": "설명에서 확인할 수 없는 참조가 있습니다.",
+  "invalid": "효과의 발동 시점, 대상, 참조 카드 또는 설명을 확인하세요.",
   "test": "전투 테스트",
   "useConditionText": "사용 조건: {conditions}.",
   "names": {
@@ -166,11 +167,15 @@
     "exile": "유폐 공간"
   },
   "conditionNames": {
-    "unitCount": "{side} 전장에 하수인이 {min}마리 {comparison}일 때",
-    "handCard": "{side} 손에 카드가 {min}장 {comparison}일 때",
+    "heroStatus": "{side} 영웅의 {status} 수치가 {min} {comparison}일 때",
+    "playerFaction": "{side}의 {faction} 세력 판정이 {min} {comparison}일 때",
+    "projectStarted": "{side}의 {card} 착수 판정이 {min} {comparison}일 때",
+    "unitCount": "{side} 전장에 {tag}하수인이 {min}마리 {comparison}일 때",
+    "handCard": "{side} 손에 {tag}카드가 {min}장 {comparison}일 때",
     "gameStat": "{side}의 ‘{stat}’ 기록이 {min} {comparison}일 때"
   },
   "conditions": {
+    "heroStatus": "영웅 상태", "playerFaction": "영웅 세력", "projectStarted": "프로젝트 착수",
     "unitCount": "전장의 하수인 수",
     "handCard": "손의 카드 수",
     "gameStat": "전투 기록"
@@ -227,6 +232,11 @@
   "advanced": "세부 설정",
   "defaultValue": "기본값",
   "params": {
+    "slot": "지정 칸", "attack": "추가 공격력", "adjacentReduction": "양옆 아군 피해 감소", "afterAttackTag": "공격 후 생존 시 얻는 키워드",
+    "positionText": "{slot}번 칸에 있는 동안:", "positionAttack": "공격력 +{attack}.", "positionTag": "{tag} 획득.", "positionReduction": "양옆 아군이 받는 피해가 {reduction} 감소한다.", "positionAfterAttack": "공격 후 생존하면 {afterAttackTag}을 얻는다.",
+    "auraText": "{condition} 이 하수인은 {tag} 상태가 된다.",
+    "damageScale": "피해량 기준", "fixedAmount": "고정 수치",
+    "unitCountAmount": "아군 {tag} 하수인 수만큼",
     "shuffle": "덱에 넣고 섞기",
     "allowExileRecovery": "유폐 공간에서 회수 허용",
     "replaceIfBoardFull": "전장이 가득 차면 하수인 교체",
@@ -252,7 +262,7 @@
     "secondaryTarget": "연결할 두 번째 대상",
     "tag": "부여할 키워드"
   },
-  "projectGoal": "프로젝트 목표 (사용한 주문 수)",
+  "projectGoal": "프로젝트 목표",
   "branches": {
     "unit": "적 하수인을 선택했을 때",
     "hero": "아군 영웅을 선택했을 때"
