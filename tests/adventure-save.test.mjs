@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ADVENTURE_STEP, REST_OFFER_COUNT, REST_REWARDS } from '../src/constants/adventure.ts'
+import { ADVENTURE_STEP, ENCOUNTER_STAGE, REST_OFFER_COUNT, REST_REWARDS } from '../src/constants/adventure.ts'
 import { BATTLE_END_REASON } from '../src/constants/battle/rules.ts'
 import { DECK_MODE } from '../src/constants/decks.ts'
 import { ACT_ONE_ENCOUNTERS } from '../src/data/adventure/encounters.ts'
@@ -107,8 +107,8 @@ test('기존 정비 저장본에서도 같은 보상 3개를 복원한다', cont
   const lead = startAdventureRewards('hero-virgil', 44)
   const victory = { winner: 0, reason: BATTLE_END_REASON.HERO_DEFEATED }
   const firstBattle = chooseAdventureReward(chooseAdventureReward(lead, []), [])
-  const secondBattle = chooseAdventureReward(finishAdventureBattle(firstBattle, victory), [])
-  const reward = finishAdventureBattle(secondBattle, victory)
+  const secondBattle = chooseAdventureReward(finishAdventureBattle(firstBattle, victory, ENCOUNTER_STAGE.FIRST_BATTLE), [])
+  const reward = finishAdventureBattle(secondBattle, victory, ENCOUNTER_STAGE.SECOND_BATTLE)
   const legacy = { ...reward, step: { kind: ADVENTURE_STEP.REST, options: REST_REWARDS } }
   const token = writeAdventureSave({ run: legacy }, null)
   const restored = loadAdventureSave()

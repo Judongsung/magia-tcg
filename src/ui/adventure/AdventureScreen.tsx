@@ -3,7 +3,6 @@ import { useId, useRef, useState } from 'react'
 import {
   ADVENTURE_HEALTH,
   ADVENTURE_REWARDS,
-  ENCOUNTER_STAGE,
   ADVENTURE_STEP,
 } from '../../constants/adventure.ts'
 import { ACT_ONE_ENCOUNTERS } from '../../data/adventure/encounters.ts'
@@ -90,7 +89,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
   function saveBattleResult(result: BattleResult) {
     if (!run || pendingResult.current) return
 
-    const next = result.winner === 0 ? { run: finishAdventureBattle(run, result, encounter.stage === ENCOUNTER_STAGE.BOSS) } : null
+    const next = result.winner === 0 ? { run: finishAdventureBattle(run, result, encounter.stage) } : null
 
     pendingResult.current = { next, saved: onCheckpoint(next) }
   }

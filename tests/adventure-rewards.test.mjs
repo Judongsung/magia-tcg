@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ADVENTURE_ACT_COUNT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_OFFER_COUNT, REST_REWARD, REST_REWARDS } from '../src/constants/adventure.ts'
+import { ADVENTURE_ACT_COUNT, ADVENTURE_REWARDS, ADVENTURE_STEP, ENCOUNTER_STAGE, REST_OFFER_COUNT, REST_REWARD, REST_REWARDS } from '../src/constants/adventure.ts'
 import { CARD_TYPES, DECK_CARD_TAGS } from '../src/constants/cards/definition.ts'
 import { DECK_LIMITS, DECK_ISSUES } from '../src/constants/decks.ts'
 import { FACTION_ORDER } from '../src/constants/factions.ts'
@@ -41,10 +41,10 @@ function beforeRest(heroId, seed) {
   let run = acceptFirstOptions(acceptFirstOptions(start))
 
   assert.equal(run.maxHealth, 15)
-  run = acceptFirstOptions(finishAdventureBattle(run, victory))
+  run = acceptFirstOptions(finishAdventureBattle(run, victory, ENCOUNTER_STAGE.FIRST_BATTLE))
   assert.equal(run.maxHealth, 20)
 
-  return finishAdventureBattle(run, victory)
+  return finishAdventureBattle(run, victory, ENCOUNTER_STAGE.SECOND_BATTLE)
 }
 
 function reachRest(heroId = 'hero-pyeonggang', seed = 44) {
@@ -111,8 +111,8 @@ test('정비에서 체력을 고르면 즉시 30, 성장 상한은 35가 되며 
   assert.equal(boosted.healthCap, 35)
   assert.throws(() => chooseRestReward(boosted, 'openingHand'))
 
-  const boss = acceptFirstOptions(finishAdventureBattle(boosted, victory))
-  const nextAct = startNextAdventureAct(acceptFirstOptions(finishAdventureBattle(boss, victory, true)))
+  const boss = acceptFirstOptions(finishAdventureBattle(boosted, victory, ENCOUNTER_STAGE.ELITE))
+  const nextAct = startNextAdventureAct(acceptFirstOptions(finishAdventureBattle(boss, victory, ENCOUNTER_STAGE.BOSS)))
 
   assert.equal(boss.maxHealth, 35)
   assert.equal(nextAct.maxHealth, 35)
@@ -136,12 +136,12 @@ test('시작 손패 보상은 선후공 모두 멀리건 때 적용되고 교체
     assert.ok(player.hand.every(card => !opening.includes(card.instanceId)))
   }
 
-  const boss = acceptFirstOptions(finishAdventureBattle(boosted, victory))
-  let run = startNextAdventureAct(acceptFirstOptions(finishAdventureBattle(boss, victory, true)))
+  const boss = acceptFirstOptions(finishAdventureBattle(boosted, victory, ENCOUNTER_STAGE.ELITE))
+  let run = startNextAdventureAct(acceptFirstOptions(finishAdventureBattle(boss, victory, ENCOUNTER_STAGE.BOSS)))
 
   run = acceptFirstOptions(acceptFirstOptions(run))
-  run = acceptFirstOptions(finishAdventureBattle(run, victory))
-  run = acceptFirstOptions(finishAdventureBattle(run, victory))
+  run = acceptFirstOptions(finishAdventureBattle(run, victory, ENCOUNTER_STAGE.FIRST_BATTLE))
+  run = acceptFirstOptions(finishAdventureBattle(run, victory, ENCOUNTER_STAGE.SECOND_BATTLE))
   run = chooseRestReward(run, 'openingHand')
   assert.equal(run.maxHealth, 30)
   assert.equal(createBattle([playerDeck(run), decks[0]]).players[0].hand.length, 5)
@@ -238,6 +238,7 @@ test('모험의 첫 전투에 선택한 보상과 일반 카드 3번째 사본�
 })
 
 test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보스전을 포함한 네 번의 승리마다 3장을 받는다', () => {
+  const stages = Object.values(ENCOUNTER_STAGE)
   let exhaustedOffers = 0
   let repeatedCommon = false
 
@@ -293,7 +294,7 @@ test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보�
             if (state.step.kind !== ADVENTURE_STEP.BATTLE) state = chooseAdventureReward(state, [])
           }
           assert.equal(state.step.kind, 'battle')
-          state = finishAdventureBattle(state, victory, reward === 3)
+          state = finishAdventureBattle(state, victory, stages[reward])
         }
       }
       if (act < ADVENTURE_ACT_COUNT) state = startNextAdventureAct(state)
@@ -329,6 +330,33 @@ test('보장된 유일 한 장 외의 칸은 설정한 낮은 확률로만 추�
   assert.ok(Math.abs(extra - expected) <= 5 * deviation, `Expected about ${expected} additional uniques, got ${extra}`)
 })
 
+test('정예전 승리 보상에만 더 높은 추가 유일 등장 확률을 적용한다', () => {
+  const samples = 1000
+  const settings = ADVENTURE_REWARDS[ADVENTURE_STEP.CARDS]
+  let extra = 0
+
+  for (let seed = 1; seed <= samples; seed++) {
+    const lead = startAdventureRewards('hero-virgil', seed)
+    const battle = chooseAdventureReward(chooseAdventureReward(lead, []), [])
+    const normal = finishAdventureBattle(battle, victory, ENCOUNTER_STAGE.FIRST_BATTLE)
+    const boss = finishAdventureBattle(battle, victory, ENCOUNTER_STAGE.BOSS)
+    const elite = finishAdventureBattle(battle, victory, ENCOUNTER_STAGE.ELITE)
+    const uniques = elite.step.options.filter(id => unique(cardsById.get(id)))
+
+    assert.deepEqual(boss.step.options, normal.step.options)
+    assert.equal(elite.step.options.length, settings.OFFER)
+    assert.ok(uniques.length >= 1)
+    extra += uniques.length - 1
+  }
+
+  const probability = settings.ELITE_EXTRA_UNIQUE_PERCENT / 100
+  const expected = samples * (settings.OFFER - 1) * probability
+  const deviation = Math.sqrt(expected * (1 - probability))
+
+  assert.ok(settings.ELITE_EXTRA_UNIQUE_PERCENT > settings.EXTRA_UNIQUE_PERCENT)
+  assert.ok(Math.abs(extra - expected) <= 5 * deviation, `Expected about ${expected} additional uniques, got ${extra}`)
+})
+
 test('제시된 수량과 ID를 검증하고, 같은 시드와 선택으로 재현되며, 유일을 선택하지 않아도 된다', () => {
   const start = startAdventureRewards('hero-sigmund', 7)
   const [chosen] = start.step.options
@@ -342,7 +370,7 @@ test('제시된 수량과 ID를 검증하고, 같은 시드와 선택으로 재�
   assert.throws(() => chooseAdventureReward(pending, pending.step.options.slice(0, 4)))
   assert.throws(() => chooseAdventureReward(pending, [ordinary[0], ordinary[0], ordinary[1]]))
   assert.throws(() => chooseAdventureReward(pending, [chosen, ...ordinary.slice(1)]))
-  assert.throws(() => finishAdventureBattle(pending, victory))
+  assert.throws(() => finishAdventureBattle(pending, victory, ENCOUNTER_STAGE.FIRST_BATTLE))
   assert.throws(() => startNextAdventureAct(pending))
 
   const battle = chooseAdventureReward(pending, ordinary)
@@ -350,13 +378,13 @@ test('제시된 수량과 ID를 검증하고, 같은 시드와 선택으로 재�
   assert.equal(battle.step.kind, 'battle')
   assert.deepEqual(pending, saved)
   assert.throws(() => chooseAdventureReward(battle, ordinary))
-  assert.throws(() => finishAdventureBattle(battle, null))
+  assert.throws(() => finishAdventureBattle(battle, null, ENCOUNTER_STAGE.FIRST_BATTLE))
   for (const winner of [1, null]) {
-    const lost = finishAdventureBattle(battle, { winner, reason: 'turn-limit' })
+    const lost = finishAdventureBattle(battle, { winner, reason: 'turn-limit' }, ENCOUNTER_STAGE.FIRST_BATTLE)
 
     assert.equal(lost.step.kind, 'ended')
     assert.deepEqual(lost.cards, battle.cards)
-    assert.throws(() => finishAdventureBattle(lost, victory))
+    assert.throws(() => finishAdventureBattle(lost, victory, ENCOUNTER_STAGE.FIRST_BATTLE))
   }
 })
 

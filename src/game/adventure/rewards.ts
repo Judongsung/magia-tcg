@@ -3,6 +3,7 @@ import {
   ADVENTURE_FIRST_ACT,
   ADVENTURE_HEALTH,
   ADVENTURE_REWARDS,
+  ENCOUNTER_STAGE,
   OPENING_HAND_REWARD,
   REST_AFTER_VICTORIES,
   REST_REWARDS,
@@ -20,12 +21,14 @@ import { NONZERO_SEED, randomIndex, shuffle, randomSeed, isValidSeed } from '../
 import type { BattleResult } from '../battle/types.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
 import type { DeckCardEntry } from '../decks/definition.ts'
+import type { EncounterStage } from '../decks/opponentRoles.ts'
 import { canBuildWith, changeCardCount } from '../decks/rules.ts'
 import { limitRestOffer } from './restOffer.ts'
 
 export type RestReward = typeof REST_REWARDS[number]
 type OfferedReward = typeof STEP.LEAD | typeof STEP.CARDS | typeof STEP.UNIQUE
 type AfterCards = typeof STEP.BATTLE | typeof STEP.REST | typeof STEP.BETWEEN_ACTS | typeof STEP.ENDED
+type OfferOptions = { nextStep?: AfterCards; faction?: string; stage?: EncounterStage }
 type RewardStep =
   | { kind: typeof STEP.LEAD; options: string[] }
   | { kind: typeof STEP.CARDS; options: string[]; next: AfterCards }
@@ -66,8 +69,9 @@ function searchesForNamedUnique(effect: CardEffect): boolean {
 export const adventureRewardCards: readonly CardDefinition[] = cards.filter(card =>
   card.collectible !== false && !card.effects.some(searchesForNamedUnique))
 
-function drawCardOffer(shuffled: CardDefinition[], random: { randomState: number }, ownedProjects: number) {
+function drawCardOffer(shuffled: CardDefinition[], random: { randomState: number }, ownedProjects: number, stage?: EncounterStage) {
   const settings = ADVENTURE_REWARDS[STEP.CARDS]
+  const extraUniquePercent = stage === ENCOUNTER_STAGE.ELITE ? settings.ELITE_EXTRA_UNIQUE_PERCENT : settings.EXTRA_UNIQUE_PERCENT
   const unique = shuffled.filter(card => card.tags.includes(DECK_CARD_TAGS.UNIQUE))
   const ordinary = shuffled.filter(card => !card.tags.includes(DECK_CARD_TAGS.UNIQUE))
   const offered: CardDefinition[] = []
@@ -91,7 +95,7 @@ function drawCardOffer(shuffled: CardDefinition[], random: { randomState: number
 
   take(unique)
   while (offered.length < settings.OFFER) {
-    const extraUnique = unique.length > 0 && randomIndex(random, 100) < settings.EXTRA_UNIQUE_PERCENT
+    const extraUnique = unique.length > 0 && randomIndex(random, 100) < extraUniquePercent
 
     if (extraUnique && take(unique)) continue
     if (!take(ordinary) && !take(unique)) break
@@ -118,14 +122,16 @@ function rewardPool(state: AdventureRewards, kind: OfferedReward, faction?: stri
   return { pool, projectCount }
 }
 
-function makeOffer(state: AdventureRewards, kind: OfferedReward, nextStep: AfterCards = STEP.BATTLE, faction?: string): AdventureRewards {
+function makeOffer(state: AdventureRewards, kind: OfferedReward,
+  { nextStep = STEP.BATTLE, faction, stage }: OfferOptions = {},
+): AdventureRewards {
   const { pool, projectCount } = rewardPool(state, kind, faction)
   const next = { ...state }
   const limit = ADVENTURE_REWARDS[kind].OFFER
 
   shuffle(next, pool)
 
-  const offered = kind === STEP.CARDS ? drawCardOffer(pool, next, projectCount) : pool.slice(0, limit)
+  const offered = kind === STEP.CARDS ? drawCardOffer(pool, next, projectCount, stage) : pool.slice(0, limit)
 
   if (offered.length !== limit) throw new Error(`Need ${limit} eligible ${kind} rewards for ${state.heroId}, act ${state.act}; found ${offered.length}`)
   shuffle(next, offered)
@@ -196,7 +202,7 @@ const REST_REWARD_HANDLERS: Record<RestReward, (state: AdventureRewards) => Adve
     const next = { ...state }
     const faction = factions[randomIndex(next, factions.length)]
 
-    return makeOffer(next, STEP.CARDS, STEP.BATTLE, faction)
+    return makeOffer(next, STEP.CARDS, { faction })
   },
   [REST_REWARD.OPENING_HAND](state) {
     const openingHandBonus = state.openingHandBonus + OPENING_HAND_REWARD
@@ -222,7 +228,7 @@ export function chooseRestReward(state: AdventureRewards, reward: RestReward): A
   return REST_REWARD_HANDLERS[reward](state)
 }
 
-export function finishAdventureBattle(state: AdventureRewards, result: BattleResult | null, afterBoss = false): AdventureRewards {
+export function finishAdventureBattle(state: AdventureRewards, result: BattleResult | null, stage: EncounterStage): AdventureRewards {
   if (state.step.kind !== STEP.BATTLE || !result) throw new Error('Expected a completed adventure battle')
   if (result.winner !== 0) return { ...state, step: { kind: STEP.ENDED } }
 
@@ -230,10 +236,10 @@ export function finishAdventureBattle(state: AdventureRewards, result: BattleRes
   const maxHealth = Math.min(state.maxHealth + ADVENTURE_HEALTH.PER_VICTORY, state.healthCap)
   let next: AfterCards = STEP.BATTLE
 
-  if (afterBoss) next = state.act === ADVENTURE_ACT_COUNT ? STEP.ENDED : STEP.BETWEEN_ACTS
+  if (stage === ENCOUNTER_STAGE.BOSS) next = state.act === ADVENTURE_ACT_COUNT ? STEP.ENDED : STEP.BETWEEN_ACTS
   else if (battlesWonThisAct === REST_AFTER_VICTORIES) next = STEP.REST
 
-  return makeOffer({ ...state, battlesWonThisAct, maxHealth }, STEP.CARDS, next)
+  return makeOffer({ ...state, battlesWonThisAct, maxHealth }, STEP.CARDS, { nextStep: next, stage })
 }
 
 export function startNextAdventureAct(state: AdventureRewards): AdventureRewards {
