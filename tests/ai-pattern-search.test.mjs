@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { PATTERN, neighbours, nextStep, searchPattern } from '../scripts/ai-simulation/pattern/search.ts'
+import { patternOptions } from '../scripts/ai-simulation/pattern/run.ts'
+import { SEARCH_POLICY } from '../src/constants/battle/ai.ts'
+import { BEAM_POLICIES } from '../src/game/ai/strategies/beam/policies.ts'
+import { ACTION_STRATEGIES } from '../src/game/ai/strategies/index.ts'
+import { decks } from '../src/data/decks/index.ts'
+import { simulateMatch, replayMatch } from '../scripts/ai-simulation/match.ts'
+
+const evidence = (bySeed, changed = 10) => ({ bySeed, delta: bySeed.reduce((a, b) => a + b, 0), changed, games: 20 })
+
+test('패턴 탐색은 한 축씩 반·두 배로 평가하고, 개선 방향으로 이동한 뒤 폭을 줄여 미세 조정한다', () => {
+  const center = { FACE_DAMAGE: 1, ENEMY_BOARD: 2 }
+  const grid = neighbours(center, Object.keys(center), 1)
+
+  assert.deepEqual(grid.map(row => row.weights), [
+    { FACE_DAMAGE: 0.5, ENEMY_BOARD: 2 }, { FACE_DAMAGE: 2, ENEMY_BOARD: 2 },
+    { FACE_DAMAGE: 1, ENEMY_BOARD: 1 }, { FACE_DAMAGE: 1, ENEMY_BOARD: 4 },
+  ])
+
+  const score = row => -Math.abs(Math.log2(row.FACE_DAMAGE) - 0.65)
+  const result = searchPattern(center, ['FACE_DAMAGE'], 3, (current, candidate) => {
+    const gain = score(candidate) - score(current)
+
+    return evidence([gain, gain])
+  })
+
+  assert.deepEqual(result.history.map(row => row.decision), [PATTERN.MOVE, PATTERN.CONTRACT, PATTERN.MOVE])
+  assert.ok(Math.abs(result.selected.FACE_DAMAGE - Math.SQRT2) < 1e-12)
+  assert.equal(result.selected.ENEMY_BOARD, 2)
+  assert.deepEqual(center, { FACE_DAMAGE: 1, ENEMY_BOARD: 2 })
+})
+
+test('행동이 같으면 한 번만 넓히고, 시드 결과가 엇갈리면 탐색 폭을 유지하고 추가 시드를 사용한다', () => {
+  const flat = [evidence([0, 0], 0)]
+  const mixed = [evidence([3, -1])]
+
+  assert.equal(nextStep(flat, false, false).decision, PATTERN.EXPAND)
+  assert.equal(nextStep(flat, true, false).decision, PATTERN.FLAT)
+  assert.equal(nextStep(mixed, false, false).decision, PATTERN.MORE_SEEDS)
+  assert.equal(nextStep(mixed, false, true).decision, PATTERN.UNCERTAIN)
+  assert.equal(nextStep([evidence([3, -1, 2])], false, true).decision, PATTERN.MOVE)
+
+  const runs = searchPattern({ FACE_DAMAGE: 1 }, ['FACE_DAMAGE'], 2, (_center, _candidate, extra) =>
+    extra ? evidence([3, -1, -1]) : mixed[0])
+  assert.deepEqual(runs.history.map(row => [row.step, row.extraSeeds]), [[1, false], [1, true]])
+  assert.equal(runs.selected.FACE_DAMAGE, 1)
+})
+
+test('실험 설정은 전략을 고정하고 추가 학습 시드와 최종 검증 시드를 격리한다', () => {
+  const config = patternOptions({ strategy: SEARCH_POLICY.COMBINED, seeds: [0, 0x80000000] })
+
+  assert.equal(new Set([...config.seeds, config.extra, ...config.holdout]).size, 5)
+  assert.throws(() => patternOptions({ weights: ['MAX_PREVIEWS'] }))
+  assert.throws(() => patternOptions({ seeds: [1, 1] }))
+  assert.throws(() => patternOptions({ rounds: -1 }))
+  assert.throws(() => patternOptions({ strategy: 'missing' }))
+  assert.throws(() => patternOptions({ weight: 'SHIELD' }))
+})
+
+test('결합 빔은 독립 정책에서 같은 후속 선택 및 후보 추출 함수를 참조한다', () => {
+  assert.deepEqual(Object.keys(ACTION_STRATEGIES).sort(), Object.values(SEARCH_POLICY).sort())
+  assert.equal(BEAM_POLICIES[SEARCH_POLICY.COMBINED].followups, BEAM_POLICIES[SEARCH_POLICY.FOLLOWUPS].followups)
+  assert.equal(BEAM_POLICIES[SEARCH_POLICY.COMBINED].sampler, BEAM_POLICIES[SEARCH_POLICY.SAMPLING].sampler)
+})
+
+test('결합 전략과 실험 가중치를 함께 기록해도 동일한 판단과 결과로 재대전한다', () => {
+  const deckIds = ['deck-empire', 'hellfire-joshua']
+  const pair = deckIds.map(id => decks.find(deck => deck.id === id))
+  const trial = { phase: 'test', owner: 0, variant: 'combined', weights: { FACE_DAMAGE: 1.4 },
+    search: SEARCH_POLICY.COMBINED, previewLimit: 24 }
+  const result = simulateMatch(pair, { matchId: 1, deckIds, startingPlayer: 1, seed: 313, trial })
+  const saved = JSON.parse(JSON.stringify(result))
+
+  assert.equal(result.match.error, undefined)
+  assert.ok(result.match.result)
+  assert.deepEqual(replayMatch(pair, saved.match, saved.actions, true), result.match.result)
+})

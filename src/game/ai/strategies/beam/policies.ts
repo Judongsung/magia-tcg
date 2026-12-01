@@ -6,15 +6,18 @@ import { followupRules } from './followups.ts'
 import { sampleCandidates } from './sampleCandidates.ts'
 
 interface Sampler {
+  diverse: boolean
   share(layerBudget: number, width: number, index: number, spent: number): number
   select(state: BattleState, owner: PlayerIndex, groups: BattleActionGroup[], count: number, allowance: number): ReturnType<typeof shortlist>
 }
 
 const DEFAULT_SAMPLER: Sampler = {
+  diverse: false,
   share: (layerBudget, width) => layerBudget / width,
   select: (_state, _owner, groups, count, allowance) => shortlist(groups, allowance).slice(0, count),
 }
 const DIVERSE_SAMPLER: Sampler = {
+  diverse: true,
   share: (layerBudget, width, index, spent) => (layerBudget - spent) / (width - index),
   select: sampleCandidates,
 }

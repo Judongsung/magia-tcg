@@ -3,11 +3,12 @@ import { isValidSeed } from '../../src/game/battle/random.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
 import { FIRST, targetSlot } from './seating.ts'
 import { compareDeckSuite, compareSearch, compareWeights } from './compare.ts'
+import { runPattern } from './pattern/run.ts'
 import { reportDeckEstimates } from './observe.ts'
 import { saveMatch, startLog, verifyLog } from './logs.ts'
 import { simulateMatch } from './match.ts'
 
-const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare', OBSERVE: 'observe', STRATEGIES: 'strategies', SUITE: 'suite' } as const
+const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare', OBSERVE: 'observe', STRATEGIES: 'strategies', SUITE: 'suite', PATTERN: 'pattern' } as const
 const ALL_OPPONENTS = 'all'
 const DEFAULT_SEEDS = Array.from({ length: 10 }, (_, index) => 44 + 9973 * index)
 const USAGE = [
@@ -17,7 +18,9 @@ const USAGE = [
   'npm run ai:simulate -- rematch <실행 디렉토리> <경기 번호>',
   'npm run ai:simulate -- observe <실행 디렉토리> <경기 번호> <관찰자 0|1>',
   'observe는 공개된 사용·정체 공개 기록을 현재 프리셋과 비교합니다. other는 목록 밖 덱의 상대 가중치입니다.',
-  'npm run ai:simulate -- suite [시드 목록]  (네 덱의 표준·빔·후속 선택·후보 추출 비교)',
+  'npm run ai:simulate -- pattern [설정 JSON 파일]',
+  '설정 예: {"strategy":"beam-combined","weights":["FACE_DAMAGE"],"rounds":3,"seeds":[313,1061]}. 결과는 pattern.json에 기록합니다.',
+  'npm run ai:simulate -- suite [시드 목록]  (네 덱의 표준·빔·후속 선택·후보 추출·결합 전략 비교)',
   'npm run ai:simulate -- strategies <기준 실행 디렉토리>',
   'strategies는 표준 AI와 빔 탐색의 승점, 판단 시간, 탐색 횟수를 comparison.json에 기록합니다.',
   'npm run ai:simulate -- compare <기준 실행 디렉토리> [가중치 후보 JSON 파일]',
@@ -114,6 +117,11 @@ const commands: Record<string, (args: string[]) => void | Promise<void>> = {
     if (args.length !== 3 || !Number.isSafeInteger(id) || id <= 0 || !/^[01]$/.test(side)) throw new Error(USAGE)
 
     await reportDeckEstimates(directory, id, Number(side) as PlayerIndex)
+  },
+  [COMMAND.PATTERN](args) {
+    if (args.length > 1) throw new Error(USAGE)
+
+    runPattern(args[0])
   },
   [COMMAND.SUITE](args) {
     if (args.length > 1 || (args.length && !/^\d+(?:[,\s]+\d+)*$/.test(args[0]))) throw new Error(USAGE)

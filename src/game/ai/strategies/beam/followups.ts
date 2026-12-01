@@ -7,6 +7,7 @@ export type Leaf = typeof LEAF[keyof typeof LEAF]
 
 export function followupRules(grouped: boolean) {
   return {
+    grouped,
     cost(state: BattleState, action?: BattleAction) {
       return grouped && (state.pendingChoice || state.pendingSummon || action?.type === BATTLE_ACTION.END_TURN) ? 0 : 1
     },

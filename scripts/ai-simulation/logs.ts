@@ -3,6 +3,7 @@ import { appendFileSync, createReadStream, mkdirSync, mkdtempSync, readFileSync,
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { AI_SETTINGS, MULLIGAN_SCORE } from '../../src/constants/battle/ai.ts'
+import { BEAM_POLICIES } from '../../src/game/ai/strategies/beam/policies.ts'
 import { strategyFor } from '../../src/game/ai/strategy.ts'
 import type { DeckDefinition } from '../../src/game/decks/definition.ts'
 import { MAX_ACTIONS, replayMatch, type ActionRecord, type MatchRecord, type ReplayObserver } from './match.ts'
@@ -36,7 +37,9 @@ export function startLog(selectedDecks: DeckDefinition[], schedule: Schedule, pa
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   const changes = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trimEnd()
   const strategies = Object.fromEntries(selectedDecks.map(deck => [deck.id, strategyFor(deck.strategyId ?? deck.id)]))
-  const manifest = { version: LOG_VERSION, commit, changes, ai: AI_SETTINGS, mulligan: MULLIGAN_SCORE,
+  const beamPolicies = Object.fromEntries(Object.entries(BEAM_POLICIES).map(([id, policy]) =>
+    [id, { groupedFollowups: policy.followups.grouped, diverseSampling: policy.sampler.diverse }]))
+  const manifest = { beamPolicies, version: LOG_VERSION, commit, changes, ai: AI_SETTINGS, mulligan: MULLIGAN_SCORE,
     strategies, decks: selectedDecks, schedule, maxActions: MAX_ACTIONS }
 
   const directory = createRunDirectory(parent)

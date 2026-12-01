@@ -2,11 +2,11 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { AI_SETTINGS, BEAM_SETTINGS, EVALUATION_WEIGHTS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
 import { isValidSeed, NONZERO_SEED } from '../../src/game/battle/random.ts'
-import type { PlayerIndex } from '../../src/game/battle/types.ts'
 import { decks as presets } from '../../src/data/decks/index.ts'
 import { createRunDirectory, readRun, saveMatch, startLog } from './logs.ts'
 import { simulateMatch } from './match.ts'
-import { FIRST, targetSlot } from './seating.ts'
+import { FIRST } from './seating.ts'
+import { SUITE_DECKS, pairedGames } from './fixtures.ts'
 
 interface Variant {
   name: string
@@ -108,7 +108,6 @@ export function compareSearch(source: string) {
   ], source)
 }
 
-const SUITE_DECKS = ['deck-empire', 'hellfire-engineer-heart', 'hellfire-hanna', 'hellfire-joshua']
 const SUITE_SEED = 73
 const SUITE_FILE = 'suite.json'
 
@@ -167,24 +166,16 @@ function compareVariants({ decks, schedule, commit }: Benchmark, reference: Vari
       maxPreviews = Math.max(maxPreviews, count)
     }
 
-    for (const opponent of opponents) {
-      const owner = targetSlot(target, opponent)
-      const pair = owner === 0 ? [target, opponent] as const : [opponent, target] as const
-      const starters: PlayerIndex[] = [owner, owner === 0 ? 1 : 0]
+    for (const { owner, pair, seed, startingPlayer } of pairedGames(target, opponents, seeds)) {
+      const { match, actions } = simulateMatch(pair, {
+        matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], seed, startingPlayer,
+        trial: { phase, variant: variant.name, owner, weights: variant.weights,
+          ...(variant.search && { search: variant.search, previewLimit: AI_SETTINGS.MAX_PREVIEWS }) },
+      }, undefined, variant.search ? sample : undefined)
 
-      for (const seed of seeds) {
-        for (const startingPlayer of starters) {
-          const { match, actions } = simulateMatch(pair, {
-            matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], seed, startingPlayer,
-            trial: { phase, variant: variant.name, owner, weights: variant.weights,
-              ...(variant.search && { search: variant.search, previewLimit: AI_SETTINGS.MAX_PREVIEWS }) },
-          }, undefined, variant.search ? sample : undefined)
-
-          saveMatch(directory, match, actions)
-          if (match.error) console.error(`경기 ${matchId} 실패: ${match.error}`)
-          outcomes.push(!match.result ? null : match.result.winner === null ? 0.5 : Number(match.result.winner === owner))
-        }
-      }
+      saveMatch(directory, match, actions)
+      if (match.error) console.error(`경기 ${matchId} 실패: ${match.error}`)
+      outcomes.push(!match.result ? null : match.result.winner === null ? 0.5 : Number(match.result.winner === owner))
     }
 
     durations.sort((a, b) => a - b)
