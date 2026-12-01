@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { registerBattleTestCard } from '../../data/cards/index.ts'
+import { WorkshopCardReferences } from './effects/cardReferences.ts'
+import { workshopBattleLibrary, workshopReferenceText } from '../../data/workshop/includedCards.ts'
+import { cards, registerBattleCards } from '../../data/cards/index.ts'
 import { ImageImportButton } from './ImageImportButton.tsx'
 import { GameInclusionCheckbox } from './GameInclusionCheckbox.tsx'
 import { TRIGGER } from '../../constants/cards/effects.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import { draftPreview } from '../../data/workshop/effects/effectCopy.ts'
-import { availableTriggers } from '../../data/workshop/effects/effectRules.ts'
+import { STAT } from '../../constants/battle/stats.ts'
+import { statLabel } from '../../locales/battleText.ts'
+import { WORKSHOP_STATS, availableTriggers } from '../../data/workshop/effects/effectRules.ts'
 import { ConditionFields, AbilityFields } from './effects/EffectFields.tsx'
 import { WorkshopBattle } from './WorkshopBattle.tsx'
 import { CARD_TYPES, CARD_TAG } from '../../constants/cards/definition.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
-import { createCardDraft, draftCardDefinition, DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft } from '../../data/workshop/cardDraft.ts'
+import { workshopCardReferences, createCardDraft, draftCardDefinition, DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft } from '../../data/workshop/cardDraft.ts'
 import { readWorkshopCardImage, writeWorkshopCardImage } from '../../data/workshop/images/cardImage.ts'
 import { addWorkshopCard, deleteWorkshopCard, loadWorkshopCards, saveWorkshopCard, setWorkshopCardIncluded } from '../../data/workshop/savedCards.ts'
 import { downloadPreviewPng } from '../../images/downloadImage.ts'
@@ -34,8 +38,8 @@ interface CardWorkshopProps {
 const CARD_NAME_PLACEHOLDER = '{name}'
 const STORAGE_QUOTA_ERROR = 'QuotaExceededError'
 
-export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps) {
-  const labels = text.workshop
+export function CardWorkshop({ text: baseText, onBack, onBackToTitle }: CardWorkshopProps) {
+  const labels = baseText.workshop
   const [storage, setStorage] = useState(() => {
     try {
       const { entries, loadFailed } = loadWorkshopCards()
@@ -56,7 +60,11 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
   const cardPreview = useRef<HTMLDivElement>(null)
   const [battleTest, setBattleTest] = useState<{ card: CardDefinition; text: GameText }>()
   const unregisterTest = useRef<() => void>(null)
-  const preview = useMemo(() => selected && draftPreview(selected, text), [selected, text])
+  const referenceDrafts = useMemo(() => selected ? [...storage.cards.filter(card => card.id !== selected.id), selected] : storage.cards, [selected, storage.cards])
+  const text = useMemo(() => workshopReferenceText(baseText, referenceDrafts), [baseText, referenceDrafts])
+  const catalog = useMemo(() => [...cards, ...referenceDrafts.map(draftCardDefinition)], [referenceDrafts])
+  const references = useMemo(() => workshopCardReferences(referenceDrafts), [referenceDrafts])
+  const preview = useMemo(() => selected && draftPreview(selected, text, references), [selected, text, references])
   const savedCard = storage.cards.find(card => card.id === selected?.id)
 
   useEffect(() => () => unregisterTest.current?.(), [])
@@ -147,7 +155,7 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
     try {
       const card = await readWorkshopCardImage(file)
 
-      if (!draftPreview(card, text).valid) throw new Error(`Invalid imported card description: ${card.id}`)
+      if (!draftPreview(card, text, null).valid) throw new Error(`Invalid imported card description: ${card.id}`)
 
       const { cards, added } = addWorkshopCard(card)
 
@@ -195,7 +203,7 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
 
     if (!draft) return
 
-    const { copy } = draftPreview(draft, text)
+    const { copy } = draftPreview(draft, text, references)
 
     setHovered({ card, anchor, text: { ...text, cards: { ...text.cards, [card.id]: copy } } })
   }
@@ -203,10 +211,16 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
   function testBattle() {
     if (!selected || !preview?.valid || unregisterTest.current) return
 
-    const card = draftCardDefinition(selected)
+    const library = workshopBattleLibrary(baseText, referenceDrafts)
+    const card = library.customCards.find(entry => entry.id === selected.id)
 
-    unregisterTest.current = registerBattleTestCard(card)
-    setBattleTest({ card, text: { ...text, cards: { ...text.cards, [selected.id]: preview.copy } } })
+    if (!card) {
+      setStorage(previous => ({ ...previous, message: text.workshopEffects.invalid }))
+      return
+    }
+
+    unregisterTest.current = registerBattleCards(library.customCards)
+    setBattleTest({ card, text: library.text })
   }
 
   function leaveTest() {
@@ -219,7 +233,7 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
 
   const cancelDelete = () => setDeleting(false)
 
-  return <main className="card-workshop">
+  return <WorkshopCardReferences value={catalog}><main className="card-workshop">
     <header className="card-workshop__header">
       <h1>{labels.createCard}</h1>
       <div className="card-workshop__navigation" inert={transferringImage}>
@@ -289,6 +303,11 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
           </div>
           <AbilityFields rows={selected.abilities} previews={preview?.rows ?? []} cardType={selected.type}
             text={text} onChange={abilities => update({ abilities })} />
+          {selected.type === CARD_TYPES.PROJECT && <label>{text.workshopEffects.stat}
+            <select value={selected.projectStat ?? STAT.SPELLS} onChange={event => update({ projectStat: event.currentTarget.value })}>
+              {WORKSHOP_STATS.map(stat => <option key={stat} value={stat}>{statLabel(text, stat)}</option>)}
+            </select>
+          </label>}
           {selected.type === CARD_TYPES.PROJECT && <label>{text.workshopEffects.projectGoal}
             <input type="number" min={1} value={selected.projectGoal ?? 1}
               onChange={event => update({ projectGoal: readCardNumber(event.currentTarget, 1) })} />
@@ -303,6 +322,7 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
                 onChange={event => update({ health: readCardNumber(event.currentTarget, CARD_DRAFT_LIMITS.MIN_HEALTH) })} />
             </label>
           </>}
+          {preview && !preview.valid && <p role="alert">{text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">
             <button type="button" className="menu-button card-workshop__wide" disabled={!preview?.valid} onClick={testBattle}>{text.workshopEffects.test}</button>
             <button type="button" className="menu-button" disabled={!preview?.valid} onClick={save}>{labels.saveCard}</button>
@@ -328,7 +348,7 @@ export function CardWorkshop({ text, onBack, onBackToTitle }: CardWorkshopProps)
       <button type="button" className="menu-button" onClick={() => { if (remove()) cancelDelete() }}>{labels.deleteCard}</button>
       <button type="button" className="menu-button" onClick={cancelDelete}>{labels.cancel}</button>
     </CardWorkshopDialog>}
-  </main>
+  </main></WorkshopCardReferences>
 }
 
 function readCardNumber(input: HTMLInputElement, minimum: number) {

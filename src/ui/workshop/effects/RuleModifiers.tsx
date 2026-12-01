@@ -2,50 +2,15 @@ import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { CARD_ZONE, EFFECT } from '../../../constants/cards/effects.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { cards } from '../../../data/cards/index.ts'
+import { EFFECT_MODIFIERS } from '../../../data/workshop/effects/modifiers.ts'
+import { WORKSHOP_TAGS as TAGS } from '../../../data/workshop/effects/effectRules.ts'
 import type { CardEffect, CardFilter } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
-
-const FLAG = {
-  SHUFFLE: 'shuffle', RECOVER: 'allowExileRecovery', REPLACE: 'replaceIfBoardFull',
-  BYPASS: 'bypassAdmission', EQUIPPED: 'onlyIfEquipped', TEMPORARY: 'temporaryExile',
-  COMBINE_SEARCH_ZONES: 'combineSearchZones',
-} as const
-const NUMBER = {
-  INCREASE: 'costIncrease',
-  DISCOUNT: 'costReduction', MIN_COST: 'minimumCost', DRAW: 'drawOnSuccess',
-  FALLBACK: 'fallbackDraw', NEXT_DISCOUNT: 'nextUseCostReduction', NEXT_MIN: 'nextUseMinimumCost',
-} as const
-
-interface Modifiers {
-  flags?: (typeof FLAG[keyof typeof FLAG])[]
-  numbers?: (typeof NUMBER[keyof typeof NUMBER])[]
-  filter?: boolean
-}
-
-const create: Modifiers = { flags: [FLAG.SHUFFLE], numbers: [NUMBER.DISCOUNT, NUMBER.MIN_COST] }
-const move: Modifiers = { flags: [FLAG.RECOVER, FLAG.REPLACE], numbers: [NUMBER.NEXT_DISCOUNT, NUMBER.NEXT_MIN], filter: true }
-const modifiers: Record<string, Modifiers> = {
-  [EFFECT.CREATE_CARD]: create,
-  [EFFECT.CREATE_CARD_IF_TARGET_SURVIVES]: create,
-  [EFFECT.SUMMON]: { flags: [FLAG.BYPASS] },
-  [EFFECT.REPAIR]: { numbers: [NUMBER.DRAW], filter: true },
-  [EFFECT.GRANT_TAG]: { flags: [FLAG.EQUIPPED], filter: true },
-  [EFFECT.SEARCH_CARD]: { flags: [...(move.flags ?? []), FLAG.COMBINE_SEARCH_ZONES], numbers: [NUMBER.FALLBACK, NUMBER.DISCOUNT, NUMBER.MIN_COST], filter: true },
-  [EFFECT.MOVE_CARD]: { ...move, numbers: [NUMBER.INCREASE, ...(move.numbers ?? [])] },
-  [EFFECT.EXILE]: { flags: [FLAG.TEMPORARY], filter: true },
-  [EFFECT.DISCOVER_CARD]: { filter: true },
-  [EFFECT.TRANSFORM_ZONE_CARDS]: { filter: true },
-  [EFFECT.SACRIFICE_UNIT]: { filter: true },
-  [EFFECT.BUFF]: { filter: true },
-}
-
-const TAGS = [...new Set(cards.flatMap(card => card.tags))].sort()
 
 export function RuleModifiers({ rule, text, onChange }: {
   rule: CardEffect; text: GameText; onChange: (changes: Partial<CardEffect>) => void
 }) {
-  const spec = modifiers[rule.type]
+  const spec = EFFECT_MODIFIERS[rule.type]
   const labels = text.workshopEffects
 
   if (!spec && rule.type !== EFFECT.APPLY_STATUS) return null
@@ -56,6 +21,11 @@ export function RuleModifiers({ rule, text, onChange }: {
 
   return <details className="card-workshop__wide"><summary>{labels.advanced}</summary>
     <div className="workshop-setting__inputs">
+      {rule.type === EFFECT.DAMAGE && <label>{labels.params.damageScale}<select value={rule.amountPerFriendlyUnit?.tag ?? ''}
+        onChange={event => onChange({ amountPerFriendlyUnit: event.currentTarget.value ? { tag: event.currentTarget.value } : undefined })}>
+        <option value="">{labels.params.fixedAmount}</option>
+        {TAGS.map(tag => <option key={tag} value={tag}>{labels.params.unitCountAmount.replace('{tag}', text.keywords[tag]?.name ?? text.cardFrame.tags[tag] ?? tag)}</option>)}
+      </select></label>}
       {spec?.flags?.map(key => <label className="workshop-effects__optional" key={key}>
         <input type="checkbox" checked={rule[key] ?? false} onChange={event => onChange({ [key]: event.currentTarget.checked })} />
         {labels.params[key]}</label>)}

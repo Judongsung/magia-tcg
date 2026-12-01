@@ -1,4 +1,5 @@
-import { EFFECT_FIELD, type DraftCondition, type DraftEffect } from './effectRules.ts'
+import { STAT } from '../../../constants/battle/stats.ts'
+import { EFFECT_FIELD, type CardReferences, type DraftCondition, type DraftEffect } from './effectRules.ts'
 import { CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
@@ -7,7 +8,7 @@ import { statLabel } from '../../../locales/battleText.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
 import { appendPassiveAbilities, renderRuleText } from '../../../locales/abilityTemplate.ts'
 import type { AbilityText, GameText, RuleTextPart } from '../../../locales/types.ts'
-import { draftCardDefinition, type CardDraft } from '../cardDraft.ts'
+import { validCardAbilities, draftCardDefinition, type CardDraft } from '../cardDraft.ts'
 
 const CONDITIONS_PLACEHOLDER = '{conditions}'
 
@@ -21,6 +22,18 @@ export function effectTemplate(row: DraftEffect, text: GameText) {
 
 export function abilityTemplate(row: DraftAbility, text: GameText) {
   if (hasEffectRule(row)) return effectTemplate(row, text)
+  if (row.kind === ABILITY_KIND.POSITION) {
+    const labels = text.workshopEffects.params
+    const parts = [labels.positionText]
+
+    if (row.bonus.attack) parts.push(labels.positionAttack)
+    if (row.bonus.tag) parts.push(labels.positionTag)
+    if (row.bonus.adjacentReduction) parts.push(labels.positionReduction)
+    if (row.bonus.afterAttackTag) parts.push(labels.positionAfterAttack)
+
+    return row.template ?? parts.join(' ')
+  }
+  if (row.kind === ABILITY_KIND.AURA) return row.template ?? text.workshopEffects.params.auraText
   if (row.kind === ABILITY_KIND.REPLACEMENT) return row.template ?? text.workshopEffects.exileText
 
   return row.template ?? text.workshopEffects.continuousEffects[row.effect].text
@@ -43,11 +56,13 @@ function renderDescription(source: string, tokens: Record<string, string>, rende
   }
 }
 
-export function draftPreview(draft: CardDraft, text: GameText) {
-  return abilityPreview(draft, draftCardDefinition(draft), text)
+export function draftPreview(draft: CardDraft, text: GameText, references?: CardReferences) {
+  const preview = abilityPreview(draft, draftCardDefinition(draft), text)
+
+  return { ...preview, valid: preview.valid && validCardAbilities(draft, references) }
 }
 
-export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'conditions' | 'abilities'> & Partial<Pick<CardDraft, 'effectText' | 'type'>>,
+export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'conditions' | 'abilities'> & Partial<Pick<CardDraft, 'effectText' | 'type' | 'projectStat'>>,
   rules: Parameters<typeof renderRuleText>[1], text: GameText) {
   const labels = text.workshopEffects
   const heroPower = draft.type === undefined
@@ -70,6 +85,9 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
   const describeConditions = (conditions: DraftCondition[] = []) => conditions.map((condition, index) =>
     renderDescription(conditionTemplate(condition, text), {
       side: labels.sides[condition.side!],
+      tag: condition.filter?.tag ? (text.keywords[condition.filter.tag]?.name ?? text.cardFrame.tags[condition.filter.tag] ?? condition.filter.tag) + ' ' : '',
+      status: text.keywords[condition.status ?? '']?.name ?? condition.status ?? '',
+      faction: text.catalog.factions[condition.faction ?? ''] ?? '', card: text.cards[condition.cardId ?? '']?.name ?? condition.cardId ?? '',
       min: String(condition.min),
       comparison: condition.not ? labels.below : labels.atLeast,
       stat: condition.stat ? statLabel(text, condition.stat) : '',
@@ -97,6 +115,21 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
   const rows = draft.abilities.map(row => {
     if (!hasEffectRule(row)) {
       const tokens: Record<string, string> = {}
+      const conditions = row.kind === ABILITY_KIND.AURA ? describeConditions(row.conditions) : []
+
+      if (row.kind === ABILITY_KIND.POSITION) {
+        const bonus = row.bonus
+
+        tokens.slot = String(bonus.slot)
+        tokens.attack = String(bonus.attack ?? 0)
+        tokens.reduction = String(bonus.adjacentReduction ?? 0)
+        tokens.tag = bonus.tag ? '{' + bonus.tag + '}' : ''
+        tokens.afterAttackTag = bonus.afterAttackTag ? '{' + bonus.afterAttackTag + '}' : ''
+      }
+      if (row.kind === ABILITY_KIND.AURA) {
+        tokens.condition = joinConditions(conditions)
+        tokens.tag = text.keywords[row.tag] ? '{' + row.tag + '}' : text.cardFrame.tags[row.tag] ?? row.tag
+      }
       if (row.kind === ABILITY_KIND.CONTINUOUS) {
         tokens.side = labels.sides[row.side]
         tokens.type = text.cardFrame.types[row.type]
@@ -107,7 +140,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
 
       if (supportsContinuous) append(preview, row.kind === ABILITY_KIND.CONTINUOUS)
 
-      return { ...preview, conditions: [] }
+      return { ...preview, conditions: conditions.map(item => item.preview) }
     }
     const rule = row.rule
     collectOptions(rule)
@@ -126,6 +159,11 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       if (rule[field] !== undefined) tokens[field] = String(rule[field])
     }
 
+    if (rule.amountPerFriendlyUnit?.tag) {
+      const tag = rule.amountPerFriendlyUnit.tag
+
+      tokens.amount = labels.params.unitCountAmount.replace('{tag}', text.keywords[tag]?.name ?? text.cardFrame.tags[tag] ?? tag)
+    }
     if (rule.type === EFFECT.SEARCH_CARD) {
       tokens[EFFECT_FIELD.AMOUNT] = String(rule.to === CARD_ZONE.BOARD ? 1 : rule.amount ?? 1)
     }
@@ -143,7 +181,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     textParts: parts,
     keywordIds: [...ids],
     effects: choices,
-    ...(draft.type === CARD_TYPES.PROJECT && { project: { name: labels.projectGoal } }),
+    ...(draft.type === CARD_TYPES.PROJECT && { project: { name: statLabel(text, draft.projectStat ?? STAT.SPELLS) } }),
   }
   const conditionPreviews = conditions.map(item => item.preview)
 

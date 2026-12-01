@@ -1,8 +1,8 @@
-import { inFormation } from '../board/positions.ts'
+import { activePositionBonuses } from '../board/positions.ts'
 import { heroPowerInstanceId, opponent } from '../players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
-import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
+import { STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
 import { addStat } from '../resolution/conditions.ts'
@@ -97,9 +97,10 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
     return 0
   }
 
-  const protectedByAnchor = board.some((ally, index) => ally?.cardId === HEART.ANCHOR
-    && Math.abs(index - board.indexOf(unit)) === 1 && inFormation(state, side, ally))
-  const reduction = protectedByAnchor ? MECHANICS.ANCHOR_REDUCTION : 0
+  const slot = board.indexOf(unit)
+  const protections = [board[slot - 1], board[slot + 1]].flatMap(ally =>
+    ally ? activePositionBonuses(state, side, ally).map(bonus => bonus.adjacentReduction ?? 0) : [])
+  const reduction = Math.max(0, ...protections)
   const dealt = Math.min(unit.health, Math.max(0, amount - reduction))
 
   if (dealt === 0) return 0

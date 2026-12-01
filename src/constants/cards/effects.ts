@@ -11,6 +11,8 @@ export const TARGET_PREFIX = {
   ALL: 'all',
 } as const
 
+export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_SOURCE: 'setAttackFromSource', STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack' } as const
+
 export const EFFECT = {
   DAMAGE: 'damage',
   RANDOM_ATTACK_RAMPAGE: 'randomAttackRampage',

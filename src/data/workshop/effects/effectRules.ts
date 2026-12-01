@@ -1,3 +1,5 @@
+import { EFFECT_MODIFIERS } from './modifiers.ts'
+import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
@@ -24,7 +26,8 @@ const HAND = [T.RANDOM_HAND_CARD, T.CHOSEN_HAND_CARD]
 const MOVABLE = [...UNIT_TARGETS, ...HAND, T.SELF_CARD, T.GRAVEYARD_UNIT, T.RANDOM_GRAVEYARD_CARD, T.EXILED_CARD, T.ENEMY_EQUIPMENT, T.FRIENDLY_EQUIPMENT]
 export const WORKSHOP_STATUSES = Object.values(STATUS)
 export const WORKSHOP_ZONES = [CARD_ZONE.HAND, CARD_ZONE.DECK]
-export const WORKSHOP_CONDITIONS = [CONDITION.UNIT_COUNT, CONDITION.HAND_CARD, CONDITION.GAME_STAT]
+export const WORKSHOP_CONDITIONS = Object.values(CONDITION)
+export const WORKSHOP_TAGS = [...new Set(cards.flatMap(card => card.tags))].sort()
 export const WORKSHOP_STATS = Object.values(STAT)
 export const BRANCH_KIND = { UNIT: 'unit', HERO: 'hero' } as const
 export const RULE_PARAM = {
@@ -124,8 +127,17 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
     TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
 }
 
-export function referenceCards(type: string) {
-  return type === EFFECT.SUMMON ? cards.filter(card => card.type === CARD_TYPES.UNIT) : cards
+const SOURCE_EVENTS = new Set<string>([TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED, TRIGGER.ATTACK_SURVIVED,
+  TRIGGER.COMBAT_SURVIVED, TRIGGER.KILLED_BY_ATTACK, TRIGGER.TAKE_DAMAGE])
+
+export function availableTargets(targets: readonly string[], trigger?: string, cardType?: CardDefinition['type']) {
+  return targets.filter(target => (target !== T.SELF || !cardType || cardType === CARD_TYPES.UNIT)
+    && (target !== T.EVENT_SOURCE_UNIT || SOURCE_EVENTS.has(trigger ?? ''))
+    && (target !== T.EQUIPPED_HOST || trigger === TRIGGER.EQUIP || trigger === TRIGGER.UNEQUIP))
+}
+
+export function referenceCards(type: string, catalog: readonly CardDefinition[] = cards) {
+  return type === EFFECT.SUMMON ? catalog.filter(card => card.type === CARD_TYPES.UNIT) : catalog
 }
 
 export function newRule(type: string, trigger: string = TRIGGER.PLAY): CardEffect {
@@ -175,18 +187,27 @@ export function newOption() {
 }
 
 export function newCondition(type: string = CONDITION.UNIT_COUNT): DraftCondition {
-  return { type, side: EFFECT_SIDE.FRIENDLY, min: 1, ...(type === CONDITION.GAME_STAT && { stat: STAT.TURN_ATTACKS }) }
+  return { type, side: EFFECT_SIDE.FRIENDLY, min: 1, ...(type === CONDITION.GAME_STAT && { stat: STAT.TURN_ATTACKS }),
+    ...(type === CONDITION.HERO_STATUS && { status: STATUS.TECHNOLOGY }),
+    ...(type === CONDITION.PROJECT_STARTED && { cardId: cards.find(card => card.project)!.id }),
+    ...(type === CONDITION.PLAYER_FACTION && { faction: FACTION_ORDER[0] }) }
 }
 
-export function validConditions(value: unknown): boolean {
+export function validConditions(value: unknown, references: CardReferences = cardsById): boolean {
   return value === undefined || (Array.isArray(value) && value.every(c => c && WORKSHOP_CONDITIONS.some(type => type === c.type)
     && Object.values(EFFECT_SIDE).includes(c.side) && Number.isSafeInteger(c.min) && c.min >= 1
     && (c.template === undefined || typeof c.template === 'string')
     && (c.not === undefined || typeof c.not === 'boolean')
+    && (c.filter === undefined || (c.filter && typeof c.filter === 'object' && (c.filter.tag === undefined || typeof c.filter.tag === 'string')))
+    && (c.type !== CONDITION.HERO_STATUS || WORKSHOP_STATUSES.includes(c.status))
+    && (c.type !== CONDITION.PLAYER_FACTION || FACTION_ORDER.includes(c.faction))
+    && (c.type !== CONDITION.PROJECT_STARTED || typeof c.cardId === 'string' && Boolean(c.cardId) && (!references || references.get(c.cardId)?.type === CARD_TYPES.PROJECT))
     && (c.type !== CONDITION.GAME_STAT || WORKSHOP_STATS.includes(c.stat))))
 }
 
-export function validDraftEffects(value: unknown, cardType: CardDefinition['type']): boolean {
+export type CardReferences = ReadonlyMap<string, Pick<CardDefinition, 'type'>> | null
+
+export function validDraftEffects(value: unknown, cardType: CardDefinition['type'], references: CardReferences = cardsById): boolean {
   if (value === undefined) return true
   if (!Array.isArray(value)) return false
 
@@ -200,40 +221,49 @@ export function validDraftEffects(value: unknown, cardType: CardDefinition['type
     const rule = row.rule as CardEffect | undefined
     if (!rule || !Object.hasOwn(EFFECT_SPECS, rule.type)) return false
 
-    return availableTriggers(cardType).includes(rule.trigger ?? '') && validRule(rule)
+    return availableTriggers(cardType).includes(rule.trigger ?? '') && validRule(rule, references, cardType)
   })
 }
 
-function validRule(rule: CardEffect, branchTarget = false): boolean {
+function validRule(rule: CardEffect, references: CardReferences, cardType: CardDefinition['type'], branchTarget = false, trigger = rule?.trigger): boolean {
   if (!rule || !Object.hasOwn(EFFECT_SPECS, rule.type)) return false
 
   const spec = EFFECT_SPECS[rule.type]
   const params = spec.params ?? []
+  const modifiers = EFFECT_MODIFIERS[rule.type]
   const validChildren = (children: CardEffect[], branch: boolean) => Array.isArray(children) && children.length > 0
-    && children.every(child => child && child.trigger === undefined && validRule(child, branch))
+    && children.every(child => child && child.trigger === undefined && validRule(child, references, cardType, branch, trigger))
 
-  return validConditions(rule.conditions)
-    && (!spec.targets.length || spec.targets.includes(rule.target ?? '') || (branchTarget && rule.target === T.BRANCH_TARGET))
+  const known = (id?: string) => typeof id === 'string' && Boolean(id) && (!references || references.has(id))
+
+  return validConditions(rule.conditions, references)
+    && (modifiers?.flags ?? []).every(key => rule[key] === undefined || typeof rule[key] === 'boolean')
+    && (modifiers?.numbers ?? []).every(key => rule[key] === undefined || Number.isSafeInteger(rule[key]) && rule[key]! >= 0 && rule[key]! <= MAX_EFFECT_CARD_COUNT)
+    && (rule.options === undefined || params.includes(P.OPTIONS))
+    && (rule.branches === undefined || params.includes(P.BRANCHES))
+    && (spec.targets.length ? availableTargets(spec.targets, trigger, cardType).includes(rule.target ?? '') || (branchTarget && rule.target === T.BRANCH_TARGET) : rule.target === undefined)
+    && (rule.secondaryTarget === undefined || (params.includes(P.SECONDARY) && availableTargets(SECONDARY_TARGETS, trigger, cardType).includes(rule.secondaryTarget)))
+    && (rule.amountPerFriendlyUnit === undefined || (rule.type === EFFECT.DAMAGE && typeof rule.amountPerFriendlyUnit?.tag === 'string'))
     && (!rule.target?.startsWith(TARGET_PREFIX.CHOSEN) || typeof rule.targetKey === 'string')
     && spec.numbers.every(field => Number.isSafeInteger(rule[field]) && rule[field]! >= (numericMinimum(field) ?? Number.MIN_SAFE_INTEGER)
       && rule[field]! <= (spec.maxCount ?? Number.MAX_SAFE_INTEGER))
     && (rule.type !== EFFECT.SEARCH_CARD || rule.amount === undefined
       || (Number.isSafeInteger(rule.amount) && rule.amount >= 1 && rule.amount <= MAX_EFFECT_CARD_COUNT))
-    && (!spec.referencesCard || cardsById.has(rule.cardId ?? '') || (rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined))
-    && (rule.type !== EFFECT.SUMMON || cardsById.get(rule.cardId!)?.type === CARD_TYPES.UNIT)
+    && (!spec.referencesCard || known(rule.cardId) || (rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined))
+    && (rule.type !== EFFECT.SUMMON || !references || references.get(rule.cardId!)?.type === CARD_TYPES.UNIT)
     && (!params.includes(P.STATUS) || WORKSHOP_STATUSES.some(id => id === rule.status))
     && (!params.includes(P.ZONE) || WORKSHOP_ZONES.some(id => id === rule.zone))
     && (!params.includes(P.SIDE) || rule.side === undefined || Object.values(EFFECT_SIDE).some(id => id === rule.side))
     && (!params.includes(P.TO) || Object.values(CARD_ZONE).some(id => id === rule.to))
     && (!params.includes(P.FROM_ZONES) || (Array.isArray(rule.fromZones) && rule.fromZones.length > 0
       && rule.fromZones.every(zone => sourceZones(rule.type).includes(zone))))
-    && (!params.includes(P.CARDS) || (Array.isArray(rule.cardIds) && rule.cardIds.length > 0 && rule.cardIds.every(id => cardsById.has(id))))
-    && (!params.includes(P.TO_CARD) || cardsById.has(rule.toCardId ?? ''))
+    && (!params.includes(P.CARDS) || (Array.isArray(rule.cardIds) && rule.cardIds.length > 0 && rule.cardIds.every(id => known(id))))
+    && (!params.includes(P.TO_CARD) || known(rule.toCardId))
     && (!params.includes(P.TAG) || Object.values(COMBAT_TAGS).some(tag => tag === rule.tag))
     && (!params.includes(P.SECONDARY) || SECONDARY_TARGETS.some(id => id === rule.secondaryTarget))
     && (rule.type !== EFFECT.CHOOSE_ONE || typeof rule.choiceId === 'string')
     && (!params.includes(P.OPTIONS) || (Array.isArray(rule.options) && rule.options.length > 0
-      && rule.options.every(option => option && typeof option.id === 'string' && validChildren(option.effects, false))))
+      && rule.options.every(option => option && typeof option.id === 'string' && validConditions(option.conditions, references) && validChildren(option.effects, false))))
     && (!params.includes(P.BRANCHES) || (Array.isArray(rule.branches) && rule.branches.length > 0
       && rule.branches.every(branch => branch && Object.values(BRANCH_KIND).some(kind => kind === branch.kind)
         && Object.values(EFFECT_SIDE).some(side => side === branch.side) && validChildren(branch.effects, true))))
