@@ -11,7 +11,6 @@
       "targetKey": "victim",
       "status": "poison",
       "stacks": 1,
-      "duration": 2,
       "ifTargetHasStatus": {
         "status": "poison",
         "applyStatus": "explosivePoison",

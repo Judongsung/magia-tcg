@@ -28,8 +28,8 @@ export function addStatus(store: StatusStore, id: string, applier: PlayerIndex, 
   const stackable = id === STATUS.POISON || id === STATUS.TECHNOLOGY
   const limit = id === STATUS.TECHNOLOGY ? MECHANICS.TECHNOLOGY_LIMIT : Infinity
   const count = stackable ? Math.min(limit, (previous?.stacks ?? 0) + stacks) : Math.max(stacks, previous?.stacks ?? 0)
-  const defaultDuration = id === STATUS.POISON ? MECHANICS.POISON_DURATION : id === STATUS.COOLING ? MECHANICS.COOLING_DURATION : null
-  const turns = duration === undefined ? defaultDuration : duration
+  const defaultDuration = id === STATUS.COOLING ? MECHANICS.COOLING_DURATION : null
+  const turns = id === STATUS.POISON ? null : duration === undefined ? defaultDuration : duration
 
   store[id] = { applier, sourceId, stacks: count, duration: turns === null || previous?.duration === null ? null : Math.max(turns, previous?.duration ?? 0) }
 

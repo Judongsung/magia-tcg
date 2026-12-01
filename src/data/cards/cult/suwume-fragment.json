@@ -35,7 +35,6 @@
       "target": "allFriendlyUnits",
       "status": "poison",
       "stacks": 1,
-      "duration": 2,
       "applierSide": "enemy"
     }
   ],

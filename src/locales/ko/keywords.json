@@ -65,7 +65,7 @@
   },
   "poison": {
     "name": "중독",
-    "text": "턴마다 피해를 주고 남은 지속 시간이 감소하는 상태입니다."
+    "text": "소유자의 턴이 시작될 때 중첩 수만큼 피해를 받고, 중첩이 {rules.poisonStackDecay} 줄어듭니다."
   },
   "cooling": {
     "name": "냉각",

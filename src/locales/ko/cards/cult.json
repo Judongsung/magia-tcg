@@ -282,7 +282,7 @@
   },
   "suwume-prolong": {
     "name": "독성의 연명",
-    "text": "선택한 {poison}된 적 하수인의 {poison} 지속 시간을 {effects.extendStatus.duration}턴 연장하고 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "{poison}된 적 하수인 하나에게 {poison}을 {effects.applyStatus.stacks}중첩 부여하고 카드 {effects.draw.amount}장을 뽑는다."
   },
   "suwume-purge": {
     "name": "독성 정제",

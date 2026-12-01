@@ -15,8 +15,7 @@
       "type": "applyStatus",
       "target": "randomEnemyUnit",
       "status": "poison",
-      "stacks": 1,
-      "duration": 2
+      "stacks": 1
     }
   ],
   "artUrl": "assets/cards/suwume-blightguard.webp",

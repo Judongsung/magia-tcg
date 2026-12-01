@@ -23,8 +23,7 @@
       "type": "applyStatus",
       "target": "chosenEnemy",
       "status": "poison",
-      "stacks": 1,
-      "duration": 2
+      "stacks": 1
     }
   ],
   "tags": [
