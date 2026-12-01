@@ -131,6 +131,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
       <section className="adventure-layout__main" aria-label={heading}>
         <h2>{heading}</h2>
         {notice && <p role="alert">{notice}</p>}
+        {step?.kind === ADVENTURE_STEP.BETWEEN_ACTS && <p>{labels.actCompleteNotice}</p>}
         {reward && <span>{labels.rewardLimit.replace('{count}', String(maxPicks))}</span>}
         {!run && <>
           <HeroPicker text={text} selectedId={selectedHero?.id} onSelect={setSelectedHero} />
