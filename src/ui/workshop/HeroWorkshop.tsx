@@ -23,6 +23,7 @@ import { HeroDialogueFields } from './HeroDialogueFields.tsx'
 import { CardWorkshopDialog } from './CardWorkshopDialog.tsx'
 import { OfficialIdField } from './OfficialIdField.tsx'
 import { useWorkshopDraft } from './useWorkshopDraft.ts'
+import { useWorkshopSave, workshopSaveError, type WorkshopPublisher } from './useWorkshopSave.ts'
 import { AbilityFields, ConditionFields } from './effects/EffectFields.tsx'
 import './card-workshop.css'
 
@@ -34,7 +35,7 @@ function hasActivePower(hero: HeroDraft) {
 
 export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }: {
   text: GameText; onBack: () => void; onBackToTitle: () => void
-  publish?: (source: HeroSource, id: string) => Promise<void>
+  publish?: WorkshopPublisher<HeroSource>
 }) {
   const text = useMemo(() => heroEditorText(baseText), [baseText])
   const labels = text.workshop
@@ -54,7 +55,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const { draft, open, edit, navigate, pendingNavigation, cancelNavigation, confirmNavigation } = useWorkshopDraft(createHeroDraft)
   const [deleting, setDeleting] = useState(false)
   const [transferringImage, setTransferringImage] = useState(false)
-  const [publishing, setPublishing] = useState(false)
+  const { persist, publishing } = useWorkshopSave(publish)
   const [officialSuffix, setOfficialSuffix] = useState('')
   const [battle, setBattle] = useState<{ decks: BattleDecks; text: GameText }>()
   const unregister = useRef<() => void>(null)
@@ -85,32 +86,24 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   async function save() {
     if (!draft || !canSave || !preview) return false
 
+    const hero = { ...draft, name: draft.name.trim(), powerName: draft.powerName.trim(),
+      dialogues: draft.dialogues.map(line => line.trim()).filter(Boolean) }
+
     try {
-      const hero = { ...draft, name: draft.name.trim(), powerName: draft.powerName.trim(),
-        dialogues: draft.dialogues.map(line => line.trim()).filter(Boolean) }
-      if (publish) {
-        if (!officialId) return false
+      const heroes = await persist(() => saveHeroDraft(hero), officialId, () => ({
+        type: DEVELOPMENT_UPDATE.HERO, definition: { ...heroDefinition(hero), opponentOnly: true },
+        copy: { name: hero.name, dialogues: hero.dialogues, power: { ...preview.source, name: hero.powerName } },
+      }))
 
-        setPublishing(true)
-        await publish({ type: DEVELOPMENT_UPDATE.HERO, definition: { ...heroDefinition(hero), opponentOnly: true },
-          copy: { name: hero.name, dialogues: hero.dialogues, power: { ...preview.source, name: hero.powerName } } }, officialId)
-        setLibrary(previous => ({ ...previous, message: text.development.saved }))
-      } else {
-        const heroes = saveHeroDraft(hero)
-
-        setLibrary({ ...library, heroes, message: labels.heroSaved })
-      }
-
+      setLibrary(previous => ({ ...previous, heroes: heroes ?? previous.heroes, message: publish ? text.development.saved : labels.heroSaved }))
       open(hero)
 
       return true
     } catch (error) {
       console.error('Could not save workshop hero', error)
-      setLibrary(current => ({ ...current, message: publish && error instanceof Error ? error.message : labels.heroSaveError }))
+      setLibrary(current => ({ ...current, message: workshopSaveError(error, labels.heroSaveError, labels.artSaveQuota, Boolean(publish)) }))
 
       return false
-    } finally {
-      if (publish) setPublishing(false)
     }
   }
 
@@ -125,7 +118,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       openDraft(null)
     } catch (error) {
       console.error('Could not delete workshop hero', error)
-      setLibrary(current => ({ ...current, message: labels.heroDeleteError }))
+      setLibrary(current => ({ ...current, message: workshopSaveError(error, labels.heroDeleteError, labels.artSaveQuota) }))
     }
   }
 
@@ -134,7 +127,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       setLibrary({ ...library, heroes: setWorkshopHeroIncluded(heroId, included), message: '' })
     } catch (error) {
       console.error('Could not update workshop hero availability', heroId, error)
-      setLibrary(previous => ({ ...previous, message: labels.heroSaveError }))
+      setLibrary(previous => ({ ...previous, message: workshopSaveError(error, labels.heroSaveError, labels.artSaveQuota) }))
     }
   }
 
@@ -173,7 +166,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         if (added) open(hero)
       } catch (error) {
         console.error('Could not store imported workshop hero', hero.id, error)
-        setLibrary(current => ({ ...current, message: labels.heroSaveError }))
+        setLibrary(current => ({ ...current, message: workshopSaveError(error, labels.heroSaveError, labels.artSaveQuota) }))
       }
     } catch (error) {
       console.error('Could not read workshop hero image', error)
