@@ -12,20 +12,20 @@ import { isAdventureBattleDeck, isCompleteDeck } from '../decks/rules.ts'
 import { NONZERO_SEED, shuffle, randomSeed, isValidSeed } from './random.ts'
 import type { BattlePlayer, BattleState, PlayerIndex } from './types.ts'
 
-function createPlayer(deck: BattleDeck, owner: PlayerIndex): BattlePlayer {
+function createPlayer(deck: BattleDeck, allowOpponentDeck: boolean): BattlePlayer {
   const hero = findHero(deck.heroId)
   const handBonus = openingHandBonus(deck)
 
   const validDeck = DECK_FIELD.MODE in deck && deck.mode === DECK_MODE.ADVENTURE
     ? isAdventureBattleDeck(deck.cards, deck.faction, cardsById, handBonus)
     : isCompleteDeck(deck.cards, deck.faction, cardsById,
-      owner === 1 && 'systemOpponent' in deck && deck.systemOpponent ? DECK_MODE.OPPONENT : DECK_MODE.STANDARD)
+      allowOpponentDeck && deck.systemOpponent ? DECK_MODE.OPPONENT : DECK_MODE.STANDARD)
 
   if (!hero || hero.faction !== deck.faction || !validDeck) {
     throw new Error(`Invalid battle deck: ${deck.id}`)
   }
 
-  if (owner === 0 && hero.opponentOnly) throw new Error(`Opponent-only hero: ${hero.id}`)
+  if (!allowOpponentDeck && hero.opponentOnly) throw new Error(`Opponent-only hero: ${hero.id}`)
 
   const maxHealth = battleHeroHealth(hero, deck)
 
@@ -59,10 +59,21 @@ function openingHandBonus(deck: BattleDeck) {
   return DECK_FIELD.MODE in deck ? deck.openingHandBonus ?? 0 : 0
 }
 
-export function createBattle(
-  decks: BattleDecks,
-  options: { seed?: number; startingPlayer?: PlayerIndex; deferOpponentChoices?: boolean } = {},
-): BattleState {
+interface BattleOptions {
+  seed?: number
+  startingPlayer?: PlayerIndex
+  deferOpponentChoices?: boolean
+}
+
+export function createBattle(decks: BattleDecks, options: BattleOptions = {}) {
+  return initializeBattle(decks, options, false)
+}
+
+export function createSimulationBattle(decks: BattleDecks, seed: number, startingPlayer: PlayerIndex) {
+  return initializeBattle(decks, { seed, startingPlayer, deferOpponentChoices: true }, true)
+}
+
+function initializeBattle(decks: BattleDecks, options: BattleOptions, allowNpcMatch: boolean): BattleState {
   const startingPlayer = options.startingPlayer ?? 0
   const seed = options.seed ?? randomSeed()
 
@@ -88,7 +99,7 @@ export function createBattle(
     pendingChoice: null,
     events: [],
     actionSteps: [],
-    players: [createPlayer(decks[0], 0), createPlayer(decks[1], 1)],
+    players: [createPlayer(decks[0], allowNpcMatch), createPlayer(decks[1], true)],
     result: null,
   }
 
