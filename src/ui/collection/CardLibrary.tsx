@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardFrame } from '../shared/cards/CardFrame.tsx'
+import { CardCountBadge } from '../shared/cards/CardCountBadge.tsx'
 import { FilterTabs } from '../shared/FilterTabs.tsx'
 import type { CardHoverTarget } from '../shared/cards/cardHoverTarget.ts'
 import { CardHoverPreview } from '../shared/cards/CardHoverPreview.tsx'
@@ -19,8 +20,8 @@ type CardLibraryProps = {
   workshopCardIds: ReadonlySet<string>
   workshopLoadFailed?: boolean
 } & (
-  | { onPick: (card: CardDefinition) => void; renderDetails?: never }
-  | { renderDetails: (card: CardDefinition) => ReactNode; onPick?: never }
+  | { onPick: (card: CardDefinition) => void; cardCounts?: ReadonlyMap<string, number>; renderDetails?: never }
+  | { renderDetails: (card: CardDefinition) => ReactNode; onPick?: never; cardCounts?: never }
 )
 
 function normalizeSearch(value: string) {
@@ -39,7 +40,7 @@ function cardSearchText(card: CardDefinition, text: GameText) {
   return fields.filter((field): field is string => Boolean(field)).map(normalizeSearch).join('\n')
 }
 
-export function CardLibrary({ cards, text, onPick, renderDetails, workshopCardIds, workshopLoadFailed }: CardLibraryProps) {
+export function CardLibrary({ cards, text, onPick, cardCounts, renderDetails, workshopCardIds, workshopLoadFailed }: CardLibraryProps) {
   const [selectedTab, setSelectedTab] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [selectedTypes, setSelectedTypes] = useState(() => new Set<CardDefinition['type']>(FILTER_CARD_TYPES))
@@ -107,21 +108,29 @@ export function CardLibrary({ cards, text, onPick, renderDetails, workshopCardId
           {workshopLoadFailed && <p role="status">{text.workshop.readError}</p>}
           {entries.length === 0 && <p role="status">{text.catalog.noMatches}</p>}
           <div className="catalog-grid">
-            {entries.map(card => (
-              <div className="catalog-item" key={card.id}>
-                <CardFrame card={card} text={text} variant={CARD_VARIANT.COMPACT} />
-                <button className="catalog-select" type="button" aria-label={text.cards[card.id].name}
-                  aria-pressed={renderDetails ? card.id === selected?.id : undefined}
-                  onPointerEnter={event => {
-                    if (event.pointerType !== 'touch') setHovered({ card, anchor: event.currentTarget })
-                  }} onPointerLeave={dismiss}
-                  onClick={() => {
-                    dismiss()
-                    if (onPick) onPick(card)
-                    else setSelectedId(card.id)
-                  }} />
-              </div>
-            ))}
+            {entries.map(card => {
+              const name = text.cards[card.id].name
+              const count = cardCounts?.get(card.id)
+              const label = count === undefined ? name : `${name}, ${text.freeBattle.cardCount.replace('{count}', String(count))}`
+
+              return (
+                <div className="catalog-item" key={card.id}>
+                  <CardFrame card={card} text={text} variant={CARD_VARIANT.COMPACT} />
+                  <button className="catalog-select" type="button" aria-label={label}
+                    aria-pressed={renderDetails ? card.id === selected?.id : undefined}
+                    onPointerEnter={event => {
+                      if (event.pointerType !== 'touch') setHovered({ card, anchor: event.currentTarget })
+                    }} onPointerLeave={dismiss}
+                    onClick={() => {
+                      dismiss()
+                      if (onPick) onPick(card)
+                      else setSelectedId(card.id)
+                    }}>
+                    {count !== undefined && <CardCountBadge count={count} />}
+                  </button>
+                </div>
+              )
+            })}
           </div>
         </div>
         {selected && renderDetails?.(selected)}

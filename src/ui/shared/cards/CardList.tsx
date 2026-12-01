@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { GameText } from '../../../locales/types.ts'
 import { AssetImage } from '../artwork/AssetImage.tsx'
+import { CardCountBadge } from './CardCountBadge.tsx'
 import './card-list.css'
 
 interface ListItem {
@@ -32,7 +33,7 @@ export function CardList<T extends ListItem>({ rows, label, text, selectedId, on
             style={{ objectPosition: `50% ${(item.artCrop?.y ?? .5) * 100}%` }} />
           <span className="deck-card-list__mana" aria-label={item.cost === undefined ? undefined : `${text.cardFrame.cost} ${item.cost}`}>{item.cost ?? '—'}</span>
           <span className="deck-card-list__name">{name}</span>
-          {count !== undefined && <span className="deck-card-list__count">×{count}</span>}
+          {count !== undefined && <CardCountBadge count={count} />}
           {onRemove && <button type="button" className="deck-card-list__action"
             aria-label={text.freeBattle.removeCard.replace('{name}', name)} onClick={() => onRemove(item.id)} />}
           {onSelect && <button type="button" className="deck-card-list__action"
