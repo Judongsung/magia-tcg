@@ -16,7 +16,7 @@ This file defines stable agent behavior, independent of task progress. Modify it
 - Give meaningful identifiers a named constant even when their value is a string. This includes game rules, action and event IDs, storage keys, and UI states. DOM markup and selectors, diagnostic messages, and test examples may use literals directly.
 - Name fixed constants and their named members in `UPPER_SNAKE_CASE`. Keep serialized values, data fields, and dictionary keys that match external IDs in their contract spelling.
 - Keep a constant used by one file near its use. Put shared identifiers and independently adjustable balance settings in the owning feature's file under `src/constants/`.
-- Use a keyed handler map for dispatch by kind, action, or effect. Share a handler when several keys have the same behavior. Avoid `switch` and equivalent long chains of identifier comparisons. Use ordinary guards for validation and ordered conditions.
+- Prefer keyed handler maps for dispatch. Use a `switch` only when it offers a clear advantage over a handler map.
 
 ## Commit Discipline
 
