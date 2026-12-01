@@ -1,7 +1,8 @@
-import { AI_SETTINGS, type EvaluationWeights } from '../../src/constants/battle/ai.ts'
+import { AI_SETTINGS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { chooseStandardAction, decisionOwner } from '../../src/game/ai/standard.ts'
+import { chooseBeamAction } from '../../src/game/ai/beam.ts'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { createSimulationBattle } from '../../src/game/battle/setup.ts'
 import type { BattleAction, BattleResult, BattleState, PlayerIndex } from '../../src/game/battle/types.ts'
@@ -15,7 +16,7 @@ export interface MatchSetup {
   deckIds: [string, string]
   seed: number
   startingPlayer: PlayerIndex
-  trial?: { phase: string; variant: string; owner: PlayerIndex; weights: Partial<EvaluationWeights> }
+  trial?: { phase: string; variant: string; owner: PlayerIndex; weights: Partial<EvaluationWeights>; search?: SearchPolicy; previewLimit?: number }
 }
 
 export interface ActionRecord {
@@ -45,7 +46,27 @@ function stateHash(state: BattleState) {
   return createHash('sha256').update(JSON.stringify(state)).digest('hex')
 }
 
-export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX_ACTIONS) {
+type SearchSample = (milliseconds: number, previews: number) => void
+
+const SEARCH_HANDLERS = {
+  [SEARCH_POLICY.STANDARD]: chooseStandardAction,
+  [SEARCH_POLICY.BEAM]: chooseBeamAction,
+}
+
+function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup['trial'], weights?: EvaluationWeights, sample?: SearchSample) {
+  if (!trial || owner !== trial.owner) return chooseStandardAction(state, owner)
+  if (!trial.search) return chooseStandardAction(state, owner, weights)
+
+  const budget = { limit: trial.previewLimit ?? AI_SETTINGS.MAX_PREVIEWS, used: 0 }
+  const start = sample ? performance.now() : 0
+  const action = SEARCH_HANDLERS[trial.search](state, owner, weights, budget)
+
+  sample?.(performance.now() - start, budget.used)
+
+  return action
+}
+
+export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX_ACTIONS, sample?: SearchSample) {
   const actions: ActionRecord[] = []
   let state: BattleState | undefined
   let attemptedAction: ActionRecord | undefined
@@ -59,7 +80,7 @@ export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX
       if (actions.length >= limit) throw new Error(`Action limit exceeded: ${limit}`)
 
       const owner = nextOwner(state)
-      const action = chooseStandardAction(state, owner, setup.trial?.owner === owner ? weights : undefined)
+      const action = trialDecision(state, owner, setup.trial, weights, sample)
 
       if (!action) throw new Error(`No AI action for player ${owner} in ${state.phase}, turn ${state.turn}`)
 
@@ -91,7 +112,7 @@ export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: Act
       throw new Error(`Unexpected action order at step ${index + 1}`)
     }
     if (compareAi) {
-      const decision = chooseStandardAction(state, entry.owner, match.trial?.owner === entry.owner ? weights : undefined)
+      const decision = trialDecision(state, entry.owner, match.trial, weights)
 
       if (!isDeepStrictEqual(decision, entry.action) && JSON.stringify(decision) !== JSON.stringify(entry.action)) {
         throw new Error(`AI decision differs at step ${entry.step}, turn ${state.turn}: recorded ${JSON.stringify(entry.action)}, current ${JSON.stringify(decision)}`)

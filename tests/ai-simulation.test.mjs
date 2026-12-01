@@ -64,3 +64,15 @@ test('가중치 실험은 대상 슬롯의 판단만 바꾸고, 실험 로그 �
   assert.deepEqual(replayMatch(pair, modified.match, modified.actions, true), modified.match.result)
   assert.equal(simulateMatch(pair, setup).match.stateHash, original.match.stateHash)
 })
+
+test('전략 재대전은 저장된 탐색 방식과 예산을 복원하고 대상 슬롯의 판단 시간만 집계한다', () => {
+  const trial = { owner: 1, phase: 'validation', variant: 'beam', search: 'beam', previewLimit: 16, weights: {} }
+  const samples = []
+  const { match, actions } = simulateMatch(pair, { ...setup, trial }, undefined, (ms, count) => samples.push({ ms, count }))
+
+  assert.equal(match.error, undefined)
+  assert.ok(match.result)
+  assert.equal(samples.length, actions.filter(action => action.owner === trial.owner).length)
+  assert.ok(samples.every(sample => sample.ms >= 0 && sample.count <= trial.previewLimit))
+  assert.deepEqual(replayMatch(pair, JSON.parse(JSON.stringify(match)), actions, true), match.result)
+})

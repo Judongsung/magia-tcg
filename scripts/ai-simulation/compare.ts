@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { AI_SETTINGS, EVALUATION_WEIGHTS, type EvaluationWeights } from '../../src/constants/battle/ai.ts'
+import { AI_SETTINGS, BEAM_SETTINGS, EVALUATION_WEIGHTS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
 import { isValidSeed, NONZERO_SEED } from '../../src/game/battle/random.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
 import { readRun, saveMatch, startLog } from './logs.ts'
@@ -9,6 +9,7 @@ import { FIRST, targetSlot } from './seating.ts'
 
 interface Variant {
   name: string
+  search?: SearchPolicy
   weights: Partial<EvaluationWeights>
 }
 
@@ -95,8 +96,19 @@ export function pairedResults(baseline: Points[], candidate: Points[]) {
 }
 
 export function compareWeights(source: string, candidateFile?: string) {
-  const { decks, schedule, commit } = readRun(source)
   const candidates = candidateFile ? parseVariants(JSON.parse(readFileSync(candidateFile, 'utf8'))) : DEFAULT_VARIANTS
+
+  compareVariants(source, BASELINE, candidates)
+}
+
+export function compareSearch(source: string) {
+  compareVariants(source, { ...BASELINE, search: SEARCH_POLICY.STANDARD }, [
+    { name: SEARCH_POLICY.BEAM, search: SEARCH_POLICY.BEAM, weights: {} },
+  ])
+}
+
+function compareVariants(source: string, reference: Variant, candidates: Variant[]) {
+  const { decks, schedule, commit } = readRun(source)
   const selectionSeeds = schedule.seeds
   const holdout = validationSeeds(selectionSeeds)
   const lookup = (id: string) => {
@@ -113,6 +125,14 @@ export function compareWeights(source: string, candidateFile?: string) {
 
   function measure(phase: string, variant: Variant, seeds: number[]) {
     const outcomes: Points[] = []
+    const durations: number[] = []
+    let previews = 0
+    let maxPreviews = 0
+    const sample = (milliseconds: number, count: number) => {
+      durations.push(milliseconds)
+      previews += count
+      maxPreviews = Math.max(maxPreviews, count)
+    }
 
     for (const opponent of opponents) {
       const owner = targetSlot(target, opponent)
@@ -123,8 +143,9 @@ export function compareWeights(source: string, candidateFile?: string) {
         for (const startingPlayer of starters) {
           const { match, actions } = simulateMatch(pair, {
             matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], seed, startingPlayer,
-            trial: { phase, variant: variant.name, owner, weights: variant.weights },
-          })
+            trial: { phase, variant: variant.name, owner, weights: variant.weights,
+              ...(variant.search && { search: variant.search, previewLimit: AI_SETTINGS.MAX_PREVIEWS }) },
+          }, undefined, variant.search ? sample : undefined)
 
           saveMatch(directory, match, actions)
           if (match.error) console.error(`경기 ${matchId} 실패: ${match.error}`)
@@ -133,19 +154,23 @@ export function compareWeights(source: string, candidateFile?: string) {
       }
     }
 
-    return outcomes
+    durations.sort((a, b) => a - b)
+    const timing = durations.length ? { decisions: durations.length, previews, maxPreviews,
+      p95Ms: durations[Math.ceil(durations.length * 0.95) - 1], maxMs: durations[durations.length - 1] } : undefined
+
+    return { outcomes, timing }
   }
 
   function compare(phase: string, seeds: number[], variants: Variant[]) {
-    const baseline = measure(phase, BASELINE, seeds)
+    const baseline = measure(phase, reference, seeds)
 
     return variants.map(variant => {
       const outcomes = measure(phase, variant, seeds)
-      const result = pairedResults(baseline, outcomes)
+      const result = pairedResults(baseline.outcomes, outcomes.outcomes)
 
       console.log(`${phase} · ${variant.name} · 개선 ${result.better} / 동일 ${result.equal} / 악화 ${result.worse} / 비교 실패 ${result.failed} · 승점 차 ${result.delta}`)
 
-      return { ...variant, ...result }
+      return { ...variant, ...result, ...(variant.search && { timing: { baseline: baseline.timing, candidate: outcomes.timing } }) }
     })
   }
 
@@ -156,7 +181,8 @@ export function compareWeights(source: string, candidateFile?: string) {
   const validation = best ? compare(PHASE.VALIDATION, holdout, [best])[0] : null
   const improvedInBoth = Boolean(best && best.delta > 0 && validation && !validation.failed && validation.delta > 0)
   const report = { source: resolve(source), sourceCommit: commit, target: target.id, selectionSeeds, validationSeeds: holdout,
-    selection, validation, improvedInBoth, matches: matchId }
+    selection, validation, improvedInBoth, matches: matchId,
+    ...(reference.search && { previewLimit: AI_SETTINGS.MAX_PREVIEWS, beam: BEAM_SETTINGS }) }
 
   writeFileSync(join(directory, REPORT_FILE), JSON.stringify(report, null, 2) + '\n')
   console.log(`전체 ${matchId}경기 · 양쪽 시드에서 승점 개선: ${improvedInBoth ? best.name : '없음'}`)
