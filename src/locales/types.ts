@@ -54,6 +54,7 @@ export interface GameText {
   adventure: { start: string; lead: string; cards: string; confirm: string; rewardLimit: string; opponent: string; startingDeck: string
     loadError: string; saveError: string
     firstBattle: string; secondBattle: string; elite: string; boss: string; actComplete: string; claimReward: string; deckCount: string
+    actCompleteNotice: string
     routeProgress: string; routeAct: string; routeNode: string; routeUnknownOpponent: string; routeNodeCompleted: string
     rest: string; unique: string; remove: string; playerHealth: string; healthGrowth: string
     restRewards: Record<RestReward, NamedText> }

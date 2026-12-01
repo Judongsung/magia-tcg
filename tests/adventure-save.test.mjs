@@ -78,6 +78,7 @@ test('전투 체크포인트 복원과 전투 시작은 양쪽 덱에 같은 멀
   const lead = startAdventureRewards('hero-virgil', 44)
   const run = chooseAdventureReward(chooseAdventureReward(lead, []), [])
   const opponent = encounterDeck(ACT_ONE_ENCOUNTERS[0])
+  const diagnostic = context.mock.method(console, 'error', () => {})
   let token = null
 
   for (const [side, count, openingHandBonus, valid] of [
@@ -93,10 +94,13 @@ test('전투 체크포인트 복원과 전투 시작은 양쪽 덱에 같은 멀
     deck.openingHandBonus = openingHandBonus
     token = writeAdventureSave({ run: player, battle: { seed: 44, opponent: decks[1] } }, token)
 
+    const previousDiagnostics = diagnostic.mock.callCount()
     const saved = loadAdventureSave()
 
     assert.equal(saved.token, token)
     assert.equal(saved.loadFailed, !valid, side + ' ' + count)
+    assert.equal(diagnostic.mock.callCount() - previousDiagnostics, Number(!valid))
+    if (!valid) assert.match(diagnostic.mock.calls.at(-1).arguments[1].message, /Invalid adventure checkpoint/)
     if (valid) assert.doesNotThrow(() => createBattle(decks, { seed: 44 }))
     else assert.throws(() => createBattle(decks, { seed: 44 }), /Invalid battle deck/)
   }
