@@ -1,0 +1,27 @@
+{
+  "aggression": 0.46,
+  "control": 0.62,
+  "engine": 0.82,
+  "resource": 0.58,
+  "swarm": 0.32,
+  "preservation": 0.7,
+  "mulligan": {
+    "keepIds": [
+      "suwume-larva",
+      "suwume-viper",
+      "suwume-inoculator",
+      "suwume-drop",
+      "suwume-apostle-omen",
+      "suwume-divine-revelation"
+    ],
+    "softKeepIds": [
+      "suwume-alchemist",
+      "suwume-venom-bramble"
+    ],
+    "coreIds": [
+      "suwume-serpentia",
+      "suwume-god"
+    ],
+    "maxKeepCost": 3
+  }
+}

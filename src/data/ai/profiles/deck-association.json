@@ -1,0 +1,28 @@
+{
+  "aggression": 0.54,
+  "control": 0.48,
+  "engine": 0.86,
+  "resource": 0.68,
+  "swarm": 0.72,
+  "preservation": 0.58,
+  "mulligan": {
+    "keepIds": [
+      "association-apprentice",
+      "association-clerk",
+      "association-examiner",
+      "association-recommendation",
+      "association-emergency-call",
+      "association-rapid-dispatch",
+      "association-chairman-call"
+    ],
+    "softKeepIds": [
+      "association-initiate",
+      "association-training",
+      "association-field-order"
+    ],
+    "coreIds": [
+      "association-sigmund"
+    ],
+    "maxKeepCost": 3
+  }
+}

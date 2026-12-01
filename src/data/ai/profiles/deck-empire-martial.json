@@ -1,0 +1,41 @@
+{
+  "aggression": 0.82,
+  "control": 0.5,
+  "engine": 0.68,
+  "resource": 0.34,
+  "swarm": 0.58,
+  "preservation": 0.5,
+  "mulligan": {
+    "keepIds": [
+      "emp-martial-disciple",
+      "emp-needle-adept",
+      "emp-iron-body-practitioner",
+      "emp-flowing-step-swordswoman",
+      "emp-incheok-fist",
+      "emp-stance-transition"
+    ],
+    "softKeepIds": [
+      "emp-martial-instructor",
+      "neutral-martial-scribe"
+    ],
+    "coreIds": [
+      "emp-martial-instructor"
+    ],
+    "maxKeepCost": 3,
+    "comboGroups": [
+      {
+        "enablers": [
+          "emp-martial-disciple",
+          "emp-flowing-step-swordswoman",
+          "emp-rider"
+        ],
+        "payoffs": [
+          "emp-needle-adept",
+          "emp-incheok-fist",
+          "emp-watermoon-swordmaster",
+          "neutral-martial-scribe"
+        ]
+      }
+    ]
+  }
+}

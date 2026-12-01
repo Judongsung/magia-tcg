@@ -1,0 +1,27 @@
+{
+  "aggression": 0.24,
+  "control": 0.96,
+  "engine": 0.72,
+  "resource": 0.62,
+  "swarm": 0.25,
+  "preservation": 0.9,
+  "mulligan": {
+    "keepIds": [
+      "tower-assistant",
+      "tower-warder",
+      "tower-theorist",
+      "tower-safety-officer",
+      "tower-spark",
+      "tower-ward"
+    ],
+    "softKeepIds": [
+      "tower-layered-barrier-golem",
+      "tower-measuring-golem",
+      "tower-miriam-call"
+    ],
+    "coreIds": [
+      "tower-miriam"
+    ],
+    "maxKeepCost": 4
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "aggression": 0.38,
+  "control": 0.88,
+  "engine": 0.76,
+  "resource": 0.58,
+  "swarm": 0.22,
+  "preservation": 0.96,
+  "mulligan": {
+    "keepIds": [
+      "principia-siege-operation",
+      "principia-armored-riveter",
+      "principia-boiler-golem",
+      "principia-field-welder",
+      "principia-heavy-plating",
+      "principia-overpressure-shot"
+    ],
+    "softKeepIds": [
+      "principia-prototype-turret",
+      "principia-repair-engineer"
+    ],
+    "coreIds": [
+      "principia-siege-colossus"
+    ],
+    "maxKeepCost": 3
+  }
+}

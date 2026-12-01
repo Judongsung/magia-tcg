@@ -1,0 +1,41 @@
+{
+  "aggression": 0.7,
+  "control": 0.58,
+  "engine": 0.92,
+  "resource": 0.62,
+  "swarm": 0.32,
+  "preservation": 0.62,
+  "mulligan": {
+    "keepIds": [
+      "krapadila-eternal-brazier",
+      "krapadila-ember-acolyte",
+      "krapadila-ash-keeper",
+      "krapadila-kindling",
+      "krapadila-rekindle"
+    ],
+    "softKeepIds": [
+      "krapadila-flame-bearer",
+      "krapadila-scale-priest"
+    ],
+    "coreIds": [
+      "krapadila-high-priest",
+      "krapadila-dragon-god"
+    ],
+    "maxKeepCost": 3,
+    "comboGroups": [
+      {
+        "enablers": [
+          "krapadila-ember-acolyte",
+          "krapadila-kindling",
+          "krapadila-rekindle",
+          "krapadila-undying-ember"
+        ],
+        "payoffs": [
+          "krapadila-ash-keeper",
+          "krapadila-flame-eater",
+          "krapadila-high-priest"
+        ]
+      }
+    ]
+  }
+}

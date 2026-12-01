@@ -1,0 +1,28 @@
+{
+  "aggression": 0.34,
+  "control": 0.88,
+  "engine": 0.68,
+  "resource": 0.82,
+  "swarm": 0.32,
+  "preservation": 0.64,
+  "mulligan": {
+    "keepIds": [
+      "association-apprentice",
+      "association-clerk",
+      "association-task-supervisor",
+      "association-rapid-dispatch",
+      "association-field-order",
+      "association-audit-notice",
+      "association-arakin-call"
+    ],
+    "softKeepIds": [
+      "association-enforcement-officer",
+      "association-sanction",
+      "neutral-rift"
+    ],
+    "coreIds": [
+      "association-arakin"
+    ],
+    "maxKeepCost": 3
+  }
+}

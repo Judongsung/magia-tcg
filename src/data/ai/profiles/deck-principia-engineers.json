@@ -1,0 +1,40 @@
+{
+  "aggression": 0.54,
+  "control": 0.56,
+  "engine": 1,
+  "resource": 0.7,
+  "swarm": 0.68,
+  "preservation": 0.82,
+  "mulligan": {
+    "keepIds": [
+      "principia-prototype-drone",
+      "principia-calibration",
+      "principia-prototype-turret",
+      "principia-field-test",
+      "principia-chief-blueprint"
+    ],
+    "softKeepIds": [
+      "principia-modular-frame",
+      "principia-repair-engineer"
+    ],
+    "coreIds": [
+      "principia-chief-engineer"
+    ],
+    "maxKeepCost": 3,
+    "comboGroups": [
+      {
+        "enablers": [
+          "principia-prototype-drone",
+          "principia-calibration",
+          "principia-prototype-turret",
+          "principia-field-test"
+        ],
+        "payoffs": [
+          "principia-precision-walker",
+          "principia-assembly-line",
+          "principia-chief-engineer"
+        ]
+      }
+    ]
+  }
+}

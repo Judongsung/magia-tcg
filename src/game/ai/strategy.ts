@@ -1,5 +1,5 @@
+import { profileFiles } from '#ai-profile-files'
 import { DEFAULT_AI_STRATEGY } from '../../constants/battle/ai.ts'
-import profiles from '../../data/ai/strategies.json' with { type: 'json' }
 
 export interface Strategy {
   aggression: number
@@ -19,8 +19,14 @@ export interface Strategy {
   }
 }
 
-const strategies: Record<string, Strategy> = profiles
+const PROFILE_PATH_PREFIX = './profiles/'
+const PROFILE_EXTENSION = '.json'
+const strategies = new Map(Object.entries(profileFiles).map(([path, profile]) => {
+  const id = path.slice(PROFILE_PATH_PREFIX.length, -PROFILE_EXTENSION.length)
+
+  return [id, profile]
+}))
 
 export function strategyFor(deckId: string): Strategy {
-  return strategies[deckId] ?? DEFAULT_AI_STRATEGY
+  return strategies.get(deckId) ?? DEFAULT_AI_STRATEGY
 }

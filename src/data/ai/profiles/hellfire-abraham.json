@@ -1,0 +1,44 @@
+{
+  "aggression": 0.52,
+  "control": 0.96,
+  "engine": 1,
+  "resource": 0.86,
+  "swarm": 0.28,
+  "preservation": 0.98,
+  "mulligan": {
+    "keepIds": [
+      "krapadila-eternal-brazier",
+      "krapadila-ember-acolyte",
+      "krapadila-ash-keeper",
+      "krapadila-dragon-revelation",
+      "krapadila-kindling",
+      "krapadila-rekindle"
+    ],
+    "softKeepIds": [
+      "krapadila-scale-priest",
+      "neutral-rupture",
+      "neutral-insight"
+    ],
+    "coreIds": [
+      "krapadila-dragon-god",
+      "krapadila-cardinal-abraham"
+    ],
+    "maxKeepCost": 3,
+    "comboGroups": [
+      {
+        "enablers": [
+          "krapadila-eternal-brazier",
+          "krapadila-ember-acolyte",
+          "krapadila-kindling",
+          "krapadila-rekindle"
+        ],
+        "payoffs": [
+          "krapadila-ash-womb",
+          "krapadila-open-brazier",
+          "krapadila-dragon-god",
+          "krapadila-cardinal-abraham"
+        ]
+      }
+    ]
+  }
+}

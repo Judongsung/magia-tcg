@@ -1,0 +1,26 @@
+{
+  "aggression": 0.62,
+  "control": 0.58,
+  "engine": 1,
+  "resource": 0.62,
+  "swarm": 0.58,
+  "preservation": 0.94,
+  "mulligan": {
+    "keepIds": [
+      "bloodline-house-servant",
+      "bloodline-invitation",
+      "bloodline-herald",
+      "bloodline-physician",
+      "bloodline-night-stalker"
+    ],
+    "softKeepIds": [
+      "bloodline-rose-guard",
+      "bloodline-blood-oath"
+    ],
+    "coreIds": [
+      "bloodline-natalia"
+    ],
+    "keepCore": true,
+    "maxKeepCost": 3
+  }
+}

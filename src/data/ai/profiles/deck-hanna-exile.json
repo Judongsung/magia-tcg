@@ -1,0 +1,51 @@
+{
+  "aggression": 0.76,
+  "control": 0.82,
+  "engine": 0.9,
+  "resource": 0.72,
+  "swarm": 0.46,
+  "preservation": 0.56,
+  "mulligan": {
+    "keepIds": [
+      "hanna-backstage-prison",
+      "hanna-backstage-runner",
+      "hanna-vanishing-trick",
+      "hanna-prison-merchant"
+    ],
+    "softKeepIds": [
+      "hanna-lockpick-familiar",
+      "hanna-backstage-scout"
+    ],
+    "coreIds": [
+      "hanna-trickster"
+    ],
+    "maxKeepCost": 3,
+    "comboGroups": [
+      {
+        "enablers": [
+          "hanna-backstage-runner",
+          "hanna-vanishing-trick",
+          "hanna-backstage-scout"
+        ],
+        "payoffs": [
+          "hanna-trickster",
+          "hanna-cell-exchange",
+          "hanna-grand-disappearance"
+        ]
+      },
+      {
+        "enablers": [
+          "hanna-prison-merchant",
+          "hanna-cell-magician",
+          "hanna-doomed-standin"
+        ],
+        "payoffs": [
+          "hanna-false-bottom",
+          "hanna-lockpick-familiar",
+          "hanna-stage-door",
+          "hanna-empty-cell-warden"
+        ]
+      }
+    ]
+  }
+}

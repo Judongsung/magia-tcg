@@ -1,0 +1,40 @@
+{
+  "aggression": 0.72,
+  "control": 0.42,
+  "engine": 0.86,
+  "resource": 0.58,
+  "swarm": 1,
+  "preservation": 0.52,
+  "mulligan": {
+    "keepIds": [
+      "principia-automaton-plan",
+      "principia-line-apprentice",
+      "principia-salvage-bot",
+      "principia-automaton-assembler",
+      "principia-parts-cache"
+    ],
+    "softKeepIds": [
+      "principia-production-supervisor",
+      "principia-assembly-shift",
+      "neutral-salvage-merchant"
+    ],
+    "coreIds": [
+      "principia-factory-director"
+    ],
+    "maxKeepCost": 3,
+    "comboGroups": [
+      {
+        "enablers": [
+          "principia-automaton-assembler",
+          "principia-assembly-shift",
+          "principia-mass-automata"
+        ],
+        "payoffs": [
+          "principia-production-supervisor",
+          "principia-factory-director",
+          "principia-spare-part"
+        ]
+      }
+    ]
+  }
+}

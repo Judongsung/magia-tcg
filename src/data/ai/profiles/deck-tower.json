@@ -1,0 +1,29 @@
+{
+  "aggression": 0.42,
+  "control": 0.72,
+  "engine": 0.9,
+  "resource": 0.86,
+  "swarm": 0.22,
+  "preservation": 0.76,
+  "mulligan": {
+    "keepIds": [
+      "tower-apprentice",
+      "tower-assistant",
+      "tower-theorist",
+      "tower-spark",
+      "tower-analysis",
+      "tower-virgil-call"
+    ],
+    "softKeepIds": [
+      "tower-warder",
+      "tower-variable-adjustment",
+      "tower-catalyst-stone"
+    ],
+    "coreIds": [
+      "tower-virgil",
+      "tower-miriam",
+      "tower-moses"
+    ],
+    "maxKeepCost": 3
+  }
+}

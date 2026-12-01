@@ -1,0 +1,26 @@
+{
+  "aggression": 0.72,
+  "control": 0.42,
+  "engine": 0.48,
+  "resource": 0.25,
+  "swarm": 0.9,
+  "preservation": 0.5,
+  "mulligan": {
+    "keepIds": [
+      "emp-recruit",
+      "emp-guard",
+      "emp-smith",
+      "emp-rider",
+      "emp-standard",
+      "emp-royal-summons"
+    ],
+    "softKeepIds": [
+      "emp-princess-escort",
+      "emp-command"
+    ],
+    "coreIds": [
+      "emp-pyeonggang"
+    ],
+    "maxKeepCost": 3
+  }
+}

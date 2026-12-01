@@ -1,0 +1,56 @@
+{
+  "aggression": 0.76,
+  "control": 0.76,
+  "engine": 1,
+  "resource": 0.8,
+  "swarm": 0.7,
+  "preservation": 0.98,
+  "mulligan": {
+    "keepIds": [
+      "principia-engineer-heart-stage",
+      "principia-engineer-heart-neon",
+      "principia-engineer-heart-spark",
+      "principia-engineer-heart-busking",
+      "principia-calibration",
+      "principia-field-test"
+    ],
+    "softKeepIds": [
+      "principia-engineer-heart-anchor",
+      "principia-engineer-heart-jacket",
+      "principia-accelerator-cannon"
+    ],
+    "coreIds": [
+      "principia-engineer-heart-stage",
+      "principia-engineer-heart-united-star",
+      "principia-missionary-joshua"
+    ],
+    "maxKeepCost": 3,
+    "comboGroups": [
+      {
+        "enablers": [
+          "principia-engineer-heart-stage",
+          "principia-calibration",
+          "principia-field-test"
+        ],
+        "payoffs": [
+          "principia-engineer-heart-beat",
+          "principia-engineer-heart-code",
+          "principia-engineer-heart-rose",
+          "principia-engineer-heart-united-star"
+        ]
+      },
+      {
+        "enablers": [
+          "principia-engineer-heart-beat",
+          "principia-engineer-heart-code",
+          "principia-engineer-heart-rose"
+        ],
+        "payoffs": [
+          "principia-missionary-joshua",
+          "principia-engineer-heart-one-heart",
+          "principia-engineer-heart-roar"
+        ]
+      }
+    ]
+  }
+}

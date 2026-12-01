@@ -1,0 +1,27 @@
+{
+  "aggression": 0.78,
+  "control": 0.35,
+  "engine": 0.72,
+  "resource": 0.35,
+  "swarm": 0.45,
+  "preservation": 0.42,
+  "mulligan": {
+    "keepIds": [
+      "emp-smith",
+      "emp-rider",
+      "emp-armorer",
+      "emp-supply-quartermaster",
+      "emp-arsenal-ledger"
+    ],
+    "softKeepIds": [
+      "emp-guard",
+      "emp-blade",
+      "neutral-balanced-blade"
+    ],
+    "coreIds": [
+      "emp-pyeonggang"
+    ],
+    "maxKeepCost": 3,
+    "equipmentNeedsHost": true
+  }
+}

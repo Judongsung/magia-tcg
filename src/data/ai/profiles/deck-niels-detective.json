@@ -1,0 +1,26 @@
+{
+  "aggression": 0.48,
+  "control": 0.82,
+  "engine": 0.84,
+  "resource": 0.72,
+  "swarm": 0.42,
+  "preservation": 0.7,
+  "mulligan": {
+    "keepIds": [
+      "neutral-case-board",
+      "neutral-street-informant",
+      "neutral-private-eye",
+      "neutral-witness-interview",
+      "neutral-tail-suspect"
+    ],
+    "softKeepIds": [
+      "neutral-evidence-locker",
+      "neutral-survival-101",
+      "association-clerk"
+    ],
+    "coreIds": [
+      "neutral-niels-bohr"
+    ],
+    "maxKeepCost": 3
+  }
+}

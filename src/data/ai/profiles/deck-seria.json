@@ -1,0 +1,39 @@
+{
+  "aggression": 0.34,
+  "control": 0.78,
+  "engine": 0.8,
+  "resource": 0.48,
+  "swarm": 0.7,
+  "preservation": 0.86,
+  "mulligan": {
+    "keepIds": [
+      "seria-threadling",
+      "seria-stitcher",
+      "seria-broodkeeper",
+      "seria-duelist",
+      "seria-mother-thread"
+    ],
+    "softKeepIds": [
+      "seria-silk-bastion",
+      "seria-mending"
+    ],
+    "coreIds": [
+      "seria-goddess"
+    ],
+    "maxKeepCost": 3,
+    "comboGroups": [
+      {
+        "enablers": [
+          "seria-threadling",
+          "seria-duelist",
+          "seria-mother-thread"
+        ],
+        "payoffs": [
+          "seria-stitcher",
+          "seria-broodkeeper",
+          "seria-mending"
+        ]
+      }
+    ]
+  }
+}

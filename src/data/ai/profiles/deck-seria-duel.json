@@ -1,0 +1,26 @@
+{
+  "aggression": 0.58,
+  "control": 0.82,
+  "engine": 0.68,
+  "resource": 0.36,
+  "swarm": 0.45,
+  "preservation": 0.72,
+  "mulligan": {
+    "keepIds": [
+      "seria-threadling",
+      "seria-knot-hunter",
+      "seria-duelist",
+      "seria-duel-web",
+      "seria-hunting-thread",
+      "seria-mother-thread"
+    ],
+    "softKeepIds": [
+      "seria-cross-stitcher",
+      "seria-broodkeeper"
+    ],
+    "coreIds": [
+      "seria-goddess"
+    ],
+    "maxKeepCost": 3
+  }
+}

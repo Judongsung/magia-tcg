@@ -1,0 +1,44 @@
+{
+  "aggression": 0.74,
+  "control": 0.72,
+  "engine": 0.66,
+  "resource": 0.48,
+  "swarm": 0.06,
+  "preservation": 0.82,
+  "mulligan": {
+    "keepIds": [
+      "emp-haran-hellscape",
+      "emp-haran-victory-road",
+      "emp-haran-page",
+      "emp-haran-escort",
+      "emp-single-stroke-challenge",
+      "neutral-tactical-pivot"
+    ],
+    "softKeepIds": [
+      "emp-sheathed-momentum",
+      "emp-haran-retainer",
+      "neutral-insight",
+      "neutral-first-aid"
+    ],
+    "coreIds": [
+      "emp-haran"
+    ],
+    "maxKeepCost": 3,
+    "equipmentNeedsHost": true,
+    "comboGroups": [
+      {
+        "enablers": [
+          "emp-haran-page",
+          "emp-haran-escort",
+          "emp-haran-retainer"
+        ],
+        "payoffs": [
+          "emp-sheathed-momentum",
+          "emp-single-stroke-challenge",
+          "emp-moonlit-final-duel",
+          "emp-haran"
+        ]
+      }
+    ]
+  }
+}
