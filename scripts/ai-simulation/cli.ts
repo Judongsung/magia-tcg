@@ -3,10 +3,11 @@ import { isValidSeed } from '../../src/game/battle/random.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
 import { FIRST, targetSlot } from './seating.ts'
 import { compareWeights } from './compare.ts'
+import { reportDeckEstimates } from './observe.ts'
 import { saveMatch, startLog, verifyLog } from './logs.ts'
 import { simulateMatch } from './match.ts'
 
-const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare' } as const
+const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare', OBSERVE: 'observe' } as const
 const ALL_OPPONENTS = 'all'
 const DEFAULT_SEEDS = Array.from({ length: 10 }, (_, index) => 44 + 9973 * index)
 const USAGE = [
@@ -14,6 +15,8 @@ const USAGE = [
   'npm run ai:simulate -- run <대상 덱> <상대 덱 ID 목록 또는 all> [시드 목록] [both|target|opponent]',
   'npm run ai:simulate -- replay <실행 디렉토리> <경기 번호>',
   'npm run ai:simulate -- rematch <실행 디렉토리> <경기 번호>',
+  'npm run ai:simulate -- observe <실행 디렉토리> <경기 번호> <관찰자 0|1>',
+  'observe는 공개된 사용·정체 공개 기록을 현재 프리셋과 비교합니다. other는 목록 밖 덱의 상대 가중치입니다.',
   'npm run ai:simulate -- compare <기준 실행 디렉토리> [가중치 후보 JSON 파일]',
   'compare는 기준 실행의 덱과 시드로 선후공을 비교하고, 1위 후보를 별도 시드에서 검증해 comparison.json에 기록합니다.',
   '후보 JSON 예: [{"name":"more-pressure","weights":{"FACE_DAMAGE":0.6}}]. 생략하면 기본 후보 3개를 비교합니다.',
@@ -101,6 +104,14 @@ async function verify(args: string[], compareAi: boolean) {
 const commands: Record<string, (args: string[]) => void | Promise<void>> = {
   [COMMAND.LIST]: () => console.log(decks.map(deck => deck.id).join('\n')),
   [COMMAND.RUN]: run,
+  async [COMMAND.OBSERVE](args) {
+    const [directory, number, side] = args
+    const id = Number(number)
+
+    if (args.length !== 3 || !Number.isSafeInteger(id) || id <= 0 || !/^[01]$/.test(side)) throw new Error(USAGE)
+
+    await reportDeckEstimates(directory, id, Number(side) as PlayerIndex)
+  },
   [COMMAND.COMPARE](args) {
     if (!args.length || args.length > 2) throw new Error(USAGE)
 

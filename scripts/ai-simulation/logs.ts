@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline'
 import { AI_SETTINGS, MULLIGAN_SCORE } from '../../src/constants/battle/ai.ts'
 import { strategyFor } from '../../src/game/ai/strategy.ts'
 import type { DeckDefinition } from '../../src/game/decks/definition.ts'
-import { MAX_ACTIONS, replayMatch, type ActionRecord, type MatchRecord } from './match.ts'
+import { MAX_ACTIONS, replayMatch, type ActionRecord, type MatchRecord, type ReplayObserver } from './match.ts'
 
 const LOG_ROOT = 'temp/ai-simulations'
 const LOG_VERSION = 1
@@ -62,7 +62,7 @@ async function* jsonLines<T>(path: string): AsyncGenerator<T> {
   }
 }
 
-export async function verifyLog(directory: string, matchId: number, compareAi: boolean) {
+export async function verifyLog(directory: string, matchId: number, compareAi: boolean, observe?: ReplayObserver) {
   const manifest = readRun(directory)
 
   for await (const match of jsonLines<MatchRecord>(join(directory, FILE.MATCHES))) {
@@ -78,7 +78,7 @@ export async function verifyLog(directory: string, matchId: number, compareAi: b
         if (actions.length === match.actionCount) break
       }
     }
-    replayMatch([left, right], match, actions, compareAi)
+    replayMatch([left, right], match, actions, compareAi, observe)
 
     return match
   }

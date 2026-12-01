@@ -78,7 +78,9 @@ export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX
   return { match, actions }
 }
 
-export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: ActionRecord[], compareAi = false) {
+export type ReplayObserver = (before: BattleState, entry: ActionRecord, after: BattleState) => void
+
+export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: ActionRecord[], compareAi = false, observe?: ReplayObserver) {
   if (actions.length !== match.actionCount) throw new Error(`Incomplete action log for match ${match.matchId}`)
 
   const weights = match.trial && { ...AI_SETTINGS, ...match.trial.weights }
@@ -96,7 +98,10 @@ export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: Act
       }
     }
 
-    state = applyBattleAction(state, entry.owner, entry.action)
+    const next = applyBattleAction(state, entry.owner, entry.action)
+
+    observe?.(state, entry, next)
+    state = next
   }
 
   if (stateHash(state) !== match.stateHash || !isDeepStrictEqual(state.result, match.result) || state.turn !== match.turns) {
