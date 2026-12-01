@@ -51,6 +51,8 @@ type SearchSample = (milliseconds: number, previews: number) => void
 const SEARCH_HANDLERS = {
   [SEARCH_POLICY.STANDARD]: chooseStandardAction,
   [SEARCH_POLICY.BEAM]: chooseBeamAction,
+  [SEARCH_POLICY.FOLLOWUPS]: chooseBeamAction,
+  [SEARCH_POLICY.SAMPLING]: chooseBeamAction,
 }
 
 function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup['trial'], weights?: EvaluationWeights, sample?: SearchSample) {
@@ -59,7 +61,7 @@ function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup
 
   const budget = { limit: trial.previewLimit ?? AI_SETTINGS.MAX_PREVIEWS, used: 0 }
   const start = sample ? performance.now() : 0
-  const action = SEARCH_HANDLERS[trial.search](state, owner, weights, budget)
+  const action = SEARCH_HANDLERS[trial.search](state, owner, weights, budget, trial.search)
 
   sample?.(performance.now() - start, budget.used)
 

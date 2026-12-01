@@ -1,4 +1,4 @@
-import { AI_SETTINGS, BEAM_SETTINGS, type EvaluationWeights } from '../../constants/battle/ai.ts'
+import { AI_SETTINGS, BEAM_SETTINGS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../constants/battle/ai.ts'
 import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE } from '../../constants/battle/rules.ts'
 import { actionAt, actionGroupSize, actionIndex, battleActionGroups } from '../battle/actions.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../battle/types.ts'
@@ -7,8 +7,13 @@ import { chooseMulligan } from './mulligan.ts'
 import { planningPosition } from './planning.ts'
 import { decisionOwner, holdsPosition, searchPreviews, shortlist, winningHeroAttack, type PreviewBudget } from './search.ts'
 import { strategyFor } from './strategy.ts'
+import { sampleCandidates } from './sampleCandidates.ts'
+
+const LEAF = { COMPLETE: 'complete', OPEN: 'open', INTERRUPTED: 'interrupted' } as const
+type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: typeof LEAF[keyof typeof LEAF], score: number) => void
 
 interface Branch {
+  depth: number
   state: BattleState
   first?: BattleAction
   score: number
@@ -44,7 +49,7 @@ function nextFrontier(branches: Branch[]) {
 }
 
 export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = AI_SETTINGS,
-  budget: PreviewBudget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }): BattleAction | undefined {
+  budget: PreviewBudget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }, policy: SearchPolicy = SEARCH_POLICY.BEAM, visit?: Visit): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
   if (decisionOwner(state) !== owner) return
@@ -67,40 +72,68 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
     if (win) return win
   }
 
-  let frontier: Branch[] = [{ state: view, score: evaluatePosition(view, owner, profile, weights) }]
+  const groupFollowups = policy === SEARCH_POLICY.FOLLOWUPS
+  let frontier: Branch[] = [{ state: view, depth: 0, score: evaluatePosition(view, owner, profile, weights) }]
   let finished: Branch | undefined
   let partial: Branch | undefined
 
-  for (let depth = 0; depth <= BEAM_SETTINGS.DEPTH && frontier.length && budget.used < budget.limit; depth++) {
+  while (frontier.length && budget.used < budget.limit) {
     const branches: Branch[] = []
-    const remainingDepths = BEAM_SETTINGS.DEPTH + 1 - depth
-    const allowance = Math.max(1, Math.floor((budget.limit - budget.used) / (remainingDepths * frontier.length)))
+    const available = budget.limit - budget.used
 
-    for (const branch of frontier) {
+    let spentThisLayer = 0
+    for (const [index, branch] of frontier.entries()) {
       if (budget.used >= budget.limit) break
 
       const position = branch.state
+      const pending = Boolean(position.pendingChoice || position.pendingSummon)
+      const nextDepth = branch.depth + (groupFollowups && pending ? 0 : 1)
+      const remainingDepths = BEAM_SETTINGS.DEPTH + 1 - branch.depth
+      const share = policy === SEARCH_POLICY.SAMPLING
+        ? (available / remainingDepths - spentThisLayer) / (frontier.length - index)
+        : available / (remainingDepths * frontier.length)
+      const allowance = Math.max(1, Math.floor(share))
       const groups = selectableGroups(position, owner)
       const stop = groups.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
       const moves = groups.filter(group => group.actions[0].type !== BATTLE_ACTION.END_TURN)
       const candidates = stop ? [stop] : []
 
-      if (depth < BEAM_SETTINGS.DEPTH || !stop) candidates.push(...shortlist(moves, allowance).slice(0, allowance - candidates.length))
+      if (nextDepth <= BEAM_SETTINGS.DEPTH || !stop) {
+        const count = allowance - candidates.length
+        const sampled = policy === SEARCH_POLICY.SAMPLING ? sampleCandidates(position, owner, moves, count)
+          : shortlist(moves, allowance).slice(0, count)
+
+        candidates.push(...sampled)
+      }
+
+      const before = budget.used
 
       for (const { action, next } of searchPreviews(position, owner, candidates, groups, budget)) {
         if (!branch.first && !root.some(group => actionIndex(group, action) !== undefined)) continue
 
         const first = branch.first ?? action
-        const child = { state: next, first, score: evaluatePosition(next, owner, profile, weights) }
+        const endTurnAction = action.type === BATTLE_ACTION.END_TURN
+        const depth = groupFollowups && endTurnAction ? branch.depth : nextDepth
+        const child = { state: next, first, depth, score: evaluatePosition(next, owner, profile, weights) }
+        const changedOwner = decisionOwner(next) !== owner
+        const pendingResponse = groupFollowups && changedOwner && next.turn === state.turn && !next.result
+        const ending = endTurnAction && !(groupFollowups && (next.pendingChoice || next.pendingSummon))
+        const complete = next.result || ending || next.turn !== state.turn || changedOwner
+        const leaf = pendingResponse ? LEAF.INTERRUPTED : complete ? LEAF.COMPLETE : LEAF.OPEN
 
+        visit?.(first, action, depth, leaf, child.score)
         if (next.result?.winner === owner) return first
-        if (next.result || action.type === BATTLE_ACTION.END_TURN || next.turn !== state.turn || decisionOwner(next) !== owner) {
+        if (leaf === LEAF.INTERRUPTED) {
+          // A response belonging to the other player is an unresolved leaf, not a completed turn.
+          if (!partial || child.score > partial.score) partial = child
+        } else if (leaf === LEAF.COMPLETE) {
           if (!finished || child.score > finished.score) finished = child
         } else {
-          branches.push(child)
+          if (depth <= BEAM_SETTINGS.DEPTH) branches.push(child)
           if (!partial || child.score > partial.score) partial = child
         }
       }
+      spentThisLayer += budget.used - before
     }
     frontier = nextFrontier(branches)
   }
