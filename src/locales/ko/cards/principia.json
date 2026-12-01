@@ -27,16 +27,20 @@
     "text": "{unidentified}. {taunt}. 공격을 받고 생존하면 공격한 하수인에게 피해를 {effects.retaliate.amount} 준다."
   },
   "principia-guardian-heracles": {
-    "name": "수호자: 헤라클레스",
+    "name": "비즈니스 맨: 헤라클레스",
     "text": "{unidentified}. {taunt}. {shield}. {immune}."
   },
   "principia-lure": {
     "name": "유인",
     "text": "덱 또는 무덤에서 무작위 {unidentified} 하수인을 {effects.searchCard.amount}장 가져온다."
   },
+  "principia-irrational-city": {
+    "name": "불합리한 도시",
+    "text": "내 무덤에서 무작위 {unidentified} 하수인 {effects.searchCard.amount}마리를 {revive}시킨다."
+  },
   "principia-doll-street": {
     "name": "인형의 거리",
-    "text": "{unidentified}. {taunt}. 공격을 받아 사망하면 공격한 하수인을 소유자의 패로 되돌리고 비용을 {effects.returnAttacker.costIncrease} 증가시킨다."
+    "text": "{unidentified}. {taunt}. 공격을 받은 후 공격한 하수인을 소유자의 패로 되돌린다."
   },
   "principia-bewildering-phantom": {
     "name": "요새의 감시자들",

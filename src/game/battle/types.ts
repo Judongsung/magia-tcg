@@ -16,6 +16,7 @@ export interface TriggerContext {
   hostId?: number
   eventSourceId?: number
   branchTarget?: number | string
+  searchedCardIds?: number[]
 }
 
 export interface TriggerStep {

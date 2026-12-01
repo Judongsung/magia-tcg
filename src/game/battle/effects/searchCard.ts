@@ -34,14 +34,20 @@ function* searchGroups(player: BattlePlayer, effect: CardEffect) {
   if (pool.length) yield pool
 }
 
-function moveFoundCard(state: BattleState, owner: PlayerIndex, effect: CardEffect) {
-  for (const found of searchGroups(state.players[owner], effect)) {
+function moveFoundCard(state: BattleState, owner: PlayerIndex, effect: CardEffect, excluded?: number[]) {
+  const player = state.players[owner]
+
+  if (excluded?.length && !effect.replaceIfBoardFull && !emptySlots(player).length) return
+
+  for (const group of searchGroups(player, effect)) {
+    const found = excluded ? group.filter(entry => !excluded.includes(entry.instanceId)) : group
+
+    if (!found.length) continue
+
     const entry = found[found.length === 1 ? 0 : randomIndex(state, found.length)]
 
-    if (moveCard(state, owner, entry.instanceId, effect)) return true
+    if (moveCard(state, owner, entry.instanceId, effect)) return entry
   }
-
-  return false
 }
 
 export const searchCard: EffectHandler = {
@@ -53,15 +59,27 @@ export const searchCard: EffectHandler = {
 
     return effect.to !== CARD_ZONE.BOARD || Boolean(emptySlots(player).length || effect.replaceIfBoardFull)
   },
-  apply({ state, owner, effect }) {
-    const amount = effect.to === CARD_ZONE.BOARD ? 1 : effect.amount ?? 1
+  apply({ state, owner, effect, path, context }) {
+    const amount = effect.amount ?? 1
+    const searchedCardIds = context?.searchedCardIds
 
     for (let moved = 0; moved < amount; moved++) {
-      if (moveFoundCard(state, owner, effect)) continue
+      const entry = moveFoundCard(state, owner, effect, searchedCardIds)
 
-      if (moved === 0 && effect.fallbackDraw) drawCards(state, owner, effect.fallbackDraw)
+      if (!entry) {
+        if (moved === 0 && !searchedCardIds?.length && effect.fallbackDraw) drawCards(state, owner, effect.fallbackDraw)
 
-      break
+        return
+      }
+      if (effect.to !== CARD_ZONE.BOARD) continue
+      if (amount === 1) return
+
+      // Resume only after the pending summon has been placed.
+      return {
+        effects: [{ ...effect, amount: amount - 1 }],
+        path,
+        context: { ...context, searchedCardIds: [...searchedCardIds ?? [], entry.instanceId] },
+      }
     }
   },
 }

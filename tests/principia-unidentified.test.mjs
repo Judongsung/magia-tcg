@@ -82,26 +82,30 @@ test('자동방호기관은 방어 후 생존해야 공격자에게 추가 피�
   }
 })
 
-test('인형의 거리는 공격으로 사망하면 공격자를 같은 사본으로 되돌리고 사용 비용을 1 올린다', () => {
-  const { state, attacker, action } = defense('principia-doll-street', 5)
-  const next = applyBattleAction(state, 0, action)
-  const player = next.players[0]
-  const returned = player.hand.find(card => card.instanceId === attacker.instanceId)
-  const canSummon = () => legalBattleActions(next, 0).some(candidate =>
-    candidate.type === BATTLE_ACTION.SUMMON && candidate.instanceId === attacker.instanceId)
+test('인형의 거리는 공격 후 생존 여부에 관계없이 공격자를 원래 비용으로 돌려보낸다', () => {
+  for (const damage of [5, 6]) {
+    const { state, attacker, action } = defense('principia-doll-street', damage)
+    const defender = state.players[1].board[0]
 
-  assert.equal(next.players[1].board[0], null)
-  assert.equal(player.board[0], null)
-  assert.deepEqual(returned, { instanceId: attacker.instanceId, cardId: attacker.cardId, costAdjustment: 1 })
-  assert.equal(next.players[1].hand.some(card => card.instanceId === attacker.instanceId), false)
+    assert.equal(defender.attack, 0)
+    assert.equal(defender.health, 6)
 
-  player.mana = 1
-  assert.equal(canSummon(), false)
-  player.mana = 2
-  assert.equal(canSummon(), true)
+    const next = applyBattleAction(state, 0, action)
+    const player = next.players[0]
+    const returned = player.hand.find(card => card.instanceId === attacker.instanceId)
+
+    assert.equal(next.players[1].board[0]?.health ?? 0, 6 - damage)
+    assert.equal(player.board[0], null)
+    assert.deepEqual(returned, { instanceId: attacker.instanceId, cardId: attacker.cardId })
+    assert.equal(next.players[1].hand.some(card => card.instanceId === attacker.instanceId), false)
+
+    player.mana = 1
+    assert.ok(legalBattleActions(next, 0).some(candidate =>
+      candidate.type === BATTLE_ACTION.SUMMON && candidate.instanceId === attacker.instanceId))
+  }
 })
 
-test('인형의 거리는 공격자의 손패가 가득 차면 전장에 있는 공격자의 비용을 바꾸지 않는다', () => {
+test('인형의 거리는 공격자의 손패가 가득 차면 공격자를 전장에 남겨둔다', () => {
   const { state, action } = defense('principia-doll-street', 5)
   const player = state.players[0]
 
@@ -110,7 +114,6 @@ test('인형의 거리는 공격자의 손패가 가득 차면 전장에 있는 
   const next = applyBattleAction(state, 0, action)
 
   assert.equal(next.players[0].board[0].instanceId, action.attackerId)
-  assert.equal(next.players[0].board[0].costAdjustment, undefined)
   assert.equal(next.players[0].hand.length, BATTLE_RULES.HAND_LIMIT)
 })
 
@@ -151,4 +154,58 @@ test('유인은 덱과 무덤의 정체불명 하수인만 찾아 같은 사본�
   assert.deepEqual(next.players[0].deck, [unmatched])
   assert.deepEqual(next.players[0].graveyard, [lure])
   assert.deepEqual(applyBattleAction(state, 0, action), next)
+})
+
+test('불합리한 도시는 내 무덤의 정체불명 하수인만 최대 3마리 무작위로 부활시킨다', () => {
+  const unidentified = ['principia-mana-absorber', 'principia-mana-absorber', 'principia-doll-street', 'principia-building-fortress']
+
+  for (const { candidates, openSlots, expected } of [
+    { candidates: 4, openSlots: 4, expected: 3 },
+    { candidates: 4, openSlots: 2, expected: 2 },
+    { candidates: 2, openSlots: 4, expected: 2 },
+  ]) {
+    const state = scenario('principia-irrational-city')
+    const [player, opponent] = state.players
+    const [city] = player.hand
+    const entry = cardId => ({ cardId, instanceId: state.nextInstanceId++ })
+    const eligible = unidentified.slice(0, candidates).map(entry)
+    const unmatched = entry('emp-recruit')
+    const fromDeck = entry(unidentified[0])
+    const fromOpponent = entry(unidentified[0])
+
+    player.graveyard = [unmatched, ...eligible]
+    player.deck = [fromDeck]
+    opponent.graveyard = [fromOpponent]
+    for (let slot = 0; slot < player.board.length - openSlots; slot++) addUnit(state, 0, unmatched.cardId)
+
+    const cast = legalBattleActions(state, 0).find(action => action.type === BATTLE_ACTION.CAST && action.instanceId === city.instanceId)
+
+    assert.ok(cast)
+
+    function resolveCity() {
+      let next = applyBattleAction(state, 0, cast)
+
+      while (next.pendingSummon) {
+        const place = legalBattleActions(next, 0).find(action => action.type === BATTLE_ACTION.PLACE_SUMMON)
+
+        assert.ok(place)
+        next = applyBattleAction(next, 0, place)
+      }
+
+      return next
+    }
+
+    const next = resolveCity()
+    const revived = next.players[0].board.filter(unit => unit && unit.cardId !== unmatched.cardId)
+    const revivedIds = new Set(revived.map(unit => unit.instanceId))
+
+    assert.equal(revived.length, expected)
+    assert.equal(revivedIds.size, expected)
+    assert.ok(revived.every(unit => eligible.some(card => card.instanceId === unit.instanceId) && unit.concealedCost !== undefined))
+    assert.deepEqual(next.players[0].graveyard, [unmatched, ...eligible.filter(card => !revivedIds.has(card.instanceId)), city])
+    assert.deepEqual(next.players[0].deck, [fromDeck])
+    assert.deepEqual(next.players[1].graveyard, [fromOpponent])
+    assert.equal(next.players[0].mana, player.mana - 8)
+    assert.deepEqual(resolveCity(), next)
+  }
 })
