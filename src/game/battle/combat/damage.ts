@@ -77,16 +77,23 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
   const details = { source, targets: [cardSubject(side, unit)] }
 
   if (spread && unit.links?.length && !unit.tags.includes(COMBAT_TAGS.SHIELD)) {
-    const allies = board.filter(ally => ally && ally.health > 0 && unit.links!.includes(ally.instanceId)).slice(0, amount)
-    const remaining = amount - allies.length
+    const linked = unit.links
+    const recipients = board.filter((ally): ally is BattleUnit => ally !== null && ally.health > 0
+      && (ally === unit || linked.includes(ally.instanceId)))
+    const share = Math.floor(amount / recipients.length)
+    const remainder = amount % recipients.length
+    // Stable sorting keeps the leftmost slot first when current health is tied.
+    const extra = new Set(recipients.toSorted((left, right) => right.health - left.health).slice(0, remainder))
+    const damageShare = (recipient: BattleUnit) => share + Number(extra.has(recipient))
+    const allies = recipients.filter(recipient => recipient !== unit && damageShare(recipient) > 0)
 
-    if (allies.length && remaining < unit.health) {
+    if (allies.length) {
       let dealt = 0
 
-      recordBattleEvent(state, side, { kind: BATTLE_EVENT.LINK_SPREAD }, { source: cardSubject(side, unit), targets: allies.map(ally => cardSubject(side, ally!)) })
-      for (const ally of allies) dealt += dealDamage(state, owner, sourceId, ally!.instanceId, 1, kind, false)
+      recordBattleEvent(state, side, { kind: BATTLE_EVENT.LINK_SPREAD }, { source: cardSubject(side, unit), targets: allies.map(ally => cardSubject(side, ally)) })
+      for (const ally of allies) dealt += dealDamage(state, owner, sourceId, ally.instanceId, damageShare(ally), kind, false)
 
-      return dealt + dealDamage(state, owner, sourceId, target, remaining, kind, false)
+      return dealt + dealDamage(state, owner, sourceId, target, damageShare(unit), kind, false)
     }
   }
   if (kind !== DAMAGE_KIND.COMBAT && unit.tags.includes(COMBAT_TAGS.IMMUNE)) return 0

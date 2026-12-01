@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BATTLE_RULES } from '../src/constants/battle/rules.ts'
+import { BATTLE_RULES, COMBAT_TAGS } from '../src/constants/battle/rules.ts'
+import { dealDamage } from '../src/game/battle/combat/damage.ts'
+import { DAMAGE_KIND } from '../src/constants/battle/mechanics.ts'
 import { decks } from '../src/data/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
@@ -275,7 +277,7 @@ test('세리아 출전 후 적과 연결된 아군도 즉시 강화되며 세리
   assert.deepEqual([survivingAlly.attack, survivingAlly.health, survivingAlly.maxHealth], [1, 2, 2])
 })
 
-test('연결 분산은 치명상을 막을 수 있을 때만 적용하고 죽은 하수인의 연결을 제거한다', () => {
+test('연결은 원래 대상이 죽는 피해도 분산하고 사망한 하수인의 연결을 제거한다', () => {
   const state = scenario('neutral-missile')
   const guard = addUnit(state, 1, 'emp-guard')
   const ally = addUnit(state, 1, 'emp-guard')
@@ -292,8 +294,46 @@ test('연결 분산은 치명상을 막을 수 있을 때만 적용하고 죽은
   const lethal = applyBattleAction(state, 0, action)
 
   assert.equal(lethal.players[1].board[0], null)
-  assert.equal(lethal.players[1].board[1].health, 4)
+  assert.equal(lethal.players[1].board[1].health, 3)
   assert.deepEqual(lethal.players[1].board[1].links, [])
+})
+
+test('연결은 피해를 균등하게 나누고 현재 생명력과 화면 칸 순서로 나머지를 배정한다', () => {
+  const state = scenario('neutral-missile')
+  const target = addUnit(state, 1, 'emp-guard')
+  const leftAlly = addUnit(state, 1, 'emp-guard')
+  const rightAlly = addUnit(state, 1, 'emp-guard')
+  const indirect = addUnit(state, 1, 'emp-guard')
+  const enemy = addUnit(state, 0, 'emp-guard')
+
+  target.links = [rightAlly.instanceId, leftAlly.instanceId]
+  leftAlly.links = [target.instanceId, indirect.instanceId]
+  rightAlly.links = [target.instanceId, enemy.instanceId]
+  indirect.links = [leftAlly.instanceId]
+  enemy.links = [rightAlly.instanceId]
+  target.health = 2
+  leftAlly.health = leftAlly.maxHealth = 5
+  rightAlly.health = 3
+  rightAlly.maxHealth = 6
+
+  function hit(amount, change = () => {}, spread = true, recipient = target) {
+    const next = structuredClone(state)
+
+    change(next.players[1].board)
+    dealDamage(next, 0, enemy.instanceId, recipient.instanceId, amount, DAMAGE_KIND.EFFECT, spread)
+
+    return [...next.players[1].board.slice(0, 4), next.players[0].board[0]].map(unit => unit.health)
+  }
+
+  assert.deepEqual(hit(1), [2, 4, 3, 4, 4])
+  assert.deepEqual(hit(2), [2, 4, 2, 4, 4])
+  assert.deepEqual(hit(3), [1, 4, 2, 4, 4])
+  assert.deepEqual(hit(5), [1, 3, 1, 4, 4])
+  assert.deepEqual(hit(1, board => { board[2].health = 5 }), [2, 4, 5, 4, 4])
+  assert.deepEqual(hit(1, board => { board[0].health = board[0].maxHealth = 6 }), [5, 5, 3, 4, 4])
+  assert.deepEqual(hit(2, undefined, true, rightAlly), [1, 5, 2, 4, 4])
+  assert.deepEqual(hit(2, board => { board[0].tags.push(COMBAT_TAGS.SHIELD) }), [2, 5, 3, 4, 4])
+  assert.deepEqual(hit(2, undefined, false), [0, 5, 3, 4, 4])
 })
 
 test('황금검은 장비 개별 ID별로 영웅 직접 공격을 세고 세 번째 공격에 승리한다', () => {
