@@ -226,15 +226,15 @@
   },
   "suwume-blightguard": {
     "name": "부패의 호위충",
-    "text": "{taunt}. {onDeath}: 무작위 적 하수인에게 {poison}을 부여한다."
+    "text": "{taunt}. {onDeath}: 무작위 적 하수인에게 {poison}을 {effects.applyStatus.stacks} 부여한다."
   },
   "suwume-burst": {
     "name": "폭독",
-    "text": "적 하수인 하나를 선택한다. 그 하수인이 {poison} 상태라면 {explosivePoison}을 부여하고, 아니라면 {poison}을 부여한다. 그 후 그 하수인에게 {effects.damage.amount} 피해를 준다. {explosivePoison}에 걸린 하수인이 죽으면 조종자에게 사망 당시 {poison} 중첩만큼 피해를 준다."
+    "text": "적 하수인 하나를 선택한다. 그 하수인이 {poison} 상태라면 {explosivePoison}을 부여하고, 아니라면 {poison}을 {effects.applyStatus.stacks} 부여한다. 그 후 그 하수인에게 {effects.damage.amount} 피해를 준다. {explosivePoison}에 걸린 하수인이 죽으면 조종자에게 사망 당시 {poison} 중첩만큼 피해를 준다."
   },
   "suwume-cultist": {
     "name": "극소신의 신도",
-    "text": "{onDeath}: 무작위 적 하수인에게 {poison}을 부여한다."
+    "text": "{onDeath}: 무작위 적 하수인에게 {poison}을 {effects.applyStatus.stacks} 부여한다."
   },
   "suwume-divine-revelation": {
     "name": "극소신의 계시",
@@ -242,7 +242,7 @@
   },
   "suwume-drop": {
     "name": "미세한 독방울",
-    "text": "선택한 적에게 {effects.damage.amount} 피해를 주고 {poison}을 부여한다."
+    "text": "선택한 적에게 {effects.damage.amount} 피해를 주고 {poison}을 {effects.applyStatus.stacks} 부여한다."
   },
   "suwume-explosive-hunter": {
     "name": "폭독 사냥충",
@@ -250,7 +250,7 @@
   },
   "suwume-fragment": {
     "name": "극소신 스우메의 분신",
-    "text": "뽑을 때 자동으로 소환되고 카드를 {effects.draw.amount}장 더 뽑는다. {onEnter}: 소환자 전장의 모든 하수인에게 {poison}과 {lifestealPoison}을 부여한다. 이 {poison} 피해만큼 분신을 섞은 상대 영웅이 회복한다."
+    "text": "뽑을 때 자동으로 소환되고 카드를 {effects.draw.amount}장 더 뽑는다. {onEnter}: 소환자 전장의 모든 하수인에게 {lifestealPoison}을 부여하고 {poison}을 {effects.3.stacks} 부여한다. 이 {poison} 피해만큼 분신을 섞은 상대 영웅이 회복한다."
   },
   "suwume-god": {
     "name": "극소신 스우메",
@@ -258,19 +258,19 @@
   },
   "suwume-great-cycle": {
     "name": "만독대순환",
-    "text": "모든 적 하수인에게 {poison}을 부여하고 {poison} 중첩만큼 피해를 준다. 내 영웅을 {effects.heal.amount} 회복하고 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "모든 적 하수인에게 {poison}을 {effects.applyStatus.stacks} 부여하고 {poison} 중첩만큼 피해를 준다. 내 영웅을 {effects.heal.amount} 회복하고 카드 {effects.draw.amount}장을 뽑는다."
   },
   "suwume-inoculator": {
     "name": "독침 주입자",
-    "text": "{onPlay}: 선택한 적에게 {poison}을 부여한다."
+    "text": "{onPlay}: 선택한 적에게 {poison}을 {effects.applyStatus.stacks} 부여한다."
   },
   "suwume-larva": {
     "name": "스우메의 유충",
-    "text": "{onPlay}: 선택한 적에게 {poison}을 부여한다."
+    "text": "{onPlay}: 선택한 적에게 {poison}을 {effects.applyStatus.stacks} 부여한다."
   },
   "suwume-plague-matriarch": {
     "name": "만독의 모체",
-    "text": "{taunt}. {onPlay}: 모든 적 하수인에게 {poison}을 부여하고 {effects.damage.amount} 피해를 준다."
+    "text": "{taunt}. {onPlay}: 모든 적 하수인에게 {poison}을 {effects.applyStatus.stacks} 부여하고 {effects.damage.amount} 피해를 준다."
   },
   "suwume-plaguecaller": {
     "name": "역병을 부르는 자",
@@ -278,11 +278,11 @@
   },
   "suwume-poison-vessel": {
     "name": "독을 품은 제물",
-    "text": "{onPlay}: 자신에게 {poison}을 부여한다. {onDeath}: 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "{onPlay}: 자신에게 {poison}을 {effects.applyStatus.stacks} 부여한다. {onDeath}: 카드 {effects.draw.amount}장을 뽑는다."
   },
   "suwume-prolong": {
     "name": "독성의 연명",
-    "text": "{poison}된 적 하수인 하나에게 {poison}을 {effects.applyStatus.stacks}중첩 부여하고 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "{poison}된 적 하수인 하나에게 {poison}을 {effects.applyStatus.stacks} 부여하고 카드 {effects.draw.amount}장을 뽑는다."
   },
   "suwume-purge": {
     "name": "독성 정제",
@@ -290,11 +290,11 @@
   },
   "suwume-serpentia": {
     "name": "극소신의 사도, 세르펜티아",
-    "text": "{onPlay}: 모든 적 하수인에게 {poison}을 부여하고 {effects.damage.amount} 피해를 준다. {turnStart}: 모든 적 하수인에게 {poison}을 부여한다."
+    "text": "{onPlay}: 모든 적 하수인에게 {poison}을 {effects.0.stacks} 부여하고 {effects.damage.amount} 피해를 준다. {turnStart}: 모든 적 하수인에게 {poison}을 {effects.2.stacks} 부여한다."
   },
   "suwume-spread": {
     "name": "독의 확산",
-    "text": "모든 적 하수인에게 {poison}을 부여한다."
+    "text": "모든 적 하수인에게 {poison}을 {effects.applyStatus.stacks} 부여한다."
   },
   "suwume-toxic-ecosystem": {
     "name": "만독 생태계 조성",
@@ -305,11 +305,11 @@
   },
   "suwume-venom-bramble": {
     "name": "독가시 번데기",
-    "text": "{taunt}. 피해를 받을 때 피해를 준 하수인에게 {poison}을 부여한다."
+    "text": "{taunt}. 피해를 받을 때 피해를 준 하수인에게 {poison}을 {effects.applyStatus.stacks} 부여한다."
   },
   "suwume-venom-offering": {
     "name": "독액 공양",
-    "text": "선택한 아군 하수인에게 {poison}을 부여하고 카드 {effects.draw.amount}장을 뽑는다. 그 하수인이 이미 {poison}되어 있었다면 {effects.applyStatus.drawIfTargetAlreadyHasStatus.amount}장을 더 뽑는다."
+    "text": "선택한 아군 하수인에게 {poison}을 {effects.applyStatus.stacks} 부여하고 카드 {effects.draw.amount}장을 뽑는다. 그 하수인이 이미 {poison}되어 있었다면 {effects.applyStatus.drawIfTargetAlreadyHasStatus.amount}장을 더 뽑는다."
   },
   "suwume-venom-reflux": {
     "name": "독액 환류",
@@ -317,7 +317,7 @@
   },
   "suwume-venom-transfer": {
     "name": "독성 전이",
-    "text": "선택한 아군 하수인의 {poison}을 제거하고 {effects.repair.amount} 회복한다. 그 후 선택한 적에게 {poison}을 부여한다."
+    "text": "선택한 아군 하수인의 {poison}을 제거하고 {effects.repair.amount} 회복한다. 그 후 선택한 적에게 {poison}을 {effects.applyStatus.stacks} 부여한다."
   },
   "suwume-viper": {
     "name": "독니 사역마",
