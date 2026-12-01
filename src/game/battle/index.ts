@@ -1,150 +1,53 @@
-import { opponent, heroPowerInstanceId } from './players.ts'
+import { opponent } from './players.ts'
 import { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battle/events.ts'
-import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, MANA_TOKEN_ID, BATTLE_FIELD } from '../../constants/battle/rules.ts'
+import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, BATTLE_FIELD } from '../../constants/battle/rules.ts'
 import { TRIGGER } from '../../constants/cards/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import { heroes } from '../../data/heroes/index.ts'
+import { actionIndex, matchingActionGroup, powerSelections, type BattleActionGroup } from './actions.ts'
+import { resolveAttack } from './combat/combat.ts'
 import { automaticSelection, usesAutomaticChoices } from './resolution/autoChoice.ts'
-import { emptySlots } from './board/board.ts'
-import { effectiveCardCost } from './cardCost.ts'
-import { attackActions, resolveAttack } from './combat/combat.ts'
-import { conditionsMet } from './resolution/conditions.ts'
-import { effectSelections, planCardPlay, supportsCard, type CardPlayPlan } from './resolution/effectPlan.ts'
+import { remainingChoices } from './resolution/choicePlan.ts'
+import { planCardPlay, type CardPlayPlan } from './resolution/effectPlan.ts'
 import { resolveSummonPlacement, resumeChoice, runEffects } from './resolution/runEffects.ts'
 import { activateHeroPower, playEntry } from './resolution/play.ts'
-import { summonPlacementActions } from './effects/summon.ts'
 import { publishBoardEvent } from './hooks.ts'
 import { resolveMulligan } from './setup.ts'
 import { recordBattleEvent } from './history.ts'
-import type { BattleAction, BattleCard, BattleState, CaptureBattleCheckpoint, EffectSelections, PlayerIndex } from './types.ts'
+import type { BattleAction, BattleState, CaptureBattleCheckpoint, PlayerIndex } from './types.ts'
 
+export { legalBattleActions } from './actions.ts'
 export { createBattle } from './setup.ts'
 export type { BattleAction, BattleState, PlayerIndex } from './types.ts'
 
-const PLAY_ACTION = {
-  [CARD_TYPES.SPELL]: BATTLE_ACTION.CAST,
-  [CARD_TYPES.EQUIPMENT]: BATTLE_ACTION.EQUIP,
-  [CARD_TYPES.PROJECT]: BATTLE_ACTION.PROJECT,
-} as const
-
-function mulliganActions(hand: BattleCard[]): BattleAction[] {
-  const selections: number[][] = [[]]
-
-  for (const card of hand) selections.push(...selections.map(ids => [...ids, card.instanceId]))
-
-  return selections.map(replace => ({ type: BATTLE_ACTION.MULLIGAN, replace }))
-}
-
-function powerSelections(state: BattleState, owner: PlayerIndex) {
-  const player = state.players[owner]
-  const power = heroes.find(hero => hero.id === player.heroId)!.power
-
-  if (!power.effects.length || player.powerUsed || player.mana < power.cost || !conditionsMet(state, owner, power.conditions)) return []
-
-  return effectSelections(state, owner, heroPowerInstanceId(owner), power.effects)
-}
-
-function visiblePlans(state: BattleState, owner: PlayerIndex, plans: EffectSelections[]) {
-  return usesAutomaticChoices(state, owner) && plans.length ? [{}] : plans
-}
-
-export function legalBattleActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
-  return collectLegalActions(state, owner)
-}
-
-function collectLegalActions(state: BattleState, owner: PlayerIndex, cardPlans?: Map<number, CardPlayPlan>): BattleAction[] {
-  if (state.phase === BATTLE_PHASE.FINISHED) return []
-  if (state.pendingSummon) return summonPlacementActions(state, owner)
-  if (state.pendingChoice) {
-    return state.pendingChoice.owner === owner
-      ? state.pendingChoice.options.map(choices => ({ type: BATTLE_ACTION.SELECT_EFFECT, choices })) : []
-  }
-
-  const player = state.players[owner]
-  const actions: BattleAction[] = [{ type: BATTLE_ACTION.SURRENDER }]
-
-  if (state.phase === BATTLE_PHASE.MULLIGAN) {
-    if (!player.mulliganDone) actions.push(...mulliganActions(player.hand))
-
-    return actions
-  }
-  if (owner !== state.active) return actions
-
-  for (const entry of player.hand) {
-    const card = cardsById.get(entry.cardId)!
-
-    if (effectiveCardCost(entry, card, state, owner) > player.mana || !supportsCard(card)) continue
-    if (card.project && (player.project || player.board.filter(Boolean).length > (card.project.boardUnitLimit ?? Infinity))) continue
-    if (card.id === MANA_TOKEN_ID) {
-      actions.push({ type: BATTLE_ACTION.MANA_TOKEN, instanceId: entry.instanceId })
-      continue
-    }
-    const plan = planCardPlay(state, owner, card, entry.instanceId)
-
-    cardPlans?.set(entry.instanceId, plan)
-    for (const choices of visiblePlans(state, owner, plan.commitments)) {
-      const selection = Object.keys(choices).length ? { choices } : {}
-
-      if (card.type === CARD_TYPES.UNIT) {
-        for (const slot of emptySlots(player)) actions.push({ type: BATTLE_ACTION.SUMMON, instanceId: entry.instanceId, slot, ...selection })
-      } else {
-        const type = PLAY_ACTION[card.type]
-
-        actions.push({ type, instanceId: entry.instanceId, ...selection })
-      }
-    }
-  }
-
-  for (const choices of visiblePlans(state, owner, powerSelections(state, owner))) {
-    actions.push(Object.keys(choices).length ? { type: BATTLE_ACTION.POWER, choices } : { type: BATTLE_ACTION.POWER })
-  }
-
-  return [...actions, ...attackActions(state, owner), { type: BATTLE_ACTION.END_TURN }]
-}
-
-function sameSelections(left: EffectSelections = {}, right: EffectSelections = {}) {
-  const keys = Object.keys(left)
-
-  return keys.length === Object.keys(right).length && keys.every(key => left[key] === right[key])
-}
-
-function matchesAction(candidate: BattleAction, action: BattleAction) {
-  if (candidate.type !== action.type) return false
-  if (BATTLE_FIELD.REPLACE in candidate && BATTLE_FIELD.REPLACE in action) {
-    return candidate.replace.length === action.replace.length && candidate.replace.every(id => action.replace.includes(id))
-  }
-  if (BATTLE_FIELD.ATTACKER_ID in candidate && BATTLE_FIELD.ATTACKER_ID in action) return candidate.attackerId === action.attackerId && candidate.target === action.target
-  if (BATTLE_FIELD.INSTANCE_ID in candidate && BATTLE_FIELD.INSTANCE_ID in action && candidate.instanceId !== action.instanceId) return false
-  if (BATTLE_FIELD.SLOT in candidate && BATTLE_FIELD.SLOT in action && candidate.slot !== action.slot) return false
-
-  return sameSelections(BATTLE_FIELD.CHOICES in candidate ? candidate.choices : {}, BATTLE_FIELD.CHOICES in action ? action.choices : {})
-}
-
 export function applyBattleAction(state: BattleState, owner: PlayerIndex, action: BattleAction, capture?: CaptureBattleCheckpoint): BattleState {
-  const cardPlans = new Map<number, CardPlayPlan>()
+  const group = matchingActionGroup(state, owner, action)
 
-  if (!collectLegalActions(state, owner, cardPlans).some(candidate => matchesAction(candidate, action))) {
-    throw new Error(`Illegal battle action '${action.type}' for player ${owner} in ${state.phase}, turn ${state.turn}`)
-  }
+  if (!group) throw new Error(`Illegal battle action '${action.type}' for player ${owner} in ${state.phase}, turn ${state.turn}`)
 
-  const plan = BATTLE_FIELD.INSTANCE_ID in action ? cardPlans.get(action.instanceId) : undefined
-
-  return resolveLegalAction(state, owner, action, capture, plan)
+  return resolveLegalAction(state, owner, action, capture, group.cardPlan)
 }
 
-// Enumerate and validate candidates once, then resolve independent copies with a planning-only RNG.
-export function* previewBattleActions(state: BattleState, owner: PlayerIndex, simulationSeed: number, include: (action: BattleAction) => boolean) {
-  const simulation = { ...state, randomState: simulationSeed }
-  const cardPlans = new Map<number, CardPlayPlan>()
+export function previewBattleAction(state: BattleState, owner: PlayerIndex, simulationSeed: number, action: BattleAction,
+  group = matchingActionGroup(state, owner, action)) {
+  if (!group) return
 
-  for (const action of collectLegalActions(state, owner, cardPlans)) {
-    if (!include(action)) continue
+  return resolveLegalAction({ ...state, randomState: simulationSeed }, owner, action, undefined, group.cardPlan)
+}
 
-    const plan = BATTLE_FIELD.INSTANCE_ID in action ? cardPlans.get(action.instanceId) : undefined
+export function* previewBattleActions(state: BattleState, owner: PlayerIndex, simulationSeed: number, candidates: BattleAction[],
+  groups: BattleActionGroup[]) {
+  const ranked = candidates.flatMap(action => {
+    for (const [order, group] of groups.entries()) {
+      const index = actionIndex(group, action)
 
-    yield { action, next: resolveLegalAction(simulation, owner, action, undefined, plan) }
-  }
+      if (index !== undefined) return [{ action, group, order, index }]
+    }
+
+    return []
+  })
+
+  ranked.sort((left, right) => left.order - right.order || Number(left.index - right.index))
+  for (const { action, group } of ranked) yield { action, next: previewBattleAction(state, owner, simulationSeed, action, group)! }
 }
 
 type ActionByType = { [Action in BattleAction as Action['type']]: Action }
@@ -159,12 +62,10 @@ function resolveCardPlay(next: BattleState, owner: PlayerIndex, action: Extract<
   const entry = player.hand.find(card => card.instanceId === action.instanceId)!
   const card = cardsById.get(entry.cardId)!
   const committed = BATTLE_FIELD.CHOICES in action ? action.choices ?? {} : {}
-  const plan = cardPlan ?? planCardPlay(next, owner, card, entry.instanceId)
   const automatic = usesAutomaticChoices(next, owner)
+  const plan = cardPlan ?? planCardPlay(next, owner, card, entry.instanceId, automatic)
   const choices = automatic ? automaticSelection(next, plan.plans) : committed
-  const options = automatic || !plan.hasDeferredChoices ? [] : plan.plans
-    .filter(selection => Object.entries(committed).every(([key, value]) => selection[key] === value))
-    .map(selection => Object.fromEntries(Object.entries(selection).filter(([key]) => !Object.hasOwn(committed, key))))
+  const options = plan.hasDeferredChoices ? remainingChoices(plan.plans, committed) : null
 
   playEntry(next, owner, entry, choices, BATTLE_FIELD.SLOT in action ? action.slot : undefined, options)
 }

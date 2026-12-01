@@ -5,6 +5,8 @@ import { decks } from '../../data/decks/index.ts'
 import type { TutorialChapter, TutorialStep } from '../../data/tutorial/chapters.ts'
 import { placeUnit } from '../battle/board/board.ts'
 import { createBattle } from '../battle/setup.ts'
+import { battleActionGroups, type BattleActionGroup } from '../battle/actions.ts'
+import { requireChoiceValue } from '../battle/resolution/choicePlan.ts'
 import type { BattleAction, BattleState } from '../battle/types.ts'
 import type { BattleDecks } from '../decks/definition.ts'
 
@@ -39,7 +41,7 @@ export function createTrainingBattle(chapter: TutorialChapter) {
   return state
 }
 
-export function matchesTrainingStep(state: BattleState, step: TutorialStep, action: BattleAction) {
+function matchesTrainingSource(state: BattleState, step: TutorialStep, action: BattleAction) {
   if (step.action === TUTORIAL_WIN_ACTION || step.action === BATTLE_ACTION.ATTACK) {
     return action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET
   }
@@ -49,11 +51,26 @@ export function matchesTrainingStep(state: BattleState, step: TutorialStep, acti
 
   const card = state.players[0].hand.find(entry => entry.instanceId === action.instanceId)
 
-  if (card?.cardId !== step.cardId) return false
-  if (step.targetOwner === undefined) return true
+  return card?.cardId === step.cardId
+}
+
+export function matchesTrainingStep(state: BattleState, step: TutorialStep, action: BattleAction) {
+  if (!matchesTrainingSource(state, step, action)) return false
+  if (!(BATTLE_FIELD.CARD_ID in step) || step.targetOwner === undefined) return true
 
   const board = state.players[step.targetOwner].board
   const targets = BATTLE_FIELD.CHOICES in action ? Object.values(action.choices ?? {}) : []
 
   return targets.some(id => board.some(unit => unit?.instanceId === id))
+}
+
+export function* trainingActionGroups(state: BattleState, step: TutorialStep): Generator<BattleActionGroup> {
+  const targets = BATTLE_FIELD.CARD_ID in step && step.targetOwner !== undefined
+    ? new Set(state.players[step.targetOwner].board.flatMap(unit => unit ? [unit.instanceId] : [])) : undefined
+
+  for (const group of battleActionGroups(state, 0, action => matchesTrainingSource(state, step, action))) {
+    const choices = targets ? requireChoiceValue(group.choices, targets) : group.choices
+
+    if (choices && group.actions.length) yield { ...group, choices }
+  }
 }

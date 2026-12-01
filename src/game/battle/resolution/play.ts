@@ -19,15 +19,16 @@ import { plannedTargets, recordBattleEvent } from '../history.ts'
 import type { BattleCard, BattleState, EffectSelections, PlayerIndex } from '../types.ts'
 import { detach } from '../board/zones.ts'
 import { planSteps } from './planSteps.ts'
+import { nextChoices, type ChoicePlan } from './choicePlan.ts'
 
 const CLUE_RECORD_ID = 'neutral-clue-record'
 
-export function playEntry(state: BattleState, owner: PlayerIndex, source: BattleCard, choices: EffectSelections = {}, slot?: number, options: EffectSelections[] = []) {
+export function playEntry(state: BattleState, owner: PlayerIndex, source: BattleCard, choices: EffectSelections = {}, slot?: number, options: ChoicePlan = null) {
   const player = state.players[owner]
   const card = cardsById.get(source.cardId)!
   const handIndex = player.hand.findIndex(entry => entry.instanceId === source.instanceId)
   const trigger = { kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger: TRIGGER.PLAY } as const
-  const awaitingCard = options.some(option => Object.keys(option).length > 0)
+  const awaitingCard = options !== null && nextChoices(options).options.length > 0
   const steps = awaitingCard ? [] : planSteps(state, trigger, choices)
   const cost = effectiveCardCost(source, card, state, owner)
 

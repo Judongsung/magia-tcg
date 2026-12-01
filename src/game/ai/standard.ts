@@ -6,7 +6,8 @@ import { CARD_TAG } from '../../constants/cards/definition.ts'
 import { EFFECT, TRIGGER } from '../../constants/cards/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { effectiveCardCost } from '../battle/cardCost.ts'
-import { legalBattleActions, previewBattleActions } from '../battle/index.ts'
+import { actionAt, actionGroupSize, battleActionGroups, type BattleActionGroup } from '../battle/actions.ts'
+import { previewBattleAction, previewBattleActions } from '../battle/index.ts'
 import type { BattleAction, BattleState, BattleUnit, PlayerIndex } from '../battle/types.ts'
 import { evaluatePosition } from './evaluate.ts'
 import { chooseMulligan } from './mulligan.ts'
@@ -47,13 +48,13 @@ function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions: Battl
   let first: BattleAction | undefined
 
   for (const unit of attackers) {
-    const preview = previewBattleActions(position, owner, position.randomState, action =>
-      action.type === BATTLE_ACTION.ATTACK && action.attackerId === unit.instanceId && action.target === HERO_TARGET).next()
+    const action: BattleAction = { type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: HERO_TARGET }
+    const preview = previewBattleAction(position, owner, position.randomState, action)
 
-    if (preview.done) continue
+    if (!preview) continue
 
-    first ??= preview.value.action
-    position = preview.value.next
+    first ??= action
+    position = preview
     if (position.result?.winner === owner) return first
   }
 }
@@ -63,34 +64,27 @@ export function decisionOwner(state: BattleState): PlayerIndex {
 }
 
 // Share the preview budget among cards, attackers and powers so one combinatorial spell cannot crowd out the rest.
-function shortlist(actions: BattleAction[]) {
-  const groups = new Map<string, BattleAction[]>()
+function shortlist(groups: BattleActionGroup[]) {
+  if (!groups.length) return []
 
-  for (const action of actions) {
-    if (action.type === BATTLE_ACTION.END_TURN || action.type === BATTLE_ACTION.SURRENDER) continue
+  const limit = Math.max(1, Math.floor(SCORE.MAX_PREVIEWS / groups.length))
+  const selected = new Map<string, BattleAction>()
 
-    const source = BATTLE_FIELD.INSTANCE_ID in action ? action.instanceId : BATTLE_FIELD.ATTACKER_ID in action ? action.attackerId : ''
-    const key = action.type + source
-    const group = groups.get(key)
-
-    if (group) group.push(action)
-    else groups.set(key, [action])
-  }
-
-  const limit = Math.max(1, Math.floor(SCORE.MAX_PREVIEWS / groups.size))
-  const selected = new Set<string>()
-
-  for (const group of groups.values()) {
-    const count = Math.min(limit, group.length)
+  for (const group of groups) {
+    const size = actionGroupSize(group)
+    const count = size > BigInt(limit) ? limit : Number(size)
+    const intervals = BigInt(Math.max(1, count - 1))
 
     for (let index = 0; index < count; index++) {
-      const position = Math.round(index * (group.length - 1) / Math.max(1, count - 1))
+      const offset = BigInt(index) * (size - 1n)
+      const position = (offset * 2n + intervals) / (intervals * 2n)
+      const action = actionAt(group, position)!
 
-      selected.add(JSON.stringify(group[position]))
+      selected.set(JSON.stringify(action), action)
     }
   }
 
-  return selected
+  return [...selected.values()]
 }
 
 function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy) {
@@ -102,9 +96,10 @@ function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strateg
   }
 
   // Compare the completed outcomes using only the simulation's offers and RNG.
+  const groups = [...battleActionGroups(state, owner)]
   let best = -Infinity
 
-  for (const { next } of previewBattleActions(state, owner, state.randomState, () => true)) {
+  for (const { next } of previewBattleActions(state, owner, state.randomState, shortlist(groups), groups)) {
     best = Math.max(best, evaluatePosition(next, owner, profile))
   }
 
@@ -120,29 +115,31 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
 
   const own = state.players[owner]
   const holding = new Set(own.board.flatMap(unit => unit && holdsPosition(unit) ? [unit.instanceId] : []))
-  const actions = legalBattleActions(state, owner)
+  const groups = [...battleActionGroups(state, owner)].filter(group => actionGroupSize(group))
+  const attacks = groups.flatMap(group => group.actions.filter(action => action.type === BATTLE_ACTION.ATTACK))
   const { view, simulationSeed } = planningPosition(state, owner)
-  const winningAttack = holding.size ? winningHeroAttack(view, owner, actions, holding) : undefined
+  const winningAttack = holding.size ? winningHeroAttack(view, owner, attacks, holding) : undefined
 
   if (winningAttack) return winningAttack
 
-  const legal = actions.filter(action =>
-    action.type !== BATTLE_ACTION.ATTACK || !holding.has(action.attackerId))
+  const legal = groups.filter(({ actions: [action] }) => action.type !== BATTLE_ACTION.SURRENDER &&
+    (action.type !== BATTLE_ACTION.ATTACK || !holding.has(action.attackerId)))
   const profile = strategyFor(own.deckId)
   const enemy = state.players[opponent(owner)]
-  const facePower = legal.reduce((total, action) => {
-    if (action.type !== BATTLE_ACTION.ATTACK || action.target !== HERO_TARGET) return total
+  const facePower = attacks.reduce((total, action) => {
+    if (action.type !== BATTLE_ACTION.ATTACK || action.target !== HERO_TARGET || holding.has(action.attackerId)) return total
 
     const attacker = own.board.find(unit => unit?.instanceId === action.attackerId)!
 
     return total + attacker.attack
   }, 0)
-  const candidates = shortlist(legal)
-  let best: BattleAction | undefined = legal.find(action => action.type === BATTLE_ACTION.END_TURN)
+  const candidates = shortlist(legal.filter(group => group.actions[0].type !== BATTLE_ACTION.END_TURN))
+  const previews = [...battleActionGroups(view, owner)]
+  let best = legal.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
   let bestScore = best ? evaluatePosition(view, owner, profile) : -Infinity
   let openingProject: { action: BattleAction; score: number } | undefined
 
-  for (const { action, next } of previewBattleActions(view, owner, simulationSeed, candidate => candidates.has(JSON.stringify(candidate)))) {
+  for (const { action, next } of previewBattleActions(view, owner, simulationSeed, candidates, previews)) {
     if (next.result?.winner === owner) return action
 
     let score = scoreAfterPlay(next, owner, profile)
@@ -173,5 +170,5 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
 
   if (best?.type === BATTLE_ACTION.MANA_TOKEN && openingProject) return openingProject.action
 
-  return best ?? legal.find(action => action.type !== BATTLE_ACTION.SURRENDER)
+  return best ?? (legal[0] && actionAt(legal[0], 0n))
 }

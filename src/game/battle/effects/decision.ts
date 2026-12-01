@@ -2,7 +2,7 @@ import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { TRIGGER } from '../../../constants/cards/effects.ts'
 import { automaticSelection, usesAutomaticChoices } from '../resolution/autoChoice.ts'
 import type { EffectContext } from './types.ts'
-import type { EffectSelections } from '../types.ts'
+import { choiceOptions } from '../resolution/choicePlan.ts'
 
 export function effectDecision(context: EffectContext, key: string, candidates: (string | number)[], continuation = context.effect) {
   const { state, owner, source, choices, path, targetIds, secondaryIds } = context
@@ -10,7 +10,7 @@ export function effectDecision(context: EffectContext, key: string, candidates: 
   if (!candidates.length) return undefined
   if (choices[key] !== undefined) return choices[key]
 
-  const options: EffectSelections[] = candidates.map(value => ({ [key]: value }))
+  const options = choiceOptions(key, candidates)
 
   if (usesAutomaticChoices(state, owner)) return automaticSelection(state, options)[key]
 
