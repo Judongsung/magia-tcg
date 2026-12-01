@@ -29,13 +29,13 @@ test('독가시 번데기는 번역된 이름 대신 명시된 키워드 ID로 �
   const keywords = { ...text.keywords, poison: { ...text.keywords.poison, name: '독성' } }
   const copy = render(card, keywords)
 
-  assert.equal(copy.text, '도발. 피해를 받을 때 피해를 준 하수인에게 독성을 부여한다.')
+  assert.equal(copy.text, '도발. 피해를 받을 때 피해를 준 하수인에게 독성을 1 부여한다.')
   assert.deepEqual(copy.keywordIds, ['taunt', 'poison'])
   assert.deepEqual(copy.textParts, [
     { keywordId: 'taunt', name: '도발' },
     '. 피해를 받을 때 피해를 준 하수인에게 ',
     { keywordId: 'poison', name: '독성' },
-    '을 부여한다.',
+    '을 ', '1', ' 부여한다.',
   ])
   assert.deepEqual(cardKeywords(card, text, ['taunt', 'shield']).map(keyword => keyword.id), ['taunt', 'poison', 'shield'])
   assert.deepEqual(resolveAbilityText({ name: '', text: '중독' }, card, keywords, card.id).keywordIds, [])
