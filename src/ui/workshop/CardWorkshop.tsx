@@ -30,17 +30,17 @@ import { CardArtworkField } from './CardArtworkField.tsx'
 import { CardWorkshopDialog } from './CardWorkshopDialog.tsx'
 import { OfficialIdField } from './OfficialIdField.tsx'
 import { useWorkshopDraft } from './useWorkshopDraft.ts'
+import { useWorkshopSave, workshopSaveError, type WorkshopPublisher } from './useWorkshopSave.ts'
 import './card-workshop.css'
 
 interface CardWorkshopProps {
   text: GameText
   onBack: () => void
   onBackToTitle: () => void
-  publish?: (source: CardSource, id: string) => Promise<void>
+  publish?: WorkshopPublisher<CardSource>
 }
 
 const CARD_NAME_PLACEHOLDER = '{name}'
-const STORAGE_QUOTA_ERROR = 'QuotaExceededError'
 
 export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }: CardWorkshopProps) {
   const labels = baseText.workshop
@@ -60,7 +60,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const { draft: selected, open, edit, navigate, pendingNavigation, cancelNavigation, confirmNavigation } = useWorkshopDraft(createCardDraft)
   const [deleting, setDeleting] = useState(false)
   const [transferringImage, setTransferringImage] = useState(false)
-  const [publishing, setPublishing] = useState(false)
+  const { persist, publishing } = useWorkshopSave(publish)
   const [officialSuffix, setOfficialSuffix] = useState('')
   const [hovered, setHovered] = useState<(CardHoverTarget & { text: GameText }) | null>(null)
   const dismissCardPreview = useCallback(() => setHovered(null), [])
@@ -84,10 +84,6 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
 
   function draftName(draft: CardDraft) {
     return draft.name.trim() || labels.newCard
-  }
-
-  function storageErrorMessage(error: unknown, fallback: string) {
-    return error instanceof DOMException && error.name === STORAGE_QUOTA_ERROR ? labels.artSaveQuota : fallback
   }
 
   function clearMessage() {
@@ -129,26 +125,20 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     const card = { ...selected, name: draftName(selected) }
 
     try {
-      if (publish) {
-        if (!officialId) return false
+      const cards = await persist(() => saveWorkshopCard(card), officialId, () => ({
+        type: DEVELOPMENT_UPDATE.CARD, definition: draftCardDefinition(card), copy: { ...preview.source, name: card.name },
+      }))
 
-        setPublishing(true)
-        await publish({ type: DEVELOPMENT_UPDATE.CARD, definition: draftCardDefinition(card), copy: { ...preview.source, name: card.name } }, officialId)
-        setStorage(previous => ({ ...previous, message: text.development.saved }))
-      } else {
-        setStorage({ ...storage, cards: saveWorkshopCard(card), message: labels.saved })
-      }
+      setStorage(previous => ({ ...previous, cards: cards ?? previous.cards, message: publish ? text.development.saved : labels.saved }))
       open(card)
 
       return true
     } catch (error) {
       console.error('Could not save workshop card', card.id, error)
 
-      setStorage({ ...storage, message: publish && error instanceof Error ? error.message : storageErrorMessage(error, labels.saveError) })
+      setStorage(previous => ({ ...previous, message: workshopSaveError(error, labels.saveError, labels.artSaveQuota, Boolean(publish)) }))
 
       return false
-    } finally {
-      if (publish) setPublishing(false)
     }
   }
 
@@ -191,7 +181,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       if (added) open(card)
     } catch (error) {
       console.error('Could not import workshop card image', error)
-      setStorage(previous => ({ ...previous, message: storageErrorMessage(error, labels.importCardImageError) }))
+      setStorage(previous => ({ ...previous, message: workshopSaveError(error, labels.importCardImageError, labels.artSaveQuota) }))
     } finally {
       setTransferringImage(false)
     }
@@ -211,7 +201,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       return true
     } catch (error) {
       console.error('Could not delete workshop card', savedCard.id, error)
-      setStorage({ ...storage, message: labels.deleteError })
+      setStorage(previous => ({ ...previous, message: workshopSaveError(error, labels.deleteError, labels.artSaveQuota) }))
 
       return false
     }
@@ -222,7 +212,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       setStorage({ ...storage, cards: setWorkshopCardIncluded(cardId, included), message: '' })
     } catch (error) {
       console.error('Could not update workshop card availability', cardId, error)
-      setStorage(previous => ({ ...previous, message: storageErrorMessage(error, labels.saveError) }))
+      setStorage(previous => ({ ...previous, message: workshopSaveError(error, labels.saveError, labels.artSaveQuota) }))
     }
   }
 
