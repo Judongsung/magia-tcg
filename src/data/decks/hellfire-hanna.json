@@ -3,7 +3,6 @@
   "faction": "tower",
   "heroId": "hero-hanna",
   "systemOpponent": true,
-  "hellfireOpponent": true,
   "cards": [
     {
       "cardId": "hanna-backstage-prison",

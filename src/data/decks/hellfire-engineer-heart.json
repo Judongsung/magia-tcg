@@ -3,7 +3,6 @@
   "faction": "principia",
   "heroId": "hero-huxley",
   "systemOpponent": true,
-  "hellfireOpponent": true,
   "cards": [
     {
       "cardId": "principia-engineer-heart-stage",

@@ -1,0 +1,40 @@
+{
+  "id": "adventure-first-pyeonggang",
+  "heroId": "hero-pyeonggang",
+  "faction": "empire",
+  "strategyId": "deck-empire",
+  "cards": [
+    {
+      "cardId": "emp-recruit",
+      "count": 1
+    },
+    {
+      "cardId": "emp-formation-trainee",
+      "count": 2
+    },
+    {
+      "cardId": "emp-guard",
+      "count": 2
+    },
+    {
+      "cardId": "emp-smith",
+      "count": 2
+    },
+    {
+      "cardId": "emp-rider",
+      "count": 2
+    },
+    {
+      "cardId": "emp-blade",
+      "count": 2
+    },
+    {
+      "cardId": "emp-guard-rotation",
+      "count": 2
+    },
+    {
+      "cardId": "emp-command",
+      "count": 2
+    }
+  ]
+}

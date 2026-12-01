@@ -1,9 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { developOpponentDecks } from './scripts/development/opponentDecks.node.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
   build: { sourcemap: 'inline' },
-  plugins: [react()],
+  plugins: [react(), developOpponentDecks()],
 })

@@ -18,11 +18,14 @@ interface DeckSidebarProps {
   deckDetails?: ReactNode
   showPower?: boolean
   hideCards?: boolean
+  cardLimit?: number | null
   definitions?: ReadonlyMap<string, CardDefinition>
 }
 
-export function DeckSidebar({ deck, sideLabel, text, onRemove, nameField, deckDetails, showPower, hideCards, definitions }: DeckSidebarProps) {
-  const quantity = onRemove ? `${deckSize(deck.cards)} / ${DECK_LIMITS[DECK_ISSUES.SIZE]}` : undefined
+export function DeckSidebar({ deck, sideLabel, text, onRemove, nameField, deckDetails,
+  showPower, hideCards, cardLimit = DECK_LIMITS[DECK_ISSUES.SIZE], definitions }: DeckSidebarProps) {
+  const count = deckSize(deck.cards)
+  const quantity = onRemove ? (cardLimit === null ? String(count) : `${count} / ${cardLimit}`) : undefined
 
   return (
     <aside className="deck-sidebar" aria-label={sideLabel}>

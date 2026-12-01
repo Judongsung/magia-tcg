@@ -6,7 +6,7 @@ import type { BattleAction, BattlePlayer } from '../battle/types.ts'
 import { strategyFor } from './strategy.ts'
 
 export function chooseMulligan(player: BattlePlayer): Extract<BattleAction, { type: typeof BATTLE_ACTION.MULLIGAN }> {
-  const profile = strategyFor(player.deckId)
+  const profile = strategyFor(player.strategyId ?? player.deckId)
   const rules = profile.mulligan
   const hand = player.hand.map(entry => cardsById.get(entry.cardId)!)
   const ids = hand.map(card => card.id)

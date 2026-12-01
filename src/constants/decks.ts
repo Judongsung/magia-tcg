@@ -18,7 +18,7 @@ export const DECK_DIFFICULTY = {
   HELLFIRE: 'hellfire',
 } as const
 
-export const DECK_MODE = { STANDARD: 'standard', ADVENTURE: 'adventure' } as const
+export const DECK_MODE = { STANDARD: 'standard', ADVENTURE: 'adventure', OPPONENT: 'opponent' } as const
 
 export const DECK_ISSUES = {
   SIZE: 'size',

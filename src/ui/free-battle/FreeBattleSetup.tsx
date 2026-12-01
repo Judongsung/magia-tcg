@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DECK_DIFFICULTY } from '../../constants/decks.ts'
+import { DECK_DIFFICULTY, DECK_MODE } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
 import { factionOrder, playableHeroesByFaction, workshopHeroesByFaction } from '../shared/factionOrder.ts'
@@ -67,7 +67,7 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart }: {
 
     return !hero?.opponentOnly && (isUserDeck(deck) || (hero && deck.official && !deck.retiredOfficial))
   })
-  const opponentDecks = library.filter(deck => deck.aiOpponent || deck.systemOpponent)
+  const opponentDecks = library.filter(deck => deck.systemOpponent ? deck.hellfireOpponent : deck.aiOpponent)
   const [selection, setSelection] = useState<{ ids: FreeBattleDeckSelection; storageFailed: boolean }>(() => {
     try {
       return { ids: loadDeckSelection(), storageFailed: false }
@@ -84,7 +84,8 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart }: {
   const playerHero = heroes.find(hero => hero.id === player?.heroId)
   const opponentHero = heroes.find(hero => hero.id === opponent?.heroId)
   const matchDecks: BattleDecks | undefined = player && opponent && playerHero && opponentHero
-    && isCompleteDeck(player.cards, player.faction, definitions) && isCompleteDeck(opponent.cards, opponent.faction, definitions)
+    && isCompleteDeck(player.cards, player.faction, definitions)
+    && isCompleteDeck(opponent.cards, opponent.faction, definitions, opponent.systemOpponent ? DECK_MODE.OPPONENT : DECK_MODE.STANDARD)
     ? [player, opponent] : undefined
   const [side, setSide] = useState<Side>(DECK_SIDE.PLAYER)
   const [screen, setScreen] = useState<(typeof SETUP_VIEW)[keyof typeof SETUP_VIEW]>(SETUP_VIEW.MATCH)

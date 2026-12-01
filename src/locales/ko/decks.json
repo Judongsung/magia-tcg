@@ -1,4 +1,19 @@
 {
+  "adventure-first-pyeonggang": {
+    "name": "황녀 평강: 선봉대",
+    "archetypeTags": ["제국"],
+    "playstyle": "제국 하수인을 전개하고 전열을 강화합니다."
+  },
+  "adventure-second-aurelio": {
+    "name": "기술자 아우렐리오: 기계 부대",
+    "archetypeTags": ["프린키피아"],
+    "playstyle": "기계를 전개하며 기술 단계를 올립니다."
+  },
+  "adventure-elite-niels-bohr": {
+    "name": "탐정 닐스 보어의 덱",
+    "archetypeTags": ["중립", "단서"],
+    "playstyle": "단서 기록을 생성하고 탐정 카드의 효과를 연계합니다."
+  },
   "deck-empire": {
     "name": "황녀 평강: 철벽 전열",
     "archetypeTags": [

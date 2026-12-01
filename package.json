@@ -20,6 +20,10 @@
       "node": "./src/data/adventure/starting-decks/files.node.ts",
       "default": "./src/data/adventure/starting-decks/files.vite.ts"
     },
+    "#adventure-opponent-decks": {
+      "node": "./src/data/adventure/opponent-decks/files.node.ts",
+      "default": "./src/data/adventure/opponent-decks/files.vite.ts"
+    },
     "#locale-files": {
       "node": "./src/locales/files.node.ts",
       "default": "./src/locales/files.vite.ts"

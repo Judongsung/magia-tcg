@@ -18,7 +18,8 @@ function createPlayer(deck: BattleDeck, owner: PlayerIndex): BattlePlayer {
 
   const validDeck = DECK_FIELD.MODE in deck && deck.mode === DECK_MODE.ADVENTURE
     ? isAdventureBattleDeck(deck.cards, deck.faction, cardsById, handBonus)
-    : isCompleteDeck(deck.cards, deck.faction, cardsById)
+    : isCompleteDeck(deck.cards, deck.faction, cardsById,
+      owner === 1 && 'systemOpponent' in deck && deck.systemOpponent ? DECK_MODE.OPPONENT : DECK_MODE.STANDARD)
 
   if (!hero || hero.faction !== deck.faction || !validDeck) {
     throw new Error(`Invalid battle deck: ${deck.id}`)
@@ -30,6 +31,7 @@ function createPlayer(deck: BattleDeck, owner: PlayerIndex): BattlePlayer {
 
   return {
     deckId: deck.id,
+    ...(deck.strategyId && { strategyId: deck.strategyId }),
     heroId: hero.id,
     health: maxHealth,
     maxHealth,

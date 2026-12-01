@@ -5,6 +5,7 @@ import { BATTLE_END_REASON } from '../src/constants/battle/rules.ts'
 import { DECK_MODE } from '../src/constants/decks.ts'
 import { ACT_ONE_ENCOUNTERS } from '../src/data/adventure/encounters.ts'
 import { loadAdventureSave, writeAdventureSave } from '../src/data/adventure/save.ts'
+import { opponentDecks } from '../src/data/decks/opponents.ts'
 import { encounterDeck } from '../src/game/adventure/encounter.ts'
 import { chooseAdventureReward, finishAdventureBattle, startAdventureRewards } from '../src/game/adventure/rewards.ts'
 import { createBattle } from '../src/game/battle/index.ts'
@@ -59,8 +60,9 @@ test('전투 체크포인트에서 같은 멀리건을 복원하고 다른 저�
 test('기존 아브라함 보스전 저장본은 덱과 시드를 보존하며 NPC 영웅으로 복원한다', context => {
   useTestStorage(context)
   const lead = startAdventureRewards('hero-virgil', 44)
-  const boss = ACT_ONE_ENCOUNTERS.at(-1)
-  const opponent = encounterDeck(boss)
+  const source = opponentDecks.find(deck => deck.id === 'hellfire-abraham')
+  const { id, heroId, faction, cards } = source
+  const opponent = { id, heroId, faction, cards, mode: DECK_MODE.ADVENTURE, maxHealth: 30 }
   const run = { ...chooseAdventureReward(chooseAdventureReward(lead, []), []), battlesWonThisAct: ACT_ONE_ENCOUNTERS.length - 1 }
   const battle = { seed: 1234, opponent: { ...opponent, heroId: 'hero-seria-weaver' } }
   const token = writeAdventureSave({ run, battle }, null)
