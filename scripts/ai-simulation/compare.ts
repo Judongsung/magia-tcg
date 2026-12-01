@@ -3,7 +3,8 @@ import { join, resolve } from 'node:path'
 import { AI_SETTINGS, BEAM_SETTINGS, EVALUATION_WEIGHTS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
 import { isValidSeed, NONZERO_SEED } from '../../src/game/battle/random.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
-import { readRun, saveMatch, startLog } from './logs.ts'
+import { decks as presets } from '../../src/data/decks/index.ts'
+import { createRunDirectory, readRun, saveMatch, startLog } from './logs.ts'
 import { simulateMatch } from './match.ts'
 import { FIRST, targetSlot } from './seating.ts'
 
@@ -98,17 +99,49 @@ export function pairedResults(baseline: Points[], candidate: Points[]) {
 export function compareWeights(source: string, candidateFile?: string) {
   const candidates = candidateFile ? parseVariants(JSON.parse(readFileSync(candidateFile, 'utf8'))) : DEFAULT_VARIANTS
 
-  compareVariants(source, BASELINE, candidates)
+  compareVariants(readRun(source), BASELINE, candidates, source)
 }
 
 export function compareSearch(source: string) {
-  compareVariants(source, { ...BASELINE, search: SEARCH_POLICY.STANDARD }, [
+  compareVariants(readRun(source), { ...BASELINE, search: SEARCH_POLICY.STANDARD }, [
     { name: SEARCH_POLICY.BEAM, search: SEARCH_POLICY.BEAM, weights: {} },
-  ])
+  ], source)
 }
 
-function compareVariants(source: string, reference: Variant, candidates: Variant[]) {
-  const { decks, schedule, commit } = readRun(source)
+const SUITE_DECKS = ['deck-empire', 'hellfire-engineer-heart', 'hellfire-hanna', 'hellfire-joshua']
+const SUITE_SEED = 73
+const SUITE_FILE = 'suite.json'
+
+export function compareDeckSuite(seeds = [SUITE_SEED]) {
+  validationSeeds(seeds)
+
+  const decks = SUITE_DECKS.map(id => {
+    const deck = presets.find(entry => entry.id === id)
+
+    if (!deck) throw new Error(`Missing suite deck: ${id}`)
+
+    return deck
+  })
+  const directory = createRunDirectory()
+  const runs = []
+  const reference = { name: SEARCH_POLICY.BEAM, search: SEARCH_POLICY.BEAM, weights: {} }
+  const variants = [SEARCH_POLICY.STANDARD, SEARCH_POLICY.FOLLOWUPS, SEARCH_POLICY.SAMPLING]
+    .map(search => ({ name: search, search, weights: {} }))
+
+  for (const target of SUITE_DECKS) {
+    const opponents = SUITE_DECKS.filter(id => id !== target)
+    const schedule = { target, opponents, seeds, first: FIRST.BOTH }
+
+    console.log(`측정 덱: ${target}`)
+    runs.push(compareVariants({ decks, schedule }, reference, variants, undefined, directory))
+    writeFileSync(join(directory, SUITE_FILE), JSON.stringify({ reference, runs }, null, 2) + '\n')
+  }
+  console.log(`네 덱 비교 결과: ${join(directory, SUITE_FILE)}`)
+}
+
+type Benchmark = Pick<ReturnType<typeof readRun>, 'decks' | 'schedule'> & { commit?: string }
+
+function compareVariants({ decks, schedule, commit }: Benchmark, reference: Variant, candidates: Variant[], source?: string, suiteDirectory?: string) {
   const selectionSeeds = schedule.seeds
   const holdout = validationSeeds(selectionSeeds)
   const lookup = (id: string) => {
@@ -120,7 +153,7 @@ function compareVariants(source: string, reference: Variant, candidates: Variant
   }
   const target = lookup(schedule.target)
   const opponents = schedule.opponents.map(lookup)
-  const directory = startLog(decks, { ...schedule, first: FIRST.BOTH, seeds: [...selectionSeeds, ...holdout] })
+  const directory = startLog(decks, { ...schedule, first: FIRST.BOTH, seeds: [...selectionSeeds, ...holdout] }, suiteDirectory)
   let matchId = 0
 
   function measure(phase: string, variant: Variant, seeds: number[]) {
@@ -178,13 +211,21 @@ function compareVariants(source: string, reference: Variant, candidates: Variant
 
   const selection = compare(PHASE.SELECTION, selectionSeeds, candidates)
   const best = selection.filter(row => !row.failed).sort((a, b) => b.delta - a.delta)[0]
-  const validation = best ? compare(PHASE.VALIDATION, holdout, [best])[0] : null
+  const finalists = suiteDirectory ? candidates : best ? [best] : []
+  const validated = finalists.length ? compare(PHASE.VALIDATION, holdout, finalists) : []
+  const validation = validated.find(row => row.name === best?.name) ?? null
   const improvedInBoth = Boolean(best && best.delta > 0 && validation && !validation.failed && validation.delta > 0)
-  const report = { source: resolve(source), sourceCommit: commit, target: target.id, selectionSeeds, validationSeeds: holdout,
+  const report = { source: source && resolve(source), sourceCommit: commit, target: target.id, selectionSeeds, validationSeeds: holdout,
     selection, validation, improvedInBoth, matches: matchId,
+    ...(suiteDirectory && { reference: reference.name, validationByVariant: validated }),
     ...(reference.search && { previewLimit: AI_SETTINGS.MAX_PREVIEWS, beam: BEAM_SETTINGS }) }
 
   writeFileSync(join(directory, REPORT_FILE), JSON.stringify(report, null, 2) + '\n')
-  console.log(`전체 ${matchId}경기 · 양쪽 시드에서 승점 개선: ${improvedInBoth ? best.name : '없음'}`)
-  if (selection.some(row => row.failed) || validation?.failed) process.exitCode = 1
+  const improved = validated.filter(row => !row.failed && row.delta > 0 &&
+    selection.some(candidate => candidate.name === row.name && !candidate.failed && candidate.delta > 0))
+
+  console.log(`전체 ${matchId}경기 · 양쪽 시드에서 승점 개선: ${improved.map(row => row.name).join(', ') || '없음'}`)
+  if (selection.some(row => row.failed) || validated.some(row => row.failed)) process.exitCode = 1
+
+  return { directory, ...report }
 }

@@ -26,16 +26,20 @@ export function readRun(directory: string) {
   return manifest as { version: number; commit: string; decks: DeckDefinition[]; schedule: Schedule }
 }
 
-export function startLog(selectedDecks: DeckDefinition[], schedule: Schedule) {
+export function createRunDirectory(parent = LOG_ROOT) {
+  mkdirSync(parent, { recursive: true })
+
+  return mkdtempSync(join(parent, new Date().toISOString().replaceAll(':', '-') + '-'))
+}
+
+export function startLog(selectedDecks: DeckDefinition[], schedule: Schedule, parent?: string) {
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   const changes = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trimEnd()
   const strategies = Object.fromEntries(selectedDecks.map(deck => [deck.id, strategyFor(deck.strategyId ?? deck.id)]))
   const manifest = { version: LOG_VERSION, commit, changes, ai: AI_SETTINGS, mulligan: MULLIGAN_SCORE,
     strategies, decks: selectedDecks, schedule, maxActions: MAX_ACTIONS }
 
-  mkdirSync(LOG_ROOT, { recursive: true })
-
-  const directory = mkdtempSync(join(LOG_ROOT, new Date().toISOString().replaceAll(':', '-') + '-'))
+  const directory = createRunDirectory(parent)
 
   writeFileSync(join(directory, FILE.RUN), JSON.stringify(manifest, null, 2) + '\n')
   writeFileSync(join(directory, FILE.ACTIONS), '')
