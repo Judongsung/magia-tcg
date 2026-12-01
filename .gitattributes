@@ -1,1 +1,3 @@
+* text=auto eol=lf
+original-app/** !text !eol
 original-app/assets/audio/music-pack.json filter=lfs diff=lfs merge=lfs -text
