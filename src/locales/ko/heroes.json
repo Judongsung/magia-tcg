@@ -87,6 +87,14 @@
       "숨통을 끊어."
     ]
   },
+  "hero-niels-bohr": {
+    "name": "탐정 닐스 보어",
+    "power": {
+      "name": "단서 수집",
+      "text": "단서 기록 {effects.createCard.amount}장을 손에 생성한다."
+    },
+    "dialogues": []
+  },
   "hero-pyeonggang": {
     "name": "황녀 평강",
     "power": {

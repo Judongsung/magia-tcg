@@ -1,0 +1,19 @@
+{
+  "id": "adventure-elite-niels-bohr",
+  "heroId": "hero-niels-bohr",
+  "faction": "neutral",
+  "cards": [
+    { "cardId": "neutral-street-informant", "count": 2 },
+    { "cardId": "neutral-case-board", "count": 1 },
+    { "cardId": "neutral-private-eye", "count": 1 },
+    { "cardId": "neutral-tail-suspect", "count": 2 },
+    { "cardId": "neutral-witness-interview", "count": 2 },
+    { "cardId": "neutral-scene-reconstruction", "count": 2 },
+    { "cardId": "neutral-evidence-locker", "count": 2 },
+    { "cardId": "neutral-niels-bohr", "count": 1 },
+    { "cardId": "neutral-iron-talisman", "count": 2 },
+    { "cardId": "neutral-battlemage", "count": 2 },
+    { "cardId": "neutral-shieldbearer", "count": 2 },
+    { "cardId": "tower-virgil", "count": 1 }
+  ]
+}

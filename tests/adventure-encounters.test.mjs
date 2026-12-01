@@ -10,12 +10,13 @@ import { deckSize } from '../src/game/decks/rules.ts'
 test('1막의 네 상대는 지정한 카드 수와 생명력으로 시작하고 보스는 지옥불 원본 덱을 사용한다', () => {
   for (const settings of ACT_ONE_ENCOUNTERS) {
     const enemy = encounterDeck(settings)
-    const preset = decks.find(deck => deck.id === settings.presetId)
+    const preset = settings.deck ?? decks.find(deck => deck.id === settings.presetId)
+    const expectedSize = settings.deckSize ?? deckSize(preset.cards)
     const battle = createBattle([decks[0], enemy], { seed: 44 })
     const opponent = battle.players[1]
 
-    assert.equal(deckSize(enemy.cards), settings.deckSize)
-    assert.equal(opponent.hand.length + opponent.deck.length, settings.deckSize)
+    assert.equal(deckSize(enemy.cards), expectedSize)
+    assert.equal(opponent.hand.length + opponent.deck.length, expectedSize)
     assert.equal(opponent.health, settings.maxHealth)
     assert.equal(opponent.maxHealth, settings.maxHealth)
     assert.equal(opponent.deckId, preset.id)
@@ -30,6 +31,30 @@ test('1막의 네 상대는 지정한 카드 수와 생명력으로 시작하고
       assert.throws(() => createBattle([preset, decks[0]], { seed: 44 }), /Opponent-only hero/)
     }
   }
+})
+
+test('1막 정예 닐스 보어는 버질이 든 20장 덱과 체력 25로 시작하고 마나 2로 단서 기록을 생성한다', () => {
+  const elite = encounterDeck(ACT_ONE_ENCOUNTERS.find(encounter => encounter.stage === 'elite'))
+  const mulligan = { type: 'mulligan', replace: [] }
+
+  assert.equal(elite.heroId, 'hero-niels-bohr')
+  assert.equal(deckSize(elite.cards), 20)
+  assert.deepEqual(elite.cards.find(card => card.cardId === 'tower-virgil'), { cardId: 'tower-virgil', count: 1 })
+  assert.equal(officialHeroes.find(hero => hero.id === elite.heroId).opponentOnly, true)
+  assert.throws(() => createBattle([elite, decks[0]], { seed: 44 }), /Opponent-only hero/)
+
+  let state = createBattle([decks[0], elite], { seed: 44, startingPlayer: 1 })
+  state = applyBattleAction(state, 0, mulligan)
+  state = applyBattleAction(state, 1, mulligan)
+  state.players[1].mana = 2
+
+  const originalHand = state.players[1].hand
+  const result = applyBattleAction(state, 1, { type: 'hero-power' })
+
+  assert.equal(result.players[1].health, 25)
+  assert.equal(result.players[1].mana, 0)
+  assert.deepEqual(result.players[1].hand.slice(0, -1), originalHand)
+  assert.equal(result.players[1].hand.at(-1).cardId, 'neutral-clue-record')
 })
 
 test('아브라함의 탈피는 마나 2를 사용해 자신의 체력을 최대 4 회복한다', () => {
