@@ -59,11 +59,18 @@
 .catalog-select {
   position: absolute;
   inset: 0;
+  display: grid;
+  place-items: center;
   width: 100%;
   border: 0;
   border-radius: .9rem;
   background: transparent;
   cursor: pointer;
+}
+.catalog-select .card-count-badge {
+  padding: .18rem .55rem;
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 .catalog-select:is(:hover, :focus-visible, [aria-pressed="true"]) { outline: 2px solid #ecd7ac; outline-offset: 1px; }
 .catalog-detail {

@@ -23,6 +23,7 @@ export function DeckEditor({ deck, sideLabel, text, definitions, workshopCardIds
   const [message, setMessage] = useState('')
   const pool = useMemo(() => [...definitions.values()].filter(card => canBuildWith(card, deck.faction)), [definitions, deck.faction])
   const currentIssue = deckIssue(entries, deck.faction, definitions)
+  const cardCounts = new Map(entries.map(({ cardId, count }) => [cardId, count]))
 
   function explain(issue: DeckIssue) {
     const label = text.freeBattle.issues[issue]
@@ -56,7 +57,8 @@ export function DeckEditor({ deck, sideLabel, text, definitions, workshopCardIds
     <section className="free-battle free-battle--editing">
       <div className="free-battle__match">
         <h2 id="heading-freeBattle">{text.freeBattle.edit}</h2>
-        <CardLibrary cards={pool} text={text} workshopCardIds={workshopCardIds} onPick={card => change(card.id, 1)} />
+        <CardLibrary cards={pool} text={text} workshopCardIds={workshopCardIds}
+          cardCounts={cardCounts} onPick={card => change(card.id, 1)} />
       </div>
       <div className="free-battle__rail">
         <DeckSidebar deck={{ ...deck, cards: entries }} sideLabel={sideLabel} text={text} definitions={definitions}
