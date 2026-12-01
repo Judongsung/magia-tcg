@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { simulateMatch, replayMatch } from '../scripts/ai-simulation/match.ts'
+import { pairedResults, parseVariants, validationSeeds } from '../scripts/ai-simulation/compare.ts'
+import { NONZERO_SEED } from '../src/game/battle/random.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { createBattle } from '../src/game/battle/setup.ts'
 
@@ -25,4 +27,40 @@ test('행동 상한에 도달하면 마지막 정상 행동까지 재생 가능�
   assert.equal(match.result, null)
   assert.equal(match.actionCount, 3)
   assert.equal(replayMatch(pair, match, actions), null)
+})
+
+test('쌍별 비교는 무승부에 반 점을 주고 어느 한쪽이라도 실패한 경기는 양쪽 승점에서 제외한다', () => {
+  assert.deepEqual(pairedResults([1, 0, 0.5, null, 0, 0], [0.5, 1, 0.5, 1, null, 0]), {
+    better: 1, worse: 1, equal: 2, failed: 2, delta: 0.5, baselinePoints: 1.5, candidatePoints: 2,
+  })
+  const selection = [0, 0x80000000, 44]
+  const holdout = validationSeeds(selection)
+
+  assert.deepEqual(validationSeeds(selection), holdout)
+  assert.equal(new Set([...selection, ...holdout]).size, 6)
+  assert.ok(!holdout.includes(NONZERO_SEED))
+  assert.throws(() => validationSeeds([0, NONZERO_SEED]))
+})
+
+test('후보 파일은 전장 평가 가중치만 허용하고 실전 기본 설정을 덮어쓰지 않는다', () => {
+  const candidate = { name: 'survival', weights: { MINION: 0, FACE_DAMAGE: 0.25 } }
+
+  assert.deepEqual(parseVariants([candidate]), [candidate])
+  assert.throws(() => parseVariants([candidate, candidate]))
+  assert.throws(() => parseVariants([{ name: 'illegal', weights: { MAX_PREVIEWS: 512 } }]))
+  assert.throws(() => parseVariants([{ name: 'broken', weights: { SHIELD: NaN } }]))
+})
+
+test('가중치 실험은 대상 슬롯의 판단만 바꾸고, 실험 로그 재대전에서도 해당 가중치를 복원한다', () => {
+  const trial = { owner: 1, phase: 'selection', variant: 'save-mana', weights: { MANA_VALUE: 100 } }
+  const original = simulateMatch(pair, setup)
+  const modified = simulateMatch(pair, { ...setup, trial })
+  const firstDifference = modified.actions.findIndex((entry, index) =>
+    JSON.stringify(entry.action) !== JSON.stringify(original.actions[index]?.action))
+
+  assert.equal(modified.match.error, undefined)
+  assert.ok(firstDifference >= 0)
+  assert.equal(modified.actions[firstDifference].owner, trial.owner)
+  assert.deepEqual(replayMatch(pair, modified.match, modified.actions, true), modified.match.result)
+  assert.equal(simulateMatch(pair, setup).match.stateHash, original.match.stateHash)
 })

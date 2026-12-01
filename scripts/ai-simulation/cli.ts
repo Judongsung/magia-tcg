@@ -1,21 +1,22 @@
 import { decks } from '../../src/data/decks/index.ts'
 import { isValidSeed } from '../../src/game/battle/random.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
-import type { DeckDefinition } from '../../src/game/decks/definition.ts'
+import { FIRST, targetSlot } from './seating.ts'
+import { compareWeights } from './compare.ts'
 import { saveMatch, startLog, verifyLog } from './logs.ts'
 import { simulateMatch } from './match.ts'
 
-const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch' } as const
-const FIRST = { BOTH: 'both', TARGET: 'target', OPPONENT: 'opponent' } as const
+const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare' } as const
 const ALL_OPPONENTS = 'all'
 const DEFAULT_SEEDS = Array.from({ length: 10 }, (_, index) => 44 + 9973 * index)
-// Preserve the NPC seating convention used in docs/balance.
-const HELLFIRE_SEAT_ORDER = ['hellfire-hanna', 'hellfire-engineer-heart', 'hellfire-abraham', 'hellfire-joshua']
 const USAGE = [
   'npm run ai:simulate -- list',
   'npm run ai:simulate -- run <대상 덱> <상대 덱 ID 목록 또는 all> [시드 목록] [both|target|opponent]',
   'npm run ai:simulate -- replay <실행 디렉토리> <경기 번호>',
   'npm run ai:simulate -- rematch <실행 디렉토리> <경기 번호>',
+  'npm run ai:simulate -- compare <기준 실행 디렉토리> [가중치 후보 JSON 파일]',
+  'compare는 기준 실행의 덱과 시드로 선후공을 비교하고, 1위 후보를 별도 시드에서 검증해 comparison.json에 기록합니다.',
+  '후보 JSON 예: [{"name":"more-pressure","weights":{"FACE_DAMAGE":0.6}}]. 생략하면 기본 후보 3개를 비교합니다.',
   '예: npm run ai:simulate -- run hellfire-joshua "deck-empire,hellfire-hanna" "44,10017" both',
   '기본값: 기존 밸런스 측정용 시드 10개, 각 시드에서 선공·후공 한 번씩. 게임 번호는 1부터 시작합니다.',
 ].join('\n')
@@ -26,16 +27,6 @@ function findDeck(id: string) {
   if (!deck) throw new Error(`Unknown preset: ${id}. Use the list command to see available decks.`)
 
   return deck
-}
-
-function targetSlot(target: DeckDefinition, opponent: DeckDefinition): PlayerIndex {
-  if (!target.hellfireOpponent) return opponent.hellfireOpponent ? 0 : 1
-  if (!opponent.hellfireOpponent) return 1
-
-  const rank = (deck: DeckDefinition) => HELLFIRE_SEAT_ORDER.includes(deck.id) ? HELLFIRE_SEAT_ORDER.indexOf(deck.id) : Infinity
-  const difference = rank(target) - rank(opponent)
-
-  return (difference || target.id.localeCompare(opponent.id)) < 0 ? 0 : 1
 }
 
 function formatResults(results: { wins: number; losses: number; draws: number; failures: number }) {
@@ -110,6 +101,11 @@ async function verify(args: string[], compareAi: boolean) {
 const commands: Record<string, (args: string[]) => void | Promise<void>> = {
   [COMMAND.LIST]: () => console.log(decks.map(deck => deck.id).join('\n')),
   [COMMAND.RUN]: run,
+  [COMMAND.COMPARE](args) {
+    if (!args.length || args.length > 2) throw new Error(USAGE)
+
+    compareWeights(args[0], args[1])
+  },
   [COMMAND.REPLAY]: args => verify(args, false),
   [COMMAND.REMATCH]: args => verify(args, true),
 }

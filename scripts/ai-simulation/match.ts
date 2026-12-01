@@ -1,3 +1,4 @@
+import { AI_SETTINGS, type EvaluationWeights } from '../../src/constants/battle/ai.ts'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { chooseStandardAction, decisionOwner } from '../../src/game/ai/standard.ts'
@@ -14,6 +15,7 @@ export interface MatchSetup {
   deckIds: [string, string]
   seed: number
   startingPlayer: PlayerIndex
+  trial?: { phase: string; variant: string; owner: PlayerIndex; weights: Partial<EvaluationWeights> }
 }
 
 export interface ActionRecord {
@@ -49,13 +51,15 @@ export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX
   let attemptedAction: ActionRecord | undefined
   let error: string | undefined
 
+  const weights = setup.trial && { ...AI_SETTINGS, ...setup.trial.weights }
+
   try {
     state = createSimulationBattle(decks, setup.seed, setup.startingPlayer)
     while (!state.result) {
       if (actions.length >= limit) throw new Error(`Action limit exceeded: ${limit}`)
 
       const owner = nextOwner(state)
-      const action = chooseStandardAction(state, owner)
+      const action = chooseStandardAction(state, owner, setup.trial?.owner === owner ? weights : undefined)
 
       if (!action) throw new Error(`No AI action for player ${owner} in ${state.phase}, turn ${state.turn}`)
 
@@ -77,6 +81,7 @@ export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX
 export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: ActionRecord[], compareAi = false) {
   if (actions.length !== match.actionCount) throw new Error(`Incomplete action log for match ${match.matchId}`)
 
+  const weights = match.trial && { ...AI_SETTINGS, ...match.trial.weights }
   let state = createSimulationBattle(decks, match.seed, match.startingPlayer)
 
   for (const [index, entry] of actions.entries()) {
@@ -84,7 +89,7 @@ export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: Act
       throw new Error(`Unexpected action order at step ${index + 1}`)
     }
     if (compareAi) {
-      const decision = chooseStandardAction(state, entry.owner)
+      const decision = chooseStandardAction(state, entry.owner, match.trial?.owner === entry.owner ? weights : undefined)
 
       if (!isDeepStrictEqual(decision, entry.action) && JSON.stringify(decision) !== JSON.stringify(entry.action)) {
         throw new Error(`AI decision differs at step ${entry.step}, turn ${state.turn}: recorded ${JSON.stringify(entry.action)}, current ${JSON.stringify(decision)}`)

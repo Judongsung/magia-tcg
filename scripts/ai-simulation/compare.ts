@@ -1,0 +1,164 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { AI_SETTINGS, EVALUATION_WEIGHTS, type EvaluationWeights } from '../../src/constants/battle/ai.ts'
+import { isValidSeed, NONZERO_SEED } from '../../src/game/battle/random.ts'
+import type { PlayerIndex } from '../../src/game/battle/types.ts'
+import { readRun, saveMatch, startLog } from './logs.ts'
+import { simulateMatch } from './match.ts'
+import { FIRST, targetSlot } from './seating.ts'
+
+interface Variant {
+  name: string
+  weights: Partial<EvaluationWeights>
+}
+
+const BASELINE: Variant = { name: 'baseline', weights: {} }
+const PHASE = { SELECTION: 'selection', VALIDATION: 'validation' } as const
+const DEFAULT_SCALE = 1.25
+const DEFAULT_VARIANTS: Variant[] = [
+  { name: 'face-pressure', weights: { FACE_DAMAGE: AI_SETTINGS.FACE_DAMAGE * DEFAULT_SCALE } },
+  { name: 'board-control', weights: { ENEMY_BOARD: AI_SETTINGS.ENEMY_BOARD * DEFAULT_SCALE } },
+  { name: 'project-progress', weights: { PROJECT_PROGRESS: AI_SETTINGS.PROJECT_PROGRESS * DEFAULT_SCALE } },
+]
+const REPORT_FILE = 'comparison.json'
+
+export function parseVariants(input: unknown): Variant[] {
+  if (!Array.isArray(input) || !input.length) throw new Error('Expected a nonempty array of { name, weights } candidates')
+
+  const names = new Set([BASELINE.name])
+  const allowed = new Set(Object.keys(EVALUATION_WEIGHTS))
+
+  return input.map(candidate => {
+    const name = candidate?.name
+    const weights = candidate?.weights
+
+    if (typeof name !== 'string' || !name.trim() || names.has(name)) throw new Error(`Invalid or duplicate candidate name: ${name}`)
+    if (!weights || typeof weights !== 'object' || Array.isArray(weights) || !Object.keys(weights).length) {
+      throw new Error(`Missing evaluation weights for ${name}`)
+    }
+    for (const [key, value] of Object.entries(weights)) {
+      if (!allowed.has(key) || typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+        throw new Error(`Invalid evaluation weight ${key} for ${name}. Supported keys: ${[...allowed].join(', ')}`)
+      }
+    }
+    names.add(name)
+
+    return { name, weights }
+  })
+}
+
+export function validationSeeds(seeds: number[]) {
+  const used = new Set(seeds)
+
+  if (used.has(0) && used.has(NONZERO_SEED)) throw new Error('Seeds 0 and NONZERO_SEED describe the same game')
+  if (!seeds.length || used.size !== seeds.length || !seeds.every(isValidSeed)) throw new Error('Invalid selection seeds')
+
+  return seeds.map(seed => {
+    let next = (seed + 0x80000000) >>> 0
+
+    // The battle RNG maps seed zero to NONZERO_SEED. Avoid both aliases in the holdout set.
+    while (used.has(next) || next === 0 || next === NONZERO_SEED) next = (next + 1) >>> 0
+    used.add(next)
+
+    return next
+  })
+}
+
+type Points = number | null
+
+export function pairedResults(baseline: Points[], candidate: Points[]) {
+  if (baseline.length !== candidate.length) throw new Error('Comparison schedules differ')
+
+  let better = 0
+  let worse = 0
+  let equal = 0
+  let failed = 0
+  let delta = 0
+  let baselinePoints = 0
+  let candidatePoints = 0
+
+  for (const [index, previous] of baseline.entries()) {
+    const current = candidate[index]
+
+    if (current === null || previous === null) failed++
+    else {
+      baselinePoints += previous
+      candidatePoints += current
+      delta += current - previous
+      if (current > previous) better++
+      else if (current < previous) worse++
+      else equal++
+    }
+  }
+
+  return { better, worse, equal, failed, delta, baselinePoints, candidatePoints }
+}
+
+export function compareWeights(source: string, candidateFile?: string) {
+  const { decks, schedule, commit } = readRun(source)
+  const candidates = candidateFile ? parseVariants(JSON.parse(readFileSync(candidateFile, 'utf8'))) : DEFAULT_VARIANTS
+  const selectionSeeds = schedule.seeds
+  const holdout = validationSeeds(selectionSeeds)
+  const lookup = (id: string) => {
+    const deck = decks.find(entry => entry.id === id)
+
+    if (!deck) throw new Error(`Missing deck snapshot: ${id}`)
+
+    return deck
+  }
+  const target = lookup(schedule.target)
+  const opponents = schedule.opponents.map(lookup)
+  const directory = startLog(decks, { ...schedule, first: FIRST.BOTH, seeds: [...selectionSeeds, ...holdout] })
+  let matchId = 0
+
+  function measure(phase: string, variant: Variant, seeds: number[]) {
+    const outcomes: Points[] = []
+
+    for (const opponent of opponents) {
+      const owner = targetSlot(target, opponent)
+      const pair = owner === 0 ? [target, opponent] as const : [opponent, target] as const
+      const starters: PlayerIndex[] = [owner, owner === 0 ? 1 : 0]
+
+      for (const seed of seeds) {
+        for (const startingPlayer of starters) {
+          const { match, actions } = simulateMatch(pair, {
+            matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], seed, startingPlayer,
+            trial: { phase, variant: variant.name, owner, weights: variant.weights },
+          })
+
+          saveMatch(directory, match, actions)
+          if (match.error) console.error(`경기 ${matchId} 실패: ${match.error}`)
+          outcomes.push(!match.result ? null : match.result.winner === null ? 0.5 : Number(match.result.winner === owner))
+        }
+      }
+    }
+
+    return outcomes
+  }
+
+  function compare(phase: string, seeds: number[], variants: Variant[]) {
+    const baseline = measure(phase, BASELINE, seeds)
+
+    return variants.map(variant => {
+      const outcomes = measure(phase, variant, seeds)
+      const result = pairedResults(baseline, outcomes)
+
+      console.log(`${phase} · ${variant.name} · 개선 ${result.better} / 동일 ${result.equal} / 악화 ${result.worse} / 비교 실패 ${result.failed} · 승점 차 ${result.delta}`)
+
+      return { ...variant, ...result }
+    })
+  }
+
+  console.log(`로그: ${directory}`)
+
+  const selection = compare(PHASE.SELECTION, selectionSeeds, candidates)
+  const best = selection.filter(row => !row.failed).sort((a, b) => b.delta - a.delta)[0]
+  const validation = best ? compare(PHASE.VALIDATION, holdout, [best])[0] : null
+  const improvedInBoth = Boolean(best && best.delta > 0 && validation && !validation.failed && validation.delta > 0)
+  const report = { source: resolve(source), sourceCommit: commit, target: target.id, selectionSeeds, validationSeeds: holdout,
+    selection, validation, improvedInBoth, matches: matchId }
+
+  writeFileSync(join(directory, REPORT_FILE), JSON.stringify(report, null, 2) + '\n')
+  console.log(`전체 ${matchId}경기 · 양쪽 시드에서 승점 개선: ${improvedInBoth ? best.name : '없음'}`)
+  if (selection.some(row => row.failed) || validation?.failed) process.exitCode = 1
+}

@@ -1,28 +1,34 @@
 import { CARD_TAG } from '../cards/definition.ts'
 
+export const EVALUATION_WEIGHTS = {
+  DANGER_PENALTY: 3,
+  ENEMY_BOARD: 0.75,
+  FACE_DAMAGE: 0.7,
+  MANA_VALUE: 0.08,
+  FORMATION: 1.5,
+  SHIELD: 1.6,
+  TAUNT: 1,
+  MINION: 1.1,
+  PENDING_SUMMON: 2.5,
+  PROJECT: 4,
+  PROJECT_PROGRESS: 3,
+  CARD_POTENTIAL: 0.12,
+  DISCOUNT: 0.35,
+} as const
+
+export type EvaluationWeights = Record<keyof typeof EVALUATION_WEIGHTS, number>
+
 export const AI_SETTINGS = {
+  ...EVALUATION_WEIGHTS,
   ACTION_DELAY_MS: 550,
   MAX_PREVIEWS: 128,
   // Hidden opposing cards carry no assumed combos or triggered effects in a preview.
   UNKNOWN_CARD: 'association-apprentice',
   WIN: 100_000,
   LETHAL_ATTACK_FRACTION: 0.5,
-  DANGER_PENALTY: 3,
-  ENEMY_BOARD: 0.75,
-  FACE_DAMAGE: 0.7,
-  MANA_VALUE: 0.08,
   TOKEN_SETUP: 2,
-  FORMATION: 1.5,
-  SHIELD: 1.6,
-  TAUNT: 1,
-  MINION: 1.1,
-  PENDING_SUMMON: 2.5,
   PROJECT_PRIORITY_MANA: 1,
-  PROJECT: 4,
-  PROJECT_PROGRESS: 3,
   CORE_CARD: 0.35,
-  CARD_POTENTIAL: 0.12,
-  DISCOUNT: 0.35,
 } as const
 
 export const MULLIGAN_SCORE = {

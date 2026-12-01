@@ -1,6 +1,6 @@
 import { opponent } from '../battle/players.ts'
 import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
-import { AI_SETTINGS as SCORE } from '../../constants/battle/ai.ts'
+import { AI_SETTINGS as SCORE, type EvaluationWeights } from '../../constants/battle/ai.ts'
 import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET, BATTLE_FIELD } from '../../constants/battle/rules.ts'
 import { CARD_TAG } from '../../constants/cards/definition.ts'
 import { EFFECT, TRIGGER } from '../../constants/cards/effects.ts'
@@ -87,12 +87,12 @@ function shortlist(groups: BattleActionGroup[]) {
   return [...selected.values()]
 }
 
-function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy) {
+function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights) {
   const choice = state.pendingChoice
 
   if (choice?.owner !== owner || !(choice.committedPlay ||
     (choice.step.kind === RESOLUTION_STEP.EFFECT && choice.step.effect.type === EFFECT.DISCOVER_CARD))) {
-    return evaluatePosition(state, owner, profile)
+    return evaluatePosition(state, owner, profile, weights)
   }
 
   // Compare the completed outcomes using only the simulation's offers and RNG.
@@ -100,13 +100,13 @@ function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strateg
   let best = -Infinity
 
   for (const { next } of previewBattleActions(state, owner, state.randomState, shortlist(groups), groups)) {
-    best = Math.max(best, evaluatePosition(next, owner, profile))
+    best = Math.max(best, evaluatePosition(next, owner, profile, weights))
   }
 
   return best
 }
 
-export function chooseStandardAction(state: BattleState, owner: PlayerIndex): BattleAction | undefined {
+export function chooseStandardAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = SCORE): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) {
     return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
@@ -136,13 +136,13 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
   const candidates = shortlist(legal.filter(group => group.actions[0].type !== BATTLE_ACTION.END_TURN))
   const previews = [...battleActionGroups(view, owner)]
   let best = legal.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
-  let bestScore = best ? evaluatePosition(view, owner, profile) : -Infinity
+  let bestScore = best ? evaluatePosition(view, owner, profile, weights) : -Infinity
   let openingProject: { action: BattleAction; score: number } | undefined
 
   for (const { action, next } of previewBattleActions(view, owner, simulationSeed, candidates, previews)) {
     if (next.result?.winner === owner) return action
 
-    let score = scoreAfterPlay(next, owner, profile)
+    let score = scoreAfterPlay(next, owner, profile, weights)
 
     if (facePower >= enemy.health && action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET && !next.result) {
       score += SCORE.WIN * SCORE.LETHAL_ATTACK_FRACTION

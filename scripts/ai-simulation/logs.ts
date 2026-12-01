@@ -11,7 +11,22 @@ const LOG_ROOT = 'temp/ai-simulations'
 const LOG_VERSION = 1
 const FILE = { RUN: 'run.json', MATCHES: 'matches.jsonl', ACTIONS: 'actions.jsonl' } as const
 
-export function startLog(selectedDecks: DeckDefinition[], schedule: { target: string; opponents: string[]; seeds: number[]; first: string }) {
+interface Schedule {
+  target: string
+  opponents: string[]
+  seeds: number[]
+  first: string
+}
+
+export function readRun(directory: string) {
+  const manifest = JSON.parse(readFileSync(join(directory, FILE.RUN), 'utf8'))
+
+  if (manifest.version !== LOG_VERSION) throw new Error(`Unsupported run format: ${manifest.version}`)
+
+  return manifest as { version: number; commit: string; decks: DeckDefinition[]; schedule: Schedule }
+}
+
+export function startLog(selectedDecks: DeckDefinition[], schedule: Schedule) {
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   const changes = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trimEnd()
   const strategies = Object.fromEntries(selectedDecks.map(deck => [deck.id, strategyFor(deck.strategyId ?? deck.id)]))
@@ -48,14 +63,12 @@ async function* jsonLines<T>(path: string): AsyncGenerator<T> {
 }
 
 export async function verifyLog(directory: string, matchId: number, compareAi: boolean) {
-  const manifest = JSON.parse(readFileSync(join(directory, FILE.RUN), 'utf8'))
-
-  if (manifest.version !== LOG_VERSION) throw new Error(`Unsupported run format: ${manifest.version}`)
+  const manifest = readRun(directory)
 
   for await (const match of jsonLines<MatchRecord>(join(directory, FILE.MATCHES))) {
     if (match.matchId !== matchId) continue
 
-    const [left, right] = match.deckIds.map(id => (manifest.decks as DeckDefinition[]).find(deck => deck.id === id))
+    const [left, right] = match.deckIds.map(id => manifest.decks.find(deck => deck.id === id))
     const actions: ActionRecord[] = []
 
     if (!left || !right) throw new Error('Missing deck snapshot in run.json')
