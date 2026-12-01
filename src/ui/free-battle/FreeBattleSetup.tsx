@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DECK_DIFFICULTY, DECK_MODE } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import { heroes } from '../../data/heroes/index.ts'
+import { findHero } from '../../data/heroes/index.ts'
 import { factionOrder, playableHeroesByFaction, workshopHeroesByFaction } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
 import { loadDeckSelection, saveDeckSelection, type FreeBattleDeckSelection } from '../../data/decks/selection.ts'
@@ -63,7 +63,7 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart }: {
   const [{ library, loadFailed }, setLibrary] = useState(() =>
     loadDeckLibrary(deck => labels.editedDeckName.replace('{name}', deckName(deck, text))))
   const playerDecks = library.filter(deck => {
-    const hero = heroes.find(entry => entry.id === deck.heroId)
+    const hero = findHero(deck.heroId)
 
     return !hero?.opponentOnly && (isUserDeck(deck) || (hero && deck.official && !deck.retiredOfficial))
   })
@@ -81,8 +81,8 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart }: {
   const opponent = opponentDecks.find(deck => deck.id === selection.ids.opponent)
     ?? opponentDecks.find(deck => deck.id !== player?.id) ?? opponentDecks[0]
   const chosen = { player, opponent }
-  const playerHero = heroes.find(hero => hero.id === player?.heroId)
-  const opponentHero = heroes.find(hero => hero.id === opponent?.heroId)
+  const playerHero = findHero(player?.heroId)
+  const opponentHero = findHero(opponent?.heroId)
   const matchDecks: BattleDecks | undefined = player && opponent && playerHero && opponentHero
     && isCompleteDeck(player.cards, player.faction, definitions)
     && isCompleteDeck(opponent.cards, opponent.faction, definitions, opponent.systemOpponent ? DECK_MODE.OPPONENT : DECK_MODE.STANDARD)

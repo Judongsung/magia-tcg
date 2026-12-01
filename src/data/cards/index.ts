@@ -11,8 +11,10 @@ for (const [path, card] of Object.entries(cardFiles)) {
   byId.set(card.id, card)
 }
 
-export const cardsById: ReadonlyMap<string, (typeof cardFiles)[string]> = byId
-export const cards = [...byId.keys()].sort().map(id => byId.get(id)!)
+export const officialCards: readonly CardDefinition[] = [...byId.keys()].sort().map(id => byId.get(id)!)
+
+// Active battles also look up temporary workshop cards here.
+export const cardsById: ReadonlyMap<string, CardDefinition> = byId
 
 export function registerBattleCards(definitions: readonly CardDefinition[]) {
   const added = new Map<string, CardDefinition>()

@@ -1,4 +1,6 @@
 import { cardsById } from '../../../data/cards/index.ts'
+import { FORMATION_TARGET } from '../../../constants/cards/effects.ts'
+import type { FormationBonus } from '../../cards/definition.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function boardPosition(owner: PlayerIndex, slot: number, boardSize: number) {
@@ -16,6 +18,17 @@ export function designatedSlot(state: BattleState, owner: PlayerIndex, cardId: s
 export function inFormation(state: BattleState, owner: PlayerIndex, unit: BattleUnit) {
   return designatedSlot(state, owner, unit.cardId) === state.players[owner].board.indexOf(unit)
 }
+
+export const FORMATION_TARGET_MATCH = {
+  [FORMATION_TARGET.AT_OR_AFTER_SOURCE](state, owner, unit, source) {
+    const board = state.players[owner].board
+    const sourcePosition = boardPosition(owner, board.indexOf(source), board.length)
+    const targetPosition = boardPosition(owner, board.indexOf(unit), board.length)
+
+    return targetPosition >= sourcePosition
+  },
+  [FORMATION_TARGET.IN_FORMATION]: inFormation,
+} satisfies Record<FormationBonus['target'], (state: BattleState, owner: PlayerIndex, unit: BattleUnit, source: BattleUnit) => boolean>
 
 export function activePositionBonuses(state: BattleState, owner: PlayerIndex, unit: BattleUnit) {
   const card = cardsById.get(unit.cardId)

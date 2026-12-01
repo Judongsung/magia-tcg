@@ -4,7 +4,7 @@ import { cardsById } from '../src/data/cards/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { loadDeckLibrary, saveUserDeck } from '../src/data/decks/edits.ts'
 import { loadDeckSelection, saveDeckSelection } from '../src/data/decks/selection.ts'
-import { heroes } from '../src/data/heroes/index.ts'
+import { findHero } from '../src/data/heroes/index.ts'
 import { createBattle } from '../src/game/battle/index.ts'
 import { createUserDeck } from '../src/game/decks/userDeck.ts'
 
@@ -32,7 +32,7 @@ function useTestStorage(context) {
 test('미완성 덱과 양쪽 선택을 복원하고 전투 진입에는 30장 규칙을 적용한다', context => {
   useTestStorage(context)
 
-  const hero = heroes.find(entry => entry.id === 'hero-pyeonggang')
+  const hero = findHero('hero-pyeonggang')
   const draft = createUserDeck(hero, '미완성 덱', 'test-draft')
   const selection = { player: draft.id, opponent: 'hellfire-abraham' }
 

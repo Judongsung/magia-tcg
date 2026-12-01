@@ -3,7 +3,7 @@ import { BATTLE_ACTION, HERO_TARGET, BATTLE_FIELD } from '../../../constants/bat
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import type { BattleAction, BattleState, EffectSelections } from '../../../game/battle/types.ts'
 import { cardsById } from '../../../data/cards/index.ts'
-import { heroes } from '../../../data/heroes/index.ts'
+import { findHero } from '../../../data/heroes/index.ts'
 import { EFFECT, STOP_SELECTION, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { nextBattleChoices, type BattleActionGroup } from '../../../game/battle/actions.ts'
 import { offeredCardId } from '../../../game/battle/resolution/effectPlan.ts'
@@ -33,7 +33,7 @@ function choiceEffects(state: BattleState, action: BattleAction | undefined) {
 
   const player = state.players[state.active]
 
-  if (action?.type === BATTLE_ACTION.POWER) return heroes.find(hero => hero.id === player.heroId)?.power.effects
+  if (action?.type === BATTLE_ACTION.POWER) return findHero(player.heroId)?.power.effects
   if (!action || !(BATTLE_FIELD.INSTANCE_ID in action)) return
 
   const source = player.hand.find(entry => entry.instanceId === action.instanceId)

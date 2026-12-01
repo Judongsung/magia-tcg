@@ -1,6 +1,6 @@
 import { FACTION } from '../../constants/factions.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
-import { heroes } from '../heroes/index.ts'
+import { findHero } from '../heroes/index.ts'
 import type { DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
 import { deckIssue } from '../../game/decks/rules.ts'
 import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
@@ -25,7 +25,7 @@ function validateStoredDeck(deck: UserDeck) {
 export function saveUserDeck(deck: UserDeck, definitions: ReadonlyMap<string, CardDefinition>) {
   validateStoredDeck(deck)
 
-  const hero = heroes.find(entry => entry.id === deck.heroId)
+  const hero = findHero(deck.heroId)
 
   if (!hero || hero.opponentOnly || hero.faction !== deck.faction || deckIssue(deck.cards, deck.faction, definitions) !== null) {
     throw new Error(`Invalid user deck: ${deck.id}`)
@@ -54,7 +54,7 @@ export function loadDeckLibrary(legacyName: (deck: DeckDefinition) => string) {
         const id = source ? IMPORTED_DECK_PREFIX + source.id : key.slice(STORAGE_PREFIX.length)
         const stored = JSON.parse(localStorage.getItem(key)!)
         const heroId = source?.heroId ?? stored.heroId
-        const hero = heroes.find(entry => entry.id === heroId)
+        const hero = findHero(heroId)
         const faction = hero?.faction ?? FACTION.SYSTEM
         const createdAt = !source && Number.isSafeInteger(stored.createdAt) ? stored.createdAt : null
         const deck = createUserDeck({ id: heroId, faction }, source ? legacyName(source) : stored.userName, id, createdAt)

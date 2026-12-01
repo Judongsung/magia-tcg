@@ -7,20 +7,30 @@ export const officialHeroes = orderedCatalog<HeroDefinition>(heroFiles)
 
 export const playableOfficialHeroes = officialHeroes.filter(hero => !hero.opponentOnly)
 
-export const heroes = [...officialHeroes]
+const officialById = new Map(officialHeroes.map(hero => [hero.id, hero]))
+const testById = new Map<string, HeroDefinition>()
+let workshopById = new Map<string, HeroDefinition>()
+
+export function findHero(id: string | undefined) {
+  if (id === undefined) return
+
+  return officialById.get(id) ?? workshopById.get(id) ?? testById.get(id)
+}
+
+export function workshopHeroes() {
+  return [...workshopById.values()]
+}
 
 export function setWorkshopHeroes(workshop: HeroDefinition[]) {
-  heroes.splice(officialHeroes.length, heroes.length - officialHeroes.length, ...workshop)
+  workshopById = new Map(workshop.map(hero => [hero.id, hero]))
 }
 
 export function registerTestHero(hero: HeroDefinition) {
-  if (heroes.some(existing => existing.id === hero.id)) throw new Error('Duplicate test hero')
+  if (findHero(hero.id)) throw new Error('Duplicate test hero')
 
-  heroes.push(hero)
+  testById.set(hero.id, hero)
 
   return () => {
-    const index = heroes.indexOf(hero)
-
-    if (index >= 0) heroes.splice(index, 1)
+    if (testById.get(hero.id) === hero) testById.delete(hero.id)
   }
 }

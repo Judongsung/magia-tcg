@@ -1,4 +1,5 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
+import type { FORMATION_TARGET } from '../../constants/cards/effects.ts'
 
 type CardRule = Record<string, unknown>
 
@@ -118,6 +119,13 @@ export interface PositionBonus {
   afterAttackTag?: string
 }
 
+export interface FormationBonus {
+  target: (typeof FORMATION_TARGET)[keyof typeof FORMATION_TARGET]
+  attack?: number
+  health?: number
+  filter?: CardFilter
+}
+
 export interface CardDefinition {
   id: string
   faction: string
@@ -163,6 +171,7 @@ export interface CardDefinition {
   preventAttackRetaliation?: boolean
   extraAttackOnCombatKill?: boolean
   positionBonuses?: PositionBonus[]
+  formationBonuses?: FormationBonus[]
   engineerHeartSlot?: number
   comboAttackBonus?: number
   equipmentAttachedBuff?: { attack?: number; health?: number; once?: boolean }

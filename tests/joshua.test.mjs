@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_ACTION, COMBAT_TAGS, HERO_TARGET } from '../src/constants/battle/rules.ts'
 import { decks } from '../src/data/decks/index.ts'
-import { heroes, playableOfficialHeroes } from '../src/data/heroes/index.ts'
+import { findHero, playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { startAdventureRewards } from '../src/game/adventure/rewards.ts'
 import { planningPosition } from '../src/game/ai/planning.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
@@ -12,7 +12,7 @@ import { revealUnit } from '../src/game/battle/board/concealment.ts'
 import { createUserDeck } from '../src/game/decks/userDeck.ts'
 import { addUnit, scenario } from './scenario.mjs'
 
-const joshua = heroes.find(hero => hero.id === 'hero-joshua')
+const joshua = findHero('hero-joshua')
 const playerDeck = decks.find(deck => deck.id === 'deck-empire')
 const opposingDeck = decks.find(deck => deck.id === 'hellfire-joshua')
 

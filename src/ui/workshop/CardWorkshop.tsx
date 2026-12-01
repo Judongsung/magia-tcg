@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { WorkshopCardReferences } from './effects/cardReferences.ts'
 import { workshopBattleLibrary, workshopReferenceText } from '../../data/workshop/includedCards.ts'
-import { cards, registerBattleCards } from '../../data/cards/index.ts'
+import { officialCards, registerBattleCards } from '../../data/cards/index.ts'
 import { ImageImportButton } from './ImageImportButton.tsx'
 import { GameInclusionCheckbox } from './GameInclusionCheckbox.tsx'
 import { TRIGGER } from '../../constants/cards/effects.ts'
@@ -70,7 +70,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const unregisterTest = useRef<() => void>(null)
   const referenceDrafts = useMemo(() => selected ? [...storage.cards.filter(card => card.id !== selected.id), selected] : storage.cards, [selected, storage.cards])
   const text = useMemo(() => workshopReferenceText(baseText, referenceDrafts), [baseText, referenceDrafts])
-  const catalog = useMemo(() => [...cards, ...referenceDrafts.map(draftCardDefinition)], [referenceDrafts])
+  const catalog = useMemo(() => [...officialCards, ...referenceDrafts.map(draftCardDefinition)], [referenceDrafts])
   const references = useMemo(() => workshopCardReferences(referenceDrafts), [referenceDrafts])
   const preview = useMemo(() => selected && draftPreview(selected, text, references), [selected, text, references])
   const savedCard = storage.cards.find(card => card.id === selected?.id)

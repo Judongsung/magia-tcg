@@ -1,4 +1,4 @@
-import { cards, decks } from '../src/data/index.ts'
+import { officialCards, decks } from '../src/data/index.ts'
 import { createBattle, applyBattleAction } from '../src/game/battle/index.ts'
 
 export function scenario(cardId, pair = [decks[0], decks[1]]) {
@@ -19,7 +19,7 @@ export function scenario(cardId, pair = [decks[0], decks[1]]) {
 export function addUnit(state, owner, cardId, tags = []) {
   const player = state.players[owner]
   const slot = player.board.indexOf(null)
-  const card = cards.find(entry => entry.id === cardId)
+  const card = officialCards.find(entry => entry.id === cardId)
   const unit = {
     cardId, instanceId: state.nextInstanceId++, tags, attack: card.attack,
     health: card.health, maxHealth: card.health, summonedTurn: 0, attacked: false,

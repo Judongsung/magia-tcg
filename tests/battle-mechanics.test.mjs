@@ -6,6 +6,8 @@ import { DAMAGE_KIND, STATUS } from '../src/constants/battle/mechanics.ts'
 import { decks } from '../src/data/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
+import { refreshAuras } from '../src/game/battle/board/auras.ts'
+import { cardsById } from '../src/data/cards/index.ts'
 import { addStatus } from '../src/game/battle/board/status.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
 import { scenario, addUnit } from './scenario.mjs'
@@ -22,6 +24,42 @@ function play(state, instanceId = state.players[0].hand[0].instanceId, slot) {
 function pass(state) {
   return applyBattleAction(state, state.active, { type: 'end-turn' })
 }
+
+test('네온과 로즈의 진형 보너스는 양쪽 전장에서 지정 칸과 대상 조건을 따른다', () => {
+  for (const owner of [0, 1]) {
+    const state = scenario('emp-recruit')
+    const board = state.players[owner].board
+    const slot = number => owner === 0 ? number - 1 : board.length - number
+    const place = (cardId, number) => {
+      const entry = { cardId, instanceId: state.nextInstanceId++ }
+
+      placeUnit(state, owner, slot(number), entry)
+
+      return board[slot(number)]
+    }
+    const neon = place('principia-engineer-heart-neon', 1)
+    const rose = place('principia-engineer-heart-rose', 6)
+    const offPosition = place('principia-engineer-heart-spark', 3)
+    const ordinary = place('emp-recruit', 4)
+
+    refreshAuras(state)
+
+    for (const unit of [neon, rose, offPosition, ordinary]) {
+      const base = cardsById.get(unit.cardId)
+      const inFormation = unit === neon || unit === rose
+
+      assert.equal(unit.attack, base.attack + Number(unit !== ordinary) + Number(inFormation))
+      assert.equal(unit.maxHealth, base.health + Number(inFormation))
+    }
+
+    board[slot(6)] = null
+    board[slot(5)] = rose
+    refreshAuras(state)
+
+    assert.equal(rose.maxHealth, cardsById.get(rose.cardId).health)
+    assert.equal(neon.attack, cardsById.get(neon.cardId).attack + 1)
+  }
+})
 
 test('프리셋 덱 대전이 합법 행동만으로 종료되고 카드 ID와 전장 상태가 일관된다', () => {
   for (const [index, deck] of decks.entries()) {

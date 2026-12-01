@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cards, decks, heroes } from '../src/data/index.ts'
+import { officialCards, decks, officialHeroes } from '../src/data/index.ts'
 import { availableLocales, BASE_LOCALE, getGameText } from '../src/locales/index.ts'
 import { checkAbility, checkString } from '../src/locales/validate.node.ts'
 
@@ -12,13 +12,13 @@ for (const language of availableLocales) {
     checkString(keyword?.name, `${language}.keywords.${id}.name`)
     checkString(keyword?.text, `${language}.keywords.${id}.text`)
   }
-  for (const card of cards) {
+  for (const card of officialCards) {
     const entry = text.cards[card.id]
 
     checkAbility(entry, card.effects, `${language}.cards.${card.id}`)
     if (card.project) checkString(entry.project?.name, `${card.id}.project.name`)
   }
-  for (const hero of heroes) {
+  for (const hero of officialHeroes) {
     const entry = text.heroes[hero.id]
 
     checkString(entry?.name, `${language}.heroes.${hero.id}.name`)
@@ -37,4 +37,4 @@ for (const language of availableLocales) {
     checkString(text.deckDifficulties[deck.difficulty], `${language}.deckDifficulties.${deck.difficulty}`)
   }
 }
-console.log(`Checked ${cards.length} cards, ${heroes.length} heroes and ${decks.length} decks across ${availableLocales.join(', ')}.`)
+console.log(`Checked ${officialCards.length} cards, ${officialHeroes.length} heroes and ${decks.length} decks across ${availableLocales.join(', ')}.`)

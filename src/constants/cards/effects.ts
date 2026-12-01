@@ -12,6 +12,7 @@ export const TARGET_PREFIX = {
 } as const
 
 export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_SOURCE: 'setAttackFromSource', STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack' } as const
+export const FORMATION_TARGET = { AT_OR_AFTER_SOURCE: 'atOrAfterSource', IN_FORMATION: 'inFormation' } as const
 
 export const EFFECT = {
   DAMAGE: 'damage',

@@ -7,7 +7,7 @@ import { STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { CARD_ZONE, CONDITION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
 import type { CardCondition, CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
-import { cards, cardsById } from '../../cards/index.ts'
+import { officialCards, cardsById } from '../../cards/index.ts'
 
 export const EFFECT_FIELD = {
   AMOUNT: 'amount', ATTACK: 'attack', HEALTH: 'health', STACKS: 'stacks', MINIMUM_COST: 'minimumCost',
@@ -27,7 +27,7 @@ const MOVABLE = [...UNIT_TARGETS, ...HAND, T.SELF_CARD, T.GRAVEYARD_UNIT, T.RAND
 export const WORKSHOP_STATUSES = Object.values(STATUS)
 export const WORKSHOP_ZONES = [CARD_ZONE.HAND, CARD_ZONE.DECK]
 export const WORKSHOP_CONDITIONS = Object.values(CONDITION)
-export const WORKSHOP_TAGS = [...new Set(cards.flatMap(card => card.tags))].sort()
+export const WORKSHOP_TAGS = [...new Set(officialCards.flatMap(card => card.tags))].sort()
 export const WORKSHOP_STATS = Object.values(STAT)
 export const BRANCH_KIND = { UNIT: 'unit', HERO: 'hero' } as const
 export const RULE_PARAM = {
@@ -136,7 +136,7 @@ export function availableTargets(targets: readonly string[], trigger?: string, c
     && (target !== T.EQUIPPED_HOST || trigger === TRIGGER.EQUIP || trigger === TRIGGER.UNEQUIP))
 }
 
-export function referenceCards(type: string, catalog: readonly CardDefinition[] = cards) {
+export function referenceCards(type: string, catalog: readonly CardDefinition[] = officialCards) {
   return type === EFFECT.SUMMON ? catalog.filter(card => card.type === CARD_TYPES.UNIT) : catalog
 }
 
@@ -156,8 +156,8 @@ export function newRule(type: string, trigger: string = TRIGGER.PLAY): CardEffec
   if (params.includes(P.TAG)) rule.tag = COMBAT_TAGS.SHIELD
   if (params.includes(P.TO)) rule.to = CARD_ZONE.HAND
   if (params.includes(P.FROM_ZONES)) rule.fromZones = [CARD_ZONE.DECK]
-  if (params.includes(P.TO_CARD)) rule.toCardId = cards[0].id
-  if (params.includes(P.CARDS)) rule.cardIds = [cards[0].id]
+  if (params.includes(P.TO_CARD)) rule.toCardId = officialCards[0].id
+  if (params.includes(P.CARDS)) rule.cardIds = [officialCards[0].id]
   if (params.includes(P.SECONDARY)) rule.secondaryTarget = T.OTHER_FRIENDLY_UNITS
   if (params.includes(P.OPTIONS)) rule.options = [newOption(), newOption()]
   if (params.includes(P.BRANCHES)) rule.branches = [
@@ -189,7 +189,7 @@ export function newOption() {
 export function newCondition(type: string = CONDITION.UNIT_COUNT): DraftCondition {
   return { type, side: EFFECT_SIDE.FRIENDLY, min: 1, ...(type === CONDITION.GAME_STAT && { stat: STAT.TURN_ATTACKS }),
     ...(type === CONDITION.HERO_STATUS && { status: STATUS.TECHNOLOGY }),
-    ...(type === CONDITION.PROJECT_STARTED && { cardId: cards.find(card => card.project)!.id }),
+    ...(type === CONDITION.PROJECT_STARTED && { cardId: officialCards.find(card => card.project)!.id }),
     ...(type === CONDITION.PLAYER_FACTION && { faction: FACTION_ORDER[0] }) }
 }
 

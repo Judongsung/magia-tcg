@@ -15,8 +15,8 @@ import { CARD_TYPES, DECK_CARD_TAGS } from '../../constants/cards/definition.ts'
 import { DECK_LIMITS, DECK_ISSUES } from '../../constants/decks.ts'
 import { EFFECT, EFFECT_SIDE, CONDITION } from '../../constants/cards/effects.ts'
 import { adventureStartingCards } from '../../data/adventure/starting-decks/index.ts'
-import { cards, cardsById } from '../../data/cards/index.ts'
-import { heroes } from '../../data/heroes/index.ts'
+import { officialCards, cardsById } from '../../data/cards/index.ts'
+import { findHero } from '../../data/heroes/index.ts'
 import { NONZERO_SEED, randomIndex, shuffle, randomSeed, isValidSeed } from '../battle/random.ts'
 import type { BattleResult } from '../battle/types.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
@@ -66,7 +66,7 @@ function searchesForNamedUnique(effect: CardEffect): boolean {
   return branches.some(branch => branch.effects.some(searchesForNamedUnique))
 }
 
-export const adventureRewardCards: readonly CardDefinition[] = cards.filter(card =>
+export const adventureRewardCards: readonly CardDefinition[] = officialCards.filter(card =>
   card.collectible !== false && !card.effects.some(searchesForNamedUnique))
 
 function drawCardOffer(shuffled: CardDefinition[], random: { randomState: number }, ownedProjects: number, stage?: EncounterStage) {
@@ -144,7 +144,7 @@ function makeOffer(state: AdventureRewards, kind: OfferedReward,
 }
 
 export function startAdventureRewards(heroId: string, seed = randomSeed()): AdventureRewards {
-  const hero = heroes.find(entry => entry.id === heroId)
+  const hero = findHero(heroId)
 
   if (!hero || hero.opponentOnly) throw new Error(`Unavailable adventure hero: ${heroId}`)
   if (!isValidSeed(seed)) throw new RangeError('Invalid adventure reward seed')

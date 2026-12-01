@@ -1,6 +1,6 @@
 import { EFFECT, CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
-import { cards } from '../../../data/cards/index.ts'
+import { officialCards } from '../../../data/cards/index.ts'
 import type { CardDefinition, CardEffect } from '../../cards/definition.ts'
 import { matchesCard } from '../resolution/conditions.ts'
 import { randomIndex } from '../random.ts'
@@ -14,14 +14,14 @@ function eligible(card: CardDefinition, effect: CardEffect) {
 
 export const discoverCard: EffectHandler = {
   canPlay(_state, _owner, effect) {
-    return (effect.offerCount ?? MECHANICS.DISCOVER_COUNT) > 0 && cards.some(card => eligible(card, effect))
+    return (effect.offerCount ?? MECHANICS.DISCOVER_COUNT) > 0 && officialCards.some(card => eligible(card, effect))
   },
   apply(context) {
     const { choices, effect, path, state } = context
     let picked: string | number | undefined = choices[path]
 
     if (picked === undefined) {
-      const pool = cards.filter(card => eligible(card, effect))
+      const pool = officialCards.filter(card => eligible(card, effect))
         .sort((a, b) => (a.discoveryOrder ?? Infinity) - (b.discoveryOrder ?? Infinity))
       const offers: string[] = []
 

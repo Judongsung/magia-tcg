@@ -4,7 +4,7 @@ import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS, DECK_MODE } from '../../cons
 import { OPPONENT_DECK_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, OPPONENT_UPDATE } from '../../constants/development.ts'
 import { ACT_ONE_HEALTH } from '../../data/adventure/encounters.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import { heroes } from '../../data/heroes/index.ts'
+import { findHero } from '../../data/heroes/index.ts'
 import { battleHeroHealth, type AdventureDeck, type DeckCardEntry, type OpponentDeckSource } from '../../game/decks/definition.ts'
 import { opponentDeckMode, type EncounterStage } from '../../game/decks/opponentRoles.ts'
 import type { OpponentUpdate, OpponentWorkspace } from '../../game/decks/opponentWorkspace.ts'
@@ -85,7 +85,7 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
 
   const entries = workspace ? entriesFor(workspace, group) : []
   const selected = entries.find(entry => entry.key === selectedKey) ?? entries[0]
-  const hero = selected && heroes.find(hero => hero.id === selected.deck.heroId)
+  const hero = selected && findHero(selected.deck.heroId)
   const sideLabel = selected?.stage ? act + ' · ' + text.adventure[selected.stage]
     : group === GROUP.HELLFIRE ? labels.freeBattleHellfire : text.freeBattle.opponent
   const nameOf = (deck: OpponentDeckSource) => text.decks[deck.id]?.name ?? text.heroes[deck.heroId].name

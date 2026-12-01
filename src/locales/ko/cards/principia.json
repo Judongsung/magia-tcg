@@ -131,7 +131,7 @@
   },
   "principia-engineer-heart-neon": {
     "name": "엔지니어 하트 네온",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안, 자신과 자신의 오른쪽에 있는 다른 아군 엔지니어 하트들은 공격력 +{rules.neonAttack}."
+    "text": "{engineerHeartSlot}번 칸에 있는 동안, 자신과 자신의 오른쪽에 있는 다른 아군 엔지니어 하트들은 공격력 +{formationBonuses.0.attack}."
   },
   "principia-engineer-heart-one-heart": {
     "name": "하나로 뛰는 심장",
@@ -147,7 +147,7 @@
   },
   "principia-engineer-heart-rose": {
     "name": "엔지니어 하트 로제",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안, 자신을 포함해 올바른 칸에 있는 모든 아군 엔지니어 하트는 +{rules.roseBuff}/+{rules.roseBuff}."
+    "text": "{engineerHeartSlot}번 칸에 있는 동안, 자신을 포함해 올바른 칸에 있는 모든 아군 엔지니어 하트는 +{formationBonuses.0.attack}/+{formationBonuses.0.health}."
   },
   "principia-engineer-heart-spark": {
     "name": "엔지니어 하트 스파크",
