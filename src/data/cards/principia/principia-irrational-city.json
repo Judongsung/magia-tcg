@@ -1,0 +1,21 @@
+{
+  "id": "principia-irrational-city",
+  "faction": "principia",
+  "type": "spell",
+  "cost": 8,
+  "tags": ["unique", "principia"],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "to": "board",
+      "fromZones": ["graveyard"],
+      "amount": 3,
+      "filter": {
+        "type": "unit",
+        "tag": "unidentified"
+      }
+    }
+  ],
+  "artUrl": "assets/cards/principia-irrational-city.webp"
+}
