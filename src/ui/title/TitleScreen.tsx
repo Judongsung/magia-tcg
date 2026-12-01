@@ -15,7 +15,12 @@ import './title.css'
 
 const FreeBattleSetup = lazy(() => import('../free-battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
 const TutorialScreen = lazy(() => import('../tutorial/TutorialScreen.tsx'))
-const MENU_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP, TITLE_MENU.SETTINGS]
+const OpponentDeckBrowser = import.meta.env.DEV ? lazy(() => import('../development/OpponentDeckBrowser.tsx')) : null
+const MENU_ITEMS: readonly TitleMenuItem[] = [
+  TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP,
+  ...(import.meta.env.DEV ? [TITLE_MENU.OPPONENT_DECKS] : []),
+  TITLE_MENU.SETTINGS,
+]
 const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
 const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
@@ -51,6 +56,7 @@ export function TitleScreen({
   const text = locale.title
   const [background] = useState(pickBackground)
   const [battleOpen, setBattleOpen] = useState(false)
+  const [opponentDecksOpen, setOpponentDecksOpen] = useState(false)
   const [tutorial, setTutorial] = useState<TutorialView | null>(null)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
 
@@ -74,6 +80,10 @@ export function TitleScreen({
     [TITLE_MENU.FREE_BATTLE]: () => {
       setBattleOpen(true)
       panels.current.freeBattle?.showModal()
+    },
+    [TITLE_MENU.OPPONENT_DECKS]: () => {
+      setOpponentDecksOpen(true)
+      panels.current.opponentDecks?.showModal()
     },
   }
 
@@ -151,6 +161,12 @@ export function TitleScreen({
         <form method="dialog"><button className="menu-button">{text.back}</button></form>
       </TitlePanel>
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
+      {OpponentDeckBrowser && <TitlePanel className="opponent-decks-panel" aria-labelledby="heading-opponent-decks"
+        onClose={() => setOpponentDecksOpen(false)} ref={element => { panels.current.opponentDecks = element }}>
+        {opponentDecksOpen && <Suspense fallback={<h2 id="heading-opponent-decks">{text.opponentDecks}</h2>}>
+          <OpponentDeckBrowser text={locale} />
+        </Suspense>}
+      </TitlePanel>}
       <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"
         onClose={() => setBattleOpen(false)} ref={element => { panels.current.freeBattle = element }}>
         {battleOpen && <Suspense fallback={<h2 id="heading-freeBattle">{text.freeBattle}</h2>}>

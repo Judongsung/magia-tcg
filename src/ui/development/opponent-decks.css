@@ -1,0 +1,21 @@
+.title-panel.opponent-decks-panel {
+  width: min(65rem, calc(100% - 2rem));
+  height: min(43rem, calc(100dvh - 2rem));
+  max-height: none;
+  padding: clamp(.75rem, 2vw, 1.5rem);
+  overflow: hidden;
+}
+
+.opponent-decks { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: .65rem; height: 100%; }
+.opponent-decks__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; }
+.opponent-decks__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 33%);
+  gap: .75rem;
+  min-height: 0;
+}
+
+@media (max-width: 43rem) {
+  .opponent-decks__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(8rem, 2fr) minmax(0, 3fr); }
+  .opponent-decks .deck-picker__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
