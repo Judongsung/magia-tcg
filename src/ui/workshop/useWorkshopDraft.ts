@@ -1,14 +1,14 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
-export function useWorkshopDraft<T extends object>(create: () => T) {
+export function useWorkshopDraft<T extends object>(create: () => T | null) {
   const [draft, setDraft] = useState<T | null>(create)
   const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null)
   const baseline = useRef(draft)
 
-  function open(next: T | null) {
+  const open = useCallback((next: T | null) => {
     baseline.current = next
     setDraft(next)
-  }
+  }, [])
 
   function edit(changes: Partial<T>) {
     setDraft(current => current && { ...current, ...changes })
@@ -28,8 +28,8 @@ export function useWorkshopDraft<T extends object>(create: () => T) {
     setPendingNavigation(null)
   }
 
-  function confirmNavigation(save?: () => boolean) {
-    if (!pendingNavigation || (save && !save())) return
+  async function confirmNavigation(save?: () => boolean | Promise<boolean>) {
+    if (!pendingNavigation || (save && !await save())) return
 
     cancelNavigation()
     pendingNavigation()

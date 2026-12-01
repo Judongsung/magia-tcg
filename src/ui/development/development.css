@@ -1,0 +1,6 @@
+.development-backup-notice { overflow-wrap: anywhere; }
+.development-catalog__source { display: block; margin-top: .85rem; }
+.development-catalog__source summary { cursor: pointer; }
+.development-catalog__source label { margin-top: .6rem; }
+.development-catalog__source textarea { font-family: monospace; tab-size: 2; }
+.development-catalog input[type='search'] { width: 100%; min-width: 0; font: inherit; }

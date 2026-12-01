@@ -1,7 +1,7 @@
 import { STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { EFFECT_FIELD, type CardReferences, type DraftCondition, type DraftEffect } from './effectRules.ts'
-import { CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
+import { EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -46,6 +46,10 @@ export function abilityTemplate(row: DraftAbility, text: GameText) {
 }
 
 export type DescriptionPreview = { text: string; textParts?: RuleTextPart[]; error?: string }
+
+function sourceText(parts: RuleTextPart[]) {
+  return parts.map(part => typeof part === 'string' ? part : `{${part.keywordId}}`).join('')
+}
 
 function renderDescription(source: string, tokens: Record<string, string>, render: (source: string) => DescriptionPreview, text: GameText) {
   try {
@@ -171,7 +175,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       tokens.amount = labels.params.unitCountAmount.replace('{tag}', text.keywords[tag]?.name ?? text.cardFrame.tags[tag] ?? tag)
     }
     if (rule.type === EFFECT.SEARCH_CARD) {
-      tokens[EFFECT_FIELD.AMOUNT] = String(rule.to === CARD_ZONE.BOARD ? 1 : rule.amount ?? 1)
+      tokens[EFFECT_FIELD.AMOUNT] = String(rule.amount ?? 1)
     }
 
     const { preview } = renderDescription(effectTemplate(row, text), tokens, source => render(source, row.id, ids), text)
@@ -181,7 +185,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     return { ...preview, conditions: effectConditions.map(item => item.preview) }
   })
 
-  const copy: AbilityText & { keywordIds: string[] } = {
+  const copy: AbilityText & { keywordIds: string[]; project?: { name: string } } = {
     name: draft.name.trim() || text.workshop.newCard,
     text: parts.map(part => typeof part === 'string' ? part : part.name).join(''),
     textParts: parts,
@@ -193,6 +197,10 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
 
   return {
     copy: appendPassiveAbilities(copy, passive, text.keywords),
+    source: {
+      name: copy.name, text: sourceText(parts), effects: choices, project: copy.project,
+      ...(passive.length && { passiveText: passive.map(sourceText).join('\n') }),
+    },
     rows,
     conditions: conditionPreviews,
     valid: conditionPreviews.every(condition => !condition.error)

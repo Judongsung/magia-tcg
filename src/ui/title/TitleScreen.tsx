@@ -1,4 +1,5 @@
 import { TITLE_MENU } from '../../constants/title.ts'
+import { DEVELOPMENT_HISTORY } from '../../constants/development.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../constants/workshop.ts'
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import type { IncludedWorkshopCards } from '../../data/workshop/includedCards.ts'
@@ -16,9 +17,10 @@ import './title.css'
 const FreeBattleSetup = lazy(() => import('../free-battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
 const TutorialScreen = lazy(() => import('../tutorial/TutorialScreen.tsx'))
 const OpponentDeckBrowser = import.meta.env.DEV ? lazy(() => import('../development/OpponentDeckBrowser.tsx')) : null
+const DevelopmentMenu = import.meta.env.DEV ? lazy(() => import('../development/DevelopmentMenu.tsx')) : null
 const MENU_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP,
-  ...(import.meta.env.DEV ? [TITLE_MENU.OPPONENT_DECKS] : []),
+  ...(import.meta.env.DEV ? [TITLE_MENU.DEVELOPMENT] : []),
   TITLE_MENU.SETTINGS,
 ]
 const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
@@ -26,7 +28,8 @@ const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
 ]
 const PUBLIC_PATH_PREFIX = '/public/'
-const OPPONENT_DECKS_HISTORY_FIELD = 'opponentDecksOpen'
+const DEVELOPMENT_VIEW = { MENU: 'menu', NPC: 'npc' } as const
+type DevelopmentView = (typeof DEVELOPMENT_VIEW)[keyof typeof DEVELOPMENT_VIEW]
 const BACKGROUND_PATHS = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
   .map(path => path.slice(PUBLIC_PATH_PREFIX.length))
 
@@ -44,6 +47,7 @@ interface TitleScreenProps {
   openWorkshopMenu: boolean
   onWorkshop: (editor: WorkshopEditor) => void
   onCloseWorkshopMenu: () => void
+  onDevelopment: (editor: WorkshopEditor) => void
 }
 
 type TutorialView =
@@ -52,13 +56,16 @@ type TutorialView =
 
 export function TitleScreen({
   locale, onAdventure, hasAdventureSave, adventureNotice, onRestartAdventure, onStart,
-  openWorkshopMenu, onWorkshop, onCloseWorkshopMenu,
+  openWorkshopMenu, onWorkshop, onCloseWorkshopMenu, onDevelopment,
 }: TitleScreenProps) {
   const text = locale.title
   const [background] = useState(pickBackground)
   const [battleOpen, setBattleOpen] = useState(false)
-  const [opponentDecksOpen, setOpponentDecksOpen] = useState(() =>
-    import.meta.env.DEV && window.history.state?.[OPPONENT_DECKS_HISTORY_FIELD] === true)
+  const [developmentView, setDevelopmentView] = useState<DevelopmentView | null>(() => {
+    const saved = window.history.state?.[DEVELOPMENT_HISTORY.MENU]
+
+    return import.meta.env.DEV && (saved === DEVELOPMENT_VIEW.MENU || saved === DEVELOPMENT_VIEW.NPC) ? saved : null
+  })
   const [tutorial, setTutorial] = useState<TutorialView | null>(null)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
 
@@ -75,14 +82,14 @@ export function TitleScreen({
   }, [tutorial])
 
   useLayoutEffect(() => {
-    const dialog = panels.current.opponentDecks
+    const dialog = panels.current.development
 
-    if (opponentDecksOpen && dialog && !dialog.open) dialog.showModal()
-  }, [opponentDecksOpen])
+    if (developmentView && dialog && !dialog.open) dialog.showModal()
+  }, [developmentView])
 
-  function toggleOpponentDecks(open: boolean) {
-    window.history.replaceState({ ...window.history.state, [OPPONENT_DECKS_HISTORY_FIELD]: open }, '')
-    setOpponentDecksOpen(open)
+  function openDevelopment(view: DevelopmentView | null) {
+    window.history.replaceState({ ...window.history.state, [DEVELOPMENT_HISTORY.MENU]: view }, '')
+    setDevelopmentView(view)
   }
 
   const menuActions: Partial<Record<TitleMenuItem, () => void>> = {
@@ -94,7 +101,7 @@ export function TitleScreen({
       setBattleOpen(true)
       panels.current.freeBattle?.showModal()
     },
-    [TITLE_MENU.OPPONENT_DECKS]: () => toggleOpponentDecks(true),
+    [TITLE_MENU.DEVELOPMENT]: () => openDevelopment(DEVELOPMENT_VIEW.MENU),
   }
 
   function selectItem(item: TitleMenuItem) {
@@ -171,10 +178,12 @@ export function TitleScreen({
         <form method="dialog"><button className="menu-button">{text.back}</button></form>
       </TitlePanel>
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
-      {OpponentDeckBrowser && <TitlePanel className="opponent-decks-panel" aria-labelledby="heading-opponent-decks"
-        onClose={() => toggleOpponentDecks(false)} ref={element => { panels.current.opponentDecks = element }}>
-        {opponentDecksOpen && <Suspense fallback={<h2 id="heading-opponent-decks">{text.opponentDecks}</h2>}>
-          <OpponentDeckBrowser text={locale} />
+      {DevelopmentMenu && OpponentDeckBrowser && <TitlePanel className={developmentView === DEVELOPMENT_VIEW.NPC ? 'opponent-decks-panel' : undefined}
+        aria-labelledby="heading-development" onClose={() => openDevelopment(null)} ref={element => { panels.current.development = element }}>
+        {developmentView && <Suspense fallback={<h2 id="heading-development">{text.development}</h2>}>
+          {developmentView === DEVELOPMENT_VIEW.NPC
+            ? <OpponentDeckBrowser text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />
+            : <DevelopmentMenu text={locale} onEdit={onDevelopment} onNpc={() => openDevelopment(DEVELOPMENT_VIEW.NPC)} />}
         </Suspense>}
       </TitlePanel>}
       <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"

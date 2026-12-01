@@ -1,5 +1,5 @@
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { CARD_ZONE, EFFECT } from '../../../constants/cards/effects.ts'
+import { EFFECT } from '../../../constants/cards/effects.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
 import { EFFECT_MODIFIERS } from '../../../data/workshop/effects/modifiers.ts'
@@ -31,7 +31,7 @@ export function RuleModifiers({ rule, text, onChange }: {
         {labels.params[key]}</label>)}
       {spec?.numbers?.map(key => <label key={key}>{labels.params[key]}<input type="number" min={0} max={MAX_EFFECT_CARD_COUNT}
         value={rule[key] ?? 0} onChange={event => onChange({ [key]: Math.min(MAX_EFFECT_CARD_COUNT, Math.max(0, Math.trunc(event.currentTarget.valueAsNumber) || 0)) })} /></label>)}
-      {rule.type === EFFECT.SEARCH_CARD && rule.to !== CARD_ZONE.BOARD && <label>{labels.fields.amount}
+      {rule.type === EFFECT.SEARCH_CARD && <label>{labels.fields.amount}
         <input type="number" min={1} max={MAX_EFFECT_CARD_COUNT} value={rule.amount ?? 1}
           onChange={event => onChange({ amount: Math.min(MAX_EFFECT_CARD_COUNT, Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1)) })} />
       </label>}
