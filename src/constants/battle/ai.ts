@@ -31,6 +31,11 @@ export const AI_SETTINGS = {
   CORE_CARD: 0.35,
 } as const
 
+export const SEARCH_POLICY = { STANDARD: 'standard', BEAM: 'beam' } as const
+export type SearchPolicy = typeof SEARCH_POLICY[keyof typeof SEARCH_POLICY]
+
+export const BEAM_SETTINGS = { WIDTH: 4, DEPTH: 3 } as const
+
 export const MULLIGAN_SCORE = {
   EARLY_PLAY_MAX_COST: 2,
   EARLY_UNIT_MAX_COST: 3,

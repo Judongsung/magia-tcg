@@ -2,92 +2,20 @@ import { opponent } from '../battle/players.ts'
 import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { AI_SETTINGS as SCORE, type EvaluationWeights } from '../../constants/battle/ai.ts'
 import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET, BATTLE_FIELD } from '../../constants/battle/rules.ts'
-import { CARD_TAG } from '../../constants/cards/definition.ts'
-import { EFFECT, TRIGGER } from '../../constants/cards/effects.ts'
+import { EFFECT } from '../../constants/cards/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { effectiveCardCost } from '../battle/cardCost.ts'
-import { actionAt, actionGroupSize, battleActionGroups, type BattleActionGroup } from '../battle/actions.ts'
-import { previewBattleAction, previewBattleActions } from '../battle/index.ts'
-import type { BattleAction, BattleState, BattleUnit, PlayerIndex } from '../battle/types.ts'
+import { actionAt, actionGroupSize, battleActionGroups } from '../battle/actions.ts'
+import type { BattleAction, BattleState, PlayerIndex } from '../battle/types.ts'
 import { evaluatePosition } from './evaluate.ts'
 import { chooseMulligan } from './mulligan.ts'
 import { planningPosition } from './planning.ts'
 import { strategyFor, type Strategy } from './strategy.ts'
+import { decisionOwner, holdsPosition, searchPreviews, shortlist, winningHeroAttack, type PreviewBudget } from './search.ts'
 
-const DEFENDER_TRIGGERS = new Set<string>([
-  TRIGGER.ATTACK_TARGETED,
-  TRIGGER.ATTACK_RESOLVED,
-  TRIGGER.ATTACK_SURVIVED,
-  TRIGGER.KILLED_BY_ATTACK,
-])
+export { decisionOwner } from './search.ts'
 
-function holdsPosition(unit: BattleUnit) {
-  if (unit.concealedCost !== undefined) return true
-
-  const card = cardsById.get(unit.cardId)
-
-  return card?.tags.includes(CARD_TAG.UNIDENTIFIED) &&
-    card.effects.some(effect => effect.trigger !== undefined && DEFENDER_TRIGGERS.has(effect.trigger))
-}
-
-function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions: BattleAction[], holding: Set<number>) {
-  const ready = actions.flatMap(action =>
-    action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET ? [action.attackerId] : [])
-
-  if (!ready.some(id => holding.has(id))) return
-
-  const board = view.players[owner].board
-  const attackers = board.filter((unit): unit is BattleUnit => unit !== null && ready.includes(unit.instanceId))
-  const comboBonus = (unit: BattleUnit) => cardsById.get(unit.cardId)?.comboAttackBonus ?? 0
-
-  // Attack first with units that do not need a previous attack to gain their bonus.
-  attackers.sort((left, right) => comboBonus(left) - comboBonus(right) ||
-    Number(holding.has(left.instanceId)) - Number(holding.has(right.instanceId)))
-
-  let position = view
-  let first: BattleAction | undefined
-
-  for (const unit of attackers) {
-    const action: BattleAction = { type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: HERO_TARGET }
-    const preview = previewBattleAction(position, owner, position.randomState, action)
-
-    if (!preview) continue
-
-    first ??= action
-    position = preview
-    if (position.result?.winner === owner) return first
-  }
-}
-
-export function decisionOwner(state: BattleState): PlayerIndex {
-  return state.pendingChoice?.owner ?? state.pendingSummon?.controller ?? state.active
-}
-
-// Share the preview budget among cards, attackers and powers so one combinatorial spell cannot crowd out the rest.
-function shortlist(groups: BattleActionGroup[]) {
-  if (!groups.length) return []
-
-  const limit = Math.max(1, Math.floor(SCORE.MAX_PREVIEWS / groups.length))
-  const selected = new Map<string, BattleAction>()
-
-  for (const group of groups) {
-    const size = actionGroupSize(group)
-    const count = size > BigInt(limit) ? limit : Number(size)
-    const intervals = BigInt(Math.max(1, count - 1))
-
-    for (let index = 0; index < count; index++) {
-      const offset = BigInt(index) * (size - 1n)
-      const position = (offset * 2n + intervals) / (intervals * 2n)
-      const action = actionAt(group, position)!
-
-      selected.set(JSON.stringify(action), action)
-    }
-  }
-
-  return [...selected.values()]
-}
-
-function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights) {
+function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights, budget?: PreviewBudget) {
   const choice = state.pendingChoice
 
   if (choice?.owner !== owner || !(choice.committedPlay ||
@@ -99,14 +27,14 @@ function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strateg
   const groups = [...battleActionGroups(state, owner)]
   let best = -Infinity
 
-  for (const { next } of previewBattleActions(state, owner, state.randomState, shortlist(groups), groups)) {
+  for (const { next } of searchPreviews(state, owner, shortlist(groups), groups, budget)) {
     best = Math.max(best, evaluatePosition(next, owner, profile, weights))
   }
 
-  return best
+  return budget && best === -Infinity ? evaluatePosition(state, owner, profile, weights) : best
 }
 
-export function chooseStandardAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = SCORE): BattleAction | undefined {
+export function chooseStandardAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = SCORE, budget?: PreviewBudget): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) {
     return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
@@ -117,8 +45,8 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   const holding = new Set(own.board.flatMap(unit => unit && holdsPosition(unit) ? [unit.instanceId] : []))
   const groups = [...battleActionGroups(state, owner)].filter(group => actionGroupSize(group))
   const attacks = groups.flatMap(group => group.actions.filter(action => action.type === BATTLE_ACTION.ATTACK))
-  const { view, simulationSeed } = planningPosition(state, owner)
-  const winningAttack = holding.size ? winningHeroAttack(view, owner, attacks, holding) : undefined
+  const { view } = planningPosition(state, owner)
+  const winningAttack = holding.size ? winningHeroAttack(view, owner, attacks, holding, budget) : undefined
 
   if (winningAttack) return winningAttack
 
@@ -139,10 +67,10 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   let bestScore = best ? evaluatePosition(view, owner, profile, weights) : -Infinity
   let openingProject: { action: BattleAction; score: number } | undefined
 
-  for (const { action, next } of previewBattleActions(view, owner, simulationSeed, candidates, previews)) {
+  for (const { action, next } of searchPreviews(view, owner, candidates, previews, budget)) {
     if (next.result?.winner === owner) return action
 
-    let score = scoreAfterPlay(next, owner, profile, weights)
+    let score = scoreAfterPlay(next, owner, profile, weights, budget)
 
     if (facePower >= enemy.health && action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET && !next.result) {
       score += SCORE.WIN * SCORE.LETHAL_ATTACK_FRACTION
