@@ -31,6 +31,9 @@ export interface GameText {
     allOpponentDecks: string; editRoles: string; save: string; saved: string; loading: string; loadError: string
     saveError: string; conflict: string; invalid: string; noRoles: string; requiredSize: string; minimumSize: string
     freeBattleHellfire: string; bossNeedsHellfire: string
+    editCards: string; editHeroes: string; editNpc: string; backup: string; backingUp: string; backupSaved: string; backupError: string
+    catalogLoadError: string; catalogInvalid: string; definitionJson: string; translationJson: string; editSource: string
+    unsaved: string; selectEntry: string; opponentOnly: string; invalidJson: string; searchEntry: string; missingStartingDeck: string
   }
   workshopEffects: {
     activationCondition: string; alwaysActive: string
@@ -100,7 +103,7 @@ export interface GameText {
     encyclopedia: string
     settings: string
     workshop: string
-    opponentDecks: string
+    development: string
     largeText: string
     back: string
   }

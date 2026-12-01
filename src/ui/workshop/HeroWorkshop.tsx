@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { FACTION_ORDER } from '../../constants/factions.ts'
 import { ABILITY_KIND } from '../../constants/workshop.ts'
+import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
+import type { HeroSource } from '../../data/developmentCatalog.ts'
 import { decks } from '../../data/decks/index.ts'
 import { registerTestHero } from '../../data/heroes/index.ts'
 import { addHeroDraft, createHeroDraft, deleteHeroDraft, heroDefinition, heroEditorText, heroPowerPreview, loadHeroDrafts, saveHeroDraft, setWorkshopHeroIncluded, type HeroDraft } from '../../data/workshop/heroDraft.ts'
@@ -29,12 +31,15 @@ function hasActivePower(hero: HeroDraft) {
   return hero.abilities.some(row => row.kind === ABILITY_KIND.TRIGGERED)
 }
 
-export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
+export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }: {
   text: GameText; onBack: () => void; onBackToTitle: () => void
+  publish?: (source: HeroSource) => Promise<void>
 }) {
   const text = useMemo(() => heroEditorText(baseText), [baseText])
   const labels = text.workshop
   const [library, setLibrary] = useState(() => {
+    if (publish) return { heroes: [], message: '', loadFailed: false }
+
     try {
       const { entries, loadFailed } = loadHeroDrafts()
 
@@ -48,6 +53,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
   const { draft, open, edit, navigate, pendingNavigation, cancelNavigation, confirmNavigation } = useWorkshopDraft(createHeroDraft)
   const [deleting, setDeleting] = useState(false)
   const [transferringImage, setTransferringImage] = useState(false)
+  const [publishing, setPublishing] = useState(false)
   const [battle, setBattle] = useState<{ decks: BattleDecks; text: GameText }>()
   const unregister = useRef<() => void>(null)
   const frame = useRef<HTMLSpanElement>(null)
@@ -57,6 +63,8 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
   const active = draft && hasActivePower(draft)
   const complete = !!(draft?.name.trim() && draft.powerName.trim() && draft.abilities.length && preview?.valid)
   const heading = draft?.name.trim() || labels.newHero
+  const saveLabel = publish ? text.development.save : labels.saveCard
+  const busy = publishing || transferringImage
 
   useEffect(() => () => unregister.current?.(), [])
 
@@ -65,24 +73,33 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
     setLibrary(current => ({ ...current, message: '' }))
   }
 
-  function save() {
-    if (!draft || !complete) return false
+  async function save() {
+    if (!draft || !complete || !preview) return false
 
     try {
       const hero = { ...draft, name: draft.name.trim(), powerName: draft.powerName.trim(),
         dialogues: draft.dialogues.map(line => line.trim()).filter(Boolean) }
-      const heroes = saveHeroDraft(hero)
+      if (publish) {
+        setPublishing(true)
+        await publish({ type: DEVELOPMENT_UPDATE.HERO, definition: { ...heroDefinition(hero), opponentOnly: true },
+          copy: { name: hero.name, dialogues: hero.dialogues, power: { ...preview.source, name: hero.powerName } } })
+        setLibrary(previous => ({ ...previous, message: text.development.saved }))
+      } else {
+        const heroes = saveHeroDraft(hero)
+
+        setLibrary({ ...library, heroes, message: labels.heroSaved })
+      }
 
       open(hero)
-
-      setLibrary({ ...library, heroes, message: labels.heroSaved })
 
       return true
     } catch (error) {
       console.error('Could not save workshop hero', error)
-      setLibrary(current => ({ ...current, message: labels.heroSaveError }))
+      setLibrary(current => ({ ...current, message: publish && error instanceof Error ? error.message : labels.heroSaveError }))
 
       return false
+    } finally {
+      if (publish) setPublishing(false)
     }
   }
 
@@ -133,6 +150,10 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
       const hero = await readWorkshopHeroImage(file)
 
       if (!heroPowerPreview(hero, text).valid) throw new Error(`Invalid imported hero description: ${hero.id}`)
+      if (publish) {
+        open(hero)
+        return
+      }
 
       try {
         const { heroes, added } = addHeroDraft(hero)
@@ -183,16 +204,16 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
 
   return <main className="card-workshop">
     <header className="card-workshop__header"><h1>{labels.createHero}</h1>
-      <div className="card-workshop__navigation" inert={transferringImage}>
+      <div className="card-workshop__navigation" inert={busy}>
         <button className="menu-button" onClick={() => navigate(onBack)}>{text.title.previous}</button>
         <button className="menu-button" onClick={() => navigate(onBackToTitle)}>{text.title.back}</button>
       </div>
     </header>
-    <div className="card-workshop__layout" inert={transferringImage}>
+    <div className="card-workshop__layout" inert={busy}>
       <div className="card-workshop__rail">
         <button className="menu-button" onClick={() => navigate(() => open(createHeroDraft()))}>{labels.addHero}</button>
         <ImageImportButton label={labels.importHeroImage} onPick={file => navigate(() => { void importImage(file) })} />
-        <aside className="card-workshop__sidebar"><h2>{labels.heroList}</h2>
+        {!publish && <aside className="card-workshop__sidebar"><h2>{labels.heroList}</h2>
           <div className="card-workshop__card-list">
             <CardList label={labels.heroList} text={text} selectedId={draft?.id} rows={library.heroes.map(hero => ({
               name: hero.name, item: { id: hero.id, cost: hasActivePower(hero) ? hero.cost : undefined,
@@ -206,7 +227,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
               if (hero && hero.id !== draft?.id) navigate(() => open(hero))
             }} />
           </div>
-        </aside>
+        </aside>}
         {library.message && <p role="status">{library.message}</p>}
         {library.loadFailed && <p role="alert">{labels.heroReadError}</p>}
       </div>
@@ -235,17 +256,17 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle }: {
           {!complete && <p className="card-workshop__wide">{preview.valid ? labels.heroRequired : text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">
             <button className="menu-button card-workshop__wide" disabled={!complete} onClick={testPower}>{text.workshopEffects.test}</button>
-            <button className="menu-button" disabled={!complete} onClick={save}>{labels.saveCard}</button>
+            <button className="menu-button" disabled={!complete} onClick={save}>{saveLabel}</button>
             <button className="menu-button" onClick={() => setDeleting(true)}>{labels.deleteCard}</button>
           </div>
         </div>
       </section> : <p className="card-workshop__empty">{labels.selectHero}</p>}
     </div>
     {pendingNavigation && <CardWorkshopDialog title={labels.confirmHeroSave.replace(NAME_PLACEHOLDER, () => heading)}
-      message={library.message} onCancel={cancelNavigation}>
-      <button className="menu-button" disabled={!complete} onClick={() => confirmNavigation(save)}>{labels.saveCard}</button>
-      <button className="menu-button" onClick={() => confirmNavigation()}>{labels.discard}</button>
-      <button className="menu-button" onClick={cancelNavigation}>{labels.cancel}</button>
+      message={library.message} onCancel={() => { if (!publishing) cancelNavigation() }}>
+      <button className="menu-button" disabled={publishing || !complete} onClick={() => confirmNavigation(save)}>{saveLabel}</button>
+      <button className="menu-button" disabled={publishing} onClick={() => confirmNavigation()}>{labels.discard}</button>
+      <button className="menu-button" disabled={publishing} onClick={cancelNavigation}>{labels.cancel}</button>
     </CardWorkshopDialog>}
     {deleting && <CardWorkshopDialog title={labels.confirmHeroDelete.replace(NAME_PLACEHOLDER, () => heading)}
       message={library.message} onCancel={() => setDeleting(false)}>

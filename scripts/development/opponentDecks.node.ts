@@ -1,28 +1,20 @@
-import { createHash, randomUUID } from 'node:crypto'
-import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 import { ENCOUNTER_STAGE } from '../../src/constants/adventure.ts'
-import { OPPONENT_DECK_ENDPOINT, OPPONENT_ERROR, OPPONENT_HTTP, OPPONENT_UPDATE } from '../../src/constants/development.ts'
+import { OPPONENT_DECK_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, OPPONENT_UPDATE } from '../../src/constants/development.ts'
 import { readJsonFiles } from '../../src/data/readJsonFiles.node.ts'
 import type { CardDefinition } from '../../src/game/cards/definition.ts'
 import type { DeckCardEntry, OpponentDeckSource } from '../../src/game/decks/definition.ts'
 import { validOpponentDeck, validOpponentRoles, type OpponentRoles } from '../../src/game/decks/opponentRoles.ts'
 import type { OpponentWorkspace } from '../../src/game/decks/opponentWorkspace.ts'
+import { allowedHost, isRecord, jsonContents, readRequest, replaceFile, sendJson } from './localApi.node.ts'
 
-const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost'])
 const REQUEST_LIMIT = 64 * 1024
 const DECK_DIRECTORY = 'src/data/decks'
 const ADVENTURE_DIRECTORY = 'src/data/adventure/opponent-decks'
 const ROLES_FILE = 'src/data/decks/roles/opponents.json'
-
-type ErrorCode = (typeof OPPONENT_ERROR)[keyof typeof OPPONENT_ERROR]
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
 
 function cardEntries(value: unknown): DeckCardEntry[] | undefined {
   if (!Array.isArray(value) || !value.every(row =>
@@ -71,53 +63,6 @@ function readWorkspace(root: string) {
   return { state, registered, rolesPath }
 }
 
-function writeJson(path: string, value: unknown) {
-  const pending = `${path}.${randomUUID()}.tmp`
-
-  try {
-    writeFileSync(pending, JSON.stringify(value, null, 2) + '\n', { flag: 'wx' })
-    renameSync(pending, path)
-  } finally {
-    rmSync(pending, { force: true })
-  }
-}
-
-async function readRequest(request: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = []
-  let size = 0
-
-  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
-    size += chunk.length
-    if (size > REQUEST_LIMIT) {
-      request.resume()
-      return
-    }
-    chunks.push(chunk)
-  }
-
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
-  } catch {
-    return undefined
-  }
-}
-
-function send(response: ServerResponse, status: number, payload: OpponentWorkspace | { error: ErrorCode }) {
-  response.writeHead(status, { 'Content-Type': OPPONENT_HTTP.CONTENT_TYPE, 'Cache-Control': 'no-store' })
-  response.end(JSON.stringify(payload))
-}
-
-function allowedHost(request: IncomingMessage, secure: boolean) {
-  if (!request.headers.host || !LOOPBACK_ADDRESSES.has(request.socket.remoteAddress ?? '')) return false
-
-  const origin = `${secure ? 'https' : 'http'}://${request.headers.host}`
-  const hostname = URL.canParse(origin) ? new URL(origin).hostname : ''
-  const requestedOrigin = request.headers.origin
-
-  return LOOPBACK_HOSTS.has(hostname) && (request.method === OPPONENT_HTTP.UPDATE
-    ? requestedOrigin === origin : !requestedOrigin || requestedOrigin === origin)
-}
-
 function updateWorkspace(root: string, current: ReturnType<typeof readWorkspace>, data: Record<string, unknown>) {
   const definitions = new Map(Object.values(readJsonFiles<CardDefinition>(join(root, 'src/data/cards'), '**/*.json'))
     .map(card => [card.id, card]))
@@ -127,7 +72,7 @@ function updateWorkspace(root: string, current: ReturnType<typeof readWorkspace>
     const roles = parseRoles(data.roles)
 
     if (!roles || !validOpponentRoles(roles, state.decks, definitions)) return false
-    if (JSON.stringify(roles) !== JSON.stringify(state.roles)) writeJson(rolesPath, roles)
+    if (JSON.stringify(roles) !== JSON.stringify(state.roles)) replaceFile(rolesPath, jsonContents(roles))
 
     return true
   }
@@ -142,7 +87,7 @@ function updateWorkspace(root: string, current: ReturnType<typeof readWorkspace>
   const deck = { ...entry.deck, cards }
 
   if (!validOpponentDeck(deck, definitions, state.roles.hellfire.includes(deck.id))) return false
-  if (JSON.stringify(cards) !== JSON.stringify(entry.deck.cards)) writeJson(entry.path, deck)
+  if (JSON.stringify(cards) !== JSON.stringify(entry.deck.cards)) replaceFile(entry.path, jsonContents(deck))
 
   return true
 }
@@ -157,41 +102,41 @@ export function developOpponentDecks(): Plugin {
 
       server.middlewares.use(OPPONENT_DECK_ENDPOINT, async (request, response) => {
         if (!allowedHost(request, secure)) {
-          send(response, 403, { error: OPPONENT_ERROR.INVALID })
+          sendJson(response, 403, { error: DEVELOPMENT_ERROR.INVALID })
           return
         }
 
         try {
-          if (request.method === OPPONENT_HTTP.READ) {
-            send(response, 200, readWorkspace(root).state)
+          if (request.method === DEVELOPMENT_HTTP.READ) {
+            sendJson(response, 200, readWorkspace(root).state)
             return
           }
-          if (request.method !== OPPONENT_HTTP.UPDATE || request.headers['content-type'] !== OPPONENT_HTTP.CONTENT_TYPE) {
-            send(response, 400, { error: OPPONENT_ERROR.INVALID })
+          if (request.method !== DEVELOPMENT_HTTP.UPDATE || request.headers['content-type'] !== DEVELOPMENT_HTTP.CONTENT_TYPE) {
+            sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
             return
           }
 
-          const data = await readRequest(request)
+          const data = await readRequest(request, REQUEST_LIMIT)
           const current = readWorkspace(root)
 
           if (!isRecord(data) || typeof data.revision !== 'string') {
-            send(response, 400, { error: OPPONENT_ERROR.INVALID })
+            sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
             return
           }
           if (data.revision !== current.state.revision) {
-            send(response, 409, { error: OPPONENT_ERROR.CONFLICT })
+            sendJson(response, 409, { error: DEVELOPMENT_ERROR.CONFLICT })
             return
           }
           if (!updateWorkspace(root, current, data)) {
-            send(response, 400, { error: OPPONENT_ERROR.INVALID })
+            sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
             return
           }
-          send(response, 200, readWorkspace(root).state)
+          sendJson(response, 200, readWorkspace(root).state)
         } catch (error) {
           server.config.logger.error('Could not access opponent deck files', {
             error: error instanceof Error ? error : new Error(String(error)),
           })
-          send(response, 500, { error: OPPONENT_ERROR.FAILED })
+          sendJson(response, 500, { error: DEVELOPMENT_ERROR.FAILED })
         }
       })
     },

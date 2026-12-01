@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { SAMPLE_SCENE, type SampleScene } from './constants/battle/samples.ts'
-import type { WorkshopEditor } from './constants/workshop.ts'
+import { WORKSHOP_EDITOR, type WorkshopEditor } from './constants/workshop.ts'
+import { DEVELOPMENT_HISTORY } from './constants/development.ts'
 import { loadAdventureSave, writeAdventureSave, type AdventureCheckpoint } from './data/adventure/save.ts'
 import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
 import { registerBattleCards } from './data/cards/index.ts'
@@ -17,6 +18,7 @@ const SESSION_MODE = {
 
 const BattlePreview = import.meta.env.DEV ? lazy(() => import('./samples/BattlePreview.tsx')) : null
 const WorkshopScreen = lazy(() => import('./ui/workshop/WorkshopScreen.tsx'))
+const DevelopmentCatalog = import.meta.env.DEV ? lazy(() => import('./ui/development/DevelopmentCatalog.tsx')) : null
 const BattleScreen = lazy(() => import('./ui/battle/BattleScreen.tsx').then(module => ({ default: module.BattleScreen })))
 const AdventureScreen = lazy(() => import('./ui/adventure/AdventureScreen.tsx'))
 const baseText = getGameText(document.documentElement.lang)
@@ -35,6 +37,11 @@ export default function App() {
   const [adventureSave, setAdventureSave] = useState(() => ({ ...loadAdventureSave(), saveFailed: false }))
   const adventureToken = useRef(adventureSave.token)
   const [workshop, setWorkshop] = useState<WorkshopEditor | typeof WORKSHOP_MENU | null>(null)
+  const [development, setDevelopment] = useState<WorkshopEditor | null>(() => {
+    const saved = window.history.state?.[DEVELOPMENT_HISTORY.EDITOR]
+
+    return import.meta.env.DEV ? Object.values(WORKSHOP_EDITOR).find(editor => editor === saved) ?? null : null
+  })
   const [battle, setBattle] = useState<BattleSession | null>(() => {
     if (!import.meta.env.DEV) return null
 
@@ -89,6 +96,15 @@ export default function App() {
     setWorkshop(next)
   }
 
+  function openDevelopment(editor: WorkshopEditor | null, closeMenu = false) {
+    const state = { ...window.history.state, [DEVELOPMENT_HISTORY.EDITOR]: editor }
+
+    if (closeMenu) delete state[DEVELOPMENT_HISTORY.MENU]
+    delete state[DEVELOPMENT_HISTORY.ENTRY]
+    window.history.replaceState(state, '')
+    setDevelopment(editor)
+  }
+
   if (battle?.mode === SESSION_MODE.SAMPLE && BattlePreview) {
     return <Suspense fallback={<p role="status">{text.battle.preview}</p>}>
       <BattlePreview scene={battle.scene} text={text} onBack={leaveBoard} />
@@ -115,8 +131,16 @@ export default function App() {
     </Suspense>
   }
 
+  if (development && DevelopmentCatalog) {
+    return <Suspense fallback={<p role="status">{text.title.development}</p>}>
+      <DevelopmentCatalog text={text} editor={development} onBack={() => openDevelopment(null)}
+        onBackToTitle={() => openDevelopment(null, true)} />
+    </Suspense>
+  }
+
   return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onStart={startFreeBattle}
     hasAdventureSave={Boolean(adventureSave.checkpoint)} adventureNotice={adventureNotice} onRestartAdventure={restartAdventure}
     openWorkshopMenu={workshop === WORKSHOP_MENU} onWorkshop={setWorkshop}
+    onDevelopment={openDevelopment}
     onCloseWorkshopMenu={() => setWorkshop(current => current === WORKSHOP_MENU ? null : current)} />
 }

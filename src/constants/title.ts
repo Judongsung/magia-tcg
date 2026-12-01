@@ -4,7 +4,7 @@ export const TITLE_MENU = {
   ENCYCLOPEDIA: 'encyclopedia',
   SETTINGS: 'settings',
   WORKSHOP: 'workshop',
-  OPPONENT_DECKS: 'opponentDecks',
+  DEVELOPMENT: 'development',
   ROGUELIKE: 'roguelike',
   ADVENTURE_CONTINUE: 'adventureContinue',
   ADVENTURE_RESTART: 'adventureRestart',

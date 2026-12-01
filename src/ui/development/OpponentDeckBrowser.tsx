@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ADVENTURE_FIRST_ACT, ENCOUNTER_STAGE } from '../../constants/adventure.ts'
 import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS, DECK_MODE } from '../../constants/decks.ts'
-import { OPPONENT_DECK_ENDPOINT, OPPONENT_ERROR, OPPONENT_HTTP, OPPONENT_UPDATE } from '../../constants/development.ts'
+import { OPPONENT_DECK_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, OPPONENT_UPDATE } from '../../constants/development.ts'
 import { ACT_ONE_HEALTH } from '../../data/adventure/encounters.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { heroes } from '../../data/heroes/index.ts'
@@ -34,7 +34,7 @@ async function fetchWorkspace(update?: OpponentUpdate, signal?: AbortSignal): Pr
   const response = await fetch(OPPONENT_DECK_ENDPOINT, {
     signal,
     ...(update && {
-      method: OPPONENT_HTTP.UPDATE, headers: { 'Content-Type': OPPONENT_HTTP.CONTENT_TYPE }, body: JSON.stringify(update),
+      method: DEVELOPMENT_HTTP.UPDATE, headers: { 'Content-Type': DEVELOPMENT_HTTP.CONTENT_TYPE }, body: JSON.stringify(update),
     }),
   })
   const payload = await response.json()
@@ -56,7 +56,7 @@ function entriesFor({ decks, roles }: OpponentWorkspace, group: Group): Opponent
   return visible.map(deck => ({ key: deck.id, deck }))
 }
 
-export default function OpponentDeckBrowser({ text }: { text: GameText }) {
+export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; onBack: () => void }) {
   const [workspace, setWorkspace] = useState<OpponentWorkspace>()
   const [group, setGroup] = useState<Group>(GROUP.ADVENTURE)
   const [selectedKey, setSelectedKey] = useState<string>()
@@ -117,8 +117,8 @@ export default function OpponentDeckBrowser({ text }: { text: GameText }) {
       console.error('Could not save opponent deck workspace', error)
       const failure = error instanceof Error ? error.message : undefined
 
-      setNotice(failure === OPPONENT_ERROR.CONFLICT ? labels.conflict
-        : failure === OPPONENT_ERROR.INVALID ? labels.invalid : labels.saveError)
+      setNotice(failure === DEVELOPMENT_ERROR.CONFLICT ? labels.conflict
+        : failure === DEVELOPMENT_ERROR.INVALID ? labels.invalid : labels.saveError)
     }
   }
 
@@ -135,8 +135,8 @@ export default function OpponentDeckBrowser({ text }: { text: GameText }) {
 
   return <div className="opponent-decks">
     <header className="opponent-decks__heading">
-      <h2 id="heading-opponent-decks">{text.title.opponentDecks}</h2>
-      <form method="dialog"><button className="menu-button menu-button--compact">{text.title.back}</button></form>
+      <h2 id="heading-development">{labels.editNpc}</h2>
+      <button type="button" className="menu-button menu-button--compact" onClick={onBack}>{text.title.previous}</button>
     </header>
     <div className="opponent-decks__toolbar">
       {workspace && view === VIEW.BROWSE && <>
