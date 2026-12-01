@@ -1,0 +1,74 @@
+import { execFileSync } from 'node:child_process'
+import { appendFileSync, createReadStream, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { createInterface } from 'node:readline'
+import { AI_SETTINGS, MULLIGAN_SCORE } from '../../src/constants/battle/ai.ts'
+import { strategyFor } from '../../src/game/ai/strategy.ts'
+import type { DeckDefinition } from '../../src/game/decks/definition.ts'
+import { MAX_ACTIONS, replayMatch, type ActionRecord, type MatchRecord } from './match.ts'
+
+const LOG_ROOT = 'temp/ai-simulations'
+const LOG_VERSION = 1
+const FILE = { RUN: 'run.json', MATCHES: 'matches.jsonl', ACTIONS: 'actions.jsonl' } as const
+
+export function startLog(selectedDecks: DeckDefinition[], schedule: { target: string; opponents: string[]; seeds: number[]; first: string }) {
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  const changes = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trimEnd()
+  const strategies = Object.fromEntries(selectedDecks.map(deck => [deck.id, strategyFor(deck.strategyId ?? deck.id)]))
+  const manifest = { version: LOG_VERSION, commit, changes, ai: AI_SETTINGS, mulligan: MULLIGAN_SCORE,
+    strategies, decks: selectedDecks, schedule, maxActions: MAX_ACTIONS }
+
+  mkdirSync(LOG_ROOT, { recursive: true })
+
+  const directory = mkdtempSync(join(LOG_ROOT, new Date().toISOString().replaceAll(':', '-') + '-'))
+
+  writeFileSync(join(directory, FILE.RUN), JSON.stringify(manifest, null, 2) + '\n')
+  writeFileSync(join(directory, FILE.ACTIONS), '')
+  writeFileSync(join(directory, FILE.MATCHES), '')
+
+  return directory
+}
+
+export function saveMatch(directory: string, match: MatchRecord, actions: ActionRecord[]) {
+  // The summary is written last so each completed row points to a complete action sequence.
+  if (actions.length) appendFileSync(join(directory, FILE.ACTIONS), actions.map(row => JSON.stringify(row)).join('\n') + '\n')
+  appendFileSync(join(directory, FILE.MATCHES), JSON.stringify(match) + '\n')
+}
+
+async function* jsonLines<T>(path: string): AsyncGenerator<T> {
+  const stream = createReadStream(path, { encoding: 'utf8' })
+  const lines = createInterface({ input: stream, crlfDelay: Infinity })
+
+  try {
+    for await (const line of lines) yield JSON.parse(line) as T
+  } finally {
+    lines.close()
+    stream.destroy()
+  }
+}
+
+export async function verifyLog(directory: string, matchId: number, compareAi: boolean) {
+  const manifest = JSON.parse(readFileSync(join(directory, FILE.RUN), 'utf8'))
+
+  if (manifest.version !== LOG_VERSION) throw new Error(`Unsupported run format: ${manifest.version}`)
+
+  for await (const match of jsonLines<MatchRecord>(join(directory, FILE.MATCHES))) {
+    if (match.matchId !== matchId) continue
+
+    const [left, right] = match.deckIds.map(id => (manifest.decks as DeckDefinition[]).find(deck => deck.id === id))
+    const actions: ActionRecord[] = []
+
+    if (!left || !right) throw new Error('Missing deck snapshot in run.json')
+    if (match.actionCount) {
+      for await (const row of jsonLines<ActionRecord>(join(directory, FILE.ACTIONS))) {
+        if (row.matchId === matchId) actions.push(row)
+        if (actions.length === match.actionCount) break
+      }
+    }
+    replayMatch([left, right], match, actions, compareAi)
+
+    return match
+  }
+
+  throw new Error(`Match ${matchId} not found in ${directory}`)
+}

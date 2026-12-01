@@ -1,0 +1,126 @@
+import { decks } from '../../src/data/decks/index.ts'
+import { isValidSeed } from '../../src/game/battle/random.ts'
+import type { PlayerIndex } from '../../src/game/battle/types.ts'
+import type { DeckDefinition } from '../../src/game/decks/definition.ts'
+import { saveMatch, startLog, verifyLog } from './logs.ts'
+import { simulateMatch } from './match.ts'
+
+const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch' } as const
+const FIRST = { BOTH: 'both', TARGET: 'target', OPPONENT: 'opponent' } as const
+const ALL_OPPONENTS = 'all'
+const DEFAULT_SEEDS = Array.from({ length: 10 }, (_, index) => 44 + 9973 * index)
+// Preserve the NPC seating convention used in docs/balance.
+const HELLFIRE_SEAT_ORDER = ['hellfire-hanna', 'hellfire-engineer-heart', 'hellfire-abraham', 'hellfire-joshua']
+const USAGE = [
+  'npm run ai:simulate -- list',
+  'npm run ai:simulate -- run <대상 덱> <상대 덱 ID 목록 또는 all> [시드 목록] [both|target|opponent]',
+  'npm run ai:simulate -- replay <실행 디렉토리> <경기 번호>',
+  'npm run ai:simulate -- rematch <실행 디렉토리> <경기 번호>',
+  '예: npm run ai:simulate -- run hellfire-joshua "deck-empire,hellfire-hanna" "44,10017" both',
+  '기본값: 기존 밸런스 측정용 시드 10개, 각 시드에서 선공·후공 한 번씩. 게임 번호는 1부터 시작합니다.',
+].join('\n')
+
+function findDeck(id: string) {
+  const deck = decks.find(entry => entry.id === id)
+
+  if (!deck) throw new Error(`Unknown preset: ${id}. Use the list command to see available decks.`)
+
+  return deck
+}
+
+function targetSlot(target: DeckDefinition, opponent: DeckDefinition): PlayerIndex {
+  if (!target.hellfireOpponent) return opponent.hellfireOpponent ? 0 : 1
+  if (!opponent.hellfireOpponent) return 1
+
+  const rank = (deck: DeckDefinition) => HELLFIRE_SEAT_ORDER.includes(deck.id) ? HELLFIRE_SEAT_ORDER.indexOf(deck.id) : Infinity
+  const difference = rank(target) - rank(opponent)
+
+  return (difference || target.id.localeCompare(opponent.id)) < 0 ? 0 : 1
+}
+
+function formatResults(results: { wins: number; losses: number; draws: number; failures: number }) {
+  const { wins, losses, draws, failures } = results
+  const completed = wins + losses + draws
+  const rate = completed ? `${(100 * wins / completed).toFixed(1)}%` : '—'
+
+  return `${wins}승 ${losses}패 ${draws}무 · 승률 ${rate} · 실패 ${failures}`
+}
+
+function run(args: string[]) {
+  const [targetId, opponentIds, seedList, first = FIRST.BOTH] = args
+
+  if (!targetId || !opponentIds || args.length > 4) throw new Error(USAGE)
+  if (!Object.values<string>(FIRST).includes(first)) throw new Error(USAGE)
+
+  const target = findDeck(targetId)
+  const opponents = opponentIds === ALL_OPPONENTS ? decks.filter(deck => deck.id !== targetId)
+    : [...new Set(opponentIds.split(/,|\s+/))].map(findDeck)
+  const seeds = seedList === undefined ? DEFAULT_SEEDS : [...new Set(seedList.split(/,|\s+/).map(value => {
+    if (!/^\d+$/.test(value) || !isValidSeed(Number(value))) throw new Error(`Invalid seed: ${value}`)
+
+    return Number(value)
+  }))]
+  const directory = startLog([...new Set([target, ...opponents])], { target: target.id, opponents: opponents.map(deck => deck.id), seeds, first })
+  const total = { wins: 0, losses: 0, draws: 0, failures: 0 }
+  let matchId = 0
+
+  console.log(`로그: ${directory}`)
+  for (const opponent of opponents) {
+    const slot = targetSlot(target, opponent)
+    const pair = slot === 0 ? [target, opponent] as const : [opponent, target] as const
+    const otherSlot = slot === 0 ? 1 : 0
+    const starters: PlayerIndex[] = first === FIRST.BOTH ? [slot, otherSlot] : [first === FIRST.TARGET ? slot : otherSlot]
+    const counts = { wins: 0, losses: 0, draws: 0, failures: 0 }
+
+    for (const seed of seeds) {
+      for (const startingPlayer of starters) {
+        const { match, actions } = simulateMatch(pair, { matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], seed, startingPlayer })
+
+        saveMatch(directory, match, actions)
+        if (!match.result) {
+          counts.failures++
+          process.exitCode = 1
+          console.error(`경기 ${matchId} 실패: ${match.error}`)
+        } else if (match.result.winner === null) counts.draws++
+        else if (match.result.winner === slot) counts.wins++
+        else counts.losses++
+      }
+    }
+    total.wins += counts.wins
+    total.losses += counts.losses
+    total.draws += counts.draws
+    total.failures += counts.failures
+    console.log(`${target.id} vs ${opponent.id} · ${formatResults(counts)}`)
+  }
+  console.log(`전체 ${matchId}경기 · ${formatResults(total)}`)
+}
+
+async function verify(args: string[], compareAi: boolean) {
+  const [directory, number] = args
+  const id = Number(number)
+
+  if (args.length !== 2 || !Number.isSafeInteger(id) || id <= 0) throw new Error(USAGE)
+
+  const match = await verifyLog(directory, id, compareAi)
+
+  console.log(`경기 ${id} · ${match.actionCount}개 행동 · ${match.turns}턴 · ${match.error ? '실패 전까지 재현' : '최종 상태 일치'}`)
+  if (match.error) console.error(match.error)
+}
+
+const commands: Record<string, (args: string[]) => void | Promise<void>> = {
+  [COMMAND.LIST]: () => console.log(decks.map(deck => deck.id).join('\n')),
+  [COMMAND.RUN]: run,
+  [COMMAND.REPLAY]: args => verify(args, false),
+  [COMMAND.REMATCH]: args => verify(args, true),
+}
+
+const [command, ...args] = process.argv.slice(2)
+
+try {
+  if (!command) console.log(USAGE)
+  else if (Object.hasOwn(commands, command)) await commands[command](args)
+  else throw new Error(USAGE)
+} catch (error) {
+  console.error(error)
+  process.exitCode = 1
+}
