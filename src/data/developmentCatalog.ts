@@ -1,4 +1,8 @@
-import type { DEVELOPMENT_UPDATE } from '../constants/development.ts'
+import { CARD_TYPES } from '../constants/cards/definition.ts'
+import { EFFECT } from '../constants/cards/effects.ts'
+import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
+import { FACTION, FACTION_ORDER } from '../constants/factions.ts'
+import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
 import type { GameText } from '../locales/types.ts'
@@ -15,4 +19,95 @@ export type CatalogUpdate = CatalogSource & { revision: string | null }
 export interface DevelopmentCatalog {
   cards: (CardSource & { revision: string })[]
   heroes: (HeroSource & { revision: string })[]
+}
+
+const CATALOG_ID = /^[a-z0-9][a-z0-9-]{0,95}$/
+const ID_SUFFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const TYPES = new Set<string>(Object.values(CARD_TYPES))
+const EFFECTS = new Set<string>(Object.values(EFFECT))
+const CARD_FACTIONS = new Set([...FACTION_ORDER, FACTION.SYSTEM])
+const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId'])
+const CARD_REFERENCE_LIST = 'cardIds'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isWholeNumber(value: unknown, minimum: number) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum
+}
+
+function validEffects(value: unknown): boolean {
+  return Array.isArray(value) && value.every(effect => {
+    if (!isRecord(effect) || typeof effect.type !== 'string' || !EFFECTS.has(effect.type)) return false
+
+    return [effect.options, effect.branches].every(group => group === undefined || (Array.isArray(group)
+      && group.every(entry => isRecord(entry) && validEffects(entry.effects))))
+  })
+}
+
+function validCardShape(definition: Record<string, unknown>, copy: Record<string, unknown>) {
+  return typeof definition.type === 'string' && TYPES.has(definition.type) && isWholeNumber(definition.cost, CARD_DRAFT_LIMITS.MIN_COST)
+    && Array.isArray(definition.tags) && definition.tags.every(tag => typeof tag === 'string')
+    && (definition.artUrl === undefined || typeof definition.artUrl === 'string')
+    && (definition.type !== CARD_TYPES.UNIT || (isWholeNumber(definition.attack, CARD_DRAFT_LIMITS.MIN_ATTACK)
+      && isWholeNumber(definition.health, CARD_DRAFT_LIMITS.MIN_HEALTH)))
+    && (definition.type !== CARD_TYPES.EQUIPMENT || (isRecord(definition.equip) && typeof definition.equip.target === 'string'))
+    && (definition.type !== CARD_TYPES.PROJECT || (isRecord(definition.project) && typeof definition.project.stat === 'string'
+      && isWholeNumber(definition.project.goal, 1) && isRecord(copy.project) && typeof copy.project.name === 'string'))
+    && (definition.collectible === undefined || typeof definition.collectible === 'boolean')
+    && validEffects(definition.effects) && typeof copy.text === 'string'
+}
+
+function validHeroShape(definition: Record<string, unknown>, copy: Record<string, unknown>) {
+  const { power } = definition
+  const powerCopy = copy.power
+
+  return typeof definition.faction === 'string' && FACTION_ORDER.includes(definition.faction) && isWholeNumber(definition.maxHealth, 1)
+    && isRecord(power) && isWholeNumber(power.cost, CARD_DRAFT_LIMITS.MIN_COST) && validEffects(power.effects)
+    && (power.passive === undefined || (isRecord(power.passive) && validEffects(power.passive.effects)))
+    && (definition.opponentOnly === undefined || typeof definition.opponentOnly === 'boolean')
+    && (definition.portraitUrl === undefined || typeof definition.portraitUrl === 'string')
+    && isRecord(powerCopy) && typeof powerCopy.name === 'string' && typeof powerCopy.text === 'string'
+    && (powerCopy.passiveText === undefined || typeof powerCopy.passiveText === 'string')
+    && Array.isArray(copy.dialogues) && copy.dialogues.every(line => typeof line === 'string')
+}
+
+export function parseCatalogSource(type: unknown, definition: unknown, copy: unknown): CatalogSource | undefined {
+  if (!isRecord(definition) || !isRecord(copy) || typeof definition.id !== 'string' || !CATALOG_ID.test(definition.id)
+    || typeof definition.faction !== 'string' || !CARD_FACTIONS.has(definition.faction) || typeof copy.name !== 'string') return
+
+  const valid = type === DEVELOPMENT_UPDATE.CARD ? validCardShape(definition, copy)
+    : type === DEVELOPMENT_UPDATE.HERO && validHeroShape(definition, copy)
+
+  if (valid) return { type, definition, copy } as CatalogSource
+}
+
+export function canSaveCatalogSource(source: CatalogSource) {
+  if (!source.copy.name.trim()) return false
+
+  return source.type === DEVELOPMENT_UPDATE.CARD
+    ? source.definition.type !== CARD_TYPES.PROJECT || Boolean(source.copy.project?.name.trim())
+    : Boolean(source.copy.power.name.trim() && (!source.definition.power.passive || source.copy.power.passiveText?.trim()))
+}
+
+export function officialCatalogId(prefix: string, suffix: string) {
+  const id = prefix + suffix
+
+  if (ID_SUFFIX.test(suffix) && CATALOG_ID.test(id)) return id
+}
+
+export function reidentifyCatalogSource(source: CatalogSource, id: string): CatalogSource {
+  if (source.type === DEVELOPMENT_UPDATE.HERO) return { ...source, definition: { ...source.definition, id } }
+
+  const oldId = source.definition.id
+  const remap = (value: unknown) => value === oldId ? id : value
+  const definition = JSON.parse(JSON.stringify({ ...source.definition, id }, (key, value: unknown) => {
+    if (CARD_REFERENCE_FIELDS.has(key)) return remap(value)
+    if (key === CARD_REFERENCE_LIST && Array.isArray(value)) return value.map(remap)
+
+    return value
+  })) as CardDefinition
+
+  return { ...source, definition }
 }

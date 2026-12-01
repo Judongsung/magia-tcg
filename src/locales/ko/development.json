@@ -28,7 +28,11 @@
   "unsaved": "저장하지 않은 변경사항이 있습니다.",
   "selectEntry": "편집할 항목을 선택하세요.",
   "opponentOnly": "NPC 전용",
-  "invalidJson": "JSON 형식과 항목 ID를 확인하세요.",
+  "invalidJson": "JSON 형식, 필수 필드와 항목 ID를 확인하세요.",
+  "missingCatalogNames": "필수 이름과 지속 능력 설명을 확인하세요.",
   "searchEntry": "이름 또는 ID 검색",
+  "officialId": "공식 ID",
+  "officialIdHint": "{prefix} 뒤에 붙일 영문 소문자, 숫자, 하이픈을 입력하세요.",
+  "duplicateId": "이미 사용 중인 공식 ID입니다.",
   "missingStartingDeck": "NPC 전용을 해제하려면 이 영웅의 모험 시작 덱이 필요합니다."
 }

@@ -6,8 +6,8 @@ import { ImageImportButton } from './ImageImportButton.tsx'
 import { GameInclusionCheckbox } from './GameInclusionCheckbox.tsx'
 import { TRIGGER } from '../../constants/cards/effects.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
-import type { CardSource } from '../../data/developmentCatalog.ts'
-import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
+import { officialCatalogId, type CardSource } from '../../data/developmentCatalog.ts'
+import { DEVELOPMENT_UPDATE, OFFICIAL_CARD_ID_PREFIX } from '../../constants/development.ts'
 import { draftPreview } from '../../data/workshop/effects/effectCopy.ts'
 import { STAT } from '../../constants/battle/stats.ts'
 import { statLabel } from '../../locales/battleText.ts'
@@ -28,6 +28,7 @@ import { CardList } from '../shared/cards/CardList.tsx'
 import { CardTagFields } from './CardTagFields.tsx'
 import { CardArtworkField } from './CardArtworkField.tsx'
 import { CardWorkshopDialog } from './CardWorkshopDialog.tsx'
+import { OfficialIdField } from './OfficialIdField.tsx'
 import { useWorkshopDraft } from './useWorkshopDraft.ts'
 import './card-workshop.css'
 
@@ -35,7 +36,7 @@ interface CardWorkshopProps {
   text: GameText
   onBack: () => void
   onBackToTitle: () => void
-  publish?: (source: CardSource) => Promise<void>
+  publish?: (source: CardSource, id: string) => Promise<void>
 }
 
 const CARD_NAME_PLACEHOLDER = '{name}'
@@ -60,6 +61,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const [deleting, setDeleting] = useState(false)
   const [transferringImage, setTransferringImage] = useState(false)
   const [publishing, setPublishing] = useState(false)
+  const [officialSuffix, setOfficialSuffix] = useState('')
   const [hovered, setHovered] = useState<(CardHoverTarget & { text: GameText }) | null>(null)
   const dismissCardPreview = useCallback(() => setHovered(null), [])
   const artworkFrame = useRef<HTMLSpanElement>(null)
@@ -72,6 +74,9 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const references = useMemo(() => workshopCardReferences(referenceDrafts), [referenceDrafts])
   const preview = useMemo(() => selected && draftPreview(selected, text, references), [selected, text, references])
   const savedCard = storage.cards.find(card => card.id === selected?.id)
+  const prefix = publish && selected ? OFFICIAL_CARD_ID_PREFIX[selected.faction] : undefined
+  const officialId = prefix && officialCatalogId(prefix, officialSuffix)
+  const canSave = preview?.valid && (!publish || Boolean(officialId))
   const saveLabel = publish ? text.development.save : labels.saveCard
   const busy = publishing || transferringImage
 
@@ -91,6 +96,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
 
   function openDraft(draft: CardDraft | null) {
     open(draft)
+    setOfficialSuffix('')
     clearMessage()
   }
 
@@ -118,14 +124,16 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   }
 
   async function save() {
-    if (!selected || !preview?.valid) return false
+    if (!selected || !preview?.valid || !canSave) return false
 
     const card = { ...selected, name: draftName(selected) }
 
     try {
       if (publish) {
+        if (!officialId) return false
+
         setPublishing(true)
-        await publish({ type: DEVELOPMENT_UPDATE.CARD, definition: draftCardDefinition(card), copy: { ...preview.source, name: card.name } })
+        await publish({ type: DEVELOPMENT_UPDATE.CARD, definition: draftCardDefinition(card), copy: { ...preview.source, name: card.name } }, officialId)
         setStorage(previous => ({ ...previous, message: text.development.saved }))
       } else {
         setStorage({ ...storage, cards: saveWorkshopCard(card), message: labels.saved })
@@ -173,7 +181,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
 
       if (!draftPreview(card, text, null).valid) throw new Error(`Invalid imported card description: ${card.id}`)
       if (publish) {
-        open(card)
+        openDraft(card)
         return
       }
 
@@ -302,6 +310,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
           <label>{labels.cardName}
             <input value={selected.name} onChange={event => update({ name: event.currentTarget.value })} />
           </label>
+          {prefix && <OfficialIdField prefix={prefix} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />}
           <label>{labels.mana}
             <input type="number" min={CARD_DRAFT_LIMITS.MIN_COST} value={selected.cost}
               onChange={event => update({ cost: readCardNumber(event.currentTarget, CARD_DRAFT_LIMITS.MIN_COST) })} />
@@ -345,7 +354,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
           {preview && !preview.valid && <p role="alert">{text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">
             <button type="button" className="menu-button card-workshop__wide" disabled={!preview?.valid} onClick={testBattle}>{text.workshopEffects.test}</button>
-            <button type="button" className="menu-button" disabled={!preview?.valid} onClick={save}>{saveLabel}</button>
+            <button type="button" className="menu-button" disabled={!canSave} onClick={save}>{saveLabel}</button>
             <button type="button" className="menu-button" onClick={() => {
               clearMessage()
               setDeleting(true)
@@ -358,7 +367,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     {selected && pendingNavigation && <CardWorkshopDialog
       title={labels.confirmSave.replace(CARD_NAME_PLACEHOLDER, () => draftName(selected))}
       message={!preview?.valid ? text.workshopEffects.invalid : storage.message} onCancel={() => { if (!publishing) cancelNavigation() }}>
-      <button type="button" className="menu-button" disabled={publishing || !preview?.valid} onClick={() => confirmNavigation(save)}>{saveLabel}</button>
+      <button type="button" className="menu-button" disabled={publishing || !canSave} onClick={() => confirmNavigation(save)}>{saveLabel}</button>
       <button type="button" className="menu-button" disabled={publishing} onClick={() => confirmNavigation()}>{labels.discard}</button>
       <button type="button" className="menu-button" disabled={publishing} onClick={cancelNavigation}>{labels.cancel}</button>
     </CardWorkshopDialog>}

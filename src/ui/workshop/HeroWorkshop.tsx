@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { FACTION_ORDER } from '../../constants/factions.ts'
 import { ABILITY_KIND } from '../../constants/workshop.ts'
-import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
-import type { HeroSource } from '../../data/developmentCatalog.ts'
+import { DEVELOPMENT_UPDATE, OFFICIAL_HERO_ID_PREFIX } from '../../constants/development.ts'
+import { officialCatalogId, type HeroSource } from '../../data/developmentCatalog.ts'
 import { decks } from '../../data/decks/index.ts'
 import { registerTestHero } from '../../data/heroes/index.ts'
 import { addHeroDraft, createHeroDraft, deleteHeroDraft, heroDefinition, heroEditorText, heroPowerPreview, loadHeroDrafts, saveHeroDraft, setWorkshopHeroIncluded, type HeroDraft } from '../../data/workshop/heroDraft.ts'
@@ -21,6 +21,7 @@ import { ImageImportButton } from './ImageImportButton.tsx'
 import { GameInclusionCheckbox } from './GameInclusionCheckbox.tsx'
 import { HeroDialogueFields } from './HeroDialogueFields.tsx'
 import { CardWorkshopDialog } from './CardWorkshopDialog.tsx'
+import { OfficialIdField } from './OfficialIdField.tsx'
 import { useWorkshopDraft } from './useWorkshopDraft.ts'
 import { AbilityFields, ConditionFields } from './effects/EffectFields.tsx'
 import './card-workshop.css'
@@ -33,7 +34,7 @@ function hasActivePower(hero: HeroDraft) {
 
 export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }: {
   text: GameText; onBack: () => void; onBackToTitle: () => void
-  publish?: (source: HeroSource) => Promise<void>
+  publish?: (source: HeroSource, id: string) => Promise<void>
 }) {
   const text = useMemo(() => heroEditorText(baseText), [baseText])
   const labels = text.workshop
@@ -54,6 +55,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const [deleting, setDeleting] = useState(false)
   const [transferringImage, setTransferringImage] = useState(false)
   const [publishing, setPublishing] = useState(false)
+  const [officialSuffix, setOfficialSuffix] = useState('')
   const [battle, setBattle] = useState<{ decks: BattleDecks; text: GameText }>()
   const unregister = useRef<() => void>(null)
   const frame = useRef<HTMLSpanElement>(null)
@@ -62,6 +64,8 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const preview = useMemo(() => draft && heroPowerPreview(draft, text), [draft, text])
   const active = draft && hasActivePower(draft)
   const complete = !!(draft?.name.trim() && draft.powerName.trim() && draft.abilities.length && preview?.valid)
+  const officialId = publish && officialCatalogId(OFFICIAL_HERO_ID_PREFIX, officialSuffix)
+  const canSave = complete && (!publish || Boolean(officialId))
   const heading = draft?.name.trim() || labels.newHero
   const saveLabel = publish ? text.development.save : labels.saveCard
   const busy = publishing || transferringImage
@@ -73,16 +77,23 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     setLibrary(current => ({ ...current, message: '' }))
   }
 
+  function openDraft(next: HeroDraft | null) {
+    open(next)
+    setOfficialSuffix('')
+  }
+
   async function save() {
-    if (!draft || !complete || !preview) return false
+    if (!draft || !canSave || !preview) return false
 
     try {
       const hero = { ...draft, name: draft.name.trim(), powerName: draft.powerName.trim(),
         dialogues: draft.dialogues.map(line => line.trim()).filter(Boolean) }
       if (publish) {
+        if (!officialId) return false
+
         setPublishing(true)
         await publish({ type: DEVELOPMENT_UPDATE.HERO, definition: { ...heroDefinition(hero), opponentOnly: true },
-          copy: { name: hero.name, dialogues: hero.dialogues, power: { ...preview.source, name: hero.powerName } } })
+          copy: { name: hero.name, dialogues: hero.dialogues, power: { ...preview.source, name: hero.powerName } } }, officialId)
         setLibrary(previous => ({ ...previous, message: text.development.saved }))
       } else {
         const heroes = saveHeroDraft(hero)
@@ -111,7 +122,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
 
       setLibrary({ ...library, heroes, message: labels.heroDeleted })
       setDeleting(false)
-      open(null)
+      openDraft(null)
     } catch (error) {
       console.error('Could not delete workshop hero', error)
       setLibrary(current => ({ ...current, message: labels.heroDeleteError }))
@@ -151,7 +162,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
 
       if (!heroPowerPreview(hero, text).valid) throw new Error(`Invalid imported hero description: ${hero.id}`)
       if (publish) {
-        open(hero)
+        openDraft(hero)
         return
       }
 
@@ -211,7 +222,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     </header>
     <div className="card-workshop__layout" inert={busy}>
       <div className="card-workshop__rail">
-        <button className="menu-button" onClick={() => navigate(() => open(createHeroDraft()))}>{labels.addHero}</button>
+        <button className="menu-button" onClick={() => navigate(() => openDraft(createHeroDraft()))}>{labels.addHero}</button>
         <ImageImportButton label={labels.importHeroImage} onPick={file => navigate(() => { void importImage(file) })} />
         {!publish && <aside className="card-workshop__sidebar"><h2>{labels.heroList}</h2>
           <div className="card-workshop__card-list">
@@ -243,6 +254,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         <div className="card-workshop__fields">
           <CardArtworkField artwork={draft.artwork} frame={frame} name={heading} text={text} onChange={artwork => update({ artwork })} />
           <label>{labels.heroName}<input value={draft.name} onChange={event => update({ name: event.target.value })} /></label>
+          {publish && <OfficialIdField prefix={OFFICIAL_HERO_ID_PREFIX} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />}
           <label>{text.catalog.faction}<select value={draft.faction} onChange={event => update({ faction: event.target.value })}>
             {FACTION_ORDER.map(id => <option key={id} value={id}>{text.catalog.factions[id]}</option>)}</select></label>
           <label>{labels.powerName}<input value={draft.powerName} onChange={event => update({ powerName: event.target.value })} /></label>
@@ -256,7 +268,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
           {!complete && <p className="card-workshop__wide">{preview.valid ? labels.heroRequired : text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">
             <button className="menu-button card-workshop__wide" disabled={!complete} onClick={testPower}>{text.workshopEffects.test}</button>
-            <button className="menu-button" disabled={!complete} onClick={save}>{saveLabel}</button>
+            <button className="menu-button" disabled={!canSave} onClick={save}>{saveLabel}</button>
             <button className="menu-button" onClick={() => setDeleting(true)}>{labels.deleteCard}</button>
           </div>
         </div>
@@ -264,7 +276,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     </div>
     {pendingNavigation && <CardWorkshopDialog title={labels.confirmHeroSave.replace(NAME_PLACEHOLDER, () => heading)}
       message={library.message} onCancel={() => { if (!publishing) cancelNavigation() }}>
-      <button className="menu-button" disabled={publishing || !complete} onClick={() => confirmNavigation(save)}>{saveLabel}</button>
+      <button className="menu-button" disabled={publishing || !canSave} onClick={() => confirmNavigation(save)}>{saveLabel}</button>
       <button className="menu-button" disabled={publishing} onClick={() => confirmNavigation()}>{labels.discard}</button>
       <button className="menu-button" disabled={publishing} onClick={cancelNavigation}>{labels.cancel}</button>
     </CardWorkshopDialog>}

@@ -1,15 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
-import { dirname, extname, join } from 'node:path'
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs'
+import { dirname, extname, isAbsolute, join, relative, sep } from 'node:path'
 import type { Plugin } from 'vite'
 import { INLINE_ART_PREFIX } from '../../src/constants/assets.ts'
-import { CARD_TYPES } from '../../src/constants/cards/definition.ts'
-import { EFFECT } from '../../src/constants/cards/effects.ts'
-import { DEVELOPMENT_CATALOG_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, DEVELOPMENT_UPDATE } from '../../src/constants/development.ts'
+import {
+  DEVELOPMENT_CATALOG_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, DEVELOPMENT_UPDATE, OFFICIAL_CARD_ID_PREFIX, OFFICIAL_HERO_ID_PREFIX,
+} from '../../src/constants/development.ts'
 import { BASE_LOCALE } from '../../src/constants/locales.ts'
-import { FACTION_ORDER, FACTION } from '../../src/constants/factions.ts'
-import { CARD_DRAFT_LIMITS } from '../../src/constants/workshop.ts'
-import type { CardCopy, CatalogEntry, CatalogSource, DevelopmentCatalog, HeroCopy } from '../../src/data/developmentCatalog.ts'
+import {
+  canSaveCatalogSource, officialCatalogId, parseCatalogSource,
+  type CardCopy, type CatalogEntry, type CatalogSource, type DevelopmentCatalog, type HeroCopy,
+} from '../../src/data/developmentCatalog.ts'
 import { readJsonFiles } from '../../src/data/readJsonFiles.node.ts'
 import type { CardDefinition } from '../../src/game/cards/definition.ts'
 import type { HeroDefinition } from '../../src/game/heroes/definition.ts'
@@ -30,11 +31,7 @@ const BACKUP_DIRECTORY = 'temp/development-backups'
 const ASSET_DIRECTORY = 'assets'
 const BACKUP_ART_DIRECTORIES = [`${PUBLIC}/${ASSET_DIRECTORY}/${CARDS}`, `${PUBLIC}/${ASSET_DIRECTORY}/${HEROES}`]
 const REQUEST_LIMIT = 12 * 1024 * 1024
-const SAFE_ID = /^[a-z0-9][a-z0-9-]{0,95}$/
 const ART_PATH = /^assets\/[\w/.-]+\.(webp|png|jpe?g|avif)$/i
-const TYPES = new Set<string>(Object.values(CARD_TYPES))
-const EFFECTS = new Set<string>(Object.values(EFFECT))
-const CARD_FACTIONS = new Set([...FACTION_ORDER, FACTION.SYSTEM])
 
 function digest(value: string | Buffer) {
   return createHash('sha256').update(value).digest('hex')
@@ -64,47 +61,6 @@ function readCatalog(root: string) {
   }
 
   return { cards, heroes, copies, localizedHeroes }
-}
-
-function validEffects(value: unknown): boolean {
-  return Array.isArray(value) && value.every(effect => {
-    if (!isRecord(effect) || typeof effect.type !== 'string' || !EFFECTS.has(effect.type)) return false
-
-    return [effect.options, effect.branches].every(group => group === undefined || (Array.isArray(group)
-      && group.every(entry => isRecord(entry) && validEffects(entry.effects))))
-  })
-}
-
-function isWholeNumber(value: unknown, minimum: number) {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum
-}
-
-function validSource(type: string, definition: Record<string, unknown>, copy: Record<string, unknown>) {
-  if (typeof definition.id !== 'string' || !SAFE_ID.test(definition.id)
-    || typeof definition.faction !== 'string' || !CARD_FACTIONS.has(definition.faction)
-    || typeof copy.name !== 'string' || !copy.name.trim()) return false
-
-  if (type === DEVELOPMENT_UPDATE.CARD) {
-    return typeof definition.type === 'string' && TYPES.has(definition.type) && isWholeNumber(definition.cost, CARD_DRAFT_LIMITS.MIN_COST)
-      && Array.isArray(definition.tags) && definition.tags.every(tag => typeof tag === 'string')
-      && (definition.type !== CARD_TYPES.UNIT || (isWholeNumber(definition.attack, CARD_DRAFT_LIMITS.MIN_ATTACK)
-        && isWholeNumber(definition.health, CARD_DRAFT_LIMITS.MIN_HEALTH)))
-      && (definition.type !== CARD_TYPES.EQUIPMENT || (isRecord(definition.equip) && typeof definition.equip.target === 'string'))
-      && (definition.type !== CARD_TYPES.PROJECT || (isRecord(definition.project) && typeof definition.project.stat === 'string'
-        && isWholeNumber(definition.project.goal, 1) && isRecord(copy.project) && typeof copy.project.name === 'string' && Boolean(copy.project.name.trim())))
-      && validEffects(definition.effects) && typeof copy.text === 'string'
-  }
-
-  const power = definition.power
-  const powerCopy = copy.power
-
-  return type === DEVELOPMENT_UPDATE.HERO && FACTION_ORDER.includes(definition.faction) && isWholeNumber(definition.maxHealth, 1)
-    && isRecord(power) && isWholeNumber(power.cost, 0) && validEffects(power.effects)
-    && (power.passive === undefined || (isRecord(power.passive) && validEffects(power.passive.effects)))
-    && (definition.opponentOnly === undefined || typeof definition.opponentOnly === 'boolean')
-    && isRecord(powerCopy) && typeof powerCopy.name === 'string' && Boolean(powerCopy.name.trim()) && typeof powerCopy.text === 'string'
-    && (power.passive === undefined || (typeof powerCopy.passiveText === 'string' && Boolean(powerCopy.passiveText.trim())))
-    && Array.isArray(copy.dialogues) && copy.dialogues.every(line => typeof line === 'string')
 }
 
 function validateCopy(root: string, source: CatalogSource) {
@@ -213,24 +169,46 @@ function saveSource(root: string, catalog: ReturnType<typeof readCatalog>, sourc
 
 function backupCatalog(root: string) {
   const stamp = new Date().toISOString().replaceAll(':', '-')
-  const directory = `${BACKUP_DIRECTORY}/${stamp}-${randomUUID().slice(0, 8)}`
-  const destination = join(root, directory)
+  const name = `${stamp}-${randomUUID().slice(0, 8)}`
+  const backupPath = join(root, BACKUP_DIRECTORY)
+
+  mkdirSync(backupPath, { recursive: true })
+
+  const backupRoot = realpathSync(backupPath)
+  const withinProject = relative(realpathSync(root), backupRoot)
+
+  if (!withinProject || isAbsolute(withinProject) || withinProject.split(sep)[0] === '..') {
+    throw new Error(`Backup directory must be within the project: ${backupRoot}`)
+  }
+
+  const destination = join(backupRoot, name)
   const pending = `${destination}.partial`
 
-  mkdirSync(dirname(destination), { recursive: true })
   mkdirSync(pending)
-  for (const source of [DATA, LOCALES, ...BACKUP_ART_DIRECTORIES]) {
-    const target = join(pending, source)
-    const jsonOnly = source === DATA || source === LOCALES
+  try {
+    for (const source of [DATA, LOCALES, ...BACKUP_ART_DIRECTORIES]) {
+      const target = join(pending, source)
+      const jsonOnly = source === DATA || source === LOCALES
 
-    mkdirSync(dirname(target), { recursive: true })
-    cpSync(join(root, source), target, {
-      recursive: true, filter: path => !jsonOnly || statSync(path).isDirectory() || extname(path) === '.json',
-    })
+      mkdirSync(dirname(target), { recursive: true })
+      cpSync(join(root, source), target, {
+        recursive: true, filter: path => !jsonOnly || statSync(path).isDirectory() || extname(path) === '.json',
+      })
+    }
+    renameSync(pending, destination)
+  } catch (error) {
+    try {
+      if (existsSync(pending) && dirname(realpathSync(pending)) !== backupRoot) throw new Error(`Unexpected backup path: ${pending}`)
+
+      rmSync(pending, { recursive: true, force: true })
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'Could not finish or clean up the backup')
+    }
+
+    throw error
   }
-  renameSync(pending, destination)
 
-  return directory
+  return `${BACKUP_DIRECTORY}/${name}`
 }
 
 export function developCatalog(): Plugin {
@@ -256,17 +234,28 @@ export function developCatalog(): Plugin {
           const data = await readRequest(request, REQUEST_LIMIT)
 
           if (isRecord(data) && data.type === DEVELOPMENT_UPDATE.BACKUP) return sendJson(response, 200, { path: backupCatalog(root) })
-          if (!isRecord(data) || typeof data.type !== 'string' || !isRecord(data.definition) || !isRecord(data.copy)
-            || !validSource(data.type, data.definition, data.copy)) return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
+          if (!isRecord(data)) return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
 
-          const source = data as unknown as CatalogSource
+          const source = parseCatalogSource(data.type, data.definition, data.copy)
+
+          if (!source || !canSaveCatalogSource(source)) return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
+
+          const { id, faction } = source.definition
           const catalog = readCatalog(root)
           const entries = source.type === DEVELOPMENT_UPDATE.CARD ? catalog.cards : catalog.heroes
-          const previous = entries.find(entry => entry.definition.id === source.definition.id)
+          const previous = entries.find(entry => entry.definition.id === id)
 
+          if (data.revision === null && previous) return sendJson(response, 409, { error: DEVELOPMENT_ERROR.DUPLICATE_ID })
           if (data.revision !== (previous?.revision ?? null)) return sendJson(response, 409, { error: DEVELOPMENT_ERROR.CONFLICT })
+          if (!previous) {
+            const prefix = source.type === DEVELOPMENT_UPDATE.CARD ? OFFICIAL_CARD_ID_PREFIX[faction] : OFFICIAL_HERO_ID_PREFIX
+
+            if (officialCatalogId(prefix, id.slice(prefix.length)) !== id) {
+              return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
+            }
+          }
           if (source.type === DEVELOPMENT_UPDATE.HERO && !source.definition.opponentOnly
-            && !existsSync(join(root, ADVENTURE_STARTING_DECK_DIRECTORY, `${source.definition.id}.json`))) {
+            && !existsSync(join(root, ADVENTURE_STARTING_DECK_DIRECTORY, `${id}.json`))) {
             return sendJson(response, 400, { error: DEVELOPMENT_ERROR.STARTING_DECK })
           }
 
@@ -279,7 +268,7 @@ export function developCatalog(): Plugin {
           if (!previous || JSON.stringify(source.definition) !== JSON.stringify(previous.definition)
             || JSON.stringify(source.copy) !== JSON.stringify(previous.copy)) saveSource(root, catalog, source, previous)
 
-          return sendJson(response, 200, { id: source.definition.id })
+          return sendJson(response, 200, { id })
         } catch (error) {
           server.config.logger.error('Could not access development catalog files', {
             error: error instanceof Error ? error : new Error(String(error)),
