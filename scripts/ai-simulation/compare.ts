@@ -125,7 +125,7 @@ export function compareDeckSuite(seeds = [SUITE_SEED]) {
   const directory = createRunDirectory()
   const runs = []
   const reference = { name: SEARCH_POLICY.BEAM, search: SEARCH_POLICY.BEAM, weights: {} }
-  const variants = [SEARCH_POLICY.STANDARD, SEARCH_POLICY.FOLLOWUPS, SEARCH_POLICY.SAMPLING]
+  const variants = [SEARCH_POLICY.STANDARD, SEARCH_POLICY.FOLLOWUPS, SEARCH_POLICY.SAMPLING, SEARCH_POLICY.COMBINED]
     .map(search => ({ name: search, search, weights: {} }))
 
   for (const target of SUITE_DECKS) {

@@ -1,8 +1,8 @@
-import { BATTLE_ACTION, HERO_TARGET } from '../../constants/battle/rules.ts'
-import { actionAt, actionGroupSize, type BattleActionGroup } from '../battle/actions.ts'
-import { designatedSlot } from '../battle/board/positions.ts'
-import { opponent } from '../battle/players.ts'
-import type { BattleAction, BattleState, PlayerIndex } from '../battle/types.ts'
+import { BATTLE_ACTION, HERO_TARGET } from '../../../../constants/battle/rules.ts'
+import { actionAt, actionGroupSize, type BattleActionGroup } from '../../../battle/actions.ts'
+import { designatedSlot } from '../../../battle/board/positions.ts'
+import { opponent } from '../../../battle/players.ts'
+import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
 
 function orderedPlacements(state: BattleState, owner: PlayerIndex, actions: BattleAction[]) {
   const first = actions[0]

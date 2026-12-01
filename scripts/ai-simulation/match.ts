@@ -1,8 +1,8 @@
-import { AI_SETTINGS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
+import { AI_SETTINGS, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { chooseStandardAction, decisionOwner } from '../../src/game/ai/standard.ts'
-import { chooseBeamAction } from '../../src/game/ai/beam.ts'
+import { chooseStandardAction, decisionOwner } from '../../src/game/ai/strategies/standard.ts'
+import { ACTION_STRATEGIES } from '../../src/game/ai/strategies/index.ts'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { createSimulationBattle } from '../../src/game/battle/setup.ts'
 import type { BattleAction, BattleResult, BattleState, PlayerIndex } from '../../src/game/battle/types.ts'
@@ -48,20 +48,13 @@ function stateHash(state: BattleState) {
 
 type SearchSample = (milliseconds: number, previews: number) => void
 
-const SEARCH_HANDLERS = {
-  [SEARCH_POLICY.STANDARD]: chooseStandardAction,
-  [SEARCH_POLICY.BEAM]: chooseBeamAction,
-  [SEARCH_POLICY.FOLLOWUPS]: chooseBeamAction,
-  [SEARCH_POLICY.SAMPLING]: chooseBeamAction,
-}
-
 function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup['trial'], weights?: EvaluationWeights, sample?: SearchSample) {
   if (!trial || owner !== trial.owner) return chooseStandardAction(state, owner)
   if (!trial.search) return chooseStandardAction(state, owner, weights)
 
   const budget = { limit: trial.previewLimit ?? AI_SETTINGS.MAX_PREVIEWS, used: 0 }
   const start = sample ? performance.now() : 0
-  const action = SEARCH_HANDLERS[trial.search](state, owner, weights, budget, trial.search)
+  const action = ACTION_STRATEGIES[trial.search](state, owner, weights, budget)
 
   sample?.(performance.now() - start, budget.used)
 

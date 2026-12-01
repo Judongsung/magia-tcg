@@ -1,16 +1,16 @@
-import { AI_SETTINGS, BEAM_SETTINGS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../constants/battle/ai.ts'
-import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE } from '../../constants/battle/rules.ts'
-import { actionAt, actionGroupSize, actionIndex, battleActionGroups } from '../battle/actions.ts'
-import type { BattleAction, BattleState, PlayerIndex } from '../battle/types.ts'
-import { evaluatePosition } from './evaluate.ts'
-import { chooseMulligan } from './mulligan.ts'
-import { planningPosition } from './planning.ts'
-import { decisionOwner, holdsPosition, searchPreviews, shortlist, winningHeroAttack, type PreviewBudget } from './search.ts'
-import { strategyFor } from './strategy.ts'
-import { sampleCandidates } from './sampleCandidates.ts'
+import { AI_SETTINGS, BEAM_SETTINGS, SEARCH_POLICY, type EvaluationWeights } from '../../../../constants/battle/ai.ts'
+import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE } from '../../../../constants/battle/rules.ts'
+import { actionAt, actionGroupSize, actionIndex, battleActionGroups } from '../../../battle/actions.ts'
+import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
+import { evaluatePosition } from '../../evaluate.ts'
+import { chooseMulligan } from '../../mulligan.ts'
+import { planningPosition } from '../../planning.ts'
+import { decisionOwner, holdsPosition, searchPreviews, winningHeroAttack, type PreviewBudget } from '../../search.ts'
+import { strategyFor } from '../../strategy.ts'
+import { BEAM_POLICIES, type BeamPolicy } from './policies.ts'
+import { LEAF, type Leaf } from './followups.ts'
 
-const LEAF = { COMPLETE: 'complete', OPEN: 'open', INTERRUPTED: 'interrupted' } as const
-type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: typeof LEAF[keyof typeof LEAF], score: number) => void
+type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: Leaf, score: number) => void
 
 interface Branch {
   depth: number
@@ -49,7 +49,7 @@ function nextFrontier(branches: Branch[]) {
 }
 
 export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = AI_SETTINGS,
-  budget: PreviewBudget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }, policy: SearchPolicy = SEARCH_POLICY.BEAM, visit?: Visit): BattleAction | undefined {
+  budget: PreviewBudget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }, policy: BeamPolicy = BEAM_POLICIES[SEARCH_POLICY.BEAM], visit?: Visit): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
   if (decisionOwner(state) !== owner) return
@@ -72,7 +72,7 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
     if (win) return win
   }
 
-  const groupFollowups = policy === SEARCH_POLICY.FOLLOWUPS
+  const { followups, sampler } = policy
   let frontier: Branch[] = [{ state: view, depth: 0, score: evaluatePosition(view, owner, profile, weights) }]
   let finished: Branch | undefined
   let partial: Branch | undefined
@@ -86,12 +86,9 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
       if (budget.used >= budget.limit) break
 
       const position = branch.state
-      const pending = Boolean(position.pendingChoice || position.pendingSummon)
-      const nextDepth = branch.depth + (groupFollowups && pending ? 0 : 1)
+      const nextDepth = branch.depth + followups.cost(position)
       const remainingDepths = BEAM_SETTINGS.DEPTH + 1 - branch.depth
-      const share = policy === SEARCH_POLICY.SAMPLING
-        ? (available / remainingDepths - spentThisLayer) / (frontier.length - index)
-        : available / (remainingDepths * frontier.length)
+      const share = sampler.share(available / remainingDepths, frontier.length, index, spentThisLayer)
       const allowance = Math.max(1, Math.floor(share))
       const groups = selectableGroups(position, owner)
       const stop = groups.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
@@ -100,10 +97,8 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
 
       if (nextDepth <= BEAM_SETTINGS.DEPTH || !stop) {
         const count = allowance - candidates.length
-        const sampled = policy === SEARCH_POLICY.SAMPLING ? sampleCandidates(position, owner, moves, count)
-          : shortlist(moves, allowance).slice(0, count)
 
-        candidates.push(...sampled)
+        candidates.push(...sampler.select(position, owner, moves, count, allowance))
       }
 
       const before = budget.used
@@ -112,14 +107,9 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
         if (!branch.first && !root.some(group => actionIndex(group, action) !== undefined)) continue
 
         const first = branch.first ?? action
-        const endTurnAction = action.type === BATTLE_ACTION.END_TURN
-        const depth = groupFollowups && endTurnAction ? branch.depth : nextDepth
+        const depth = branch.depth + followups.cost(position, action)
         const child = { state: next, first, depth, score: evaluatePosition(next, owner, profile, weights) }
-        const changedOwner = decisionOwner(next) !== owner
-        const pendingResponse = groupFollowups && changedOwner && next.turn === state.turn && !next.result
-        const ending = endTurnAction && !(groupFollowups && (next.pendingChoice || next.pendingSummon))
-        const complete = next.result || ending || next.turn !== state.turn || changedOwner
-        const leaf = pendingResponse ? LEAF.INTERRUPTED : complete ? LEAF.COMPLETE : LEAF.OPEN
+        const leaf = followups.leaf(next, action, state.turn, owner)
 
         visit?.(first, action, depth, leaf, child.score)
         if (next.result?.winner === owner) return first

@@ -1,9 +1,10 @@
+import { BEAM_POLICIES } from '../src/game/ai/strategies/beam/policies.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { decks } from '../src/data/decks/index.ts'
 import { SEARCH_POLICY } from '../src/constants/battle/ai.ts'
-import { chooseBeamAction } from '../src/game/ai/beam.ts'
-import { sampleCandidates } from '../src/game/ai/sampleCandidates.ts'
+import { chooseBeamAction } from '../src/game/ai/strategies/beam/index.ts'
+import { sampleCandidates } from '../src/game/ai/strategies/beam/sampleCandidates.ts'
 import { actionAt, actionGroupSize, battleActionGroups } from '../src/game/battle/actions.ts'
 import { choiceOptions } from '../src/game/battle/resolution/choicePlan.ts'
 import { addUnit, scenario } from './scenario.mjs'
@@ -11,7 +12,7 @@ import { addUnit, scenario } from './scenario.mjs'
 function inspect(state, policy, owner = 0) {
   const visits = []
   const budget = { limit: 128, used: 0 }
-  const action = chooseBeamAction(state, owner, undefined, budget, policy,
+  const action = chooseBeamAction(state, owner, undefined, budget, BEAM_POLICIES[policy],
     (first, move, depth, leaf, score) => visits.push({ first, move, depth, leaf, score }))
 
   assert.ok(budget.used <= budget.limit)

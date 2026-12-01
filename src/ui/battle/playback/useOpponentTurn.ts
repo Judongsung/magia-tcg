@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 import { AI_SETTINGS } from '../../../constants/battle/ai.ts'
 import { BATTLE_PHASE } from '../../../constants/battle/rules.ts'
-import { chooseStandardAction, decisionOwner } from '../../../game/ai/standard.ts'
+import { chooseStandardAction, decisionOwner } from '../../../game/ai/strategies/standard.ts'
 import { resolveBattleAction, type BattleResolution } from './battleResolution.ts'
 import type { BattleState } from '../../../game/battle/types.ts'
 
