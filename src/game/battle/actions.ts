@@ -1,7 +1,7 @@
 import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import { heroes } from '../../data/heroes/index.ts'
+import { findHero } from '../../data/heroes/index.ts'
 import { heroPowerInstanceId } from './players.ts'
 import { emptySlots } from './board/board.ts'
 import { effectiveCardCost } from './cardCost.ts'
@@ -35,7 +35,7 @@ function mulliganActions(hand: BattleCard[]): BattleAction[] {
 
 export function powerSelections(state: BattleState, owner: PlayerIndex) {
   const player = state.players[owner]
-  const power = heroes.find(hero => hero.id === player.heroId)!.power
+  const power = findHero(player.heroId)!.power
 
   if (!power.effects.length || player.powerUsed || player.mana < power.cost || !conditionsMet(state, owner, power.conditions)) return null
 

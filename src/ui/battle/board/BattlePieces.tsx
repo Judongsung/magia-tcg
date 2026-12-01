@@ -7,7 +7,7 @@ import { CARD_TAG, CARD_TYPES, HIDDEN_CARD_STAT } from '../../../constants/cards
 import { KeywordText } from '../../shared/KeywordText.tsx'
 import { AssetImage } from '../../shared/artwork/AssetImage.tsx'
 import { cardsById } from '../../../data/cards/index.ts'
-import { heroes } from '../../../data/heroes/index.ts'
+import { findHero } from '../../../data/heroes/index.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import type { BattleCard, BattlePlayer, BattleProject, BattleUnit, PlayerIndex, StatusStore } from '../../../game/battle/types.ts'
@@ -27,7 +27,7 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
 }) {
   const copy = text.heroes[player.heroId]
   const name = text.decks[deck.id]?.heroName ?? copy.name
-  const power = heroes.find(hero => hero.id === player.heroId)!.power
+  const power = findHero(player.heroId)!.power
 
   return <section className="arena-hero" data-side={side} data-hero={side} data-hit={hit || undefined} aria-label={name}>
     <div className="arena-hero__art"><DeckHeroArt deck={deck} /></div>

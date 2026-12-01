@@ -6,14 +6,14 @@ import { runEffects } from './resolution/runEffects.ts'
 import { beginTurn } from './turn/turnEffects.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import { heroes } from '../../data/heroes/index.ts'
+import { findHero } from '../../data/heroes/index.ts'
 import { battleHeroHealth, type BattleDeck, type BattleDecks } from '../decks/definition.ts'
 import { isAdventureBattleDeck, isCompleteDeck } from '../decks/rules.ts'
 import { NONZERO_SEED, shuffle, randomSeed, isValidSeed } from './random.ts'
 import type { BattlePlayer, BattleState, PlayerIndex } from './types.ts'
 
 function createPlayer(deck: BattleDeck, owner: PlayerIndex): BattlePlayer {
-  const hero = heroes.find(candidate => candidate.id === deck.heroId)
+  const hero = findHero(deck.heroId)
   const handBonus = openingHandBonus(deck)
 
   const validDeck = DECK_FIELD.MODE in deck && deck.mode === DECK_MODE.ADVENTURE

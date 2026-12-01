@@ -3,7 +3,7 @@ import { DECK_CARD_TAGS } from '../constants/cards/definition.ts'
 import { DECK_LIMITS } from '../constants/decks.ts'
 import { BASE_LOCALE } from '../constants/locales.ts'
 import { cardsById } from '../data/cards/index.ts'
-import { heroes } from '../data/heroes/index.ts'
+import { findHero } from '../data/heroes/index.ts'
 import { appendPassiveAbilities, renderRuleText, resolveAbilityText } from './abilityTemplate.ts'
 import type { GameText } from './types.ts'
 
@@ -95,7 +95,7 @@ export function getGameText(locale = BASE_LOCALE): GameText {
     return [id, resolveAbilityText(copy, card, keywords, id)]
   }))
   const heroText = Object.fromEntries(Object.entries(text.heroes).map(([id, copy]) => {
-    const hero = heroes.find(entry => entry.id === id)
+    const hero = findHero(id)
 
     if (!hero) throw new Error(`Unknown localized hero: ${id}`)
 

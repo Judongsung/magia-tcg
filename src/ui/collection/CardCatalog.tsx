@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cards } from '../../data/cards/index.ts'
+import { officialCards } from '../../data/cards/index.ts'
 import { loadIncludedWorkshopCards } from '../../data/workshop/includedCards.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardDetails } from './CardDetails.tsx'
@@ -10,7 +10,7 @@ export function CardCatalog({ text: baseText }: { text: GameText }) {
     const { customCards, text, loadFailed } = loadIncludedWorkshopCards(baseText)
 
     return {
-      cards: [...cards, ...customCards],
+      cards: [...officialCards, ...customCards],
       text,
       workshopCardIds: new Set(customCards.map(card => card.id)),
       workshopLoadFailed: loadFailed,

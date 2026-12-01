@@ -9,7 +9,7 @@ import { ACT_ONE_ENCOUNTERS } from '../../data/adventure/encounters.ts'
 import { adventureStartingCards } from '../../data/adventure/starting-decks/index.ts'
 import type { AdventureCheckpoint } from '../../data/adventure/save.ts'
 import { encounterDeck } from '../../game/adventure/encounter.ts'
-import { heroes } from '../../data/heroes/index.ts'
+import { findHero } from '../../data/heroes/index.ts'
 import {
   chooseAdventureReward, chooseRestReward, finishAdventureBattle,
   isCardRewardStep, startAdventureRewards, type AdventureRewards,
@@ -34,7 +34,7 @@ import './adventure.css'
 const PLAYER_DECK_PREFIX = 'adventure-'
 const encounters = ACT_ONE_ENCOUNTERS.map(settings => {
   const deck = encounterDeck(settings)
-  const hero = heroes.find(entry => entry.id === deck.heroId)
+  const hero = findHero(deck.heroId)
 
   if (!hero) throw new Error(`Unknown adventure opponent hero: ${deck.heroId}`)
 
@@ -51,7 +51,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
   const healthTooltipId = useId()
   const run = checkpoint?.run
   const battle = checkpoint?.battle
-  const hero = run ? heroes.find(entry => entry.id === run.heroId) : selectedHero ?? playableHeroesByFaction[0]
+  const hero = run ? findHero(run.heroId) : selectedHero ?? playableHeroesByFaction[0]
   const labels = text.adventure
   const encounter = encounters[run?.battlesWonThisAct ?? 0]
 

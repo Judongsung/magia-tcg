@@ -15,6 +15,7 @@
   ],
   "effects": [],
   "engineerHeartSlot": 6,
+  "formationBonuses": [{ "target": "inFormation", "attack": 1, "health": 1 }],
   "artUrl": "assets/cards/principia-engineer-heart-rose.webp",
   "artCrop": {
     "x": 0.431,

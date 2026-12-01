@@ -1,8 +1,7 @@
-import { activePositionBonuses, boardPosition, inFormation } from './positions.ts'
+import { activePositionBonuses, FORMATION_TARGET_MATCH, inFormation } from './positions.ts'
 import { AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
 import { COMBAT_TAGS, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
-import { HEART, MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'
 import type { BattleState, BattleUnit } from '../types.ts'
@@ -78,20 +77,18 @@ export function refreshAuras(state: BattleState) {
         own.attack += bonus.attack ?? 0
         if (bonus.tag) own.tags.add(bonus.tag)
       }
-      if (!inFormation(state, owner, source)) continue
+      if (!card.formationBonuses?.length || !inFormation(state, owner, source)) continue
 
-      for (const unit of friendly) {
-        const bonus = bonuses.get(unit)!
-        const number = cardsById.get(unit.cardId)?.engineerHeartSlot
-        const position = player.board.indexOf(unit)
-        const controllerNumber = boardPosition(owner, position, player.board.length)
+      for (const formationBonus of card.formationBonuses) {
+        const matchesTarget = FORMATION_TARGET_MATCH[formationBonus.target]
 
-        if (source.cardId === HEART.NEON && unit.tags.includes(HEART.TAG) && controllerNumber >= card.engineerHeartSlot!) {
-          bonus.attack += MECHANICS.NEON_ATTACK
-        }
-        if (source.cardId === HEART.ROSE && number === controllerNumber) {
-          bonus.attack += MECHANICS.ROSE_BUFF
-          bonus.health += MECHANICS.ROSE_BUFF
+        for (const unit of friendly) {
+          if (!matchesTarget(state, owner, unit, source) || !matchesUnit(unit, formationBonus.filter)) continue
+
+          const bonus = bonuses.get(unit)!
+
+          bonus.attack += formationBonus.attack ?? 0
+          bonus.health += formationBonus.health ?? 0
         }
       }
     }

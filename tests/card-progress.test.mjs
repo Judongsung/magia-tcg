@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { STAT } from '../src/constants/battle/stats.ts'
-import { cards, cardsById } from '../src/data/cards/index.ts'
+import { officialCards, cardsById } from '../src/data/cards/index.ts'
 import { cardProgress } from '../src/game/battle/cardProgress.ts'
 import { healHero } from '../src/game/battle/combat/damage.ts'
 import { startProject, refreshProjects } from '../src/game/battle/projects.ts'
@@ -31,7 +31,7 @@ test('카드 문구에 조종자별 실제 누적 수치를 표시하고 반복�
   assert.deepEqual(lines('principia-modular-frame'), ['현재 기술 단계 2'])
   assert.deepEqual(lines('principia-engineer-heart-beat'), ['현재 기술 단계 2'])
   assert.deepEqual(lines('emp-recruit'), [])
-  for (const card of cards) lines(card.id)
+  for (const card of officialCards) lines(card.id)
 })
 
 test('프로젝트 문구는 착수 이후의 진행도와 소급 적용되는 진행도를 구별한다', () => {

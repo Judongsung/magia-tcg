@@ -7,7 +7,7 @@ import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { TRIGGER, EQUIPMENT_HOST_KEY } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
-import { heroes } from '../../../data/heroes/index.ts'
+import { findHero } from '../../../data/heroes/index.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { placeUnit } from '../board/board.ts'
 import { effectiveCardCost } from '../cardCost.ts'
@@ -95,7 +95,7 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
 
 export function activateHeroPower(state: BattleState, owner: PlayerIndex, choices: EffectSelections) {
   const player = state.players[owner]
-  const hero = heroes.find(hero => hero.id === player.heroId)!
+  const hero = findHero(player.heroId)!
   const source = { instanceId: heroPowerInstanceId(owner), cardId: hero.id }
   const steps = planSteps(state, { kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger: TRIGGER.PLAY, effects: hero.power.effects }, choices)
 

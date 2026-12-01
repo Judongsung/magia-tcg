@@ -1,4 +1,4 @@
-import { heroes } from '../../data/heroes/index.ts'
+import { findHero } from '../../data/heroes/index.ts'
 import { heroPowerInstanceId } from './players.ts'
 import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { PLAYER_INDICES } from '../../constants/battle/rules.ts'
@@ -48,7 +48,7 @@ function subscribe(hooks: BattleHooks, owner: PlayerIndex, slot: number, entry: 
 const HERO_SLOT = -1
 
 function heroPassive(heroId: string) {
-  return heroes.find(hero => hero.id === heroId)?.power.passive
+  return findHero(heroId)?.power.passive
 }
 
 export function registerHeroPower(hooks: BattleHooks, owner: PlayerIndex, heroId: string) {

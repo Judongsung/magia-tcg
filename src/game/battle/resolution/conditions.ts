@@ -2,7 +2,7 @@ import { effectOwner } from '../players.ts'
 import { CONDITION } from '../../../constants/cards/effects.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardsById } from '../../../data/cards/index.ts'
-import { heroes } from '../../../data/heroes/index.ts'
+import { findHero } from '../../../data/heroes/index.ts'
 import type { CardCondition, CardDefinition, CardFilter } from '../../cards/definition.ts'
 import type { BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
@@ -46,7 +46,7 @@ const CONDITION_READERS = {
   [CONDITION.HERO_STATUS]: (player, condition) => player.statuses[condition.status!]?.stacks ?? 0,
   [CONDITION.GAME_STAT]: (player, condition) => statValue(player, condition.stat!, condition.cardId),
   [CONDITION.PROJECT_STARTED]: (player, condition) => Number(player.project?.cardId === condition.cardId),
-  [CONDITION.PLAYER_FACTION]: (player, condition) => Number(heroes.find(hero => hero.id === player.heroId)?.faction === condition.faction),
+  [CONDITION.PLAYER_FACTION]: (player, condition) => Number(findHero(player.heroId)?.faction === condition.faction),
 } satisfies Record<(typeof CONDITION)[keyof typeof CONDITION], ConditionReader>
 
 export function conditionValue(player: BattlePlayer, condition: CardCondition) {

@@ -28,8 +28,6 @@ export const MECHANICS = {
   STAR_AREA_DAMAGE: 4,
   STAR_DRAW: 3,
   HEART_BUFF: 2,
-  NEON_ATTACK: 1,
-  ROSE_BUFF: 1,
   FORMATION_TECH_GAIN: 1,
   LETHAL_SURVIVAL_HEALTH: 1,
 } as const
@@ -42,10 +40,8 @@ export const ABSORPTION_STATUS_SCORE = {
 export const HEART = {
   TAG: CARD_TAG.ENGINEER_HEART,
   CODE: 'principia-engineer-heart-code',
-  NEON: 'principia-engineer-heart-neon',
   ANCHOR: 'principia-engineer-heart-anchor',
   SPARK: 'principia-engineer-heart-spark',
-  ROSE: 'principia-engineer-heart-rose',
   BEAT: 'principia-engineer-heart-beat',
 } as const
 

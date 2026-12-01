@@ -1,10 +1,10 @@
 import { CARD_TAG } from '../../constants/cards/definition.ts'
 import { useMemo } from 'react'
-import { cards } from '../../data/cards/index.ts'
+import { officialCards } from '../../data/cards/index.ts'
 import type { GameText } from '../../locales/types.ts'
 import { WorkshopChips } from './WorkshopChips.tsx'
 
-const EXISTING_TAGS = [...new Set([...cards.flatMap(card => card.tags), CARD_TAG.UNIDENTIFIED])]
+const EXISTING_TAGS = [...new Set([...officialCards.flatMap(card => card.tags), CARD_TAG.UNIDENTIFIED])]
 const NO_TAG = ''
 const TAG_NAME_PLACEHOLDER = '{tag}'
 
