@@ -3,7 +3,6 @@
   "faction": "cult",
   "heroId": "hero-abraham",
   "systemOpponent": true,
-  "hellfireOpponent": true,
   "cards": [
     {
       "cardId": "krapadila-eternal-brazier",

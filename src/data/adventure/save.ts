@@ -79,6 +79,7 @@ function validBattle(value: unknown): boolean {
   return isRecord(deck) && deck.mode === DECK_MODE.ADVENTURE && typeof deck.id === 'string'
     && typeof deck.faction === 'string' && officialHeroes.some(hero => hero.id === deck.heroId && hero.faction === deck.faction)
     && isInteger(deck.maxHealth, 1) && validDeck(deck.cards)
+    && (deck.strategyId === undefined || typeof deck.strategyId === 'string')
     && (deck.openingHandBonus === undefined || isInteger(deck.openingHandBonus, 0))
     && isAdventureBattleDeck(deck.cards, deck.faction, cardsById, deck.openingHandBonus)
 }

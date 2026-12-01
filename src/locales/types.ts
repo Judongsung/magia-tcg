@@ -27,6 +27,11 @@ interface HeroAbilityText extends AbilityText {
 }
 
 export interface GameText {
+  development: {
+    allOpponentDecks: string; editRoles: string; save: string; saved: string; loading: string; loadError: string
+    saveError: string; conflict: string; invalid: string; noRoles: string; requiredSize: string; minimumSize: string
+    freeBattleHellfire: string; bossNeedsHellfire: string
+  }
   workshopEffects: {
     activationCondition: string; alwaysActive: string
     stat: string; compare: string; atLeast: string; below: string

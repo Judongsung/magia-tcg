@@ -80,8 +80,8 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
   function startBattle() {
     if (!run) return
 
-    const { id, mode, heroId, faction, cards, maxHealth } = encounter.deck
-    const opponent = { id, mode, heroId, faction, cards, maxHealth }
+    const { id, mode, heroId, faction, cards, maxHealth, strategyId } = encounter.deck
+    const opponent = { id, mode, heroId, faction, cards, maxHealth, ...(strategyId && { strategyId }) }
     const updated = { run, battle: { seed: randomSeed(), opponent } }
 
     if (onCheckpoint(updated)) setCheckpoint(updated)

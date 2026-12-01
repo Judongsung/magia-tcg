@@ -127,6 +127,7 @@ export interface BattleProject extends BattleCard {
 
 export interface BattlePlayer {
   deckId: string
+  strategyId?: string
   heroId: string
   maxHealth: number
   health: number

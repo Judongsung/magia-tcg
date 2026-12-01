@@ -3,7 +3,6 @@
   "faction": "principia",
   "heroId": "hero-joshua",
   "systemOpponent": true,
-  "hellfireOpponent": true,
   "cards": [
     { "cardId": "principia-city-labyrinth", "count": 1 },
     { "cardId": "principia-unleashed-yokai", "count": 2 },

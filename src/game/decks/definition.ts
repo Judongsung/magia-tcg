@@ -12,6 +12,7 @@ export interface DeckCardEntry {
 
 export interface DeckDefinition {
   id: string
+  strategyId?: string
   faction: string
   heroId: string
   cards: DeckCardEntry[]
@@ -25,7 +26,10 @@ export interface DeckDefinition {
   heroPresentation?: Pick<HeroDefinition, 'portraitUrl' | 'portraitCrop'>
 }
 
-export interface AdventureDeck extends Pick<DeckDefinition, 'id' | 'heroId' | 'faction' | 'cards' | 'heroPresentation'> {
+export type OpponentDeckSource = Pick<DeckDefinition,
+  'id' | 'heroId' | 'faction' | 'cards' | 'heroPresentation' | 'strategyId' | 'systemOpponent'>
+
+export interface AdventureDeck extends OpponentDeckSource {
   mode: typeof DECK_MODE.ADVENTURE
   maxHealth?: number
   openingHandBonus?: number

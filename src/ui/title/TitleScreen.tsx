@@ -26,6 +26,7 @@ const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
 ]
 const PUBLIC_PATH_PREFIX = '/public/'
+const OPPONENT_DECKS_HISTORY_FIELD = 'opponentDecksOpen'
 const BACKGROUND_PATHS = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
   .map(path => path.slice(PUBLIC_PATH_PREFIX.length))
 
@@ -56,7 +57,8 @@ export function TitleScreen({
   const text = locale.title
   const [background] = useState(pickBackground)
   const [battleOpen, setBattleOpen] = useState(false)
-  const [opponentDecksOpen, setOpponentDecksOpen] = useState(false)
+  const [opponentDecksOpen, setOpponentDecksOpen] = useState(() =>
+    import.meta.env.DEV && window.history.state?.[OPPONENT_DECKS_HISTORY_FIELD] === true)
   const [tutorial, setTutorial] = useState<TutorialView | null>(null)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
 
@@ -72,6 +74,17 @@ export function TitleScreen({
     if (tutorial && !tutorial.chapter && dialog && !dialog.open) dialog.showModal()
   }, [tutorial])
 
+  useLayoutEffect(() => {
+    const dialog = panels.current.opponentDecks
+
+    if (opponentDecksOpen && dialog && !dialog.open) dialog.showModal()
+  }, [opponentDecksOpen])
+
+  function toggleOpponentDecks(open: boolean) {
+    window.history.replaceState({ ...window.history.state, [OPPONENT_DECKS_HISTORY_FIELD]: open }, '')
+    setOpponentDecksOpen(open)
+  }
+
   const menuActions: Partial<Record<TitleMenuItem, () => void>> = {
     [TITLE_MENU.ROGUELIKE]: onAdventure,
     [TITLE_MENU.ADVENTURE_CONTINUE]: onAdventure,
@@ -81,10 +94,7 @@ export function TitleScreen({
       setBattleOpen(true)
       panels.current.freeBattle?.showModal()
     },
-    [TITLE_MENU.OPPONENT_DECKS]: () => {
-      setOpponentDecksOpen(true)
-      panels.current.opponentDecks?.showModal()
-    },
+    [TITLE_MENU.OPPONENT_DECKS]: () => toggleOpponentDecks(true),
   }
 
   function selectItem(item: TitleMenuItem) {
@@ -162,7 +172,7 @@ export function TitleScreen({
       </TitlePanel>
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
       {OpponentDeckBrowser && <TitlePanel className="opponent-decks-panel" aria-labelledby="heading-opponent-decks"
-        onClose={() => setOpponentDecksOpen(false)} ref={element => { panels.current.opponentDecks = element }}>
+        onClose={() => toggleOpponentDecks(false)} ref={element => { panels.current.opponentDecks = element }}>
         {opponentDecksOpen && <Suspense fallback={<h2 id="heading-opponent-decks">{text.opponentDecks}</h2>}>
           <OpponentDeckBrowser text={locale} />
         </Suspense>}

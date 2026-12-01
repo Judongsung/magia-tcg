@@ -1,0 +1,16 @@
+{
+  "allOpponentDecks": "모든 상대 덱",
+  "editRoles": "사용처 편집",
+  "save": "서버 파일에 저장",
+  "saved": "서버 파일에 저장했습니다.",
+  "loading": "상대 덱을 불러오는 중입니다.",
+  "loadError": "상대 덱을 불러올 수 없습니다. 로컬 개발 서버를 확인하세요.",
+  "saveError": "서버 파일에 저장하지 못했습니다.",
+  "conflict": "다른 곳에서 파일이 바뀌었습니다. 메뉴를 다시 열어 최신 데이터를 불러오세요.",
+  "invalid": "덱 구성이나 사용처가 현재 규칙에 맞지 않습니다.",
+  "noRoles": "지정된 사용처 없음",
+  "requiredSize": "지옥불 상대 덱은 {count}장이어야 합니다.",
+  "minimumSize": "모험 모드 상대 덱은 최소 {count}장이 필요합니다.",
+  "freeBattleHellfire": "자유 대전 · 지옥불 상대",
+  "bossNeedsHellfire": "보스전에는 지옥불 상대 덱을 지정해야 합니다."
+}

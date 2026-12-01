@@ -124,7 +124,7 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex): Ba
 
   const legal = groups.filter(({ actions: [action] }) => action.type !== BATTLE_ACTION.SURRENDER &&
     (action.type !== BATTLE_ACTION.ATTACK || !holding.has(action.attackerId)))
-  const profile = strategyFor(own.deckId)
+  const profile = strategyFor(own.strategyId ?? own.deckId)
   const enemy = state.players[opponent(owner)]
   const facePower = attacks.reduce((total, action) => {
     if (action.type !== BATTLE_ACTION.ATTACK || action.target !== HERO_TARGET || holding.has(action.attackerId)) return total
