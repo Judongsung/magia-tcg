@@ -1,13 +1,15 @@
 import { ENCOUNTER_STAGE } from '../../constants/adventure.ts'
 import { PRESET_DECK_ID } from '../../constants/decks.ts'
+import type { AdventureDeck } from '../../game/decks/definition.ts'
+import nielsBohrDeck from './opponent-decks/act-one-elite-niels-bohr.json' with { type: 'json' }
 
-export interface AdventureEncounter {
+export type AdventureEncounter = {
   stage: (typeof ENCOUNTER_STAGE)[keyof typeof ENCOUNTER_STAGE]
-  presetId: string
-  deckSize: number
   maxHealth: number
-  priorityCards?: readonly string[]
-}
+} & (
+  | { presetId: string; deckSize: number; priorityCards?: readonly string[]; deck?: never }
+  | { deck: Pick<AdventureDeck, 'id' | 'heroId' | 'faction' | 'cards'>; presetId?: never; deckSize?: never; priorityCards?: never }
+)
 
 export const ACT_ONE_ENCOUNTERS: readonly AdventureEncounter[] = [
   {
@@ -33,6 +35,6 @@ export const ACT_ONE_ENCOUNTERS: readonly AdventureEncounter[] = [
     maxHealth: 20,
     priorityCards: ['principia-prototype-drone', 'principia-modular-frame', 'principia-assembly-line'],
   },
-  { stage: ENCOUNTER_STAGE.ELITE, presetId: PRESET_DECK_ID.SUWUME, deckSize: 25, maxHealth: 25 },
+  { stage: ENCOUNTER_STAGE.ELITE, deck: nielsBohrDeck, maxHealth: 25 },
   { stage: ENCOUNTER_STAGE.BOSS, presetId: PRESET_DECK_ID.HELLFIRE_ABRAHAM, deckSize: 30, maxHealth: 30 },
 ]
