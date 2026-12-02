@@ -73,8 +73,10 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   if (ended?.result?.winner === owner) return best
 
   const candidates = shortlist(legal.filter(group => group.actions[0].type !== BATTLE_ACTION.END_TURN), budget.limit - budget.used)
+  // Other candidates are scored on this turn. Only a terminal result overrides that baseline.
+  const baseline = ended?.result ? ended : view
   let remainingCandidates = candidates.length
-  let bestScore = best ? evaluate(ended ?? view, owner, profile, weights) : -Infinity
+  let bestScore = best ? evaluate(baseline, owner, profile, weights) : -Infinity
   let openingProject: { action: BattleAction; score: number } | undefined
 
   for (const { action, next } of searchPreviews(view, owner, candidates, previews, budget)) {

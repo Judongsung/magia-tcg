@@ -43,6 +43,29 @@ test('턴을 종료하면 탈진으로 이기는 상황에서 상대 회복 하�
   assert.equal(applyBattleAction(exchange, 1, END_TURN).result, null)
 })
 
+test('탈진만으로 승리할 수 없으면 먼저 영웅을 공격하고 턴을 끝내 처치한다', () => {
+  const state = opponentTurn('emp-recruit')
+  const [enemy, own] = state.players
+  const attacker = addUnit(state, 1, 'emp-recruit')
+
+  own.hand = []
+  own.mana = 0
+  enemy.health = 2
+  enemy.deck = []
+  enemy.fatigue = 0
+
+  const attack = ACTION_STRATEGIES.standard(state, 1)
+
+  assert.equal(applyBattleAction(state, 1, END_TURN).result, null)
+  assert.deepEqual(attack, { type: 'attack', attackerId: attacker.instanceId, target: 'hero' })
+
+  const afterAttack = applyBattleAction(state, 1, attack)
+  const finish = ACTION_STRATEGIES.standard(afterAttack, 1)
+
+  assert.deepEqual(finish, END_TURN)
+  assert.equal(applyBattleAction(afterAttack, 1, finish).result.winner, 1)
+})
+
 test('프로젝트를 착수할 수 있어도 마나 결정과 영웅 능력으로 처치할 수 있으면 우선한다', () => {
   const state = opponentTurn('system-second-mana')
   const [enemy, own] = state.players
