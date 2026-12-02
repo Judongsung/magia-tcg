@@ -9,13 +9,15 @@ import { pairedGames, SUITE_DECKS } from '../fixtures.ts'
 import { createRunDirectory, saveMatch, startLog } from '../logs.ts'
 import { simulateMatch } from '../match.ts'
 import { FIRST } from '../seating.ts'
-import { searchPattern, type Key, type Weights } from './search.ts'
+import { PATTERN_METHOD, searchPattern, type Key, type PatternMethod, type Weights } from './search.ts'
 
 const DEFAULTS = {
   strategy: SEARCH_POLICY.STANDARD as SearchPolicy, weights: ['FACE_DAMAGE', 'ENEMY_BOARD'] as Key[],
   rounds: 3, seeds: [313, 1061, 2017, 3253, 4519, 5821],
   opponentStrategy: undefined as SearchPolicy | undefined,
   fixedCandidate: undefined as Weights | undefined,
+  method: PATTERN_METHOD.COORDINATE as PatternMethod,
+  compareMethods: false,
 }
 const HOLDOUT_OPPONENT = 'deck-niels-detective'
 const PHASE = { SEARCH: 'pattern-search', HOLDOUT: 'pattern-holdout' } as const
@@ -32,10 +34,12 @@ export function patternOptions(input: unknown = {}) {
   }
   if (!Object.values(SEARCH_POLICY).includes(options.strategy)) throw new Error('Unknown search strategy')
   if (!Object.values(SEARCH_POLICY).includes(opponentStrategy)) throw new Error('Unknown opponent strategy')
+  if (!Object.values(PATTERN_METHOD).includes(options.method)) throw new Error('Unknown pattern search method')
+  if (typeof options.compareMethods !== 'boolean') throw new Error('compareMethods must be a boolean')
   if (options.fixedCandidate !== undefined) {
     if (!Object.hasOwn(input, 'seeds')) throw new Error('Specify validation seeds for the fixed candidate')
     parseVariants([{ name: PHASE.HOLDOUT, weights: options.fixedCandidate }])
-    if (Object.hasOwn(input, 'weights') || Object.hasOwn(input, 'rounds')) {
+    if (['weights', 'rounds', 'method', 'compareMethods'].some(key => Object.hasOwn(input, key))) {
       throw new Error('A fixed candidate uses its own weight keys and skips search rounds')
     }
     options.weights = Object.keys(options.fixedCandidate) as Key[]
@@ -150,22 +154,42 @@ export function runPattern(file?: string) {
   writeFileSync(path, JSON.stringify(experiment, null, 2) + '\n')
   console.log(`패턴 탐색 · ${config.strategy} · ${directory}`)
 
-  function compareTraining(center: Weights, candidate: Weights, extraSeeds: boolean) {
-    const seeds = extraSeeds ? [...config.seeds, config.extra] : config.seeds
-    const evidence = compare(center, candidate, seeds, PHASE.SEARCH)
+  function train(method: PatternMethod) {
+    const gamesByWeights = new Map<string, number>()
+    const result = searchPattern(initial, config.weights, config.rounds, (center, candidate, extraSeeds) => {
+      const seeds = extraSeeds ? [...config.seeds, config.extra] : config.seeds
+      const evidence = compare(center, candidate, seeds, PHASE.SEARCH)
 
-    console.log(`${JSON.stringify(candidate)} · ${evidence.games}쌍 · 행동 변화 ${evidence.changed} · 승점 차 ${evidence.delta}`)
+      // The extra-seed schedule contains the entire original schedule. Count shared trials only once per method.
+      for (const weights of [center, candidate]) {
+        const key = JSON.stringify(weights)
 
-    return evidence
+        gamesByWeights.set(key, Math.max(gamesByWeights.get(key) ?? 0, evidence.games))
+      }
+      console.log(`${method} · ${JSON.stringify(candidate)} · ${evidence.games}쌍 · 행동 변화 ${evidence.changed} · 승점 차 ${evidence.delta}`)
+
+      return evidence
+    }, method)
+    const trainingGames = [...gamesByWeights.values()].reduce((total, games) => total + games, 0)
+
+    return { ...result, trainingGames }
   }
 
   const search = config.fixedCandidate
     ? { selected: config.fixedCandidate, history: [] }
-    : searchPattern(initial, config.weights, config.rounds, compareTraining)
+    : train(config.method)
+  const alternateMethod = config.method === PATTERN_METHOD.PAIRWISE ? PATTERN_METHOD.COORDINATE : PATTERN_METHOD.PAIRWISE
+  const alternative = config.compareMethods ? train(alternateMethod) : undefined
   const knownOpponents = compare(initial, search.selected, config.holdout, PHASE.HOLDOUT)
   const unseenOpponent = compare(initial, search.selected, config.holdout, PHASE.HOLDOUT, true)
   const changedFromDefault = config.weights.some(key => search.selected[key] !== initial[key])
-  const report = { ...experiment, ...search, changedFromDefault, knownOpponents, unseenOpponent, matches }
+  const methodComparison = alternative && {
+    alternative,
+    // Paired gains are measured from the alternative's winner to the requested method's winner.
+    knownOpponents: compare(alternative.selected, search.selected, config.holdout, PHASE.HOLDOUT),
+    unseenOpponent: compare(alternative.selected, search.selected, config.holdout, PHASE.HOLDOUT, true),
+  }
+  const report = { ...experiment, ...search, changedFromDefault, knownOpponents, unseenOpponent, methodComparison, matches }
 
   writeFileSync(path, JSON.stringify(report, null, 2) + '\n')
   console.log(`총 ${matches}경기 · 선택 ${changedFromDefault ? JSON.stringify(search.selected) : '기본 가중치'} · 최종 검증 승점 차 ${knownOpponents.delta} · 신규 상대 ${unseenOpponent.delta} · ${path}`)
