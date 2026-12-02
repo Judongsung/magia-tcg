@@ -1,4 +1,4 @@
-import { SEARCH_POLICY, type SearchPolicy } from '../../../constants/battle/ai.ts'
+import { DEFAULT_SEARCH_POLICY, SEARCH_POLICY, type SearchPolicy } from '../../../constants/battle/ai.ts'
 import { chooseBeamAction } from './beam/index.ts'
 import { BEAM_POLICIES, type BeamPolicy } from './beam/policies.ts'
 import { evaluatePosition } from '../evaluate.ts'
@@ -22,3 +22,5 @@ export const ACTION_STRATEGIES = {
   [SEARCH_POLICY.UNLOCK]: beam(BEAM_POLICIES[SEARCH_POLICY.UNLOCK]),
   [SEARCH_POLICY.COMBINED]: beam(BEAM_POLICIES[SEARCH_POLICY.COMBINED]),
 } satisfies Record<SearchPolicy, typeof chooseStandardAction>
+
+export const chooseDefaultAction = ACTION_STRATEGIES[DEFAULT_SEARCH_POLICY]

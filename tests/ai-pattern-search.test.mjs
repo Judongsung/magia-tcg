@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PATTERN, PATTERN_METHOD, neighbours, nextStep, searchPattern } from '../scripts/ai-simulation/pattern/search.ts'
 import { patternOptions } from '../scripts/ai-simulation/pattern/run.ts'
-import { SEARCH_POLICY } from '../src/constants/battle/ai.ts'
+import { BEAM_SETTINGS, SEARCH_POLICY } from '../src/constants/battle/ai.ts'
 import { BEAM_POLICIES } from '../src/game/ai/strategies/beam/policies.ts'
-import { ACTION_STRATEGIES } from '../src/game/ai/strategies/index.ts'
+import { ACTION_STRATEGIES, chooseDefaultAction } from '../src/game/ai/strategies/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { simulateMatch, replayMatch } from '../scripts/ai-simulation/match.ts'
 
@@ -107,6 +107,23 @@ test('결합 빔은 독립 정책에서 같은 후속 선택 및 후보 추출 �
   assert.deepEqual(Object.keys(ACTION_STRATEGIES).sort(), Object.values(SEARCH_POLICY).sort())
   assert.equal(BEAM_POLICIES[SEARCH_POLICY.COMBINED].followups, BEAM_POLICIES[SEARCH_POLICY.FOLLOWUPS].followups)
   assert.equal(BEAM_POLICIES[SEARCH_POLICY.COMBINED].sampler, BEAM_POLICIES[SEARCH_POLICY.SAMPLING].sampler)
+})
+
+test('실전·기본 대전·패턴 탐색은 너비 6·깊이 3의 결합 빔을 사용한다', () => {
+  const config = patternOptions()
+  const deckIds = ['deck-empire', 'hellfire-joshua']
+  const pair = deckIds.map(id => decks.find(deck => deck.id === id))
+  const { match, actions } = simulateMatch(pair, { matchId: 1, deckIds, startingPlayer: 1, seed: 313 })
+  const trial = { phase: 'test', owner: 0, variant: 'baseline', weights: {},
+    search: SEARCH_POLICY.COMBINED, opponentSearch: SEARCH_POLICY.COMBINED }
+
+  assert.equal(chooseDefaultAction, ACTION_STRATEGIES[SEARCH_POLICY.COMBINED])
+  assert.equal(config.strategy, SEARCH_POLICY.COMBINED)
+  assert.equal(config.opponentStrategy, SEARCH_POLICY.COMBINED)
+  assert.equal(BEAM_SETTINGS.WIDTH, 6)
+  assert.equal(BEAM_SETTINGS.DEPTH, 3)
+  assert.ok(match.result)
+  assert.deepEqual(replayMatch(pair, { ...match, trial }, actions, true), match.result)
 })
 
 test('결합 전략과 실험 가중치를 함께 기록해도 동일한 판단과 결과로 재대전한다', () => {

@@ -5,7 +5,7 @@ import { strategyFor, type Strategy } from '../../src/game/ai/strategy.ts'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { chooseStandardAction, decisionOwner } from '../../src/game/ai/strategies/standard.ts'
-import { ACTION_STRATEGIES } from '../../src/game/ai/strategies/index.ts'
+import { ACTION_STRATEGIES, chooseDefaultAction } from '../../src/game/ai/strategies/index.ts'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { createSimulationBattle } from '../../src/game/battle/setup.ts'
 import type { BattleAction, BattleResult, BattleState, PlayerIndex } from '../../src/game/battle/types.ts'
@@ -74,7 +74,7 @@ function stateHash(state: BattleState) {
 type SearchSample = (milliseconds: number, previews: number) => void
 
 function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup['trial'], weights?: EvaluationWeights, sample?: SearchSample) {
-  if (!trial) return chooseStandardAction(state, owner)
+  if (!trial) return chooseDefaultAction(state, owner)
 
   const isTarget = owner === trial.owner
   const search = isTarget ? trial.search : trial.opponentSearch
@@ -83,8 +83,7 @@ function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup
 
   if (overrides && search !== SEARCH_POLICY.STANDARD) throw new Error('Profile trials require standard search')
 
-  // Logs without an explicit opponent policy use the standard gameplay defaults.
-  if (!search) return chooseStandardAction(state, owner, activeWeights)
+  if (!search) return chooseDefaultAction(state, owner, activeWeights)
 
   const budget = { limit: trial.previewLimit ?? AI_SETTINGS.MAX_PREVIEWS, used: 0 }
   const measure = isTarget ? sample : undefined

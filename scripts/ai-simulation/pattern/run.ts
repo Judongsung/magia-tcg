@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { AI_SETTINGS, EVALUATION_WEIGHTS, SEARCH_POLICY, type SearchPolicy } from '../../../src/constants/battle/ai.ts'
+import { AI_SETTINGS, DEFAULT_SEARCH_POLICY, EVALUATION_WEIGHTS, SEARCH_POLICY, type SearchPolicy } from '../../../src/constants/battle/ai.ts'
 import { decks } from '../../../src/data/decks/index.ts'
 import { NONZERO_SEED } from '../../../src/game/battle/random.ts'
 import { pairedResults, parseVariants, validationSeeds } from '../compare.ts'
@@ -13,7 +13,7 @@ import { PATTERN_METHOD, searchPattern, type Key, type PatternMethod, type Weigh
 import { TACTICAL_LOG, TacticalSuite, observeWinningTurn } from './tactics.ts'
 
 const DEFAULTS = {
-  strategy: SEARCH_POLICY.STANDARD as SearchPolicy, weights: ['FACE_DAMAGE', 'ENEMY_BOARD'] as Key[],
+  strategy: DEFAULT_SEARCH_POLICY as SearchPolicy, weights: ['FACE_DAMAGE', 'ENEMY_BOARD'] as Key[],
   rounds: 3, seeds: [313, 1061, 2017, 3253, 4519, 5821],
   opponentStrategy: undefined as SearchPolicy | undefined,
   fixedCandidate: undefined as Weights | undefined,

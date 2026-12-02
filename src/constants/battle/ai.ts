@@ -33,9 +33,10 @@ export const AI_SETTINGS = {
 
 export const SEARCH_POLICY = { STANDARD: 'standard', ATTACK_THREAT: 'standard-attack-threat', BEAM: 'beam', FOLLOWUPS: 'beam-followups', SAMPLING: 'beam-sampling', COMBINED: 'beam-combined', REPLY: 'beam-reply', UNLOCK: 'beam-unlock' } as const
 export type SearchPolicy = typeof SEARCH_POLICY[keyof typeof SEARCH_POLICY]
+export const DEFAULT_SEARCH_POLICY = SEARCH_POLICY.COMBINED
 
 export const BEAM_SETTINGS = {
-  WIDTH: 4, DEPTH: 3, REPLY_FINALISTS: 2, REPLY_PREVIEWS: 12, REPLY_BUDGET_SHARE: 0.25, UNLOCK_VALUE: 1,
+  WIDTH: 6, DEPTH: 3, REPLY_FINALISTS: 2, REPLY_PREVIEWS: 12, REPLY_BUDGET_SHARE: 0.25, UNLOCK_VALUE: 1,
   FORCED_REPLY_BUDGET_SHARE: 0.625,
 } as const
 
