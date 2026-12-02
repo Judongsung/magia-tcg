@@ -68,15 +68,15 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
   if (!holding.size && root.length === 1 && actionGroupSize(root[0]) === 1n) return fallback
 
   const { view } = planningPosition(state, owner)
+  const attackGroups = holding.size
+    ? [...battleActionGroups(state, owner, action => action.type === BATTLE_ACTION.ATTACK)]
+    : root.filter(group => group.actions[0].type === BATTLE_ACTION.ATTACK)
+  const attacks = attackGroups.flatMap(group => group.actions)
+  const win = winningHeroAttack(view, owner, attacks, holding, budget)
+
+  if (win) return win
+
   const profile = strategyFor(own.strategyId ?? own.deckId)
-
-  if (holding.size) {
-    const attacks = [...battleActionGroups(state, owner, action => action.type === BATTLE_ACTION.ATTACK)].flatMap(group => group.actions)
-    const win = winningHeroAttack(view, owner, attacks, holding, budget)
-
-    if (win) return win
-  }
-
   const { followups, sampler } = policy
   const unlock = policy.unlock ? handUnlockValue(view, owner) : undefined
   const score = (next: BattleState) => evaluatePosition(next, owner, profile, weights) +

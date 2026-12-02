@@ -1,0 +1,510 @@
+{
+  "firstStep": 78,
+  "state": {
+    "hooks": {},
+    "deferOpponentChoices": true,
+    "phase": "playing",
+    "turn": 20,
+    "history": [],
+    "startingPlayer": 1,
+    "active": 0,
+    "seed": 37539773,
+    "randomState": 1960018820,
+    "nextInstanceId": 71,
+    "pendingSummon": null,
+    "pendingChoice": null,
+    "events": [],
+    "actionSteps": [],
+    "players": [
+      {
+        "deckId": "deck-association",
+        "heroId": "hero-sigmund",
+        "health": 30,
+        "maxHealth": 30,
+        "mana": 10,
+        "maxMana": 10,
+        "fatigue": 0,
+        "repairsPerformed": 0,
+        "mulliganDone": true,
+        "opponentHandRevealed": false,
+        "usedSummonKeys": [],
+        "stats": {
+          "attacksThisTurn": 1,
+          "spellsThisTurn": 0,
+          "eternalFlamesThisTurn": 0,
+          "clueRecordsThisTurn": 0,
+          "spellsPlayed": 3,
+          "spellManaSpent": 5,
+          "unitsSummoned": 11,
+          "unitsPlayed": 8,
+          "associationCardsPlayed": 11,
+          "heroPowerUses": 4,
+          "attacksMade": 13,
+          "unitsDestroyed": 10
+        },
+        "summonedByCard": {
+          "association-examiner": 1,
+          "association-apprentice": 1,
+          "association-specialist": 2,
+          "association-review-chief": 1,
+          "association-initiate": 2,
+          "association-sigmund": 1,
+          "association-field-agent": 1,
+          "association-field-staff-token": 1,
+          "association-arakin": 1
+        },
+        "statuses": {},
+        "exile": [],
+        "project": {
+          "cardId": "association-general-assembly-project",
+          "instanceId": 30,
+          "baseline": 8,
+          "progress": 0,
+          "completed": false
+        },
+        "powerUsed": false,
+        "deck": [
+          {
+            "cardId": "association-field-order",
+            "instanceId": 19
+          },
+          {
+            "cardId": "association-apprentice",
+            "instanceId": 2
+          },
+          {
+            "cardId": "association-training",
+            "instanceId": 18
+          },
+          {
+            "cardId": "association-veteran",
+            "instanceId": 13
+          },
+          {
+            "cardId": "association-rapid-dispatch",
+            "instanceId": 17
+          },
+          {
+            "cardId": "association-field-agent",
+            "instanceId": 9
+          },
+          {
+            "cardId": "association-specialist",
+            "instanceId": 11
+          },
+          {
+            "cardId": "association-field-agent",
+            "instanceId": 10
+          },
+          {
+            "cardId": "association-lifetime-member",
+            "instanceId": 28
+          },
+          {
+            "cardId": "association-veteran",
+            "instanceId": 14
+          },
+          {
+            "cardId": "association-examiner",
+            "instanceId": 6
+          },
+          {
+            "cardId": "association-clerk",
+            "instanceId": 3
+          },
+          {
+            "cardId": "association-emergency-call",
+            "instanceId": 26
+          },
+          {
+            "cardId": "neutral-warden",
+            "instanceId": 27
+          },
+          {
+            "cardId": "association-clerk",
+            "instanceId": 4
+          }
+        ],
+        "hand": [
+          {
+            "cardId": "association-executive-call",
+            "instanceId": 22
+          },
+          {
+            "cardId": "association-sanction",
+            "instanceId": 24
+          },
+          {
+            "cardId": "association-chairman-call",
+            "instanceId": 23
+          },
+          {
+            "cardId": "association-report",
+            "instanceId": 21
+          }
+        ],
+        "board": [
+          {
+            "cardId": "association-sigmund",
+            "instanceId": 15,
+            "attack": 7,
+            "health": 3,
+            "maxHealth": 11,
+            "tags": [
+              "unique",
+              "lead",
+              "association"
+            ],
+            "intrinsicTags": [
+              "unique",
+              "lead",
+              "association"
+            ],
+            "summonedTurn": 14,
+            "attacked": true,
+            "lastDamagedBy": {
+              "owner": 1,
+              "instanceId": 48
+            }
+          },
+          {
+            "cardId": "association-arakin",
+            "instanceId": 16,
+            "attack": 3,
+            "health": 5,
+            "maxHealth": 5,
+            "tags": [
+              "unique",
+              "lead",
+              "association"
+            ],
+            "intrinsicTags": [
+              "unique",
+              "lead",
+              "association"
+            ],
+            "summonedTurn": 16,
+            "attacked": false
+          },
+          {
+            "cardId": "association-initiate",
+            "instanceId": 7,
+            "attack": 4,
+            "health": 4,
+            "maxHealth": 4,
+            "tags": [
+              "association"
+            ],
+            "intrinsicTags": [
+              "association"
+            ],
+            "summonedTurn": 18,
+            "attacked": false
+          },
+          null,
+          null,
+          null
+        ],
+        "graveyard": [
+          {
+            "cardId": "system-second-mana",
+            "instanceId": 61
+          },
+          {
+            "cardId": "association-specialist",
+            "instanceId": 12
+          },
+          {
+            "cardId": "association-apprentice",
+            "instanceId": 1
+          },
+          {
+            "cardId": "association-audit-notice",
+            "instanceId": 29
+          },
+          {
+            "cardId": "association-examiner",
+            "instanceId": 5
+          },
+          {
+            "cardId": "association-review-chief",
+            "instanceId": 25
+          },
+          {
+            "cardId": "association-initiate",
+            "instanceId": 8
+          },
+          {
+            "cardId": "association-field-staff-token",
+            "instanceId": 67
+          },
+          {
+            "cardId": "association-field-agent",
+            "instanceId": 66
+          },
+          {
+            "cardId": "association-specialist",
+            "instanceId": 69
+          },
+          {
+            "cardId": "association-field-order",
+            "instanceId": 20
+          }
+        ]
+      },
+      {
+        "deckId": "deck-principia-engineers",
+        "heroId": "hero-huxley",
+        "health": 7,
+        "maxHealth": 30,
+        "mana": 2,
+        "maxMana": 10,
+        "fatigue": 0,
+        "repairsPerformed": 0,
+        "mulliganDone": true,
+        "opponentHandRevealed": false,
+        "usedSummonKeys": [],
+        "stats": {
+          "attacksThisTurn": 0,
+          "spellsThisTurn": 1,
+          "eternalFlamesThisTurn": 0,
+          "clueRecordsThisTurn": 0,
+          "unitsSummoned": 12,
+          "unitsPlayed": 10,
+          "technologyProgressGained": 3,
+          "spellsPlayed": 5,
+          "spellManaSpent": 22,
+          "unitsDestroyed": 8,
+          "attacksMade": 4,
+          "heroPowerUses": 1
+        },
+        "summonedByCard": {
+          "principia-prototype-turret": 1,
+          "principia-recovery-hauler": 2,
+          "principia-prototype-drone": 4,
+          "principia-utility-drone": 4,
+          "principia-precision-walker": 1
+        },
+        "statuses": {
+          "technologyProgress": {
+            "applier": 1,
+            "sourceId": 38,
+            "stacks": 3,
+            "duration": null
+          }
+        },
+        "exile": [],
+        "project": {
+          "cardId": "principia-master-plan",
+          "instanceId": 60,
+          "baseline": 0,
+          "progress": 3,
+          "completed": true
+        },
+        "powerUsed": true,
+        "deck": [
+          {
+            "cardId": "principia-calibration",
+            "instanceId": 34
+          },
+          {
+            "cardId": "principia-repair-engineer",
+            "instanceId": 43
+          },
+          {
+            "cardId": "principia-repair-engineer",
+            "instanceId": 42
+          },
+          {
+            "cardId": "principia-self-improving-golem",
+            "instanceId": 55
+          },
+          {
+            "cardId": "principia-apex-colossus",
+            "instanceId": 59
+          },
+          {
+            "cardId": "principia-mass-production",
+            "instanceId": 52
+          },
+          {
+            "cardId": "principia-assembly-line",
+            "instanceId": 45
+          },
+          {
+            "cardId": "principia-prototype-turret",
+            "instanceId": 36
+          },
+          {
+            "cardId": "principia-calibration",
+            "instanceId": 33
+          },
+          {
+            "cardId": "principia-assembly-line",
+            "instanceId": 44
+          },
+          {
+            "cardId": "principia-precision-walker",
+            "instanceId": 46
+          },
+          {
+            "cardId": "principia-chief-engineer",
+            "instanceId": 58
+          },
+          {
+            "cardId": "principia-mass-production",
+            "instanceId": 53
+          },
+          {
+            "cardId": "principia-self-improving-golem",
+            "instanceId": 54
+          },
+          {
+            "cardId": "principia-accelerator-cannon",
+            "instanceId": 51
+          },
+          {
+            "cardId": "principia-modular-frame",
+            "instanceId": 41
+          },
+          {
+            "cardId": "principia-chief-blueprint",
+            "instanceId": 39
+          }
+        ],
+        "hand": [],
+        "board": [
+          {
+            "cardId": "principia-prototype-drone",
+            "instanceId": 70,
+            "attack": 7,
+            "health": 5,
+            "maxHealth": 5,
+            "tags": [
+              "principia",
+              "machine",
+              "prototype",
+              "progress"
+            ],
+            "intrinsicTags": [
+              "principia",
+              "machine",
+              "prototype",
+              "progress"
+            ],
+            "summonedTurn": 19,
+            "attacked": false,
+            "equipment": [
+              {
+                "cardId": "principia-modular-frame",
+                "instanceId": 40
+              }
+            ],
+            "derivedHealth": 1,
+            "derivedAttack": 1
+          },
+          {
+            "cardId": "principia-prototype-drone",
+            "instanceId": 31,
+            "attack": 2,
+            "health": 2,
+            "maxHealth": 2,
+            "tags": [
+              "principia",
+              "machine",
+              "prototype",
+              "progress"
+            ],
+            "intrinsicTags": [
+              "principia",
+              "machine",
+              "prototype",
+              "progress"
+            ],
+            "summonedTurn": 19,
+            "attacked": false
+          },
+          null,
+          null,
+          null,
+          null
+        ],
+        "graveyard": [
+          {
+            "cardId": "principia-prototype-turret",
+            "instanceId": 35
+          },
+          {
+            "cardId": "principia-recovery-hauler",
+            "instanceId": 49
+          },
+          {
+            "cardId": "principia-accelerator-cannon",
+            "instanceId": 50
+          },
+          {
+            "cardId": "principia-field-test",
+            "instanceId": 37
+          },
+          {
+            "cardId": "principia-prototype-drone",
+            "instanceId": 62
+          },
+          {
+            "cardId": "principia-utility-drone",
+            "instanceId": 63
+          },
+          {
+            "cardId": "principia-completion-process",
+            "instanceId": 57
+          },
+          {
+            "cardId": "principia-utility-drone",
+            "instanceId": 64
+          },
+          {
+            "cardId": "principia-completion-process",
+            "instanceId": 56
+          },
+          {
+            "cardId": "principia-utility-drone",
+            "instanceId": 65
+          },
+          {
+            "cardId": "principia-utility-drone",
+            "instanceId": 68
+          },
+          {
+            "cardId": "principia-prototype-drone",
+            "instanceId": 32
+          },
+          {
+            "cardId": "principia-recovery-hauler",
+            "instanceId": 48
+          },
+          {
+            "cardId": "principia-precision-walker",
+            "instanceId": 47
+          },
+          {
+            "cardId": "principia-field-test",
+            "instanceId": 38
+          }
+        ]
+      }
+    ],
+    "result": null
+  },
+  "winningLine": [
+    {
+      "type": "attack",
+      "attackerId": 16,
+      "target": "hero"
+    },
+    {
+      "type": "attack",
+      "attackerId": 7,
+      "target": "hero"
+    }
+  ]
+}

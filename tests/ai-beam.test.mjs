@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { ACTION_STRATEGIES } from '../src/game/ai/strategies/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { chooseBeamAction } from '../src/game/ai/strategies/beam/index.ts'
@@ -67,4 +69,24 @@ test('빔 탐색은 실제 숨은 패·정체·난수에 의존하지 않으며 
     assert.doesNotThrow(() => applyBattleAction(state, 1, action))
   }
   assert.deepEqual(state, original)
+})
+
+test('실제 협회 전장에서 빔 64와 128이 제재를 쓰기 전에 공격 두 번으로 승리한다', () => {
+  const path = new URL('../scripts/ai-simulation/pattern/cases/two-attack-finish.json', import.meta.url)
+  const { state } = JSON.parse(readFileSync(path, 'utf8'))
+
+  for (const limit of [64, 128]) {
+    let position = state
+
+    for (let hit = 0; hit < 2; hit++) {
+      const budget = { limit, used: 0 }
+      const action = ACTION_STRATEGIES['beam-combined'](position, state.active, undefined, budget)
+
+      assert.equal(action.type, 'attack')
+      assert.equal(action.target, 'hero')
+      assert.ok(budget.used <= limit)
+      position = applyBattleAction(position, state.active, action)
+    }
+    assert.equal(position.result.winner, state.active)
+  }
 })
