@@ -109,17 +109,17 @@ test('결합 빔은 독립 정책에서 같은 후속 선택 및 후보 추출 �
   assert.equal(BEAM_POLICIES[SEARCH_POLICY.COMBINED].sampler, BEAM_POLICIES[SEARCH_POLICY.SAMPLING].sampler)
 })
 
-test('실전·기본 대전·패턴 탐색은 너비 6·깊이 3의 결합 빔을 사용한다', () => {
+test('실전·기본 대전·패턴 탐색은 도발 제거 처치 검사를 포함한 너비 6·깊이 3 결합 빔을 사용한다', () => {
   const config = patternOptions()
   const deckIds = ['deck-empire', 'hellfire-joshua']
   const pair = deckIds.map(id => decks.find(deck => deck.id === id))
   const { match, actions } = simulateMatch(pair, { matchId: 1, deckIds, startingPlayer: 1, seed: 313 })
   const trial = { phase: 'test', owner: 0, variant: 'baseline', weights: {},
-    search: SEARCH_POLICY.COMBINED, opponentSearch: SEARCH_POLICY.COMBINED }
+    search: SEARCH_POLICY.TAUNT_FINISH, opponentSearch: SEARCH_POLICY.TAUNT_FINISH }
 
-  assert.equal(chooseDefaultAction, ACTION_STRATEGIES[SEARCH_POLICY.COMBINED])
-  assert.equal(config.strategy, SEARCH_POLICY.COMBINED)
-  assert.equal(config.opponentStrategy, SEARCH_POLICY.COMBINED)
+  assert.equal(chooseDefaultAction, ACTION_STRATEGIES[SEARCH_POLICY.TAUNT_FINISH])
+  assert.equal(config.strategy, SEARCH_POLICY.TAUNT_FINISH)
+  assert.equal(config.opponentStrategy, SEARCH_POLICY.TAUNT_FINISH)
   assert.equal(BEAM_SETTINGS.WIDTH, 6)
   assert.equal(BEAM_SETTINGS.DEPTH, 3)
   assert.ok(match.result)

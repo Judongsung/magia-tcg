@@ -13,6 +13,7 @@ import { handUnlockValue } from './unlocks.ts'
 import { publicReplyPenalty } from './reply.ts'
 import { resolveOpponentChoices } from './opponentChoices.ts'
 import { directAttackPressure } from '../../directAttackPressure.ts'
+import { winningAttackThroughTaunt } from '../../tauntLethal.ts'
 
 type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: Leaf, score: number) => void
 
@@ -176,6 +177,15 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
     finalists.sort((a, b) => b.score - a.score)
 
     return finalists[0].first
+  }
+
+  if (policy.tauntFinish && attacks.length && budget.used < budget.limit) {
+    const limit = Math.min(AI_SETTINGS.TAUNT_CLEAR_MAX_PREVIEWS, budget.limit - budget.used)
+    const probe = { used: 0, limit }
+    const winningTrade = winningAttackThroughTaunt(view, owner, attacks, holding, probe)
+
+    budget.used += probe.used
+    if (winningTrade) return winningTrade
   }
 
   return finished?.first ?? partial?.first ?? fallback

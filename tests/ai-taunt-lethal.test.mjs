@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { AI_SETTINGS, SEARCH_POLICY } from '../src/constants/battle/ai.ts'
 import { planningPosition } from '../src/game/ai/planning.ts'
+import { ACTION_STRATEGIES } from '../src/game/ai/strategies/index.ts'
 import { chooseStandardAction } from '../src/game/ai/strategies/standard.ts'
 import { winningAttackThroughTaunt } from '../src/game/ai/tauntLethal.ts'
 import { attackActions } from '../src/game/battle/combat/combat.ts'
@@ -58,6 +60,50 @@ test('예산 부족이나 도발의 보호막으로 처치를 확인할 수 없�
   assert.equal(budget.used, budget.limit)
   taunt.tags.push('shield')
   assert.equal(probe(state), undefined)
+})
+
+test('결합 빔이 남은 예산으로 도발 제거 후 같은 턴의 처치를 완성한다', () => {
+  for (const small of [1, 2]) {
+    for (const large of [1, 2, 3, 4]) {
+      for (const shield of small === 1 ? [false] : [false, true]) {
+        let state = scenario('emp-recruit')
+        const [own, enemy] = state.players
+
+        own.hand = []
+        own.mana = 0
+        own.powerUsed = true
+        enemy.health = 5 * large
+        for (let i = 0; i < small; i++) addUnit(state, 0, 'emp-recruit')
+        for (let i = 0; i < large; i++) addUnit(state, 0, 'emp-guard').attack = 5
+        addUnit(state, 1, 'emp-guard', shield ? ['taunt', 'shield'] : ['taunt']).health = small - Number(shield)
+
+        for (let i = 0; i < small + large && !state.result; i++) {
+          const budget = { used: 0, limit: AI_SETTINGS.MAX_PREVIEWS }
+          const action = ACTION_STRATEGIES[SEARCH_POLICY.TAUNT_FINISH](state, 0, undefined, budget)
+
+          assert.equal(action?.type, 'attack')
+          assert.ok(budget.used <= budget.limit)
+          state = applyBattleAction(state, 0, action)
+        }
+        assert.equal(state.result?.winner, 0)
+      }
+    }
+  }
+})
+
+test('도발 제거가 승리로 이어지지 않으면 기본 빔의 결정을 보존한다', () => {
+  const { state } = blockedAttack()
+
+  state.players[1].health = 30
+  for (const limit of [1, 8, AI_SETTINGS.MAX_PREVIEWS]) {
+    const baseline = { used: 0, limit }
+    const candidate = { used: 0, limit }
+    const expected = ACTION_STRATEGIES[SEARCH_POLICY.COMBINED](state, 0, undefined, baseline)
+    const action = ACTION_STRATEGIES[SEARCH_POLICY.TAUNT_FINISH](state, 0, undefined, candidate)
+
+    assert.deepEqual(action, expected)
+    assert.ok(candidate.used >= baseline.used && candidate.used <= limit)
+  }
 })
 
 test('도발 제거로 상대의 소환 선택이 열리면 미결 전장을 승리로 판정하지 않는다', () => {

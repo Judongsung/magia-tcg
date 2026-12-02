@@ -29,6 +29,7 @@ export interface BeamPolicy {
   sampler: Sampler
   reply?: boolean
   unlock?: boolean
+  tauntFinish?: boolean
 }
 
 export const BEAM_POLICIES = {
@@ -36,6 +37,7 @@ export const BEAM_POLICIES = {
   [SEARCH_POLICY.FOLLOWUPS]: { followups: GROUPED_INPUT, sampler: DEFAULT_SAMPLER },
   [SEARCH_POLICY.SAMPLING]: { followups: EACH_INPUT, sampler: DIVERSE_SAMPLER },
   [SEARCH_POLICY.COMBINED]: { followups: GROUPED_INPUT, sampler: DIVERSE_SAMPLER },
+  [SEARCH_POLICY.TAUNT_FINISH]: { followups: GROUPED_INPUT, sampler: DIVERSE_SAMPLER, tauntFinish: true },
   [SEARCH_POLICY.REPLY]: { followups: GROUPED_INPUT, sampler: DIVERSE_SAMPLER, reply: true },
   [SEARCH_POLICY.UNLOCK]: { followups: GROUPED_INPUT, sampler: DIVERSE_SAMPLER, unlock: true },
 } satisfies Record<string, BeamPolicy>
