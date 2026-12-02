@@ -1,3 +1,4 @@
+import { SEARCH_POLICY } from '../../src/constants/battle/ai.ts'
 import { decks } from '../../src/data/decks/index.ts'
 import { isValidSeed } from '../../src/game/battle/random.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
@@ -23,6 +24,7 @@ const USAGE = [
   '고정 후보 검증 예: {"strategy":"beam-combined","fixedCandidate":{"FACE_DAMAGE":0.35},"seeds":[172931,284093]}. 지정한 시드를 바로 검증에 씁니다.',
   '양측의 기본 탐색 방식과 예산은 같습니다. 상대 방식만 바꾸려면 opponentStrategy를 지정합니다. 쌍별 결과는 pattern.json에 기록합니다.',
   'npm run ai:simulate -- suite [시드 목록]  (네 덱의 표준·빔·후속 선택·후보 추출·결합 전략 비교)',
+  'npm run ai:simulate -- suite <시드 목록> standard-attack-threat  (표준 AI의 영웅 피격 위험 추정 비교)',
   'npm run ai:simulate -- strategies <기준 실행 디렉토리>',
   'strategies는 표준 AI와 빔 탐색의 승점, 판단 시간, 탐색 횟수를 comparison.json에 기록합니다.',
   'npm run ai:simulate -- compare <기준 실행 디렉토리> [가중치 후보 JSON 파일]',
@@ -126,9 +128,12 @@ const commands: Record<string, (args: string[]) => void | Promise<void>> = {
     runPattern(args[0])
   },
   [COMMAND.SUITE](args) {
-    if (args.length > 1 || (args.length && !/^\d+(?:[,\s]+\d+)*$/.test(args[0]))) throw new Error(USAGE)
+    const candidate = Object.values(SEARCH_POLICY).find(policy => policy === args[1])
 
-    compareDeckSuite(args[0]?.split(/[,\s]+/).map(Number))
+    if (args.length > 2 || (args.length === 2 && !candidate)) throw new Error(USAGE)
+    if (args.length && !/^\d+(?:[,\s]+\d+)*$/.test(args[0])) throw new Error(USAGE)
+
+    compareDeckSuite(args[0]?.split(/[,\s]+/).map(Number), candidate)
   },
   [COMMAND.STRATEGIES](args) {
     if (args.length !== 1) throw new Error(USAGE)

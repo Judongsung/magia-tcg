@@ -27,14 +27,19 @@ function boardValue(state: BattleState, side: PlayerIndex, profile: Strategy, we
   return total
 }
 
-export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights = SCORE) {
+function totalAttack(state: BattleState, defender: PlayerIndex) {
+  return state.players[opponent(defender)].board.reduce((sum, unit) => sum + (unit?.attack ?? 0), 0)
+}
+
+export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights = SCORE,
+  attackPressure = totalAttack) {
   if (state.result) return state.result.winner === null ? 0 : state.result.winner === owner ? SCORE.WIN : -SCORE.WIN
 
   const other = opponent(owner)
   const own = state.players[owner]
   const enemy = state.players[other]
   const project = own.project
-  const pressure = enemy.board.reduce((sum, unit) => sum + (unit?.attack ?? 0), 0)
+  const pressure = attackPressure(state, owner)
   const danger = Math.max(0, pressure + 1 - own.health)
   const board = boardValue(state, owner, profile, weights) - (weights.ENEMY_BOARD + profile.control) * boardValue(state, other, profile, weights)
   let value = board + own.health * profile.preservation - enemy.health * (weights.FACE_DAMAGE + profile.aggression) - danger * weights.DANGER_PENALTY

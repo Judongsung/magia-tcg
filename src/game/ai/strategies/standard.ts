@@ -15,12 +15,12 @@ import { decisionOwner, holdsPosition, searchPreviews, shortlist, winningHeroAtt
 
 export { decisionOwner } from '../search.ts'
 
-function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights, budget?: PreviewBudget) {
+function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights, evaluate: typeof evaluatePosition, budget?: PreviewBudget) {
   const choice = state.pendingChoice
 
   if (choice?.owner !== owner || !(choice.committedPlay ||
     (choice.step.kind === RESOLUTION_STEP.EFFECT && choice.step.effect.type === EFFECT.DISCOVER_CARD))) {
-    return evaluatePosition(state, owner, profile, weights)
+    return evaluate(state, owner, profile, weights)
   }
 
   // Compare the completed outcomes using only the simulation's offers and RNG.
@@ -28,13 +28,14 @@ function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strateg
   let best = -Infinity
 
   for (const { next } of searchPreviews(state, owner, shortlist(groups), groups, budget)) {
-    best = Math.max(best, evaluatePosition(next, owner, profile, weights))
+    best = Math.max(best, evaluate(next, owner, profile, weights))
   }
 
-  return budget && best === -Infinity ? evaluatePosition(state, owner, profile, weights) : best
+  return budget && best === -Infinity ? evaluate(state, owner, profile, weights) : best
 }
 
-export function chooseStandardAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = SCORE, budget?: PreviewBudget): BattleAction | undefined {
+export function chooseStandardAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = SCORE, budget?: PreviewBudget,
+  evaluate = evaluatePosition): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) {
     return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
@@ -64,13 +65,13 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   const candidates = shortlist(legal.filter(group => group.actions[0].type !== BATTLE_ACTION.END_TURN))
   const previews = [...battleActionGroups(view, owner)]
   let best = legal.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
-  let bestScore = best ? evaluatePosition(view, owner, profile, weights) : -Infinity
+  let bestScore = best ? evaluate(view, owner, profile, weights) : -Infinity
   let openingProject: { action: BattleAction; score: number } | undefined
 
   for (const { action, next } of searchPreviews(view, owner, candidates, previews, budget)) {
     if (next.result?.winner === owner) return action
 
-    let score = scoreAfterPlay(next, owner, profile, weights, budget)
+    let score = scoreAfterPlay(next, owner, profile, weights, evaluate, budget)
 
     if (facePower >= enemy.health && action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET && !next.result) {
       score += SCORE.WIN * SCORE.LETHAL_ATTACK_FRACTION

@@ -111,7 +111,7 @@ export function compareSearch(source: string) {
 const SUITE_SEED = 73
 const SUITE_FILE = 'suite.json'
 
-export function compareDeckSuite(seeds = [SUITE_SEED]) {
+export function compareDeckSuite(seeds = [SUITE_SEED], candidate?: SearchPolicy) {
   validationSeeds(seeds)
 
   const decks = SUITE_DECKS.map(id => {
@@ -123,24 +123,27 @@ export function compareDeckSuite(seeds = [SUITE_SEED]) {
   })
   const directory = createRunDirectory()
   const runs = []
-  const reference = { name: SEARCH_POLICY.BEAM, search: SEARCH_POLICY.BEAM, weights: {} }
-  const variants = [SEARCH_POLICY.STANDARD, SEARCH_POLICY.FOLLOWUPS, SEARCH_POLICY.SAMPLING, SEARCH_POLICY.COMBINED]
-    .map(search => ({ name: search, search, weights: {} }))
+  const baseline = candidate ? SEARCH_POLICY.STANDARD : SEARCH_POLICY.BEAM
+  const reference = { name: baseline, search: baseline, weights: {} }
+  const policies = candidate ? [candidate] :
+    [SEARCH_POLICY.STANDARD, SEARCH_POLICY.FOLLOWUPS, SEARCH_POLICY.SAMPLING, SEARCH_POLICY.COMBINED]
+  const opponentSearch = candidate ? SEARCH_POLICY.STANDARD : undefined
+  const variants = policies.map(search => ({ name: search, search, weights: {} }))
 
   for (const target of SUITE_DECKS) {
     const opponents = SUITE_DECKS.filter(id => id !== target)
     const schedule = { target, opponents, seeds, first: FIRST.BOTH }
 
     console.log(`측정 덱: ${target}`)
-    runs.push(compareVariants({ decks, schedule }, reference, variants, undefined, directory))
-    writeFileSync(join(directory, SUITE_FILE), JSON.stringify({ reference, runs }, null, 2) + '\n')
+    runs.push(compareVariants({ decks, schedule }, reference, variants, undefined, directory, opponentSearch))
+    writeFileSync(join(directory, SUITE_FILE), JSON.stringify({ reference, opponentSearch, runs }, null, 2) + '\n')
   }
   console.log(`네 덱 비교 결과: ${join(directory, SUITE_FILE)}`)
 }
 
 type Benchmark = Pick<ReturnType<typeof readRun>, 'decks' | 'schedule'> & { commit?: string }
 
-function compareVariants({ decks, schedule, commit }: Benchmark, reference: Variant, candidates: Variant[], source?: string, suiteDirectory?: string) {
+function compareVariants({ decks, schedule, commit }: Benchmark, reference: Variant, candidates: Variant[], source?: string, suiteDirectory?: string, opponentSearch?: SearchPolicy) {
   const selectionSeeds = schedule.seeds
   const holdout = validationSeeds(selectionSeeds)
   const lookup = (id: string) => {
@@ -169,7 +172,7 @@ function compareVariants({ decks, schedule, commit }: Benchmark, reference: Vari
     for (const { owner, pair, seed, startingPlayer } of pairedGames(target, opponents, seeds)) {
       const { match, actions } = simulateMatch(pair, {
         matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], seed, startingPlayer,
-        trial: { phase, variant: variant.name, owner, weights: variant.weights,
+        trial: { phase, variant: variant.name, owner, weights: variant.weights, opponentSearch,
           ...(variant.search && { search: variant.search, previewLimit: AI_SETTINGS.MAX_PREVIEWS }) },
       }, undefined, variant.search ? sample : undefined)
 

@@ -31,7 +31,7 @@ export const AI_SETTINGS = {
   CORE_CARD: 0.35,
 } as const
 
-export const SEARCH_POLICY = { STANDARD: 'standard', BEAM: 'beam', FOLLOWUPS: 'beam-followups', SAMPLING: 'beam-sampling', COMBINED: 'beam-combined' } as const
+export const SEARCH_POLICY = { STANDARD: 'standard', ATTACK_THREAT: 'standard-attack-threat', BEAM: 'beam', FOLLOWUPS: 'beam-followups', SAMPLING: 'beam-sampling', COMBINED: 'beam-combined' } as const
 export type SearchPolicy = typeof SEARCH_POLICY[keyof typeof SEARCH_POLICY]
 
 export const BEAM_SETTINGS = { WIDTH: 4, DEPTH: 3 } as const
