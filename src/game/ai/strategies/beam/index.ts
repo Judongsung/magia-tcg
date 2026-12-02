@@ -1,4 +1,4 @@
-import { AI_SETTINGS, BEAM_SETTINGS, SEARCH_POLICY, type EvaluationWeights } from '../../../../constants/battle/ai.ts'
+import { AI_SETTINGS, BEAM_SETTINGS, type EvaluationWeights } from '../../../../constants/battle/ai.ts'
 import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE } from '../../../../constants/battle/rules.ts'
 import { actionAt, actionGroupSize, actionIndex, battleActionGroups } from '../../../battle/actions.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
@@ -7,12 +7,9 @@ import { chooseMulligan } from '../../mulligan.ts'
 import { planningPosition } from '../../planning.ts'
 import { decisionOwner, holdsPosition, searchPreviews, winningHeroAttack, type PreviewBudget } from '../../search.ts'
 import { strategyFor } from '../../strategy.ts'
-import { BEAM_POLICIES, type BeamPolicy } from './policies.ts'
+import { BASIC_BEAM, type BeamPolicy } from './config.ts'
 import { LEAF, type Leaf } from './followups.ts'
-import { handUnlockValue } from './unlocks.ts'
-import { publicReplyPenalty } from './reply.ts'
 import { resolveOpponentChoices } from './opponentChoices.ts'
-import { directAttackPressure } from '../../directAttackPressure.ts'
 import { winningAttackThroughTaunt } from '../../tauntLethal.ts'
 
 type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: Leaf, score: number) => void
@@ -54,8 +51,18 @@ function nextFrontier(branches: Branch[]) {
   return [...distinct, ...rest].slice(0, BEAM_SETTINGS.WIDTH)
 }
 
-export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = AI_SETTINGS,
-  budget: PreviewBudget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }, policy: BeamPolicy = BEAM_POLICIES[SEARCH_POLICY.BEAM], visit?: Visit): BattleAction | undefined {
+export function createBeamStrategy(policy: BeamPolicy) {
+  return (state: BattleState, owner: PlayerIndex, weights?: EvaluationWeights, budget?: PreviewBudget) =>
+    searchBeam(policy, state, owner, weights, budget)
+}
+
+export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights?: EvaluationWeights,
+  budget?: PreviewBudget, policy: BeamPolicy = BASIC_BEAM, visit?: Visit) {
+  return searchBeam(policy, state, owner, weights, budget, visit)
+}
+
+function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = AI_SETTINGS,
+  budget: PreviewBudget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }, visit?: Visit): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
   if (decisionOwner(state) !== owner) return
@@ -79,7 +86,7 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
 
   const profile = strategyFor(own.strategyId ?? own.deckId)
   const { followups, sampler } = policy
-  const unlock = policy.unlock ? handUnlockValue(view, owner) : undefined
+  const unlock = policy.unlock?.(view, owner)
   const score = (next: BattleState) => evaluatePosition(next, owner, profile, weights) +
     (unlock && !next.result ? unlock(next) : 0)
   const finalists: Branch[] = []
@@ -169,11 +176,10 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
     frontier = nextFrontier(branches)
   }
 
-  if (finalists.length > 1) {
+  if (policy.reply && finalists.length > 1) {
     const allowance = Math.floor(reserve / finalists.length)
-    const evaluateReply = (next: BattleState) => evaluatePosition(next, owner, profile, weights, directAttackPressure)
 
-    for (const branch of finalists) branch.score += publicReplyPenalty(branch.state, owner, budget, allowance, evaluateReply)
+    for (const branch of finalists) branch.score += policy.reply(branch.state, owner, budget, allowance, profile, weights)
     finalists.sort((a, b) => b.score - a.score)
 
     return finalists[0].first

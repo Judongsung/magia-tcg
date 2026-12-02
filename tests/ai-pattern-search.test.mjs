@@ -4,7 +4,8 @@ import { PATTERN, PATTERN_METHOD, neighbours, nextStep, searchPattern } from '..
 import { patternOptions } from '../scripts/ai-simulation/pattern/run.ts'
 import { BEAM_SETTINGS, SEARCH_POLICY } from '../src/constants/battle/ai.ts'
 import { BEAM_POLICIES } from '../src/game/ai/strategies/beam/policies.ts'
-import { ACTION_STRATEGIES, chooseDefaultAction } from '../src/game/ai/strategies/index.ts'
+import { chooseDefaultAction } from '../src/game/ai/gameplay.ts'
+import { ACTION_STRATEGIES } from '../src/game/ai/strategies/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { simulateMatch, replayMatch } from '../scripts/ai-simulation/match.ts'
 

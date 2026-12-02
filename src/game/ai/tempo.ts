@@ -2,7 +2,7 @@ import { BATTLE_ACTION, COMBAT_TAGS, HERO_TARGET } from '../../constants/battle/
 import { attackActions } from '../battle/combat/combat.ts'
 import { opponent } from '../battle/players.ts'
 import type { BattleState, PlayerIndex } from '../battle/types.ts'
-import { nextAttackPosition } from './directAttackPressure.ts'
+import { nextAttackPosition } from './nextAttackPosition.ts'
 
 export function friendlyAttack(view: BattleState, owner: PlayerIndex) {
   return view.players[owner].board.reduce((sum, unit) => sum + (unit && unit.health > 0 ? Math.max(0, unit.attack) : 0), 0)
