@@ -9,6 +9,7 @@ import type { BattleAction, BattleState, PlayerIndex } from '../../battle/types.
 import { evaluatePosition } from '../evaluate.ts'
 import { chooseMulligan } from '../mulligan.ts'
 import { planningPosition } from '../planning.ts'
+import { winningAttackThroughTaunt } from '../tauntLethal.ts'
 import { strategyFor, type Strategy } from '../strategy.ts'
 import { decisionOwner, holdsPosition, searchPreviews, shortlist, winningHeroAttack, type PreviewBudget } from '../search.ts'
 
@@ -73,6 +74,16 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   if (ended?.result?.winner === owner) return best
 
   const candidates = shortlist(legal.filter(group => group.actions[0].type !== BATTLE_ACTION.END_TURN), budget.limit - budget.used)
+  const spare = budget.limit - budget.used - candidates.length
+
+  if (attacks.length && spare > 0) {
+    const probe = { used: 0, limit: Math.min(spare, SCORE.TAUNT_CLEAR_MAX_PREVIEWS) }
+    const winningTrade = winningAttackThroughTaunt(view, owner, attacks, holding, probe)
+
+    budget.used += probe.used
+    if (winningTrade) return winningTrade
+  }
+
   // Other candidates are scored on this turn. Only a terminal result overrides that baseline.
   const baseline = ended?.result ? ended : view
   let remainingCandidates = candidates.length
