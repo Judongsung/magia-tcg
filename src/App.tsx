@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
+import { DECK_MODE } from './constants/decks.ts'
 import { SAMPLE_SCENE, type SampleScene } from './constants/battle/samples.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from './constants/workshop.ts'
 import { DEVELOPMENT_HISTORY } from './constants/development.ts'
@@ -113,7 +114,7 @@ export default function App() {
 
   if (battle?.mode === SESSION_MODE.MATCH) {
     return <Suspense fallback={<p role="status">{text.title.freeBattle}</p>}>
-      <BattleScreen decks={battle.decks} text={battle.text} onBack={leaveBoard} />
+      <BattleScreen decks={battle.decks} text={battle.text} onBack={leaveBoard} historyContext={{ mode: DECK_MODE.STANDARD }} />
     </Suspense>
   }
 

@@ -3,7 +3,7 @@ import { UnidentifiedFace } from '../board/BattlePieces.tsx'
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_FIELD } from '../../../constants/battle/rules.ts'
 import { BATTLE_EVENT, LOG_SUBJECT } from '../../../constants/battle/events.ts'
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { cardsById } from '../../../data/cards/index.ts'
 import { HoverPopup } from '../../shared/overlays/HoverPopup.tsx'
 import { useBackdropDismiss } from '../../shared/overlays/useBackdropDismiss.ts'
@@ -147,8 +147,9 @@ function HistoryList({ entries, decks, text, recent }: {
   </>
 }
 
-export function BattleHistory({ decks, entries, text }: { decks: BattleDecks; entries: BattleLogEntry[]; text: GameText }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+export function BattleHistory({ decks, entries, text, dialog }: {
+  decks: BattleDecks; entries: BattleLogEntry[]; text: GameText; dialog: RefObject<HTMLDialogElement | null>
+}) {
   const backdrop = useBackdropDismiss()
   const labels = text.battle
 
@@ -163,7 +164,7 @@ export function BattleHistory({ decks, entries, text }: { decks: BattleDecks; en
       <button type="button" onClick={openHistory} aria-label={labels.fullHistory}>{labels.viewAll}</button>
     </header>
     <HistoryList entries={entries} decks={decks} text={text} recent />
-    <dialog className="arena-dialog arena-history-dialog" ref={dialog} aria-label={labels.fullHistory} {...backdrop.bindings}>
+    <dialog className="arena-dialog arena-history-dialog" ref={dialog} aria-label={labels.fullHistory} onClose={backdrop.reset} {...backdrop.bindings}>
       <header><h2>{labels.fullHistory}</h2>
         <button type="button" className="arena-icon-button" aria-label={labels.close} onClick={() => dialog.current?.close()}>×</button>
       </header>

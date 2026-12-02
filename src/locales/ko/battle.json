@@ -52,6 +52,7 @@
   "enemyMana": "상대 마나",
   "recentHistory": "최근 전투 기록",
   "fullHistory": "전체 전투 기록",
+  "historySaveError": "이 기기에 전투 기록을 저장하지 못했습니다. 전장을 떠나기 전까지 기록을 확인할 수 있습니다.",
   "opponentPlayed": "상대 카드 사용",
   "opponentUsedPower": "상대 영웅 능력 사용",
   "historySource": "사용 카드·능력",

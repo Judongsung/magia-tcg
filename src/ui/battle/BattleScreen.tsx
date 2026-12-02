@@ -5,7 +5,8 @@ import { DECK_FIELD } from '../../constants/decks.ts'
 import { BATTLE_SELECTION } from '../../constants/battle/input.ts'
 import { LOG_SUBJECT } from '../../constants/battle/events.ts'
 import { KeywordText } from '../shared/KeywordText.tsx'
-import { useCallback, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { saveCompletedBattle, type BattleHistoryContext } from '../../data/battle/history.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { createBattle } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
@@ -40,10 +41,11 @@ import './battle-screen.css'
 
 type BattleHoverTarget = (CardHoverTarget & { concealedCost?: never }) | { anchor: HTMLElement; concealedCost: number }
 
-export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, headerContent, resultNotice, onResult, onFinish }: {
+export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, headerContent, historyContext, resultNotice, onResult, onFinish }: {
   decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
   subtitle?: string
   headerContent?: ReactNode
+  historyContext?: BattleHistoryContext
   onResult?: (result: BattleResult) => void
   resultNotice?: string
   onFinish?: (result: BattleResult) => void
@@ -54,6 +56,9 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     if (!next.result) training?.onResolved(next)
   })
   const [zone, setZone] = useState<ZoneSelection | null>(null)
+  const historyDialog = useRef<HTMLDialogElement>(null)
+  const historySaved = useRef(false)
+  const [historySaveFailed, setHistorySaveFailed] = useState(false)
   const [hover, setHover] = useState<BattleHoverTarget | null>(null)
   const dismissHover = useCallback(() => setHover(null), [])
   const { actions, selection, pendingSummon, isPlacement, choiceAction, decision, directOption, menuOptions, activeCard,
@@ -61,7 +66,20 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     cancelSelection } = useBattleInput({
     state, busy, step: training?.step, onTrainingTurnEnd: training?.onResolved, selectCard, dismissHover,
     onCommit(resolution) {
-      if (resolution.next.result) onResult?.(resolution.next.result)
+      const next = resolution.next
+
+      if (next.result) {
+        onResult?.(next.result)
+        if (historyContext && !historySaved.current) {
+          try {
+            saveCompletedBattle(next, historyContext)
+            historySaved.current = true
+          } catch (error) {
+            console.error('Could not save completed battle history', error)
+            setHistorySaveFailed(true)
+          }
+        }
+      }
 
       present(resolution)
     },
@@ -98,6 +116,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   }
 
   function reset() {
+    historySaved.current = false
+    setHistorySaveFailed(false)
     resetBattle()
     training?.onRestart()
     setZone(null)
@@ -155,9 +175,13 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
       {(training || subtitle) && <span>{training?.title ?? subtitle}</span>}</div>
       {headerContent && <div className="arena-top__content">{headerContent}</div>}
       <nav>{state.phase !== BATTLE_PHASE.MULLIGAN && autoWin}
-        <button type="button" onClick={reset}>↻ <span>{training ? text.tutorial.restart : labels.resetSample}</span></button>
-        <button type="button" onClick={onBack}>{training ? text.tutorial.leave : labels.leaveBoard} ↗</button></nav>
+        {continueFromResult && <button type="button" onClick={continueFromResult}>{resultAction}</button>}
+        {!(result && onFinish) && <>
+          <button type="button" onClick={reset}>↻ <span>{training ? text.tutorial.restart : labels.resetSample}</span></button>
+          <button type="button" onClick={onBack}>{training ? text.tutorial.leave : labels.leaveBoard} ↗</button>
+        </>}</nav>
     </header>
+    {historySaveFailed && <p role="alert">{labels.historySaveError}</p>}
     {training?.guide}
     <div className="arena-layout" inert={busy}>
       <div className="arena-band arena-band--enemy">
@@ -189,7 +213,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
             onPower={selectPower} />
           {hand(0)}
         </div>
-        <BattleHistory decks={decks} entries={state.history} text={text} />
+        <BattleHistory decks={decks} entries={state.history} text={text} dialog={historyDialog} />
       </div>
       <aside className="arena-rail">
         <ZoneButtons owner={1} player={enemy} text={text} open={setZone} />
@@ -242,6 +266,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
           textParts: [{ keywordId: unidentified.id, name: unidentified.name }],
         }} />
       </CardHoverPopup>)}
-    {resultTitle && <BattleResultDialog title={resultTitle} actionLabel={resultAction} onContinue={continueFromResult} notice={resultNotice} />}
+    {resultTitle && <BattleResultDialog title={resultTitle} actionLabel={resultAction} onContinue={continueFromResult}
+      labels={labels} onViewHistory={() => historyDialog.current?.showModal()}
+      notice={[resultNotice, historySaveFailed && labels.historySaveError].filter(Boolean).join(' ')} />}
   </main></CardProgressContext>
 }
