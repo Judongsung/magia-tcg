@@ -20,18 +20,20 @@ function readyNextTurn(unit: BattleUnit | null) {
 }
 
 // The input is the AI's masked planning view. Estimate direct hits with the board as it stands.
+export function nextAttackPosition(view: BattleState, attacker: PlayerIndex) {
+  if (view.active === attacker) return view
+
+  const current = view.players[attacker]
+  const players: BattleState['players'] = [...view.players]
+
+  players[attacker] = { ...current, board: current.board.map(readyNextTurn) }
+
+  return { ...view, players, active: attacker, turn: view.turn + 1 }
+}
+
 export function directAttackPressure(view: BattleState, defender: PlayerIndex) {
   const attacker = opponent(defender)
-  const current = view.players[attacker]
-  let position = view
-
-  if (view.active !== attacker) {
-    const players: BattleState['players'] = [...view.players]
-
-    players[attacker] = { ...current, board: current.board.map(readyNextTurn) }
-    position = { ...view, players, active: attacker, turn: view.turn + 1 }
-  }
-
+  const position = nextAttackPosition(view, attacker)
   const board = position.players[attacker].board
   let pressure = 0
   let smallestHit = Infinity

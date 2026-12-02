@@ -2,6 +2,8 @@ import { profileFiles } from '#ai-profile-files'
 import { DEFAULT_AI_STRATEGY } from '../../constants/battle/ai.ts'
 
 export interface Strategy {
+  // Optional weight for board attack that survives a single opposing trade. Missing or zero is neutral.
+  tempo?: number
   aggression: number
   control: number
   engine: number

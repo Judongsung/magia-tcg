@@ -8,6 +8,7 @@ import { hasActiveTaunt } from '../battle/board/concealment.ts'
 import { heroCanPreventDamage } from '../battle/hooks.ts'
 import type { BattleState, PlayerIndex } from '../battle/types.ts'
 import type { Strategy } from './strategy.ts'
+import { remainingBoardAttack } from './tempo.ts'
 
 function boardValue(state: BattleState, side: PlayerIndex, profile: Strategy, weights: EvaluationWeights) {
   let total = 0
@@ -45,6 +46,7 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
   let value = board + own.health * profile.preservation - enemy.health * (weights.FACE_DAMAGE + profile.aggression) - danger * weights.DANGER_PENALTY
 
   if (heroCanPreventDamage(state, other)) value -= weights.SHIELD
+  if (profile.tempo) value += profile.tempo * remainingBoardAttack(state, owner)
   value += own.hand.length * (1 + profile.resource) + own.mana * weights.MANA_VALUE
   for (const entry of own.hand) {
     const card = cardsById.get(entry.cardId)!

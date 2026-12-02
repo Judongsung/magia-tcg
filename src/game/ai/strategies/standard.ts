@@ -35,7 +35,7 @@ function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strateg
 }
 
 export function chooseStandardAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = SCORE, budget?: PreviewBudget,
-  evaluate = evaluatePosition): BattleAction | undefined {
+  evaluate = evaluatePosition, profileOverride?: Strategy): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) {
     return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
@@ -53,7 +53,7 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
 
   const legal = groups.filter(({ actions: [action] }) => action.type !== BATTLE_ACTION.SURRENDER &&
     (action.type !== BATTLE_ACTION.ATTACK || !holding.has(action.attackerId)))
-  const profile = strategyFor(own.strategyId ?? own.deckId)
+  const profile = profileOverride ?? strategyFor(own.strategyId ?? own.deckId)
   const enemy = state.players[opponent(owner)]
   const facePower = attacks.reduce((total, action) => {
     if (action.type !== BATTLE_ACTION.ATTACK || action.target !== HERO_TARGET || holding.has(action.attackerId)) return total

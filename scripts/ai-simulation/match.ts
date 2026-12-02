@@ -1,4 +1,5 @@
-import { AI_SETTINGS, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
+import { AI_SETTINGS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
+import { strategyFor, type Strategy } from '../../src/game/ai/strategy.ts'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { chooseStandardAction, decisionOwner } from '../../src/game/ai/strategies/standard.ts'
@@ -23,6 +24,7 @@ export interface MatchSetup {
     weights: Partial<EvaluationWeights>
     search?: SearchPolicy
     opponentSearch?: SearchPolicy
+    profile?: Partial<Pick<Strategy, 'tempo' | 'swarm' | 'resource'>>
     previewLimit?: number
   }
 }
@@ -62,6 +64,9 @@ function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup
   const isTarget = owner === trial.owner
   const search = isTarget ? trial.search : trial.opponentSearch
   const activeWeights = isTarget ? weights : undefined
+  const overrides = isTarget && trial.profile
+
+  if (overrides && search !== SEARCH_POLICY.STANDARD) throw new Error('Profile trials require standard search')
 
   // Older logs used unbudgeted standard play on the opposing side.
   if (!search) return chooseStandardAction(state, owner, activeWeights)
@@ -69,7 +74,10 @@ function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup
   const budget = { limit: trial.previewLimit ?? AI_SETTINGS.MAX_PREVIEWS, used: 0 }
   const measure = isTarget ? sample : undefined
   const start = measure ? performance.now() : 0
-  const action = ACTION_STRATEGIES[search](state, owner, activeWeights, budget)
+  const player = state.players[owner]
+  const action = overrides
+    ? chooseStandardAction(state, owner, activeWeights, budget, undefined, { ...strategyFor(player.strategyId ?? player.deckId), ...overrides })
+    : ACTION_STRATEGIES[search](state, owner, activeWeights, budget)
 
   measure?.(performance.now() - start, budget.used)
 
