@@ -32,7 +32,12 @@ export interface TriggerStep {
 export type ResolutionStep =
   | TriggerStep
   | { kind: typeof RESOLUTION_STEP.TURN; owner: PlayerIndex; phase: (typeof TURN_STEP)[keyof typeof TURN_STEP] }
-  | { kind: typeof RESOLUTION_STEP.RAMPAGE_ATTACK; owner: PlayerIndex; attackerId: number }
+  | {
+    kind: typeof RESOLUTION_STEP.RAMPAGE_ATTACK
+    owner: PlayerIndex
+    attackerId: number
+    lastAttack?: { position: string; targetId: number; unchangedTargets: number[] }
+  }
   | { kind: typeof RESOLUTION_STEP.COMBAT_DAMAGE; defenderOwner?: PlayerIndex; owner: PlayerIndex; attackerId: number; target: AttackTarget; comboBonus: number }
   | {
     kind: typeof RESOLUTION_STEP.AFTER_ATTACK

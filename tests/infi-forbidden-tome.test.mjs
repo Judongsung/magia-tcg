@@ -135,6 +135,40 @@ test('두 번째 금서도 같은 공격자를 중복 실행하지 않으며 긴
   assert.deepEqual(result.actionSteps, [])
 })
 
+test('흡수기가 공격력을 0으로 만들고 남은 대상과 전투해도 변화가 없으면 조작권을 돌려준다', () => {
+  const { state, attacker, tome } = setup()
+  const absorber = addUnit(state, 1, 'principia-mana-absorber')
+  const watchers = addUnit(state, 1, 'principia-bewildering-phantom')
+
+  attacker.attack = 2
+  attacker.health = 3
+  tome.health = absorber.health = 2
+  for (const randomState of [1, 2, 3, 4, 44, 60103667]) {
+    const result = attack({ ...state, randomState }, attacker, tome)
+
+    assert.deepEqual(result.actionSteps, [])
+    assert.equal(result.players[0].board[0].attack, 0)
+    assert.ok(result.players[1].board.some(unit => unit?.instanceId === watchers.instanceId))
+    assert.doesNotThrow(() => applyBattleAction(result, 0, { type: 'end-turn' }))
+  }
+})
+
+test('공격력이 양쪽 모두 0이어도 요괴의 피격 생존 효과와 다음 반격을 해결한다', () => {
+  const { state, attacker } = setup()
+  const yokai = addUnit(state, 1, 'principia-unleashed-yokai')
+
+  // Enter the forced attack after the tome has died.
+  state.players[1].board[0] = null
+  attacker.attack = yokai.attack = 0
+  attacker.health = 3
+  state.actionSteps.push({ kind: 'rampage-attack', owner: 0, attackerId: attacker.instanceId })
+  runEffects(state)
+
+  assert.equal(state.players[0].board[0], null)
+  assert.equal(attacks(state).length, 2)
+  assert.ok(yokai.attack > 0)
+})
+
 test('연속 공격 재생용 전장은 직전 공격의 처리 결과만 담고 최종 판정은 동일하다', () => {
   const { state, attacker, tome } = setup()
   const ally = addUnit(state, 0, 'emp-recruit')
