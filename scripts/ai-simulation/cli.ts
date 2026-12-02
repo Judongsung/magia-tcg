@@ -132,7 +132,9 @@ const commands: Record<string, (args: string[]) => void | Promise<void>> = {
   [COMMAND.PATTERN](args) {
     if (args.length > 1) throw new Error(USAGE)
 
-    runPattern(args[0])
+    const report = runPattern(args[0])
+
+    if (!report.passedTactics) process.exitCode = 1
   },
   [COMMAND.TEMPO](args) {
     if (args.length > 1 || (args.length && !/^\d+(?:[,\s]+\d+)*$/.test(args[0]))) throw new Error(USAGE)

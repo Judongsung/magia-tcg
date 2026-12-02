@@ -99,7 +99,7 @@ function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup
   return action
 }
 
-export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX_ACTIONS, sample?: SearchSample) {
+export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX_ACTIONS, sample?: SearchSample, observe?: ReplayObserver) {
   const actions: ActionRecord[] = []
   let state: BattleState | undefined
   let attemptedAction: ActionRecord | undefined
@@ -118,7 +118,10 @@ export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX
       if (!action) throw new Error(`No AI action for player ${owner} in ${state.phase}, turn ${state.turn}`)
 
       attemptedAction = { matchId: setup.matchId, step: actions.length + 1, turn: state.turn, owner, action }
-      state = applyBattleAction(state, owner, action)
+      const next = applyBattleAction(state, owner, action)
+
+      observe?.(state, attemptedAction, next)
+      state = next
       actions.push(attemptedAction)
       attemptedAction = undefined
     }

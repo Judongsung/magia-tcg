@@ -1,0 +1,505 @@
+{
+  "firstStep": 80,
+  "state": {
+    "hooks": {},
+    "deferOpponentChoices": true,
+    "phase": "playing",
+    "turn": 22,
+    "history": [],
+    "startingPlayer": 0,
+    "active": 1,
+    "seed": 37241790,
+    "randomState": 1862649403,
+    "nextInstanceId": 77,
+    "pendingSummon": null,
+    "pendingChoice": null,
+    "events": [],
+    "actionSteps": [],
+    "players": [
+      {
+        "deckId": "deck-principia-engineers",
+        "heroId": "hero-huxley",
+        "health": 3,
+        "maxHealth": 30,
+        "mana": 0,
+        "maxMana": 10,
+        "fatigue": 0,
+        "repairsPerformed": 4,
+        "mulliganDone": true,
+        "opponentHandRevealed": false,
+        "usedSummonKeys": [],
+        "stats": {
+          "attacksThisTurn": 0,
+          "spellsThisTurn": 1,
+          "eternalFlamesThisTurn": 0,
+          "clueRecordsThisTurn": 0,
+          "unitsSummoned": 12,
+          "unitsPlayed": 11,
+          "technologyProgressGained": 3,
+          "attacksMade": 5,
+          "heroPowerUses": 1,
+          "spellsPlayed": 5,
+          "spellManaSpent": 21,
+          "unitsDestroyed": 7
+        },
+        "summonedByCard": {
+          "principia-precision-walker": 2,
+          "principia-recovery-hauler": 1,
+          "principia-prototype-drone": 3,
+          "principia-repair-engineer": 2,
+          "principia-utility-drone": 3,
+          "principia-apex-colossus": 1
+        },
+        "statuses": {
+          "technologyProgress": {
+            "applier": 0,
+            "sourceId": 3,
+            "stacks": 3,
+            "duration": null
+          }
+        },
+        "exile": [],
+        "project": {
+          "cardId": "principia-master-plan",
+          "instanceId": 30,
+          "baseline": 0,
+          "progress": 3,
+          "completed": true
+        },
+        "powerUsed": false,
+        "deck": [
+          {
+            "cardId": "principia-chief-engineer",
+            "instanceId": 28
+          },
+          {
+            "cardId": "principia-mass-production",
+            "instanceId": 23
+          },
+          {
+            "cardId": "principia-recovery-hauler",
+            "instanceId": 18
+          },
+          {
+            "cardId": "principia-assembly-line",
+            "instanceId": 15
+          },
+          {
+            "cardId": "principia-field-test",
+            "instanceId": 7
+          },
+          {
+            "cardId": "principia-modular-frame",
+            "instanceId": 11
+          },
+          {
+            "cardId": "principia-accelerator-cannon",
+            "instanceId": 21
+          },
+          {
+            "cardId": "principia-prototype-turret",
+            "instanceId": 5
+          },
+          {
+            "cardId": "principia-prototype-turret",
+            "instanceId": 6
+          },
+          {
+            "cardId": "principia-calibration",
+            "instanceId": 4
+          },
+          {
+            "cardId": "principia-assembly-line",
+            "instanceId": 14
+          }
+        ],
+        "hand": [
+          {
+            "cardId": "principia-chief-blueprint",
+            "instanceId": 9
+          },
+          {
+            "cardId": "principia-self-improving-golem",
+            "instanceId": 25
+          },
+          {
+            "cardId": "principia-self-improving-golem",
+            "instanceId": 24
+          },
+          {
+            "cardId": "principia-mass-production",
+            "instanceId": 22
+          }
+        ],
+        "board": [
+          {
+            "cardId": "principia-apex-colossus",
+            "instanceId": 29,
+            "attack": 8,
+            "health": 10,
+            "maxHealth": 10,
+            "tags": [
+              "unique",
+              "taunt",
+              "shield",
+              "principia",
+              "machine",
+              "high-value",
+              "finisher"
+            ],
+            "intrinsicTags": [
+              "unique",
+              "taunt",
+              "shield",
+              "principia",
+              "machine",
+              "high-value",
+              "finisher"
+            ],
+            "summonedTurn": 21,
+            "attacked": false
+          },
+          {
+            "cardId": "principia-utility-drone",
+            "instanceId": 76,
+            "attack": 2,
+            "health": 2,
+            "maxHealth": 2,
+            "tags": [
+              "principia",
+              "machine",
+              "generated"
+            ],
+            "intrinsicTags": [
+              "principia",
+              "machine",
+              "generated"
+            ],
+            "summonedTurn": 21,
+            "attacked": false
+          },
+          null,
+          null,
+          null,
+          null
+        ],
+        "graveyard": [
+          {
+            "cardId": "principia-precision-walker",
+            "instanceId": 16
+          },
+          {
+            "cardId": "principia-prototype-drone",
+            "instanceId": 1
+          },
+          {
+            "cardId": "principia-field-test",
+            "instanceId": 8
+          },
+          {
+            "cardId": "principia-modular-frame",
+            "instanceId": 10
+          },
+          {
+            "cardId": "principia-recovery-hauler",
+            "instanceId": 19
+          },
+          {
+            "cardId": "principia-completion-process",
+            "instanceId": 27
+          },
+          {
+            "cardId": "principia-completion-process",
+            "instanceId": 26
+          },
+          {
+            "cardId": "principia-prototype-drone",
+            "instanceId": 66
+          },
+          {
+            "cardId": "principia-accelerator-cannon",
+            "instanceId": 20
+          },
+          {
+            "cardId": "principia-precision-walker",
+            "instanceId": 17
+          },
+          {
+            "cardId": "principia-prototype-drone",
+            "instanceId": 2
+          },
+          {
+            "cardId": "principia-utility-drone",
+            "instanceId": 69
+          },
+          {
+            "cardId": "principia-utility-drone",
+            "instanceId": 70
+          },
+          {
+            "cardId": "principia-repair-engineer",
+            "instanceId": 13
+          },
+          {
+            "cardId": "principia-repair-engineer",
+            "instanceId": 12
+          },
+          {
+            "cardId": "principia-calibration",
+            "instanceId": 3
+          }
+        ]
+      },
+      {
+        "deckId": "hellfire-abraham",
+        "heroId": "hero-abraham",
+        "health": 29,
+        "maxHealth": 30,
+        "mana": 10,
+        "maxMana": 10,
+        "fatigue": 0,
+        "repairsPerformed": 0,
+        "mulliganDone": true,
+        "opponentHandRevealed": false,
+        "usedSummonKeys": [],
+        "stats": {
+          "attacksThisTurn": 0,
+          "spellsThisTurn": 0,
+          "eternalFlamesThisTurn": 0,
+          "clueRecordsThisTurn": 0,
+          "unitsSummoned": 8,
+          "unitsPlayed": 7,
+          "attacksMade": 10,
+          "spellsPlayed": 12,
+          "spellManaSpent": 27,
+          "unitsDestroyed": 10,
+          "eternalFlamesCast": 4,
+          "heroHealingDone": 3
+        },
+        "summonedByCard": {
+          "krapadila-ember-acolyte": 2,
+          "neutral-warden": 1,
+          "krapadila-scale-priest": 1,
+          "krapadila-ash-keeper": 1,
+          "krapadila-flame-bearer": 1,
+          "krapadila-dragon-god": 1,
+          "krapadila-rekindled-avatar": 1
+        },
+        "statuses": {},
+        "exile": [],
+        "project": {
+          "cardId": "krapadila-eternal-brazier",
+          "instanceId": 31,
+          "baseline": 0,
+          "progress": 4,
+          "completed": true
+        },
+        "powerUsed": false,
+        "deck": [
+          {
+            "cardId": "krapadila-kindling",
+            "instanceId": 37
+          },
+          {
+            "cardId": "krapadila-high-priest",
+            "instanceId": 52
+          },
+          {
+            "cardId": "krapadila-ash-womb",
+            "instanceId": 44
+          },
+          {
+            "cardId": "krapadila-dragon-revelation",
+            "instanceId": 41
+          },
+          {
+            "cardId": "krapadila-flame-eater",
+            "instanceId": 51
+          },
+          {
+            "cardId": "neutral-insight",
+            "instanceId": 56
+          },
+          {
+            "cardId": "krapadila-scale-priest",
+            "instanceId": 47
+          },
+          {
+            "cardId": "neutral-warden",
+            "instanceId": 58
+          },
+          {
+            "cardId": "krapadila-open-brazier",
+            "instanceId": 42
+          },
+          {
+            "cardId": "neutral-suppression-wave",
+            "instanceId": 59
+          },
+          {
+            "cardId": "krapadila-ash-keeper",
+            "instanceId": 35
+          },
+          {
+            "cardId": "krapadila-wildfire",
+            "instanceId": 50
+          }
+        ],
+        "hand": [
+          {
+            "cardId": "krapadila-rekindle",
+            "instanceId": 38
+          },
+          {
+            "cardId": "krapadila-undying-ember",
+            "instanceId": 68
+          },
+          {
+            "cardId": "krapadila-undying-ember",
+            "instanceId": 71
+          },
+          {
+            "cardId": "krapadila-rekindle",
+            "instanceId": 39
+          },
+          {
+            "cardId": "krapadila-flame-bearer",
+            "instanceId": 46
+          },
+          {
+            "cardId": "krapadila-undying-ember",
+            "instanceId": 74
+          },
+          {
+            "cardId": "krapadila-heartflame",
+            "instanceId": 75
+          },
+          {
+            "cardId": "krapadila-cardinal-abraham",
+            "instanceId": 54
+          }
+        ],
+        "board": [
+          {
+            "cardId": "krapadila-rekindled-avatar",
+            "instanceId": 73,
+            "attack": 6,
+            "health": 5,
+            "maxHealth": 6,
+            "tags": [
+              "rush",
+              "krapadila",
+              "dragon",
+              "generated",
+              "set-v054"
+            ],
+            "intrinsicTags": [
+              "rush",
+              "krapadila",
+              "dragon",
+              "generated",
+              "set-v054"
+            ],
+            "summonedTurn": 19,
+            "attacked": false,
+            "lastDamagedBy": {
+              "owner": 0,
+              "instanceId": 29
+            }
+          },
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "graveyard": [
+          {
+            "cardId": "system-second-mana",
+            "instanceId": 61
+          },
+          {
+            "cardId": "krapadila-open-brazier",
+            "instanceId": 43
+          },
+          {
+            "cardId": "krapadila-undying-ember",
+            "instanceId": 63
+          },
+          {
+            "cardId": "neutral-rupture",
+            "instanceId": 60
+          },
+          {
+            "cardId": "krapadila-undying-ember",
+            "instanceId": 64
+          },
+          {
+            "cardId": "krapadila-ember-acolyte",
+            "instanceId": 33
+          },
+          {
+            "cardId": "neutral-warden",
+            "instanceId": 57
+          },
+          {
+            "cardId": "krapadila-ember-acolyte",
+            "instanceId": 32
+          },
+          {
+            "cardId": "neutral-insight",
+            "instanceId": 55
+          },
+          {
+            "cardId": "krapadila-kindling",
+            "instanceId": 36
+          },
+          {
+            "cardId": "krapadila-scale-priest",
+            "instanceId": 48
+          },
+          {
+            "cardId": "krapadila-ash-keeper",
+            "instanceId": 34
+          },
+          {
+            "cardId": "krapadila-undying-ember",
+            "instanceId": 65
+          },
+          {
+            "cardId": "krapadila-dragon-revelation",
+            "instanceId": 40
+          },
+          {
+            "cardId": "krapadila-flame-bearer",
+            "instanceId": 45
+          },
+          {
+            "cardId": "krapadila-dragon-god",
+            "instanceId": 53
+          },
+          {
+            "cardId": "krapadila-heartflame",
+            "instanceId": 72
+          },
+          {
+            "cardId": "krapadila-wildfire",
+            "instanceId": 49
+          }
+        ]
+      }
+    ],
+    "result": null
+  },
+  "winningLine": [
+    {
+      "type": "summon",
+      "instanceId": 46,
+      "slot": 1
+    },
+    {
+      "type": "cast",
+      "instanceId": 75
+    }
+  ]
+}

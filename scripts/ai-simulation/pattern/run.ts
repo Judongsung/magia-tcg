@@ -10,6 +10,7 @@ import { createRunDirectory, saveMatch, startLog } from '../logs.ts'
 import { simulateMatch } from '../match.ts'
 import { FIRST } from '../seating.ts'
 import { PATTERN_METHOD, searchPattern, type Key, type PatternMethod, type Weights } from './search.ts'
+import { TACTICAL_LOG, TacticalSuite, observeWinningTurn } from './tactics.ts'
 
 const DEFAULTS = {
   strategy: SEARCH_POLICY.STANDARD as SearchPolicy, weights: ['FACE_DAMAGE', 'ENEMY_BOARD'] as Key[],
@@ -18,6 +19,7 @@ const DEFAULTS = {
   fixedCandidate: undefined as Weights | undefined,
   method: PATTERN_METHOD.COORDINATE as PatternMethod,
   compareMethods: false,
+  tacticalCorpus: undefined as string | undefined,
 }
 const HOLDOUT_OPPONENT = 'deck-niels-detective'
 const PHASE = { SEARCH: 'pattern-search', HOLDOUT: 'pattern-holdout' } as const
@@ -36,6 +38,9 @@ export function patternOptions(input: unknown = {}) {
   if (!Object.values(SEARCH_POLICY).includes(opponentStrategy)) throw new Error('Unknown opponent strategy')
   if (!Object.values(PATTERN_METHOD).includes(options.method)) throw new Error('Unknown pattern search method')
   if (typeof options.compareMethods !== 'boolean') throw new Error('compareMethods must be a boolean')
+  if (options.tacticalCorpus !== undefined && (typeof options.tacticalCorpus !== 'string' || !options.tacticalCorpus.trim())) {
+    throw new Error('tacticalCorpus must be a path to a training JSONL file')
+  }
   if (options.fixedCandidate !== undefined) {
     if (!Object.hasOwn(input, 'seeds')) throw new Error('Specify validation seeds for the fixed candidate')
     parseVariants([{ name: PHASE.HOLDOUT, weights: options.fixedCandidate }])
@@ -77,6 +82,9 @@ export function runPattern(file?: string) {
   const targets = SUITE_DECKS.map(lookup)
   const unseen = lookup(HOLDOUT_OPPONENT)
   const directory = createRunDirectory()
+  const trainingTactics = new TacticalSuite(config.strategy, join(directory, TACTICAL_LOG.TRAINING), true, config.opponentStrategy)
+  const knownTactics = new TacticalSuite(config.strategy, join(directory, TACTICAL_LOG.KNOWN), false, config.opponentStrategy)
+  const unseenTactics = new TacticalSuite(config.strategy, join(directory, TACTICAL_LOG.UNSEEN), false, config.opponentStrategy)
   const caches = targets.map(() => new Map<string, Outcome>())
   const initial: Weights = Object.fromEntries(config.weights.map(key => [key, EVALUATION_WEIGHTS[key]]))
   const seeds = config.fixedCandidate ? config.holdout : [...config.seeds, config.extra, ...config.holdout]
@@ -87,7 +95,9 @@ export function runPattern(file?: string) {
   const matchIds = targets.map(() => 0)
   let matches = 0
 
-  function measure(weights: Weights, seeds: number[], phase: string, unseenOnly = false) {
+  const excludedTacticalSeeds = trainingTactics.loadTrainingCases(config.holdout, config.tacticalCorpus)
+
+  function measure(weights: Weights, seeds: number[], phase: string, unseenOnly: boolean, referenceCases?: TacticalSuite) {
     const variant = JSON.stringify(weights)
     const outcomes = []
 
@@ -100,11 +110,12 @@ export function runPattern(file?: string) {
         let outcome = caches[index].get(cacheKey)
 
         if (!outcome) {
+          const observe = referenceCases && observeWinningTurn(owner, example => referenceCases.add(example, seed))
           const { match, actions } = simulateMatch(pair, {
             matchId: ++matchIds[index], deckIds: [pair[0].id, pair[1].id], seed, startingPlayer,
             trial: { phase, owner, variant, weights, search: config.strategy, opponentSearch: config.opponentStrategy,
               previewLimit: AI_SETTINGS.MAX_PREVIEWS },
-          })
+          }, undefined, undefined, observe)
 
           saveMatch(logs[index], match, actions)
           if (!match.result) throw new Error(`Failed experiment at ${logs[index]}, match ${match.matchId}: ${match.error}`)
@@ -123,7 +134,12 @@ export function runPattern(file?: string) {
   }
 
   function compare(center: Weights, candidate: Weights, seeds: number[], phase: string, unseenOnly = false) {
-    const baseline = measure(center, seeds, phase, unseenOnly)
+    const suite = phase === PHASE.SEARCH ? trainingTactics : unseenOnly ? unseenTactics : knownTactics
+    // Freeze the source of tactical positions independently of the candidate and search method.
+    const reference = measure(initial, seeds, phase, unseenOnly, suite)
+    const defaultCenter = config.weights.every(key => center[key] === initial[key])
+    const baseline = defaultCenter ? reference : measure(center, seeds, phase, unseenOnly)
+    const tactics = suite.compare(center, candidate, seeds)
     const after = measure(candidate, seeds, phase, unseenOnly)
     const bySeed = new Map(seeds.map(seed => [seed, 0]))
     const byDeck = Object.fromEntries(targets.map(deck => [deck.id, 0]))
@@ -145,11 +161,12 @@ export function runPattern(file?: string) {
       }
     }
 
-    return { ...paired, bySeed: [...bySeed.values()], byDeck, changed, games: after.length, flips }
+    return { ...paired, bySeed: [...bySeed.values()], byDeck, changed, games: after.length, flips,
+      tactics, tacticalRegressions: tactics.regressions.length }
   }
 
   const path = join(directory, REPORT_FILE)
-  const experiment = { config, initial, targets: SUITE_DECKS, logs, heldOutDeck: unseen.id }
+  const experiment = { config, initial, targets: SUITE_DECKS, logs, heldOutDeck: unseen.id, excludedTacticalSeeds }
 
   writeFileSync(path, JSON.stringify(experiment, null, 2) + '\n')
   console.log(`패턴 탐색 · ${config.strategy} · ${directory}`)
@@ -166,7 +183,7 @@ export function runPattern(file?: string) {
 
         gamesByWeights.set(key, Math.max(gamesByWeights.get(key) ?? 0, evidence.games))
       }
-      console.log(`${method} · ${JSON.stringify(candidate)} · ${evidence.games}쌍 · 행동 변화 ${evidence.changed} · 승점 차 ${evidence.delta}`)
+      console.log(`${method} · ${JSON.stringify(candidate)} · ${evidence.games}쌍 · 행동 변화 ${evidence.changed} · 승점 차 ${evidence.delta} · 놓친 승리 턴 ${evidence.tacticalRegressions}`)
 
       return evidence
     }, method)
@@ -183,14 +200,20 @@ export function runPattern(file?: string) {
   const knownOpponents = compare(initial, search.selected, config.holdout, PHASE.HOLDOUT)
   const unseenOpponent = compare(initial, search.selected, config.holdout, PHASE.HOLDOUT, true)
   const changedFromDefault = config.weights.some(key => search.selected[key] !== initial[key])
+  const trainingChecks = trainingTactics.compare(initial, search.selected, [...config.seeds, config.extra])
+  const passedTactics = !trainingChecks.regressions.length && !knownOpponents.tacticalRegressions && !unseenOpponent.tacticalRegressions
   const methodComparison = alternative && {
     alternative,
     // Paired gains are measured from the alternative's winner to the requested method's winner.
     knownOpponents: compare(alternative.selected, search.selected, config.holdout, PHASE.HOLDOUT),
     unseenOpponent: compare(alternative.selected, search.selected, config.holdout, PHASE.HOLDOUT, true),
   }
-  const report = { ...experiment, ...search, changedFromDefault, knownOpponents, unseenOpponent, methodComparison, matches }
+  const report = { ...experiment, ...search, changedFromDefault, knownOpponents, unseenOpponent, methodComparison,
+    trainingChecks, passedTactics, tacticalLogs: TACTICAL_LOG, matches }
 
   writeFileSync(path, JSON.stringify(report, null, 2) + '\n')
   console.log(`총 ${matches}경기 · 선택 ${changedFromDefault ? JSON.stringify(search.selected) : '기본 가중치'} · 최종 검증 승점 차 ${knownOpponents.delta} · 신규 상대 ${unseenOpponent.delta} · ${path}`)
+  console.log(`전술 회귀 검사 ${passedTactics ? '통과' : '실패'} · 놓친 승리 턴 · 학습 ${trainingChecks.regressions.length} · 검증 ${knownOpponents.tacticalRegressions} · 신규 상대 ${unseenOpponent.tacticalRegressions}`)
+
+  return report
 }

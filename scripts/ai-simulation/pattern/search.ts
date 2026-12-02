@@ -23,6 +23,7 @@ export interface Evidence {
   worse: number
   changed: number
   games: number
+  tacticalRegressions?: number
 }
 
 export function neighbours(center: Weights, keys: readonly Key[], step: number) {
@@ -56,7 +57,7 @@ export function nextStep(rows: Evidence[], widened: boolean, addedSeeds: boolean
     .filter(row => {
       const different = row.better + row.worse
 
-      return row.delta >= MIN_POINT_GAIN && row.better >= different * MIN_IMPROVED_SHARE
+      return !row.tacticalRegressions && row.delta >= MIN_POINT_GAIN && row.better >= different * MIN_IMPROVED_SHARE
     })
     .sort((a, b) => b.delta - a.delta)[0]
 
