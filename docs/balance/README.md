@@ -31,4 +31,5 @@
 - [표준 AI 공용 가중치 패턴 탐색 15,408경기](ai-pattern-2dcbc27.md)
 - [영웅 처치 검사와 패턴 탐색 전술 회귀 검증](ai-tactical-regression.md)
 - [빔 탐색 폭 4와 6의 대전·전술·응답 시간 비교](ai-beam-width-b72206c.md)
+- [빔 탐색 깊이 3과 4의 대전·전술·응답 시간 비교](ai-beam-depth-5fabf25.md)
 - [디지털 카드 게임 AI 조사와 가설별 실험](card-ai-research-2026-12-02/README.md)
