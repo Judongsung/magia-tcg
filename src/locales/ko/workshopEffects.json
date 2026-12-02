@@ -181,7 +181,7 @@
     "gameStat": "전투 기록"
   },
   "templates": {
-    "randomAttackRampage": "{trigger}: {condition}{target}이 사망하거나 전장에 혼자 남을 때까지 다른 무작위 하수인을 반복해서 공격한다.",
+    "randomAttackRampage": "{trigger}: {condition}{target}이 다른 무작위 하수인을 공격한다. 더이상 공격할 수 없을 때까지 반복한다.",
     "damage": "{trigger}: {condition}{target}에게 피해를 {amount} 준다.",
     "heal": "{trigger}: {condition}{target}의 생명력을 {amount} 회복한다.",
     "draw": "{trigger}: {condition}카드를 {amount}장 뽑는다.",

@@ -17,6 +17,13 @@ import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex, 
 
 type AfterAttackStep = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.AFTER_ATTACK }>
 
+export function canAttackMinion(state: BattleState, unit: BattleUnit) {
+  if (unit.health <= 0 || unit.attack <= 0 || unit.statuses?.[STATUS.COOLING]) return false
+
+  return unit.summonedTurn !== state.turn || unit.attackReady === true ||
+    unit.tags.includes(COMBAT_TAGS.CHARGE) || unit.tags.includes(COMBAT_TAGS.RUSH)
+}
+
 export function attackActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
   const defender = opponent(owner)
   const canTargetHero = heroCanBeAttacked(state, defender)
@@ -26,14 +33,12 @@ export function attackActions(state: BattleState, owner: PlayerIndex): BattleAct
   const actions: BattleAction[] = []
 
   for (const unit of state.players[owner].board) {
-    if (!unit || unit.attacked || unit.attack <= 0 || unit.statuses?.cooling || unit.health <= 0) continue
+    if (!unit || unit.attacked || !canAttackMinion(state, unit)) continue
 
     const fresh = unit.summonedTurn === state.turn
     const charge = unit.tags.includes(COMBAT_TAGS.CHARGE)
     const linked = enemies.filter(enemy => unit.links?.includes(enemy.instanceId))
     const defenders = linked.length ? linked : taunts.length ? taunts : visible
-
-    if (fresh && !charge && !unit.tags.includes(COMBAT_TAGS.RUSH) && !unit.attackReady) continue
 
     for (const defender of defenders) actions.push({ type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: defender.instanceId })
     if (canTargetHero && !linked.length && !taunts.length && (!fresh || charge || (!unit.tags.includes(COMBAT_TAGS.RUSH) && unit.attackReady))) {

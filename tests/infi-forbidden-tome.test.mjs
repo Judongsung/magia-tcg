@@ -3,6 +3,7 @@ import test from 'node:test'
 import { cardsById } from '../src/data/cards/index.ts'
 import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
+import { attackActions } from '../src/game/battle/combat/combat.ts'
 import { dealDamage } from '../src/game/battle/combat/damage.ts'
 import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
@@ -135,7 +136,7 @@ test('두 번째 금서도 같은 공격자를 중복 실행하지 않으며 긴
   assert.deepEqual(result.actionSteps, [])
 })
 
-test('흡수기가 공격력을 0으로 만들고 남은 대상과 전투해도 변화가 없으면 조작권을 돌려준다', () => {
+test('흡수기가 공격력을 0으로 만들면 다른 대상이 남아도 다음 공격 없이 조작권을 돌려준다', () => {
   const { state, attacker, tome } = setup()
   const absorber = addUnit(state, 1, 'principia-mana-absorber')
   const watchers = addUnit(state, 1, 'principia-bewildering-phantom')
@@ -148,25 +149,42 @@ test('흡수기가 공격력을 0으로 만들고 남은 대상과 전투해도 
 
     assert.deepEqual(result.actionSteps, [])
     assert.equal(result.players[0].board[0].attack, 0)
+    assert.equal(attacks(result).at(-1).target, absorber.instanceId)
     assert.ok(result.players[1].board.some(unit => unit?.instanceId === watchers.instanceId))
     assert.doesNotThrow(() => applyBattleAction(result, 0, { type: 'end-turn' }))
   }
 })
 
-test('공격력이 양쪽 모두 0이어도 요괴의 피격 생존 효과와 다음 반격을 해결한다', () => {
-  const { state, attacker } = setup()
-  const yokai = addUnit(state, 1, 'principia-unleashed-yokai')
+test('금서의 강제 공격은 일반 하수인 공격 조건 중 이번 턴 공격 여부만 무시한다', () => {
+  const cases = [
+    { name: '이전 턴에 소환', unit: {}, allowed: true },
+    { name: '공격력 0', unit: { attack: 0 }, allowed: false },
+    { name: '냉각', unit: { statuses: { cooling: { stacks: 1 } } }, allowed: false },
+    { name: '이번 턴에 소환', fresh: true, unit: {}, allowed: false },
+    { name: '이번 턴에 소환된 돌진', fresh: true, unit: { tags: ['charge'] }, allowed: true },
+    { name: '이번 턴에 소환된 속공', fresh: true, unit: { tags: ['rush'] }, allowed: true },
+    { name: '즉시 공격 가능 효과', fresh: true, unit: { attackReady: true }, allowed: true },
+  ]
 
-  // Enter the forced attack after the tome has died.
-  state.players[1].board[0] = null
-  attacker.attack = yokai.attack = 0
-  attacker.health = 3
-  state.actionSteps.push({ kind: 'rampage-attack', owner: 0, attackerId: attacker.instanceId })
-  runEffects(state)
+  for (const { name, fresh, unit, allowed } of cases) {
+    const { state, attacker } = setup()
 
-  assert.equal(state.players[0].board[0], null)
-  assert.equal(attacks(state).length, 2)
-  assert.ok(yokai.attack > 0)
+    state.players[1].board[0] = null
+    const enemy = addUnit(state, 1, 'emp-recruit')
+    const canTargetEnemy = () => attackActions(state, 0).some(action =>
+      action.attackerId === attacker.instanceId && action.target === enemy.instanceId)
+
+    Object.assign(attacker, unit)
+    if (fresh) attacker.summonedTurn = state.turn
+    assert.equal(canTargetEnemy(), allowed, name)
+
+    attacker.attacked = true
+    assert.equal(canTargetEnemy(), false, name)
+    state.actionSteps.push({ kind: 'rampage-attack', owner: 0, attackerId: attacker.instanceId })
+    runEffects(state)
+
+    assert.deepEqual(attacks(state).map(entry => entry.target), allowed ? [enemy.instanceId] : [], name)
+  }
 })
 
 test('연속 공격 재생용 전장은 직전 공격의 처리 결과만 담고 최종 판정은 동일하다', () => {
