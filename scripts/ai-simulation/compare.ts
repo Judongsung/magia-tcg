@@ -15,7 +15,7 @@ interface Variant {
 }
 
 const BASELINE: Variant = { name: 'baseline', weights: {} }
-const PHASE = { SELECTION: 'selection', VALIDATION: 'validation' } as const
+export const PHASE = { SELECTION: 'selection', VALIDATION: 'validation' } as const
 const DEFAULT_SCALE = 1.25
 const DEFAULT_VARIANTS: Variant[] = [
   { name: 'face-pressure', weights: { FACE_DAMAGE: AI_SETTINGS.FACE_DAMAGE * DEFAULT_SCALE } },
@@ -111,10 +111,23 @@ export function compareSearch(source: string) {
 const SUITE_SEED = 73
 const SUITE_FILE = 'suite.json'
 
+export function compareBeamExperiments(seeds: number[]) {
+  return runSuite(seeds, ['deck-tower', 'deck-association', 'hellfire-hanna', 'hellfire-joshua'],
+    SEARCH_POLICY.COMBINED, [SEARCH_POLICY.REPLY, SEARCH_POLICY.UNLOCK], SEARCH_POLICY.COMBINED)
+}
+
 export function compareDeckSuite(seeds = [SUITE_SEED], candidate?: SearchPolicy) {
+  const baseline = candidate ? SEARCH_POLICY.STANDARD : SEARCH_POLICY.BEAM
+  const policies = candidate ? [candidate] :
+    [SEARCH_POLICY.STANDARD, SEARCH_POLICY.FOLLOWUPS, SEARCH_POLICY.SAMPLING, SEARCH_POLICY.COMBINED]
+
+  return runSuite(seeds, SUITE_DECKS, baseline, policies, candidate ? SEARCH_POLICY.STANDARD : undefined)
+}
+
+function runSuite(seeds: number[], targets: string[], baseline: SearchPolicy, policies: SearchPolicy[], opponentSearch?: SearchPolicy) {
   validationSeeds(seeds)
 
-  const decks = SUITE_DECKS.map(id => {
+  const decks = targets.map(id => {
     const deck = presets.find(entry => entry.id === id)
 
     if (!deck) throw new Error(`Missing suite deck: ${id}`)
@@ -123,15 +136,11 @@ export function compareDeckSuite(seeds = [SUITE_SEED], candidate?: SearchPolicy)
   })
   const directory = createRunDirectory()
   const runs = []
-  const baseline = candidate ? SEARCH_POLICY.STANDARD : SEARCH_POLICY.BEAM
   const reference = { name: baseline, search: baseline, weights: {} }
-  const policies = candidate ? [candidate] :
-    [SEARCH_POLICY.STANDARD, SEARCH_POLICY.FOLLOWUPS, SEARCH_POLICY.SAMPLING, SEARCH_POLICY.COMBINED]
-  const opponentSearch = candidate ? SEARCH_POLICY.STANDARD : undefined
   const variants = policies.map(search => ({ name: search, search, weights: {} }))
 
-  for (const target of SUITE_DECKS) {
-    const opponents = SUITE_DECKS.filter(id => id !== target)
+  for (const target of targets) {
+    const opponents = targets.filter(id => id !== target)
     const schedule = { target, opponents, seeds, first: FIRST.BOTH }
 
     console.log(`측정 덱: ${target}`)

@@ -3,14 +3,15 @@ import { decks } from '../../src/data/decks/index.ts'
 import { isValidSeed } from '../../src/game/battle/random.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
 import { FIRST, targetSlot } from './seating.ts'
-import { compareDeckSuite, compareSearch, compareWeights } from './compare.ts'
+import { compareBeamExperiments, compareDeckSuite, compareSearch, compareWeights } from './compare.ts'
 import { runPattern } from './pattern/run.ts'
 import { compareTempo, compareTempoParts } from './tempo.ts'
+import { diagnoseBeam } from './diagnoseBeam.ts'
 import { reportDeckEstimates } from './observe.ts'
 import { saveMatch, startLog, verifyLog } from './logs.ts'
 import { simulateMatch } from './match.ts'
 
-const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare', OBSERVE: 'observe', STRATEGIES: 'strategies', SUITE: 'suite', TEMPO: 'tempo', TEMPO_PARTS: 'tempo-parts', PATTERN: 'pattern' } as const
+const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare', OBSERVE: 'observe', STRATEGIES: 'strategies', SUITE: 'suite', BEAM_STUDY: 'beam-study', DIAGNOSE: 'diagnose-beam', TEMPO: 'tempo', TEMPO_PARTS: 'tempo-parts', PATTERN: 'pattern' } as const
 const ALL_OPPONENTS = 'all'
 const DEFAULT_SEEDS = Array.from({ length: 10 }, (_, index) => 44 + 9973 * index)
 const USAGE = [
@@ -26,6 +27,8 @@ const USAGE = [
   '탐색 예: {"strategy":"beam-combined","weights":["FACE_DAMAGE"],"rounds":3}. 기본 탐색 시드는 6개입니다.',
   '고정 후보 검증 예: {"strategy":"beam-combined","fixedCandidate":{"FACE_DAMAGE":0.35},"seeds":[172931,284093]}. 지정한 시드를 바로 검증에 씁니다.',
   '양측의 기본 탐색 방식과 예산은 같습니다. 상대 방식만 바꾸려면 opponentStrategy를 지정합니다. 쌍별 결과는 pattern.json에 기록합니다.',
+  'npm run ai:simulate -- diagnose-beam <덱별 실행 디렉토리>',
+  'npm run ai:simulate -- beam-study <시드 목록>',
   'npm run ai:simulate -- suite [시드 목록]  (네 덱의 표준·빔·후속 선택·후보 추출·결합 전략 비교)',
   'npm run ai:simulate -- suite <시드 목록> standard-attack-threat  (표준 AI의 영웅 피격 위험 추정 비교)',
   'npm run ai:simulate -- strategies <기준 실행 디렉토리>',
@@ -139,6 +142,16 @@ const commands: Record<string, (args: string[]) => void | Promise<void>> = {
     if (args.length > 1 || (args.length && !/^\d+(?:[,\s]+\d+)*$/.test(args[0]))) throw new Error(USAGE)
 
     compareTempoParts(args[0]?.split(/[,\s]+/).map(Number))
+  },
+  async [COMMAND.DIAGNOSE](args) {
+    if (args.length !== 1) throw new Error(USAGE)
+
+    await diagnoseBeam(args[0])
+  },
+  [COMMAND.BEAM_STUDY](args) {
+    if (args.length !== 1 || !/^\d+(?:[,\s]+\d+)*$/.test(args[0])) throw new Error(USAGE)
+
+    compareBeamExperiments(args[0].split(/[,\s]+/).map(Number))
   },
   [COMMAND.SUITE](args) {
     const candidate = Object.values(SEARCH_POLICY).find(policy => policy === args[1])

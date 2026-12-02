@@ -24,10 +24,18 @@ const DIVERSE_SAMPLER: Sampler = {
 const EACH_INPUT = followupRules(false)
 const GROUPED_INPUT = followupRules(true)
 
+export interface BeamPolicy {
+  followups: typeof GROUPED_INPUT
+  sampler: Sampler
+  reply?: boolean
+  unlock?: boolean
+}
+
 export const BEAM_POLICIES = {
   [SEARCH_POLICY.BEAM]: { followups: EACH_INPUT, sampler: DEFAULT_SAMPLER },
   [SEARCH_POLICY.FOLLOWUPS]: { followups: GROUPED_INPUT, sampler: DEFAULT_SAMPLER },
   [SEARCH_POLICY.SAMPLING]: { followups: EACH_INPUT, sampler: DIVERSE_SAMPLER },
   [SEARCH_POLICY.COMBINED]: { followups: GROUPED_INPUT, sampler: DIVERSE_SAMPLER },
-}
-export type BeamPolicy = typeof BEAM_POLICIES[keyof typeof BEAM_POLICIES]
+  [SEARCH_POLICY.REPLY]: { followups: GROUPED_INPUT, sampler: DIVERSE_SAMPLER, reply: true },
+  [SEARCH_POLICY.UNLOCK]: { followups: GROUPED_INPUT, sampler: DIVERSE_SAMPLER, unlock: true },
+} satisfies Record<string, BeamPolicy>

@@ -9,6 +9,9 @@ import { decisionOwner, holdsPosition, searchPreviews, winningHeroAttack, type P
 import { strategyFor } from '../../strategy.ts'
 import { BEAM_POLICIES, type BeamPolicy } from './policies.ts'
 import { LEAF, type Leaf } from './followups.ts'
+import { handUnlockValue } from './unlocks.ts'
+import { publicReplyPenalty } from './reply.ts'
+import { directAttackPressure } from '../../directAttackPressure.ts'
 
 type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: Leaf, score: number) => void
 
@@ -73,17 +76,24 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
   }
 
   const { followups, sampler } = policy
+  const unlock = policy.unlock ? handUnlockValue(view, owner) : undefined
+  const score = (next: BattleState) => evaluatePosition(next, owner, profile, weights) +
+    (unlock && !next.result ? unlock(next) : 0)
+  const finalists: Branch[] = []
+  const reserve = policy.reply
+    ? Math.min(BEAM_SETTINGS.REPLY_PREVIEWS, Math.floor((budget.limit - budget.used) * BEAM_SETTINGS.REPLY_BUDGET_SHARE)) : 0
+  const ownBudget = reserve ? { limit: budget.limit - reserve, used: budget.used } : budget
   let frontier: Branch[] = [{ state: view, depth: 0, score: evaluatePosition(view, owner, profile, weights) }]
   let finished: Branch | undefined
   let partial: Branch | undefined
 
-  while (frontier.length && budget.used < budget.limit) {
+  while (frontier.length && ownBudget.used < ownBudget.limit) {
     const branches: Branch[] = []
-    const available = budget.limit - budget.used
+    const available = ownBudget.limit - ownBudget.used
 
     let spentThisLayer = 0
     for (const [index, branch] of frontier.entries()) {
-      if (budget.used >= budget.limit) break
+      if (ownBudget.used >= ownBudget.limit) break
 
       const position = branch.state
       const nextDepth = branch.depth + followups.cost(position)
@@ -101,14 +111,15 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
         candidates.push(...sampler.select(position, owner, moves, count, allowance))
       }
 
-      const before = budget.used
+      const before = ownBudget.used
 
-      for (const { action, next } of searchPreviews(position, owner, candidates, groups, budget)) {
+      for (const { action, next } of searchPreviews(position, owner, candidates, groups, ownBudget)) {
+        budget.used = ownBudget.used
         if (!branch.first && !root.some(group => actionIndex(group, action) !== undefined)) continue
 
         const first = branch.first ?? action
         const depth = branch.depth + followups.cost(position, action)
-        const child = { state: next, first, depth, score: evaluatePosition(next, owner, profile, weights) }
+        const child = { state: next, first, depth, score: score(next) }
         const leaf = followups.leaf(next, action, state.turn, owner)
 
         visit?.(first, action, depth, leaf, child.score)
@@ -118,14 +129,34 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
           if (!partial || child.score > partial.score) partial = child
         } else if (leaf === LEAF.COMPLETE) {
           if (!finished || child.score > finished.score) finished = child
+          if (reserve) {
+            const previous = finalists.findIndex(branch => branch.first === first)
+
+            if (previous < 0 || finalists[previous].score < child.score) {
+              if (previous >= 0) finalists.splice(previous, 1)
+              finalists.push(child)
+              finalists.sort((a, b) => b.score - a.score)
+              finalists.splice(BEAM_SETTINGS.REPLY_FINALISTS)
+            }
+          }
         } else {
           if (depth <= BEAM_SETTINGS.DEPTH) branches.push(child)
           if (!partial || child.score > partial.score) partial = child
         }
       }
-      spentThisLayer += budget.used - before
+      spentThisLayer += ownBudget.used - before
     }
     frontier = nextFrontier(branches)
+  }
+
+  if (finalists.length > 1) {
+    const allowance = Math.floor(reserve / finalists.length)
+    const evaluateReply = (next: BattleState) => evaluatePosition(next, owner, profile, weights, directAttackPressure)
+
+    for (const branch of finalists) branch.score += publicReplyPenalty(branch.state, owner, budget, allowance, evaluateReply)
+    finalists.sort((a, b) => b.score - a.score)
+
+    return finalists[0].first
   }
 
   return finished?.first ?? partial?.first ?? fallback
