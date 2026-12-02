@@ -20,3 +20,7 @@
 - [트릭스터 한나 · 환락의 윤회](hellfire-hanna.md)
 - [추기경 아브라함 · 잿더미의 용신](hellfire-abraham.md)
 - [엔지니어 하트 · 일곱 번째 별](hellfire-engineer-heart.md)
+
+## AI 전략 비교
+
+- [표준 AI와 빔 탐색의 행동 판단 수정 전후 대전](ai-decision-a876a4e.md)
