@@ -25,3 +25,4 @@
 
 - [표준 AI와 빔 탐색의 행동 판단 수정 전후 대전](ai-decision-a876a4e.md)
 - [표준 AI 공용 가중치 패턴 탐색 15,408경기](ai-pattern-2dcbc27.md)
+- [디지털 카드 게임 AI 조사와 가설별 실험](card-ai-research-2026-12-02/README.md)
