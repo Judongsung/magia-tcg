@@ -5,9 +5,23 @@ import { pairedResults, parseVariants, validationSeeds } from '../scripts/ai-sim
 import { NONZERO_SEED } from '../src/game/battle/random.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { createBattle } from '../src/game/battle/setup.ts'
+import { pairedGames } from '../scripts/ai-simulation/fixtures.ts'
 
 const pair = ['hellfire-hanna', 'hellfire-joshua'].map(id => decks.find(deck => deck.id === id))
 const setup = { matchId: 1, deckIds: pair.map(deck => deck.id), seed: 44, startingPlayer: 1 }
+
+test('비교 대전은 같은 시드와 상대마다 대상 좌석과 선후공을 독립적으로 교차한다', () => {
+  const [target, enemy] = pair
+  const games = [...pairedGames(target, [enemy], [44, 71])]
+
+  assert.equal(games.length, 8)
+  for (const seed of [44, 71]) {
+    const seats = games.filter(game => game.seed === seed)
+
+    assert.deepEqual(seats.map(game => [game.owner, game.startingPlayer]), [[0, 0], [0, 1], [1, 0], [1, 1]])
+    assert.ok(seats.every(game => game.pair[game.owner] === target && game.pair[1 - game.owner] === enemy))
+  }
+})
 
 test('NPC끼리의 대전 기록을 JSON에서 복원하고 같은 AI 판단을 재현한다', () => {
   const { match, actions } = simulateMatch(pair, setup)

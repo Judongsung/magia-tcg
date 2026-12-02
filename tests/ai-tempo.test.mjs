@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { remainingBoardAttack } from '../src/game/ai/tempo.ts'
+import { TEMPO_PART, trialEvaluator } from '../scripts/ai-simulation/match.ts'
 import { evaluatePosition } from '../src/game/ai/evaluate.ts'
 import { planningPosition } from '../src/game/ai/planning.ts'
 import { strategyFor } from '../src/game/ai/strategy.ts'
@@ -17,6 +18,12 @@ test('같은 손패·하수인 수에서 한 번의 교환으로 제거 가능�
   Object.assign(durable, { attack: 2, health: 5 })
   enemy.attack = 3
   assert.equal(remainingBoardAttack(state, 0), 2)
+  const weighted = { ...profile, tempo: 0.25 }
+  const baseline = evaluatePosition(state, 0, profile)
+
+  assert.ok(Math.abs(trialEvaluator(TEMPO_PART.ATTACK)(state, 0, weighted) - baseline - 7 * 0.25) < 1e-10)
+  assert.ok(Math.abs(trialEvaluator(TEMPO_PART.LOSS)(state, 0, weighted) - baseline + 5 * 0.25) < 1e-10)
+  assert.ok(Math.abs(evaluatePosition(state, 0, weighted) - baseline - 2 * 0.25) < 1e-10)
   assert.equal(evaluatePosition(state, 0, { ...profile, tempo: 0 }), evaluatePosition(state, 0, profile))
   assert.equal(evaluatePosition(state, 0, { ...profile, tempo: 0.5 }), evaluatePosition(state, 0, profile) + 1)
 

@@ -5,12 +5,12 @@ import type { PlayerIndex } from '../../src/game/battle/types.ts'
 import { FIRST, targetSlot } from './seating.ts'
 import { compareDeckSuite, compareSearch, compareWeights } from './compare.ts'
 import { runPattern } from './pattern/run.ts'
-import { compareTempo } from './tempo.ts'
+import { compareTempo, compareTempoParts } from './tempo.ts'
 import { reportDeckEstimates } from './observe.ts'
 import { saveMatch, startLog, verifyLog } from './logs.ts'
 import { simulateMatch } from './match.ts'
 
-const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare', OBSERVE: 'observe', STRATEGIES: 'strategies', SUITE: 'suite', TEMPO: 'tempo', PATTERN: 'pattern' } as const
+const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare', OBSERVE: 'observe', STRATEGIES: 'strategies', SUITE: 'suite', TEMPO: 'tempo', TEMPO_PARTS: 'tempo-parts', PATTERN: 'pattern' } as const
 const ALL_OPPONENTS = 'all'
 const DEFAULT_SEEDS = Array.from({ length: 10 }, (_, index) => 44 + 9973 * index)
 const USAGE = [
@@ -20,6 +20,7 @@ const USAGE = [
   'npm run ai:simulate -- rematch <실행 디렉토리> <경기 번호>',
   'npm run ai:simulate -- observe <실행 디렉토리> <경기 번호> <관찰자 0|1>',
   'observe는 공개된 사용·정체 공개 기록을 현재 프리셋과 비교합니다. other는 목록 밖 덱의 상대 가중치입니다.',
+  'npm run ai:simulate -- tempo-parts [시드 목록]  (좌석·선후공 교차, 아군 공격력과 교환 손실 항 분리 검증)',
   'npm run ai:simulate -- tempo [시드 목록]  (기존 성향 조정과 tempo를 비교한 뒤 별도 덱과 시드로 검증)',
   'npm run ai:simulate -- pattern [설정 JSON 파일]',
   '탐색 예: {"strategy":"beam-combined","weights":["FACE_DAMAGE"],"rounds":3}. 기본 탐색 시드는 6개입니다.',
@@ -133,6 +134,11 @@ const commands: Record<string, (args: string[]) => void | Promise<void>> = {
     if (args.length > 1 || (args.length && !/^\d+(?:[,\s]+\d+)*$/.test(args[0]))) throw new Error(USAGE)
 
     compareTempo(args[0]?.split(/[,\s]+/).map(Number))
+  },
+  [COMMAND.TEMPO_PARTS](args) {
+    if (args.length > 1 || (args.length && !/^\d+(?:[,\s]+\d+)*$/.test(args[0]))) throw new Error(USAGE)
+
+    compareTempoParts(args[0]?.split(/[,\s]+/).map(Number))
   },
   [COMMAND.SUITE](args) {
     const candidate = Object.values(SEARCH_POLICY).find(policy => policy === args[1])

@@ -33,7 +33,7 @@ function totalAttack(state: BattleState, defender: PlayerIndex) {
 }
 
 export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights = SCORE,
-  attackPressure = totalAttack) {
+  attackPressure = totalAttack, tempoValue = remainingBoardAttack) {
   if (state.result) return state.result.winner === null ? 0 : state.result.winner === owner ? SCORE.WIN : -SCORE.WIN
 
   const other = opponent(owner)
@@ -46,7 +46,7 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
   let value = board + own.health * profile.preservation - enemy.health * (weights.FACE_DAMAGE + profile.aggression) - danger * weights.DANGER_PENALTY
 
   if (heroCanPreventDamage(state, other)) value -= weights.SHIELD
-  if (profile.tempo) value += profile.tempo * remainingBoardAttack(state, owner)
+  if (profile.tempo) value += profile.tempo * tempoValue(state, owner)
   value += own.hand.length * (1 + profile.resource) + own.mana * weights.MANA_VALUE
   for (const entry of own.hand) {
     const card = cardsById.get(entry.cardId)!

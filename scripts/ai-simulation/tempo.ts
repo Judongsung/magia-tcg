@@ -7,10 +7,10 @@ import { chooseStandardAction } from '../../src/game/ai/strategies/standard.ts'
 import { pairedResults, validationSeeds } from './compare.ts'
 import { pairedGames, SUITE_DECKS } from './fixtures.ts'
 import { createRunDirectory, saveMatch, startLog } from './logs.ts'
-import { simulateMatch, replayMatch } from './match.ts'
+import { simulateMatch, replayMatch, trialEvaluator, TEMPO_PART, type TempoPart } from './match.ts'
 import { FIRST } from './seating.ts'
 
-const ARM = { BASELINE: 'baseline', EXISTING: 'swarm-resource', TEMPO: 'tempo' } as const
+const ARM = { BASELINE: 'baseline', EXISTING: 'swarm-resource', TEMPO: 'tempo', ...TEMPO_PART } as const
 const PHASE = { DEVELOPMENT: 'development', VALIDATION: 'validation' } as const
 const STRENGTHS = [0.25, 0.75]
 const SEEDS = [17581, 31957, 58049, 86491, 102547, 138157, 154877, 198479]
@@ -19,11 +19,12 @@ const REPORT = 'tempo.json'
 
 interface Variant {
   arm: typeof ARM[keyof typeof ARM]
+  part?: TempoPart
   strength: number
 }
 
 function overrides(profile: Strategy, variant: Variant) {
-  if (variant.arm === ARM.TEMPO) return { tempo: variant.strength }
+  if (variant.arm === ARM.TEMPO || variant.part) return { tempo: variant.strength }
   if (variant.arm === ARM.EXISTING) return {
     swarm: profile.swarm + variant.strength * (1 - profile.swarm),
     resource: profile.resource * (1 - variant.strength),
@@ -38,9 +39,9 @@ function measure(directory: string, phase: string, ids: string[], seeds: number[
     return deck
   })
   const rows = variants.map(variant => ({ variant, points: [] as number[], times: [] as number[],
-    byDeck: {} as Record<string, number>, changed: 0, compared: 0 }))
+    bySeat: [0, 0], byDeck: {} as Record<string, number>, changed: 0, compared: 0 }))
   const logs = []
-  let finalistDisagreements = 0
+  const comparisons = rows.slice(1).flatMap((_, i) => rows.slice(i + 2).map((_, offset) => ({ left: i + 1, right: i + offset + 2, changed: 0 })))
 
   for (const target of pool) {
     const opponents = pool.filter(deck => deck !== target)
@@ -53,7 +54,7 @@ function measure(directory: string, phase: string, ids: string[], seeds: number[
       for (const row of rows) {
         const { variant } = row
         const trial = { phase, variant: variant.arm, weights: {}, owner, search: SEARCH_POLICY.STANDARD,
-          opponentSearch: SEARCH_POLICY.STANDARD, previewLimit: AI_SETTINGS.MAX_PREVIEWS, profile: overrides(profile, variant) }
+          opponentSearch: SEARCH_POLICY.STANDARD, previewLimit: AI_SETTINGS.MAX_PREVIEWS, profile: overrides(profile, variant), tempoPart: variant.part }
         const { match, actions } = simulateMatch(pair, { matchId: ++matchId, deckIds: [pair[0].id, pair[1].id],
           seed, startingPlayer, trial }, undefined, time => row.times.push(time))
 
@@ -62,6 +63,7 @@ function measure(directory: string, phase: string, ids: string[], seeds: number[
 
         const points = match.result.winner === null ? 0.5 : Number(match.result.winner === owner)
         row.points.push(points)
+        row.bySeat[owner] += points
         row.byDeck[target.id] = (row.byDeck[target.id] ?? 0) + points
 
         // Compare choices on exactly the same baseline positions, even after trajectories would diverge.
@@ -71,7 +73,7 @@ function measure(directory: string, phase: string, ids: string[], seeds: number[
 
             const choices = rows.slice(1).map(alternate => {
               const budget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }
-              const decision = chooseStandardAction(state, owner, undefined, budget, undefined,
+              const decision = chooseStandardAction(state, owner, undefined, budget, trialEvaluator(alternate.variant.part),
                 { ...profile, ...overrides(profile, alternate.variant) })
 
               const choice = JSON.stringify(decision)
@@ -81,7 +83,9 @@ function measure(directory: string, phase: string, ids: string[], seeds: number[
 
               return choice
             })
-            if (choices[0] !== choices[1]) finalistDisagreements++
+            for (const comparison of comparisons) {
+              if (choices[comparison.left - 1] !== choices[comparison.right - 1]) comparison.changed++
+            }
           })
         }
       }
@@ -92,16 +96,17 @@ function measure(directory: string, phase: string, ids: string[], seeds: number[
   const results = rows.map(row => {
     row.times.sort((a, b) => a - b)
 
-    return { variant: row.variant, ...pairedResults(rows[0].points, row.points), byDeck: row.byDeck,
+    return { variant: row.variant, ...pairedResults(rows[0].points, row.points), byDeck: row.byDeck, bySeat: row.bySeat,
       changed: row.changed, compared: row.compared, decisions: row.times.length,
       p95Ms: row.times[Math.ceil(row.times.length * 0.95) - 1], maxMs: row.times.at(-1) }
   })
 
-  const betweenCandidates = phase === PHASE.VALIDATION
-    ? { ...pairedResults(rows[1].points, rows[2].points), changed: finalistDisagreements, compared: rows[1].compared }
-    : undefined
+  const pairwise = phase === PHASE.VALIDATION ? comparisons.map(({ left, right, changed }) => ({
+    left: rows[left].variant, right: rows[right].variant, ...pairedResults(rows[left].points, rows[right].points),
+    changed, compared: rows[left].compared,
+  })) : undefined
 
-  return { ids, seeds, results, logs, betweenCandidates }
+  return { ids, seeds, results, logs, pairwise, betweenCandidates: pairwise?.length === 1 ? pairwise[0] : undefined }
 }
 
 export function compareTempo(seeds = SEEDS) {
@@ -121,5 +126,28 @@ export function compareTempo(seeds = SEEDS) {
   const validation = measure(directory, PHASE.VALIDATION, HELD_OUT, holdout, [baseline, ...finalists])
 
   writeFileSync(report, JSON.stringify({ development, finalists, validation }, null, 2) + '\n')
+  console.log(report)
+}
+
+// Freeze the coefficient before comparing the two terms on fresh decks and seeds.
+const PART_STRENGTH = 0.25
+const PART_SEEDS = [211007, 224041, 237071, 250091, 263101, 276127, 289151, 302167]
+const PART_DECKS = ['deck-suwume', 'deck-principia-siege', 'deck-empire-arsenal', 'deck-association-audit']
+
+export function compareTempoParts(seeds = PART_SEEDS) {
+  validationSeeds(seeds)
+  const directory = createRunDirectory()
+  const variants: Variant[] = [
+    { arm: ARM.BASELINE, strength: 0 },
+    { arm: ARM.ATTACK, strength: PART_STRENGTH, part: TEMPO_PART.ATTACK },
+    { arm: ARM.LOSS, strength: PART_STRENGTH, part: TEMPO_PART.LOSS },
+    { arm: ARM.TEMPO, strength: PART_STRENGTH },
+  ]
+  const report = join(directory, REPORT)
+
+  console.log(report)
+  const validation = measure(directory, PHASE.VALIDATION, PART_DECKS, seeds, variants)
+
+  writeFileSync(report, JSON.stringify({ validation }, null, 2) + '\n')
   console.log(report)
 }

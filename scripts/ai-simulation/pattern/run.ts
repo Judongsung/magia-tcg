@@ -92,7 +92,7 @@ export function runPattern(file?: string) {
 
       for (const game of pairedGames(target, opponents, seeds)) {
         const { owner, pair, seed, startingPlayer, opponent } = game
-        const cacheKey = JSON.stringify([variant, opponent.id, seed, startingPlayer])
+        const cacheKey = JSON.stringify([variant, opponent.id, seed, owner, startingPlayer])
         let outcome = caches[index].get(cacheKey)
 
         if (!outcome) {
@@ -111,7 +111,7 @@ export function runPattern(file?: string) {
           caches[index].set(cacheKey, outcome)
           matches++
         }
-        outcomes.push({ seed, target: target.id, opponent: opponent.id, startingPlayer, ...outcome })
+        outcomes.push({ seed, target: target.id, opponent: opponent.id, owner, startingPlayer, ...outcome })
       }
     }
 
@@ -135,9 +135,9 @@ export function runPattern(file?: string) {
       byDeck[row.target] += gain
       if (row.actionsHash !== previous.actionsHash) changed++
       if (gain) {
-        const { target, opponent, seed, startingPlayer } = row
+        const { target, opponent, seed, owner, startingPlayer } = row
 
-        flips.push({ target, opponent, seed, startingPlayer, before: previous.points, after: row.points })
+        flips.push({ target, opponent, seed, owner, startingPlayer, before: previous.points, after: row.points })
       }
     }
 

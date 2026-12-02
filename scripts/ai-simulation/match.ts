@@ -1,3 +1,5 @@
+import { evaluatePosition } from '../../src/game/ai/evaluate.ts'
+import { friendlyAttack, tradeLossPenalty } from '../../src/game/ai/tempo.ts'
 import { AI_SETTINGS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
 import { strategyFor, type Strategy } from '../../src/game/ai/strategy.ts'
 import { createHash } from 'node:crypto'
@@ -9,6 +11,18 @@ import { createSimulationBattle } from '../../src/game/battle/setup.ts'
 import type { BattleAction, BattleResult, BattleState, PlayerIndex } from '../../src/game/battle/types.ts'
 import type { BattleDecks } from '../../src/game/decks/definition.ts'
 import { BATTLE_PHASE } from '../../src/constants/battle/rules.ts'
+
+export const TEMPO_PART = { ATTACK: 'friendly-attack', LOSS: 'trade-loss' } as const
+export type TempoPart = typeof TEMPO_PART[keyof typeof TEMPO_PART]
+
+const TEMPO_EVALUATORS: Record<TempoPart, typeof evaluatePosition> = {
+  [TEMPO_PART.ATTACK]: (state, owner, profile, weights) => evaluatePosition(state, owner, profile, weights, undefined, friendlyAttack),
+  [TEMPO_PART.LOSS]: (state, owner, profile, weights) => evaluatePosition(state, owner, profile, weights, undefined, tradeLossPenalty),
+}
+
+export function trialEvaluator(part?: TempoPart) {
+  return part ? TEMPO_EVALUATORS[part] : evaluatePosition
+}
 
 export const MAX_ACTIONS = 1500
 
@@ -23,6 +37,7 @@ export interface MatchSetup {
     owner: PlayerIndex
     weights: Partial<EvaluationWeights>
     search?: SearchPolicy
+    tempoPart?: TempoPart
     opponentSearch?: SearchPolicy
     profile?: Partial<Pick<Strategy, 'tempo' | 'swarm' | 'resource'>>
     previewLimit?: number
@@ -76,7 +91,7 @@ function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup
   const start = measure ? performance.now() : 0
   const player = state.players[owner]
   const action = overrides
-    ? chooseStandardAction(state, owner, activeWeights, budget, undefined, { ...strategyFor(player.strategyId ?? player.deckId), ...overrides })
+    ? chooseStandardAction(state, owner, activeWeights, budget, trialEvaluator(trial.tempoPart), { ...strategyFor(player.strategyId ?? player.deckId), ...overrides })
     : ACTION_STRATEGIES[search](state, owner, activeWeights, budget)
 
   measure?.(performance.now() - start, budget.used)

@@ -4,13 +4,12 @@ import { opponent } from '../battle/players.ts'
 import type { BattleState, PlayerIndex } from '../battle/types.ts'
 import { nextAttackPosition } from './directAttackPressure.ts'
 
-// Board attack left after the opponent's best single ordinary trade, using the public planning view.
-export function remainingBoardAttack(view: BattleState, owner: PlayerIndex) {
+export function friendlyAttack(view: BattleState, owner: PlayerIndex) {
+  return view.players[owner].board.reduce((sum, unit) => sum + (unit && unit.health > 0 ? Math.max(0, unit.attack) : 0), 0)
+}
+
+export function tradeLossPenalty(view: BattleState, owner: PlayerIndex) {
   const board = view.players[owner].board
-  const total = board.reduce((sum, unit) => sum + (unit && unit.health > 0 ? Math.max(0, unit.attack) : 0), 0)
-
-  if (!total) return 0
-
   const other = opponent(owner)
   const reply = nextAttackPosition(view, other)
   let largestLoss = 0
@@ -25,5 +24,11 @@ export function remainingBoardAttack(view: BattleState, owner: PlayerIndex) {
     if (attacker.attack >= target.health) largestLoss = target.attack
   }
 
-  return total - largestLoss
+  return -largestLoss
+}
+
+export function remainingBoardAttack(view: BattleState, owner: PlayerIndex) {
+  const total = friendlyAttack(view, owner)
+
+  return total ? total + tradeLossPenalty(view, owner) : 0
 }
