@@ -25,7 +25,6 @@ export const AI_SETTINGS = {
   // Hidden opposing cards carry no assumed combos or triggered effects in a preview.
   UNKNOWN_CARD: 'association-apprentice',
   WIN: 100_000,
-  LETHAL_ATTACK_FRACTION: 0.5,
   TOKEN_SETUP: 2,
   PROJECT_PRIORITY_MANA: 1,
   CORE_CARD: 0.35,

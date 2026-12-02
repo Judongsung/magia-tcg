@@ -8,6 +8,33 @@ import { attackActions } from '../src/game/battle/combat/combat.ts'
 import { registerHeroPower } from '../src/game/battle/hooks.ts'
 import { addUnit, scenario } from './scenario.mjs'
 
+test('표준 AI는 만화경에 막히는 거짓 킬각에서는 교환하고, 작은 선타로 처치할 수 있으면 순서대로 공격한다', () => {
+  const state = scenario('emp-recruit')
+  const [player, enemy] = state.players
+  const heavy = addUnit(state, 0, 'emp-recruit')
+  const threat = addUnit(state, 1, 'emp-recruit')
+
+  enemy.heroId = 'hero-hanna'
+  enemy.health = 5
+  registerHeroPower(state.hooks, 1, enemy.heroId)
+  player.powerUsed = true
+  player.hand = []
+  heavy.attack = 5
+  Object.assign(threat, { attack: 9, health: 5, maxHealth: 5 })
+
+  assert.equal(ACTION_STRATEGIES.standard(state, 0).target, threat.instanceId)
+  const light = addUnit(state, 0, 'emp-recruit')
+  const first = ACTION_STRATEGIES.standard(state, 0)
+
+  assert.deepEqual(first, { type: 'attack', attackerId: light.instanceId, target: 'hero' })
+  const next = applyBattleAction(state, 0, first)
+  const second = ACTION_STRATEGIES.standard(next, 0)
+
+  assert.equal(next.players[1].health, 5)
+  assert.deepEqual(second, { type: 'attack', attackerId: heavy.instanceId, target: 'hero' })
+  assert.equal(applyBattleAction(next, 0, second).result.winner, 0)
+})
+
 test('체력 1에서 다음 턴에도 냉각된 적과는 교환하지 않고, 냉각이 풀릴 적은 먼저 제거한다', () => {
   const state = scenario('emp-recruit')
   const player = state.players[0]

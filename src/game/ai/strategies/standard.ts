@@ -1,7 +1,6 @@
-import { opponent } from '../../battle/players.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { AI_SETTINGS as SCORE, type EvaluationWeights } from '../../../constants/battle/ai.ts'
-import { BATTLE_ACTION, BATTLE_PHASE, HERO_TARGET, BATTLE_FIELD } from '../../../constants/battle/rules.ts'
+import { BATTLE_ACTION, BATTLE_PHASE, BATTLE_FIELD } from '../../../constants/battle/rules.ts'
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { effectiveCardCost } from '../../battle/cardCost.ts'
@@ -47,21 +46,13 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   const groups = [...battleActionGroups(state, owner)].filter(group => actionGroupSize(group))
   const attacks = groups.flatMap(group => group.actions.filter(action => action.type === BATTLE_ACTION.ATTACK))
   const { view } = planningPosition(state, owner)
-  const winningAttack = holding.size ? winningHeroAttack(view, owner, attacks, holding, budget) : undefined
+  const winningAttack = winningHeroAttack(view, owner, attacks, holding, budget)
 
   if (winningAttack) return winningAttack
 
   const legal = groups.filter(({ actions: [action] }) => action.type !== BATTLE_ACTION.SURRENDER &&
     (action.type !== BATTLE_ACTION.ATTACK || !holding.has(action.attackerId)))
   const profile = profileOverride ?? strategyFor(own.strategyId ?? own.deckId)
-  const enemy = state.players[opponent(owner)]
-  const facePower = attacks.reduce((total, action) => {
-    if (action.type !== BATTLE_ACTION.ATTACK || action.target !== HERO_TARGET || holding.has(action.attackerId)) return total
-
-    const attacker = own.board.find(unit => unit?.instanceId === action.attackerId)!
-
-    return total + attacker.attack
-  }, 0)
   const candidates = shortlist(legal.filter(group => group.actions[0].type !== BATTLE_ACTION.END_TURN))
   const previews = [...battleActionGroups(view, owner)]
   let best = legal.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
@@ -73,9 +64,6 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
 
     let score = scoreAfterPlay(next, owner, profile, weights, evaluate, budget)
 
-    if (facePower >= enemy.health && action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET && !next.result) {
-      score += SCORE.WIN * SCORE.LETHAL_ATTACK_FRACTION
-    }
     if (action.type === BATTLE_ACTION.MANA_TOKEN && own.hand.some(entry => {
       const cost = effectiveCardCost(entry, cardsById.get(entry.cardId)!, state, owner)
 

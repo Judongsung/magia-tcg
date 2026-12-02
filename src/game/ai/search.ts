@@ -1,3 +1,5 @@
+import { heroCanPreventDamage } from '../battle/hooks.ts'
+import { opponent } from '../battle/players.ts'
 import { AI_SETTINGS as SCORE } from '../../constants/battle/ai.ts'
 import { BATTLE_ACTION, HERO_TARGET } from '../../constants/battle/rules.ts'
 import { CARD_TAG } from '../../constants/cards/definition.ts'
@@ -43,15 +45,27 @@ export function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions
   const ready = actions.flatMap(action =>
     action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET ? [action.attackerId] : [])
 
-  if (!ready.some(id => holding.has(id))) return
+  if (!ready.length) return
 
   const board = view.players[owner].board
   const attackers = board.filter((unit): unit is BattleUnit => unit !== null && ready.includes(unit.instanceId))
   const comboBonus = (unit: BattleUnit) => cardsById.get(unit.cardId)?.comboAttackBonus ?? 0
 
-  // Attack first with units that do not need a previous attack to gain their bonus.
+  const defender = opponent(owner)
+  const maxDamage = attackers.reduce((sum, unit) => sum + unit.attack + comboBonus(unit), 0)
+
+  if (maxDamage < view.players[defender].health && !ready.some(id => holding.has(id))) return
+  // Leave at least one preview for ordinary play if the proposed line fails.
+  if (budget && budget.limit - budget.used <= attackers.length) return
+
   attackers.sort((left, right) => comboBonus(left) - comboBonus(right) ||
     Number(holding.has(left.instanceId)) - Number(holding.has(right.instanceId)))
+  if (heroCanPreventDamage(view, defender)) {
+    const smallest = attackers.reduce((best, unit) => unit.attack < best.attack ? unit : best)
+
+    attackers.splice(attackers.indexOf(smallest), 1)
+    attackers.unshift(smallest)
+  }
 
   let position = view
   let first: BattleAction | undefined
