@@ -22,6 +22,7 @@ export const AI_SETTINGS = {
   ...EVALUATION_WEIGHTS,
   ACTION_DELAY_MS: 550,
   MAX_PREVIEWS: 128,
+  ORDINARY_PLAY_MIN_PREVIEWS: 1,
   TAUNT_CLEAR_MAX_ATTACKS: 2,
   TAUNT_CLEAR_MAX_PREVIEWS: 24,
   // Hidden opposing cards carry no assumed combos or triggered effects in a preview.

@@ -73,7 +73,7 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
     ? [...battleActionGroups(state, owner, action => action.type === BATTLE_ACTION.ATTACK)]
     : root.filter(group => group.actions[0].type === BATTLE_ACTION.ATTACK)
   const attacks = attackGroups.flatMap(group => group.actions)
-  const win = winningHeroAttack(view, owner, attacks, holding, budget)
+  const win = winningHeroAttack(view, owner, attacks, holding, budget, AI_SETTINGS.ORDINARY_PLAY_MIN_PREVIEWS)
 
   if (win) return win
 

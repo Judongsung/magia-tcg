@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { AI_SETTINGS, SEARCH_POLICY } from '../src/constants/battle/ai.ts'
 import { planningPosition } from '../src/game/ai/planning.ts'
+import { winningHeroAttack } from '../src/game/ai/search.ts'
 import { ACTION_STRATEGIES } from '../src/game/ai/strategies/index.ts'
 import { chooseStandardAction } from '../src/game/ai/strategies/standard.ts'
 import { winningAttackThroughTaunt } from '../src/game/ai/tauntLethal.ts'
@@ -60,6 +61,66 @@ test('예산 부족이나 도발의 보호막으로 처치를 확인할 수 없�
   assert.equal(budget.used, budget.limit)
   taunt.tags.push('shield')
   assert.equal(probe(state), undefined)
+})
+
+test('도발 제거와 영웅 공격에 정확히 필요한 프리뷰 두 회만 남아도 승리를 확인한다', () => {
+  const { state, first, second, taunt } = blockedAttack()
+  const budget = { used: 5, limit: 7 }
+
+  state.players[0].board[state.players[0].board.indexOf(second)] = null
+  taunt.health = 1
+  assert.equal(probe(state, { used: 6, limit: 7 }), undefined)
+  assert.deepEqual(probe(state, budget), { type: 'attack', attackerId: first.instanceId, target: taunt.instanceId })
+  assert.equal(budget.used, budget.limit)
+})
+
+test('공격 보류 하수인의 비치명 공격은 프리뷰를 쓰지 않고 최초 탐색의 일반 행동 예산을 보존한다', () => {
+  const state = scenario('emp-recruit')
+  const unit = addUnit(state, 0, 'principia-mana-absorber')
+  const ampleBudget = { used: 0, limit: AI_SETTINGS.MAX_PREVIEWS }
+  const budget = { used: 2, limit: 3 }
+  const ready = attackActions(state, 0)
+  const holding = new Set([unit.instanceId])
+
+  assert.equal(winningHeroAttack(state, 0, ready, holding, ampleBudget), undefined)
+  assert.equal(ampleBudget.used, 0)
+
+  state.players[1].health = unit.attack
+  assert.equal(winningHeroAttack(state, 0, ready, holding, budget, AI_SETTINGS.ORDINARY_PLAY_MIN_PREVIEWS), undefined)
+  assert.equal(budget.used, 2)
+  assert.deepEqual(winningHeroAttack(state, 0, ready, holding, budget),
+    { type: 'attack', attackerId: unit.instanceId, target: 'hero' })
+  assert.equal(budget.used, 3)
+})
+
+test('일반 하수인이 게헨나의 마지막 공격을 할 수 있으면 그 한 수로 특수 승리를 검증한다', () => {
+  const state = scenario('emp-recruit')
+  const ally = addUnit(state, 0, 'emp-recruit')
+  const carrier = addUnit(state, 0, 'emp-recruit')
+  const weapon = { cardId: 'neutral-golden-sword-gehenna', instanceId: state.nextInstanceId++, heroAttackCount: 1 }
+  const budget = { used: 0, limit: 1 }
+  const holding = new Set()
+
+  carrier.equipment = [weapon]
+  const ready = attackActions(state, 0)
+
+  assert.equal(winningHeroAttack(state, 0, ready, holding, budget), undefined)
+  assert.equal(budget.used, 0)
+  weapon.heroAttackCount++
+  carrier.attacked = true
+  assert.equal(winningHeroAttack(state, 0, attackActions(state, 0), holding, budget), undefined)
+  assert.equal(budget.used, 0)
+
+  carrier.attacked = false
+  const expected = { type: 'attack', attackerId: carrier.instanceId, target: 'hero' }
+  const action = winningHeroAttack(state, 0, ready, holding, budget)
+
+  assert.deepEqual(action, expected)
+  assert.equal(budget.used, 1)
+  assert.deepEqual(ACTION_STRATEGIES[SEARCH_POLICY.TAUNT_FINISH](state, 0), expected)
+  assert.deepEqual(applyBattleAction(state, 0, action).result, { winner: 0, reason: 'gehenna-victory' })
+  assert.equal(weapon.heroAttackCount, 2)
+  assert.equal(ally.attacked, false)
 })
 
 test('결합 빔이 남은 예산으로 도발 제거 후 같은 턴의 처치를 완성한다', () => {

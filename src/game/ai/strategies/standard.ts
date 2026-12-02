@@ -60,7 +60,7 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   const groups = [...battleActionGroups(state, owner)].filter(group => actionGroupSize(group))
   const attacks = groups.flatMap(group => group.actions.filter(action => action.type === BATTLE_ACTION.ATTACK))
   const { view } = planningPosition(state, owner)
-  const winningAttack = winningHeroAttack(view, owner, attacks, holding, budget)
+  const winningAttack = winningHeroAttack(view, owner, attacks, holding, budget, SCORE.ORDINARY_PLAY_MIN_PREVIEWS)
 
   if (winningAttack) return winningAttack
 

@@ -1,4 +1,5 @@
 import { heroCanPreventDamage } from '../battle/hooks.ts'
+import { heroAttackVictoryProgress } from '../battle/combat/combat.ts'
 import { opponent } from '../battle/players.ts'
 import { AI_SETTINGS as SCORE } from '../../constants/battle/ai.ts'
 import { BATTLE_ACTION, HERO_TARGET } from '../../constants/battle/rules.ts'
@@ -41,22 +42,24 @@ export function holdsPosition(unit: BattleUnit) {
     card.effects.some(effect => effect.trigger !== undefined && DEFENDER_TRIGGERS.has(effect.trigger))
 }
 
-export function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions: BattleAction[], holding: Set<number>, budget?: PreviewBudget) {
+export function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions: BattleAction[], holding: Set<number>,
+  budget?: PreviewBudget, reservedPreviews = 0) {
   const ready = actions.flatMap(action =>
     action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET ? [action.attackerId] : [])
 
   if (!ready.length) return
 
   const board = view.players[owner].board
-  const attackers = board.filter((unit): unit is BattleUnit => unit !== null && ready.includes(unit.instanceId))
+  const available = board.filter((unit): unit is BattleUnit => unit !== null && ready.includes(unit.instanceId))
+  const finisher = available.find(unit => heroAttackVictoryProgress(unit)?.winsOnNextAttack)
+  const attackers = finisher ? [finisher] : available
   const comboBonus = (unit: BattleUnit) => cardsById.get(unit.cardId)?.comboAttackBonus ?? 0
 
   const defender = opponent(owner)
   const maxDamage = attackers.reduce((sum, unit) => sum + unit.attack + comboBonus(unit), 0)
 
-  if (maxDamage < view.players[defender].health && !ready.some(id => holding.has(id))) return
-  // Leave at least one preview for ordinary play if the proposed line fails.
-  if (budget && budget.limit - budget.used <= attackers.length) return
+  if (!finisher && maxDamage < view.players[defender].health) return
+  if (budget && budget.limit - budget.used - reservedPreviews < attackers.length) return
 
   attackers.sort((left, right) => comboBonus(left) - comboBonus(right) ||
     Number(holding.has(left.instanceId)) - Number(holding.has(right.instanceId)))
@@ -73,7 +76,6 @@ export function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions
   for (const unit of attackers) {
     const action: BattleAction = { type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: HERO_TARGET }
 
-    if (budget && budget.used >= budget.limit) break
     if (budget) budget.used++
 
     const preview = previewBattleAction(position, owner, position.randomState, action)

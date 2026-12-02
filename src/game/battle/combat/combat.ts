@@ -93,6 +93,18 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
   state.actionSteps.unshift({ kind: RESOLUTION_STEP.COMBAT_DAMAGE, owner, attackerId, target, comboBonus, defenderOwner })
 }
 
+export function heroAttackVictoryProgress(unit: BattleUnit) {
+  for (const weapon of unit.equipment ?? []) {
+    const goal = cardsById.get(weapon.cardId)?.heroAttackWinGoal
+
+    if (!goal) continue
+
+    const nextCount = (weapon.heroAttackCount ?? 0) + 1
+
+    return { weapon, nextCount, winsOnNextAttack: nextCount >= goal }
+  }
+}
+
 export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, comboBonus: number, defenderOwner = opponent(owner)) {
   const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
   const defender = state.players[defenderOwner].board.find(unit => unit?.instanceId === target)
@@ -109,11 +121,11 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   if (attacker.tags.includes(COMBAT_TAGS.LIFESTEAL)) healHero(state, owner, dealt, cardSubject(owner, attacker))
   if (defender && !rose) dealDamage(state, defenderOwner, defender.instanceId, attackerId, retaliation, DAMAGE_KIND.COMBAT)
   if (target === HERO_TARGET) {
-    const weapon = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.heroAttackWinGoal)
+    const progress = heroAttackVictoryProgress(attacker)
 
-    if (weapon) {
-      weapon.heroAttackCount = (weapon.heroAttackCount ?? 0) + 1
-      if (weapon.heroAttackCount >= cardsById.get(weapon.cardId)!.heroAttackWinGoal!) {
+    if (progress) {
+      progress.weapon.heroAttackCount = progress.nextCount
+      if (progress.winsOnNextAttack) {
         state.phase = BATTLE_PHASE.FINISHED
         state.result = { winner: owner, reason: BATTLE_END_REASON.GEHENNA }
       }
