@@ -85,7 +85,7 @@ test('단서 기록의 발견 선택을 사용 행동과 같은 깊이에서 해
   assert.ok(visits.some(entry => entry.first.type === 'cast' && entry.move.type === 'end-turn' && entry.depth === 1))
 })
 
-test('상대 죽음 효과의 자리 선택은 미완료 경계로 남겨 내 턴 종료 경로와 구분한다', () => {
+test('상대 죽음 효과의 자리를 선택하는 동안은 미완료이며, 선택이 끝난 뒤 내 턴 종료까지 탐색한다', () => {
   const state = scenario('emp-recruit')
   const attacker = addUnit(state, 0, 'emp-recruit')
   const defender = addUnit(state, 1, 'seria-funeral-cocoon')
@@ -97,9 +97,8 @@ test('상대 죽음 효과의 자리 선택은 미완료 경계로 남겨 내 �
   const { visits } = inspect(state, SEARCH_POLICY.FOLLOWUPS)
   const exchange = visits.filter(entry => entry.first.type === 'attack' && entry.first.target === defender.instanceId)
 
-  assert.ok(exchange.length)
-  assert.ok(exchange.every(entry => entry.leaf === 'interrupted'))
-  assert.ok(visits.some(entry => entry.move.type === 'end-turn' && entry.leaf === 'complete'))
+  assert.ok(exchange.some(entry => entry.move === entry.first && entry.leaf === 'interrupted'))
+  assert.ok(exchange.some(entry => entry.move.type === 'end-turn' && entry.leaf === 'complete'))
 })
 
 test('만화경을 소형 공격으로 소모하고 큰 공격까지 연결한 완료 경로를 평가한다', () => {

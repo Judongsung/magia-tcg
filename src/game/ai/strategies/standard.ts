@@ -4,7 +4,7 @@ import { BATTLE_ACTION, BATTLE_PHASE, BATTLE_FIELD } from '../../../constants/ba
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { effectiveCardCost } from '../../battle/cardCost.ts'
-import { actionAt, actionGroupSize, battleActionGroups } from '../../battle/actions.ts'
+import { actionAt, actionGroupSize, battleActionGroups, type BattleActionGroup } from '../../battle/actions.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../battle/types.ts'
 import { evaluatePosition } from '../evaluate.ts'
 import { chooseMulligan } from '../mulligan.ts'
@@ -14,7 +14,19 @@ import { decisionOwner, holdsPosition, searchPreviews, shortlist, winningHeroAtt
 
 export { decisionOwner } from '../search.ts'
 
-function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights, evaluate: typeof evaluatePosition, budget?: PreviewBudget) {
+function tokenFollowups(state: BattleState, owner: PlayerIndex, before: BattleActionGroup[]) {
+  const available = before.filter(group => actionGroupSize(group)).map(group => group.actions[0])
+  const availableCards = new Set(available.flatMap(action => BATTLE_FIELD.INSTANCE_ID in action ? [action.instanceId] : []))
+  const powerAvailable = available.some(action => action.type === BATTLE_ACTION.POWER)
+
+  return [...battleActionGroups(state, owner, action => {
+    if (action.type === BATTLE_ACTION.POWER) return !powerAvailable
+
+    return BATTLE_FIELD.INSTANCE_ID in action && !availableCards.has(action.instanceId)
+  })].filter(group => actionGroupSize(group))
+}
+
+function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights, evaluate: typeof evaluatePosition, budget: PreviewBudget) {
   const choice = state.pendingChoice
 
   if (choice?.owner !== owner || !(choice.committedPlay ||
@@ -30,10 +42,11 @@ function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strateg
     best = Math.max(best, evaluate(next, owner, profile, weights))
   }
 
-  return budget && best === -Infinity ? evaluate(state, owner, profile, weights) : best
+  return best === -Infinity ? evaluate(state, owner, profile, weights) : best
 }
 
-export function chooseStandardAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = SCORE, budget?: PreviewBudget,
+export function chooseStandardAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = SCORE,
+  budget: PreviewBudget = { limit: SCORE.MAX_PREVIEWS, used: 0 },
   evaluate = evaluatePosition, profileOverride?: Strategy): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) {
@@ -53,22 +66,37 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   const legal = groups.filter(({ actions: [action] }) => action.type !== BATTLE_ACTION.SURRENDER &&
     (action.type !== BATTLE_ACTION.ATTACK || !holding.has(action.attackerId)))
   const profile = profileOverride ?? strategyFor(own.strategyId ?? own.deckId)
-  const candidates = shortlist(legal.filter(group => group.actions[0].type !== BATTLE_ACTION.END_TURN))
   const previews = [...battleActionGroups(view, owner)]
   let best = legal.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
-  let bestScore = best ? evaluate(view, owner, profile, weights) : -Infinity
+  const ended = best && searchPreviews(view, owner, [best], previews, budget).next().value?.next
+
+  if (ended?.result?.winner === owner) return best
+
+  const candidates = shortlist(legal.filter(group => group.actions[0].type !== BATTLE_ACTION.END_TURN), budget.limit - budget.used)
+  let remainingCandidates = candidates.length
+  let bestScore = best ? evaluate(ended ?? view, owner, profile, weights) : -Infinity
   let openingProject: { action: BattleAction; score: number } | undefined
 
   for (const { action, next } of searchPreviews(view, owner, candidates, previews, budget)) {
     if (next.result?.winner === owner) return action
 
-    let score = scoreAfterPlay(next, owner, profile, weights, evaluate, budget)
+    // Reserve a first preview for each remaining root action before exploring this action's continuations.
+    remainingCandidates--
+    const extra = { used: 0, limit: Math.max(0, budget.limit - budget.used - remainingCandidates) }
+    let score = scoreAfterPlay(next, owner, profile, weights, evaluate, extra)
 
-    if (action.type === BATTLE_ACTION.MANA_TOKEN && own.hand.some(entry => {
-      const cost = effectiveCardCost(entry, cardsById.get(entry.cardId)!, state, owner)
+    if (action.type === BATTLE_ACTION.MANA_TOKEN && !next.result) {
+      const unlocked = tokenFollowups(next, owner, previews)
 
-      return cost > own.mana && cost <= next.players[owner].mana
-    })) score += SCORE.TOKEN_SETUP
+      for (const { next: outcome } of searchPreviews(next, owner, shortlist(unlocked, extra.limit), unlocked, extra)) {
+        if (outcome.result?.winner === owner) {
+          budget.used += extra.used
+          return action
+        }
+        score = Math.max(score, scoreAfterPlay(outcome, owner, profile, weights, evaluate, extra))
+      }
+    }
+    budget.used += extra.used
     if (BATTLE_FIELD.INSTANCE_ID in action) {
       const entry = own.hand.find(card => card.instanceId === action.instanceId)
 

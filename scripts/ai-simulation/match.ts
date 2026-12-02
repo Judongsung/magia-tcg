@@ -83,7 +83,7 @@ function trialDecision(state: BattleState, owner: PlayerIndex, trial: MatchSetup
 
   if (overrides && search !== SEARCH_POLICY.STANDARD) throw new Error('Profile trials require standard search')
 
-  // Older logs used unbudgeted standard play on the opposing side.
+  // Logs without an explicit opponent policy use the standard gameplay defaults.
   if (!search) return chooseStandardAction(state, owner, activeWeights)
 
   const budget = { limit: trial.previewLimit ?? AI_SETTINGS.MAX_PREVIEWS, used: 0 }

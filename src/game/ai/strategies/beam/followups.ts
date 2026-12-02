@@ -13,7 +13,9 @@ export function followupRules(grouped: boolean) {
     },
     leaf(next: BattleState, action: BattleAction, turn: number, owner: PlayerIndex): Leaf {
       if (next.result || next.turn !== turn) return LEAF.COMPLETE
-      if (decisionOwner(next) !== owner) return grouped ? LEAF.INTERRUPTED : LEAF.COMPLETE
+      if (decisionOwner(next) !== owner) {
+        return grouped && (next.pendingChoice || next.pendingSummon) ? LEAF.INTERRUPTED : LEAF.COMPLETE
+      }
       if (action.type === BATTLE_ACTION.END_TURN && !(grouped && (next.pendingChoice || next.pendingSummon))) return LEAF.COMPLETE
 
       return LEAF.OPEN

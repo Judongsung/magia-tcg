@@ -11,6 +11,7 @@ import { BEAM_POLICIES, type BeamPolicy } from './policies.ts'
 import { LEAF, type Leaf } from './followups.ts'
 import { handUnlockValue } from './unlocks.ts'
 import { publicReplyPenalty } from './reply.ts'
+import { resolveOpponentChoices } from './opponentChoices.ts'
 import { directAttackPressure } from '../../directAttackPressure.ts'
 
 type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: Leaf, score: number) => void
@@ -20,6 +21,7 @@ interface Branch {
   state: BattleState
   first?: BattleAction
   score: number
+  sampledReply?: boolean
 }
 
 function selectableGroups(state: BattleState, owner: PlayerIndex) {
@@ -119,15 +121,32 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
 
         const first = branch.first ?? action
         const depth = branch.depth + followups.cost(position, action)
-        const child = { state: next, first, depth, score: score(next) }
-        const leaf = followups.leaf(next, action, state.turn, owner)
+        const child: Branch = { state: next, first, depth, score: score(next), sampledReply: branch.sampledReply }
+        let leaf = followups.leaf(next, action, state.turn, owner)
 
         visit?.(first, action, depth, leaf, child.score)
-        if (next.result?.winner === owner) return first
+        if (!branch.sampledReply && next.result?.winner === owner) return first
         if (leaf === LEAF.INTERRUPTED) {
-          // A response belonging to the other player is an unresolved leaf, not a completed turn.
-          if (!partial || child.score > partial.score) partial = child
-        } else if (leaf === LEAF.COMPLETE) {
+          const remaining = ownBudget.limit - ownBudget.used
+          const replies = { limit: Math.ceil(remaining * BEAM_SETTINGS.FORCED_REPLY_BUDGET_SHARE), used: 0 }
+          const resolved = resolveOpponentChoices(next, owner, state.turn, replies, score)
+
+          ownBudget.used += replies.used
+          budget.used = ownBudget.used
+          if (!branch.sampledReply && resolved.forcedWin) return first
+          if (!resolved.state) {
+            if (!partial || child.score > partial.score) partial = child
+            continue
+          }
+
+          // Resume from the least favorable observed response. A win on that one line is an estimate.
+          child.sampledReply = true
+          child.state = resolved.state
+          child.score = score(resolved.state)
+          leaf = resolved.state.result || resolved.state.turn !== state.turn || decisionOwner(resolved.state) !== owner
+            ? LEAF.COMPLETE : LEAF.OPEN
+        }
+        if (leaf === LEAF.COMPLETE) {
           if (!finished || child.score > finished.score) finished = child
           if (reserve) {
             const previous = finalists.findIndex(branch => branch.first === first)

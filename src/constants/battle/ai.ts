@@ -25,7 +25,6 @@ export const AI_SETTINGS = {
   // Hidden opposing cards carry no assumed combos or triggered effects in a preview.
   UNKNOWN_CARD: 'association-apprentice',
   WIN: 100_000,
-  TOKEN_SETUP: 2,
   PROJECT_PRIORITY_MANA: 1,
   CORE_CARD: 0.35,
 } as const
@@ -35,6 +34,7 @@ export type SearchPolicy = typeof SEARCH_POLICY[keyof typeof SEARCH_POLICY]
 
 export const BEAM_SETTINGS = {
   WIDTH: 4, DEPTH: 3, REPLY_FINALISTS: 2, REPLY_PREVIEWS: 12, REPLY_BUDGET_SHARE: 0.25, UNLOCK_VALUE: 1,
+  FORCED_REPLY_BUDGET_SHARE: 0.625,
 } as const
 
 export const MULLIGAN_SCORE = {
