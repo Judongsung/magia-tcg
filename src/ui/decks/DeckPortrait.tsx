@@ -1,5 +1,6 @@
 import { DeckHeroArt } from './DeckHeroArt.tsx'
 import { deckName } from './deckName.ts'
+import type { ReactNode } from 'react'
 import type { BattleDeck, DeckDefinition } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import './deck-portrait.css'
@@ -10,12 +11,14 @@ interface DeckPortraitProps {
   sideLabel: string
   selected: boolean
   onInspect: () => void
+  children?: ReactNode
 }
 
-export function DeckPortrait({ deck, text, sideLabel, selected, onInspect }: DeckPortraitProps) {
+export function DeckPortrait({ deck, text, sideLabel, selected, onInspect, children }: DeckPortraitProps) {
   return <section className="deck-portrait" aria-label={sideLabel}>
     <DeckPortraitFace deck={deck} text={text} inspection={{ sideLabel, selected, onInspect }} />
     <h2>{deckName(deck, text)}</h2>
+    {children}
   </section>
 }
 

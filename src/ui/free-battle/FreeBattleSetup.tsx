@@ -121,12 +121,11 @@ export function FreeBattleSetup({ text: baseText, heading, onBackToTitle, onStar
     }
   }
 
-  function openDeckPicker() {
-    if (!current) return
+  function openDeckPicker(slot: Side, deck: DeckDefinition) {
+    const group = slot === DECK_SIDE.PLAYER ? DECK_GROUP.PRESET : deck.difficulty
 
-    if (isUserDeck(current)) setGroup(DECK_GROUP.USER)
-    else setGroup(side === DECK_SIDE.PLAYER ? DECK_GROUP.PRESET : current.difficulty)
-
+    setSide(slot)
+    setGroup(isUserDeck(deck) ? DECK_GROUP.USER : group)
     setScreen(SETUP_VIEW.PICK)
   }
 
@@ -173,7 +172,7 @@ export function FreeBattleSetup({ text: baseText, heading, onBackToTitle, onStar
             setDraft(createUserDeck(hero, labels.newDeckName.replace('{hero}', text.heroes[hero.id].name)))} />
             : <p role="status">{labels.noWorkshopHeroes}</p>}
         </> : picking && current ? <>
-          <h3 className="free-battle__picker-title">{labels[side]} · {labels.change}</h3>
+          <h3 className="free-battle__picker-title">{labels[side]} · {labels.selectDeck}</h3>
           <FilterTabs<DeckGroup> label={labels.deckGroup} selected={group} onSelect={setGroup}
             options={[...presetTabs, { id: DECK_GROUP.USER, name: labels.userDecks }]} />
           <DeckPicker key={group} currentId={current.id} text={text} onAdd={choosingUserDeck ? () => setScreen(SETUP_VIEW.HERO) : undefined}
@@ -185,20 +184,25 @@ export function FreeBattleSetup({ text: baseText, heading, onBackToTitle, onStar
             }))} />
         </> : chosen.player && chosen.opponent ? (
           <div className="free-battle__portraits">
-            {DECK_SIDES.map(slot => chosen[slot] && (
-              <DeckPortrait key={slot} deck={chosen[slot]} text={text} sideLabel={labels[slot]}
-                selected={side === slot} onInspect={() => setSide(slot)} />
-            ))}
+            {DECK_SIDES.map(slot => {
+              const deck = chosen[slot]
+
+              if (!deck) return null
+
+              return <DeckPortrait key={slot} deck={deck} text={text} sideLabel={labels[slot]}
+                selected={side === slot} onInspect={() => setSide(slot)}>
+                <button type="button" className="menu-button free-battle__deck-choice"
+                  aria-label={`${labels[slot]} · ${labels.selectDeck}`} onClick={() => openDeckPicker(slot, deck)}>
+                  {labels.selectDeck}
+                </button>
+              </DeckPortrait>
+            })}
             <span className="free-battle__versus" aria-hidden="true">{labels.versus}</span>
           </div>
         ) : <p>{labels.noDecks}</p>}
         {matching && player && opponent && !matchDecks && <p className="free-battle__deck-notice" role="status">
           {playerHero && opponentHero ? labels.incompleteDecks : labels.unavailableDeckHero}
         </p>}
-        {matching && <button className="menu-button free-battle__start" type="button" disabled={!matchDecks}
-          onClick={() => { if (matchDecks) onStart(matchDecks, battleCards) }}>
-          {text.battle.startFromOpening}
-        </button>}
       </div>
       <div className="free-battle__rail">
         {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} definitions={definitions}
@@ -208,8 +212,8 @@ export function FreeBattleSetup({ text: baseText, heading, onBackToTitle, onStar
           <button type="button" className="menu-button" disabled={!editable}
             onClick={() => { if (editable) setDraft(current) }}>{labels.edit}</button>
         ) : (
-          <button type="button" className="menu-button" disabled={!current} onClick={openDeckPicker}>
-            {labels.change}
+          <button type="button" className="menu-button" disabled={!matchDecks} onClick={() => { if (matchDecks) onStart(matchDecks, battleCards) }}>
+            {labels.startMatch}
           </button>
         )}
         <button type="button" className="menu-button" disabled={matching}

@@ -67,7 +67,7 @@ export interface GameText {
     chapters: Record<string, { title: string; subtitle: string; steps: Record<string, { title: string; text: string; hint: string }> }>
   }
   freeBattle: {
-    player: string; opponent: string; change: string; edit: string; viewCards: string
+    player: string; opponent: string; selectDeck: string; startMatch: string; edit: string; viewCards: string
     presets: string; userDecks: string; deckGroup: string; reorder: string; addDeck: string
     official: string; noWorkshopHeroes: string
     chooseHero: string; deckName: string; newDeckName: string; editedDeckName: string
