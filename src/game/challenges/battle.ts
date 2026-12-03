@@ -14,13 +14,16 @@ function resolveOwner<T extends { owner: ChallengeSide }>({ owner, ...entry }: T
   return { ...entry, owner: playerIndex(owner) }
 }
 
-export function prepareChallenge(challenge: ChallengeDefinition, playerDeck: BattleDeck) {
+export function challengeOpponentDeck(challenge: ChallengeDefinition) {
   const preset = decks.find(deck => deck.id === challenge.opponentDeckId)
 
   if (!preset) throw new Error(`Unknown opponent deck for ${challenge.id}: ${challenge.opponentDeckId}`)
 
-  const opponent = { ...preset, id: challenge.id, heroId: challenge.opponentHeroId, strategyId: preset.strategyId ?? preset.id }
-  const pair: BattleDecks = [playerDeck, opponent]
+  return { ...preset, id: challenge.id, heroId: challenge.opponentHeroId, strategyId: preset.strategyId ?? preset.id }
+}
+
+export function prepareChallenge(challenge: ChallengeDefinition, playerDeck: BattleDeck) {
+  const pair: BattleDecks = [playerDeck, challengeOpponentDeck(challenge)]
   const hiddenHealthOwner = challenge.hiddenHealthOwner === undefined ? undefined : playerIndex(challenge.hiddenHealthOwner)
 
   function createInitial(options?: BattleOptions) {

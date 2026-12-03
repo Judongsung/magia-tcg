@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { DECK_MODE } from './constants/decks.ts'
+import { CHALLENGE_MODE, PLAYER_INDEX } from './constants/battle/rules.ts'
 import { SAMPLE_SCENE, type SampleScene } from './constants/battle/samples.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from './constants/workshop.ts'
 import { DEVELOPMENT_HISTORY } from './constants/development.ts'
@@ -8,6 +9,7 @@ import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
 import { registerBattleCards } from './data/cards/index.ts'
 import type { IncludedWorkshopCards } from './data/workshop/includedCards.ts'
 import type { BattleDecks } from './game/decks/definition.ts'
+import type { prepareChallenge } from './game/challenges/battle.ts'
 import { getGameText } from './locales/index.ts'
 import type { GameText } from './locales/types.ts'
 import { TitleScreen } from './ui/title/TitleScreen.tsx'
@@ -30,6 +32,7 @@ const WORKSHOP_MENU = 'menu'
 
 type BattleSession =
   | { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks; text: GameText; unregisterCards: () => void }
+  | { mode: typeof CHALLENGE_MODE; challenge: ReturnType<typeof prepareChallenge>; text: GameText; unregisterCards: () => void }
   | { mode: typeof SESSION_MODE.SAMPLE; scene: SampleScene }
 
 export default function App() {
@@ -88,8 +91,14 @@ export default function App() {
       window.history.replaceState(null, '', url)
     }
 
-    if (battle?.mode === SESSION_MODE.MATCH) battle.unregisterCards()
+    if (battle && battle.mode !== SESSION_MODE.SAMPLE) battle.unregisterCards()
     setBattle(null)
+  }
+
+  function startChallenge(challenge: ReturnType<typeof prepareChallenge>, cards: IncludedWorkshopCards) {
+    const unregisterCards = registerBattleCards(cards.customCards)
+
+    setBattle({ mode: CHALLENGE_MODE, challenge, text: cards.text, unregisterCards })
   }
 
   function leaveWorkshop(next: typeof WORKSHOP_MENU | null) {
@@ -118,6 +127,17 @@ export default function App() {
     </Suspense>
   }
 
+  if (battle?.mode === CHALLENGE_MODE) {
+    const { decks, createInitial, hiddenHealthOwner } = battle.challenge
+    const challengeId = decks[PLAYER_INDEX.OPPONENT].id
+
+    return <Suspense fallback={<p role="status">{text.title.challenge}</p>}>
+      <BattleScreen decks={decks} createInitial={createInitial} hiddenHealthOwner={hiddenHealthOwner} text={battle.text}
+        heading={text.title.challenge} subtitle={text.decks[challengeId].name} onBack={leaveBoard}
+        historyContext={{ mode: CHALLENGE_MODE, challengeId }} />
+    </Suspense>
+  }
+
   if (adventuring) {
     return <Suspense fallback={<p role="status">{text.title.roguelike}</p>}>
       <AdventureScreen text={text} initialCheckpoint={adventureSave.checkpoint} notice={adventureNotice}
@@ -139,7 +159,7 @@ export default function App() {
     </Suspense>
   }
 
-  return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onStart={startFreeBattle}
+  return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onStart={startFreeBattle} onChallenge={startChallenge}
     hasAdventureSave={Boolean(adventureSave.checkpoint)} adventureNotice={adventureNotice} onRestartAdventure={restartAdventure}
     openWorkshopMenu={workshop === WORKSHOP_MENU} onWorkshop={setWorkshop}
     onDevelopment={openDevelopment}

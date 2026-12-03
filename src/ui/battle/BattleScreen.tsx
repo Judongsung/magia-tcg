@@ -44,8 +44,9 @@ import './battle-screen.css'
 
 type BattleHoverTarget = (CardHoverTarget & { concealedCost?: never }) | { anchor: HTMLElement; concealedCost: number }
 
-export function BattleScreen({ decks, createInitial, text, onBack, training, subtitle, headerContent, historyContext, resultNotice, onResult, onFinish, hiddenHealthOwner }: {
+export function BattleScreen({ decks, createInitial, text, onBack, training, heading, subtitle, headerContent, historyContext, resultNotice, onResult, onFinish, hiddenHealthOwner }: {
   decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
+  heading?: string
   subtitle?: string
   headerContent?: ReactNode
   historyContext?: BattleHistoryContext
@@ -192,7 +193,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   return <BattleCardViewContext value={{ viewCard, hiddenHealthOwner }}><CardProgressContext value={progress}><main className="arena" {...drag.bindings} data-dragging={drag.dragging}
     style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms' } as CSSProperties}>
     <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
-      <h1>{training ? text.title.tutorial : DECK_FIELD.MODE in decks[0] ? text.title.roguelike : text.title.freeBattle}</h1>
+      <h1>{heading ?? (training ? text.title.tutorial : DECK_FIELD.MODE in decks[0] ? text.title.roguelike : text.title.freeBattle)}</h1>
       {(training || subtitle) && <span>{training?.title ?? subtitle}</span>}</div>
       {headerContent && <div className="arena-top__content">{headerContent}</div>}
       <nav>{state.phase !== BATTLE_PHASE.MULLIGAN && autoWin}

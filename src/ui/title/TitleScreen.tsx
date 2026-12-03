@@ -5,6 +5,7 @@ import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import type { IncludedWorkshopCards } from '../../data/workshop/includedCards.ts'
 import type { TutorialChapter } from '../../data/tutorial/chapters.ts'
 import type { BattleDecks } from '../../game/decks/definition.ts'
+import type { prepareChallenge } from '../../game/challenges/battle.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
 import { TitlePanel } from './TitlePanel.tsx'
@@ -14,7 +15,8 @@ import { AssetImage } from '../shared/artwork/AssetImage.tsx'
 import { TutorialMenu } from '../tutorial/TutorialMenu.tsx'
 import './title.css'
 
-const FreeBattleSetup = lazy(() => import('../free-battle/FreeBattleSetup.tsx').then(module => ({ default: module.FreeBattleSetup })))
+const BattleSetup = lazy(() => import('../decks/BattleSetup.tsx').then(module => ({ default: module.BattleSetup })))
+const ChallengeSetup = lazy(() => import('../challenge/ChallengeSetup.tsx'))
 const TutorialScreen = lazy(() => import('../tutorial/TutorialScreen.tsx'))
 const OpponentDeckBrowser = import.meta.env.DEV ? lazy(() => import('../development/OpponentDeckBrowser.tsx')) : null
 const DevelopmentMenu = import.meta.env.DEV ? lazy(() => import('../development/DevelopmentMenu.tsx')) : null
@@ -41,6 +43,7 @@ function pickBackground() {
 interface TitleScreenProps {
   locale: GameText
   onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
+  onChallenge: (challenge: ReturnType<typeof prepareChallenge>, cards: IncludedWorkshopCards) => void
   onAdventure: () => void
   hasAdventureSave: boolean
   adventureNotice?: string
@@ -56,7 +59,7 @@ type TutorialView =
   | { chapter?: never; completed?: TutorialChapter }
 
 export function TitleScreen({
-  locale, onAdventure, hasAdventureSave, adventureNotice, onRestartAdventure, onStart,
+  locale, onAdventure, hasAdventureSave, adventureNotice, onRestartAdventure, onStart, onChallenge,
   openWorkshopMenu, onWorkshop, onCloseWorkshopMenu, onDevelopment,
 }: TitleScreenProps) {
   const text = locale.title
@@ -193,7 +196,9 @@ export function TitleScreen({
       <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"
         onClose={() => setBattleMode(null)} ref={element => { panels.current.freeBattle = element }}>
         {battleMode && <Suspense fallback={<h2 id="heading-freeBattle">{text[battleMode]}</h2>}>
-          <FreeBattleSetup heading={text[battleMode]} text={locale} onStart={onStart} onBackToTitle={returnToTitle} />
+          {battleMode === TITLE_MENU.CHALLENGE
+            ? <ChallengeSetup text={locale} onStart={onChallenge} onBackToTitle={returnToTitle} />
+            : <BattleSetup heading={text.freeBattle} text={locale} onStart={onStart} onBackToTitle={returnToTitle} />}
         </Suspense>}
       </TitlePanel>
     </main>

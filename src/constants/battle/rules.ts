@@ -1,3 +1,5 @@
+export const CHALLENGE_MODE = 'challenge'
+
 export const BATTLE_FIELD = {
   INSTANCE_ID: 'instanceId',
   ATTACKER_ID: 'attackerId',

@@ -1,3 +1,8 @@
+export const DECK_SELECTION_KEY = {
+  FREE_BATTLE: 'magia-tcg.free-battle.deck-selection',
+  CHALLENGE: 'magia-tcg.challenge.deck-selection',
+} as const
+
 export const DECK_FIELD = {
   MODE: 'mode',
   USER_NAME: 'userName',

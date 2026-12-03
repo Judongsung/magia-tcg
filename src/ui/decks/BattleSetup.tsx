@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { DECK_DIFFICULTY, DECK_MODE } from '../../constants/decks.ts'
+import { DECK_DIFFICULTY, DECK_MODE, DECK_SELECTION_KEY } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { findHero } from '../../data/heroes/index.ts'
 import { factionOrder, playableHeroesByFaction, workshopHeroesByFaction } from '../shared/factionOrder.ts'
 import { loadDeckLibrary, saveUserDeck, saveUserDeckOrder } from '../../data/decks/edits.ts'
-import { loadDeckSelection, saveDeckSelection, type FreeBattleDeckSelection } from '../../data/decks/selection.ts'
+import { loadDeckSelection, saveDeckSelection, type DeckSelection } from '../../data/decks/selection.ts'
 import { loadIncludedWorkshopCards, type IncludedWorkshopCards } from '../../data/workshop/includedCards.ts'
 import { HeroPicker } from '../heroes/HeroPicker.tsx'
 import type { BattleDecks, DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
@@ -20,7 +20,7 @@ import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
 import { FilterTabs } from '../shared/FilterTabs.tsx'
 import { deckName } from '../decks/deckName.ts'
-import './free-battle.css'
+import '../free-battle/free-battle.css'
 
 const DECK_SIDE = {
   PLAYER: 'player',
@@ -28,6 +28,7 @@ const DECK_SIDE = {
 } as const
 
 const DECK_GROUP = {
+  CHALLENGE: 'challenge',
   PRESET: 'preset',
   USER: 'user',
 } as const
@@ -45,9 +46,10 @@ const DECK_SIDES = [DECK_SIDE.PLAYER, DECK_SIDE.OPPONENT] as const
 type Side = typeof DECK_SIDES[number]
 type DeckGroup = (typeof DECK_GROUP)[keyof typeof DECK_GROUP] | DeckDefinition['difficulty']
 
-export function FreeBattleSetup({ text: baseText, heading, onBackToTitle, onStart }: {
+export function BattleSetup({ text: baseText, heading, challengeOpponents, onBackToTitle, onStart }: {
   text: GameText; onBackToTitle: () => void
   heading: string
+  challengeOpponents?: readonly DeckDefinition[]
   onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
 }) {
   const [battleCards] = useState(() => loadIncludedWorkshopCards(baseText))
@@ -68,12 +70,13 @@ export function FreeBattleSetup({ text: baseText, heading, onBackToTitle, onStar
 
     return !hero?.opponentOnly && (isUserDeck(deck) || (hero && deck.official && !deck.retiredOfficial))
   })
-  const opponentDecks = library.filter(deck => deck.aiOpponent)
-  const [selection, setSelection] = useState<{ ids: FreeBattleDeckSelection; storageFailed: boolean }>(() => {
+  const opponentDecks = challengeOpponents ?? library.filter(deck => deck.aiOpponent)
+  const selectionKey = challengeOpponents ? DECK_SELECTION_KEY.CHALLENGE : DECK_SELECTION_KEY.FREE_BATTLE
+  const [selection, setSelection] = useState<{ ids: DeckSelection; storageFailed: boolean }>(() => {
     try {
-      return { ids: loadDeckSelection(), storageFailed: false }
+      return { ids: loadDeckSelection(selectionKey), storageFailed: false }
     } catch (error) {
-      console.error('Could not load free battle deck selection', error)
+      console.error('Could not load deck selection', error)
 
       return { ids: {}, storageFailed: true }
     }
@@ -101,28 +104,31 @@ export function FreeBattleSetup({ text: baseText, heading, onBackToTitle, onStar
   const currentHero = side === DECK_SIDE.PLAYER ? playerHero : opponentHero
   const eligibleDecks = side === DECK_SIDE.PLAYER ? playerDecks : opponentDecks
   const choosingUserDeck = group === DECK_GROUP.USER
+  const pickingChallenge = side === DECK_SIDE.OPPONENT && challengeOpponents !== undefined
   const editable = picking && choosingUserDeck && current && currentHero && !currentHero.opponentOnly && isUserDeck(current)
   const heroOptions = heroGroup === HERO_GROUP.OFFICIAL ? playableHeroesByFaction : workshopHeroesByFaction()
-  const options = choosingUserDeck ? eligibleDecks.filter(isUserDeck) : eligibleDecks
+  const options = pickingChallenge ? opponentDecks : choosingUserDeck ? eligibleDecks.filter(isUserDeck) : eligibleDecks
     .filter(deck => !isUserDeck(deck) && (group === DECK_GROUP.PRESET || deck.difficulty === group))
     .sort(factionOrder)
   const presetTabs = side === DECK_SIDE.PLAYER ? [{ id: DECK_GROUP.PRESET, name: labels.presets }]
     : Object.values(DECK_DIFFICULTY).map(id => ({ id, name: text.deckDifficulties[id] }))
+  const tabs = pickingChallenge ? [{ id: DECK_GROUP.CHALLENGE, name: text.title.challenge }]
+    : [...presetTabs, { id: DECK_GROUP.USER, name: labels.userDecks }]
 
   function selectDeck(id: string) {
     const ids = { player: player?.id, opponent: opponent?.id, [side]: id }
 
     try {
-      saveDeckSelection(ids)
+      saveDeckSelection(ids, selectionKey)
       setSelection({ ids, storageFailed: false })
     } catch (error) {
-      console.error('Could not save free battle deck selection', error)
+      console.error('Could not save deck selection', error)
       setSelection({ ids, storageFailed: true })
     }
   }
 
   function openDeckPicker(slot: Side, deck: DeckDefinition) {
-    const group = slot === DECK_SIDE.PLAYER ? DECK_GROUP.PRESET : deck.difficulty
+    const group = slot === DECK_SIDE.PLAYER ? DECK_GROUP.PRESET : challengeOpponents ? DECK_GROUP.CHALLENGE : deck.difficulty
 
     setSide(slot)
     setGroup(isUserDeck(deck) ? DECK_GROUP.USER : group)
@@ -174,7 +180,7 @@ export function FreeBattleSetup({ text: baseText, heading, onBackToTitle, onStar
         </> : picking && current ? <>
           <h3 className="free-battle__picker-title">{labels[side]} · {labels.selectDeck}</h3>
           <FilterTabs<DeckGroup> label={labels.deckGroup} selected={group} onSelect={setGroup}
-            options={[...presetTabs, { id: DECK_GROUP.USER, name: labels.userDecks }]} />
+            options={tabs} />
           <DeckPicker key={group} currentId={current.id} text={text} onAdd={choosingUserDeck ? () => setScreen(SETUP_VIEW.HERO) : undefined}
             onReorder={choosingUserDeck && options.length > 1 ? reorderDecks : undefined}
             options={options.map(deck => ({

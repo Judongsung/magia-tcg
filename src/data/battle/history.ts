@@ -1,4 +1,5 @@
 import type { DECK_MODE } from '../../constants/decks.ts'
+import type { CHALLENGE_MODE } from '../../constants/battle/rules.ts'
 import type { BattleState } from '../../game/battle/types.ts'
 import type { EncounterStage } from '../../game/decks/opponentRoles.ts'
 
@@ -7,6 +8,7 @@ const HISTORY_VERSION = 1
 
 export type BattleHistoryContext =
   | { mode: typeof DECK_MODE.STANDARD }
+  | { mode: typeof CHALLENGE_MODE; challengeId: string }
   | { mode: typeof DECK_MODE.ADVENTURE; runSeed: number; act: number; stage: EncounterStage }
 
 export function saveCompletedBattle(state: BattleState, context: BattleHistoryContext) {
