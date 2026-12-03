@@ -51,7 +51,12 @@ export type ResolutionStep =
   | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
   | { kind: typeof RESOLUTION_STEP.REPLACE; pending: PendingSummon; slot: number }
   | { kind: typeof RESOLUTION_STEP.DEATHS }
-  | { kind: typeof RESOLUTION_STEP.COMPLETE_SPELL_OBJECTIVE; owner: PlayerIndex }
+  | {
+    kind: typeof RESOLUTION_STEP.VICTORY_REQUEST
+    owner: PlayerIndex
+    cardId: string
+    reason: typeof BATTLE_END_REASON.GEHENNA | typeof BATTLE_END_REASON.VICTORY_SPELL
+  }
   | {
     kind: typeof RESOLUTION_STEP.EFFECT
     context?: TriggerContext

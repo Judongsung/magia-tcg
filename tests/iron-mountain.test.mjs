@@ -281,3 +281,41 @@ test('철산과 폭풍 그림자는 안전 정수 최대 체력에서 피해를 
   assert.equal(next.players[1].board.find(Boolean).instanceId, boss.instanceId)
   assert.deepEqual(next.result, { winner: 0, reason: BATTLE_END_REASON.VICTORY_SPELL })
 })
+
+test('철산 전투는 양쪽 게헨나의 특수 승리를 막고 공격 피해는 처리한다', context => {
+  context.after(registerIronMountainSample())
+
+  for (const owner of [0, 1]) {
+    const state = createIronMountainSample()
+    const attacker = state.players[owner].board.find(Boolean)
+    const defender = state.players[1 - owner]
+    const weapon = { cardId: 'neutral-golden-sword-gehenna', instanceId: state.nextInstanceId++, heroAttackCount: 2 }
+
+    state.active = owner
+    attacker.summonedTurn = state.turn - 1
+    attacker.equipment = [weapon]
+
+    const next = applyBattleAction(state, owner, { type: 'attack', attackerId: attacker.instanceId, target: HERO_TARGET })
+
+    assert.equal(next.players[owner].board.find(Boolean).equipment[0].heroAttackCount, 3)
+    assert.equal(next.players[1 - owner].health, defender.health - attacker.attack)
+    assert.equal(next.result, null)
+  }
+})
+
+test('철산 전투에서 게헨나의 승리 요청이 거절돼도 영웅이 쓰러지면 패배한다', context => {
+  context.after(registerIronMountainSample())
+
+  const state = createIronMountainSample()
+  const [player, enemy] = state.players
+  const attacker = enemy.board.find(Boolean)
+
+  state.active = 1
+  player.health = 1
+  attacker.summonedTurn = state.turn - 1
+  attacker.equipment = [{ cardId: 'neutral-golden-sword-gehenna', instanceId: state.nextInstanceId++, heroAttackCount: 2 }]
+
+  const next = applyBattleAction(state, 1, { type: 'attack', attackerId: attacker.instanceId, target: HERO_TARGET })
+
+  assert.deepEqual(next.result, { winner: 1, reason: BATTLE_END_REASON.HERO_DEFEATED })
+})

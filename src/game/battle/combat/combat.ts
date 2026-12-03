@@ -5,7 +5,7 @@ import { hasActiveTaunt, revealUnit } from '../board/concealment.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { opponent } from '../players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
-import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
+import { BATTLE_ACTION, BATTLE_END_REASON, COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardsById } from '../../../data/cards/index.ts'
@@ -147,22 +147,18 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   if (defender && !attacker.tags.includes(COMBAT_TAGS.OVERWHELM)) {
     dealDamage(state, defenderOwner, defender.instanceId, attackerId, retaliation, DAMAGE_KIND.COMBAT)
   }
-  if (target === HERO_TARGET) {
-    const progress = heroAttackVictoryProgress(attacker)
+  const progress = target === HERO_TARGET ? heroAttackVictoryProgress(attacker) : undefined
 
-    if (progress) {
-      progress.weapon.heroAttackCount = progress.nextCount
-      if (progress.winsOnNextAttack && state.spellObjective?.owner !== owner) {
-        state.phase = BATTLE_PHASE.FINISHED
-        state.result = { winner: owner, reason: BATTLE_END_REASON.GEHENNA }
-      }
-    }
-  }
+  if (progress) progress.weapon.heroAttackCount = progress.nextCount
   beatAfterAttack(state, owner, attacker)
   state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, {
     kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, killed: Boolean(killed),
     defender: defender ? { owner: defenderOwner, instanceId: defender.instanceId, cardId: defender.cardId } : undefined,
   })
+
+  if (progress?.winsOnNextAttack) {
+    return { kind: RESOLUTION_STEP.VICTORY_REQUEST, owner, cardId: progress.weapon.cardId, reason: BATTLE_END_REASON.GEHENNA } as const
+  }
 }
 
 export function afterAttack(state: BattleState, { owner, attackerId, killed, defender }: AfterAttackStep) {

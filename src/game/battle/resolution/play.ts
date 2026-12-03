@@ -3,7 +3,7 @@ import { initialConcealment } from '../board/concealment.ts'
 import { activateAbilities, publishBoardEvent } from '../hooks.ts'
 import { RESOLUTION_STEP, BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { CARD_TYPES, CARD_TAG } from '../../../constants/cards/definition.ts'
-import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
+import { BATTLE_END_REASON, BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { TRIGGER, EQUIPMENT_HOST_KEY } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
@@ -89,7 +89,7 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
   const resolution: ResolutionStep[] = [...steps, { kind: RESOLUTION_STEP.DEATHS }]
 
   if (card.type === CARD_TYPES.SPELL && isVictorySpell(state, owner, card.id)) {
-    resolution.push({ kind: RESOLUTION_STEP.COMPLETE_SPELL_OBJECTIVE, owner })
+    resolution.push({ kind: RESOLUTION_STEP.VICTORY_REQUEST, owner, cardId: card.id, reason: BATTLE_END_REASON.VICTORY_SPELL })
   }
   state.actionSteps.unshift(...resolution)
   if (awaitingCard) {

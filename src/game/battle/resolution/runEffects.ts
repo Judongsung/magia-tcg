@@ -1,6 +1,6 @@
 import { designatedSlot } from '../board/positions.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
-import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
+import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { EFFECT, TRIGGER } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { refreshAuras } from '../board/auras.ts'
@@ -19,7 +19,7 @@ import { placeSummonedUnit } from '../effects/summon.ts'
 import { refreshProjects } from '../projects.ts'
 import { randomIndex } from '../random.ts'
 import { checkHeroDefeats } from '../result.ts'
-import { completeSpellObjective } from '../spellObjective.ts'
+import { isVictorySpell } from '../spellObjective.ts'
 import type { BattleState, CaptureBattleCheckpoint, EffectSelections, ResolutionStep } from '../types.ts'
 import { planSteps } from './planSteps.ts'
 import { turnStep } from '../turn/turnEffects.ts'
@@ -83,11 +83,20 @@ type StepHandlers = {
 
 const STEP_HANDLERS: StepHandlers = {
   [RESOLUTION_STEP.RAMPAGE_ATTACK]: (state, step, _queue, capture) => resolveRampageAttack(state, step, capture),
-  [RESOLUTION_STEP.COMBAT_DAMAGE]: (state, step) => resolveCombatDamage(state, step.owner, step.attackerId, step.target, step.comboBonus, step.defenderOwner),
+  [RESOLUTION_STEP.COMBAT_DAMAGE](state, step, queue) {
+    const request = resolveCombatDamage(state, step.owner, step.attackerId, step.target, step.comboBonus, step.defenderOwner)
+
+    if (request) resolveStep(state, request, queue)
+  },
   [RESOLUTION_STEP.AFTER_ATTACK]: afterAttack,
   [RESOLUTION_STEP.TURN]: turnStep,
   [RESOLUTION_STEP.BLAST]: (state, step) => damageHero(state, step.owner, step.amount, false, step.damageSource, step.applier),
-  [RESOLUTION_STEP.COMPLETE_SPELL_OBJECTIVE]: (state, step) => completeSpellObjective(state, step.owner),
+  [RESOLUTION_STEP.VICTORY_REQUEST](state, { owner, cardId, reason }) {
+    if (state.spellObjective && (reason !== BATTLE_END_REASON.VICTORY_SPELL || !isVictorySpell(state, owner, cardId))) return
+
+    state.phase = BATTLE_PHASE.FINISHED
+    state.result = { winner: owner, reason }
+  },
   [RESOLUTION_STEP.REPLACE](state, step) {
     const slots = pendingSummonSlots(state.players[step.pending.boardOwner], step.pending)
 
