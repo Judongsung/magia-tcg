@@ -6,7 +6,7 @@ import { workshopBattleLibrary } from '../src/data/workshop/includedCards.ts'
 import { newRule } from '../src/data/workshop/effects/effectRules.ts'
 import { heroDefinition, heroPowerPreview } from '../src/data/workshop/heroDraft.ts'
 import { turnStep } from '../src/game/battle/turn/turnEffects.ts'
-import { applyBattleAction, previewBattleAction } from '../src/game/battle/index.ts'
+import { applyBattleAction, legalBattleActions, previewBattleAction } from '../src/game/battle/index.ts'
 import { applyStatus } from '../src/game/battle/effects/applyStatus.ts'
 import { cardsById } from '../src/data/cards/index.ts'
 import assert from 'node:assert/strict'
@@ -24,6 +24,58 @@ function summon(state, owner, slot, cardId) {
 
   return state.players[owner].board[slot]
 }
+
+test('폭독 사냥충은 같은 출전 효과에서 대상의 중독 여부에 따라 피해량을 한 번 결정한다', () => {
+  const state = createBattleSample(SAMPLE_DECKS)
+  const hunter = { cardId: 'suwume-explosive-hunter', instanceId: state.nextInstanceId++ }
+  const ordinary = summon(state, 1, 0, 'suwume-poison-vessel')
+  const poisoned = summon(state, 1, 5, 'suwume-poison-vessel')
+  state.players[0].hand = [hunter]
+  state.valueModifiers = [{ owner: 0, modifier: { value: V.EFFECT_DAMAGE, side: 'friendly', amount: 1 } }]
+  poisoned.statuses = { poison: { applier: 0, sourceId: hunter.instanceId, stacks: 1, duration: null } }
+  ordinary.health = poisoned.health = 6
+  ordinary.maxHealth = poisoned.maxHealth = 6
+
+  const copy = battleCardView(state, 0, cardsById.get(hunter.cardId), getGameText()).copy
+  assert.match(copy.text, /피해를 3 준다.*대신 피해를 4 준다/)
+
+  for (const [target, damage] of [[ordinary, 3], [poisoned, 4]]) {
+    const action = legalBattleActions(state, 0).find(candidate => candidate.instanceId === hunter.instanceId
+      && Object.values(candidate.choices ?? {}).includes(target.instanceId))
+    assert.ok(action)
+    const next = applyBattleAction(state, 0, action)
+    assert.equal(next.players[1].board.find(unit => unit?.instanceId === target.instanceId).health, 6 - damage)
+    assert.equal(next.players[1].board.find(unit => unit?.instanceId === (target === ordinary ? poisoned : ordinary).instanceId).health, 6)
+    assert.equal(next.players[0].board.find(unit => unit?.instanceId === hunter.instanceId).health, 3)
+    assert.ok(!legalBattleActions(next, 0).some(candidate => candidate.attackerId === hunter.instanceId))
+  }
+})
+
+test('역병을 부르는 자는 중독이 풀린 대상에 피해 보정을 적용하지 않는다', () => {
+  const state = createBattleSample(SAMPLE_DECKS)
+  const entry = { cardId: 'suwume-plaguecaller', instanceId: state.nextInstanceId++ }
+  const expired = summon(state, 1, 0, 'suwume-poison-vessel')
+  const poisoned = summon(state, 1, 5, 'suwume-poison-vessel')
+  const poison = { applier: 0, sourceId: entry.instanceId, stacks: 1, duration: null }
+
+  state.players[0].hand = [entry]
+  state.valueModifiers = [{ owner: 0, modifier: { value: V.EFFECT_DAMAGE, side: 'friendly', amount: 1 } }]
+  expired.statuses = { poison: { ...poison } }
+  turnStep(state, { phase: 'poison', owner: 1 })
+
+  const action = legalBattleActions(state, 0).find(candidate => candidate.instanceId === entry.instanceId)
+  assert.ok(action)
+
+  const withoutPoison = applyBattleAction(state, 0, action)
+  assert.equal(withoutPoison.players[0].hand.length, 0)
+  assert.equal(withoutPoison.players[1].board[0].health, 2)
+
+  poisoned.statuses = { poison }
+  const withPoison = applyBattleAction(state, 0, action)
+  assert.equal(withPoison.players[0].hand.length, 1)
+  assert.equal(withPoison.players[1].board[0].health, 2)
+  assert.equal(withPoison.players[1].board[5].health, 1)
+})
 
 test('전장 체력 보정은 받은 피해를 유지하고 강화량 보정은 적용한 만큼 남는다', () => {
   const state = createBattleSample(SAMPLE_DECKS)

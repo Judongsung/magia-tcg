@@ -59,6 +59,7 @@ export interface CardEffect extends CardRule {
   amount?: number
   modifier?: ValueModifier
   amountPerFriendlyUnit?: CardFilter
+  amountIfTargetHasStatus?: { status: string; amount: number }
   drawOnSuccess?: number
   attack?: number
   health?: number

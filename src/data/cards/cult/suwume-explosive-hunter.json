@@ -4,9 +4,8 @@
   "type": "unit",
   "cost": 4,
   "attack": 3,
-  "health": 4,
+  "health": 3,
   "tags": [
-    "rush",
     "suwume",
     "tempo",
     "branch-tempo"
@@ -15,9 +14,12 @@
     {
       "trigger": "onPlay",
       "type": "damage",
-      "target": "chosenPoisonedEnemyUnit",
+      "target": "chosenEnemyUnit",
       "amount": 2,
-      "optionalTarget": true
+      "amountIfTargetHasStatus": {
+        "status": "poison",
+        "amount": 3
+      }
     }
   ],
   "artUrl": "assets/cards/suwume-explosive-hunter.webp",

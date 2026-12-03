@@ -246,7 +246,7 @@
   },
   "suwume-explosive-hunter": {
     "name": "폭독 사냥충",
-    "text": "{rush}. {onPlay}: {poison}된 적 하수인 하나에게 {effects.damage.amount} 피해를 줄 수 있다."
+    "text": "{onPlay}: 적 하수인 하나에게 피해를 {effects.damage.amount} 준다. 대상이 {poison}된 상태라면 대신 피해를 {effects.damage.amountIfTargetHasStatus.amount} 준다."
   },
   "suwume-fragment": {
     "name": "극소신 스우메의 분신",
@@ -274,7 +274,7 @@
   },
   "suwume-plaguecaller": {
     "name": "역병을 부르는 자",
-    "text": "{onPlay}: {poison}된 적 하수인이 있었다면 카드 {effects.draw.amount}장을 뽑고, 모든 {poison}된 적 하수인에게 {poison} 중첩만큼 피해를 준다."
+    "text": "{onPlay}: {poison}된 적 하수인이 있다면 카드 {effects.draw.amount}장을 뽑고, 모든 {poison}된 적 하수인에게 {poison} 중첩만큼 피해를 준다."
   },
   "suwume-poison-vessel": {
     "name": "독을 품은 제물",

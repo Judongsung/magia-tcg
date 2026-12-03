@@ -2,7 +2,7 @@
   "id": "suwume-spread",
   "faction": "cult",
   "type": "spell",
-  "cost": 2,
+  "cost": 3,
   "effects": [
     {
       "trigger": "onPlay",

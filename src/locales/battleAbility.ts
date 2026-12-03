@@ -28,6 +28,11 @@ function displayEffect(state: BattleState, owner: PlayerIndex, effect: CardEffec
     display.duration = statusStacks(state, owner, effect.status, effect.duration)
   }
   if (effect.type === EFFECT.DAMAGE && effect.amount !== undefined) display.amount = effectDamage(state, owner, effect.amount)
+  if (effect.type === EFFECT.DAMAGE && effect.amountIfTargetHasStatus) {
+    const { status, amount } = effect.amountIfTargetHasStatus
+
+    display.amountIfTargetHasStatus = { status, amount: effectDamage(state, owner, amount) }
+  }
   if (effect.type === EFFECT.BUFF) {
     if (effect.attack !== undefined) display.attack = buffAmount(state, owner, BATTLE_VALUE.BUFF_ATTACK, effect.attack)
     if (effect.health !== undefined) display.health = buffAmount(state, owner, BATTLE_VALUE.BUFF_HEALTH, effect.health)
