@@ -344,7 +344,7 @@
   },
   "tower-trickster-commotion": {
     "name": "트릭스터의 대소동",
-    "text": "적 전장에 {cards.tower-trickster-rabbit.attack}/{cards.tower-trickster-rabbit.health} 토끼를 {effects.summon.amount}명 소환하고, 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "적 전장에 {effects.summon.summonStats.attack}/{effects.summon.summonStats.health} 토끼를 {effects.summon.amount}명 소환하고, 카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-trickster-rabbit": {
     "name": "소동 토끼",

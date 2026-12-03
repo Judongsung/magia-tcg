@@ -40,6 +40,12 @@ export interface SummonTransform {
   suppressIntrinsicAuras?: boolean
 }
 
+export function baseUnitStats(card: CardDefinition, transform?: SummonTransform) {
+  if (card.attack === undefined || card.health === undefined) throw new Error(`Missing unit stats for ${card.id}`)
+
+  return { attack: transform?.baseAttack ?? card.attack, health: transform?.baseHealth ?? card.health }
+}
+
 export interface CardEffectOption extends CardRule {
   id: string
   effects: CardEffect[]

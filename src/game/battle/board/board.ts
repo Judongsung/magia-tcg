@@ -9,7 +9,7 @@ import { STAT } from '../../../constants/battle/stats.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { cardSubject, recordBattleEvent } from '../history.ts'
-import type { SummonTransform } from '../../cards/definition.ts'
+import { baseUnitStats, type SummonTransform } from '../../cards/definition.ts'
 import type { BattleCard, BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function summonCapacity(player: BattlePlayer) {
@@ -35,12 +35,11 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
   const card = cardsById.get(entry.cardId)
   const board = state.players[owner].board
 
-  if (card?.attack === undefined || card.health === undefined) throw new Error(`Missing unit stats for ${entry.cardId}`)
+  if (!card) throw new Error(`Missing unit stats for ${entry.cardId}`)
   if (board[slot] !== null) throw new Error(`Unavailable board slot ${slot} for player ${owner}`)
 
   const player = state.players[owner]
-  const attack = transform?.baseAttack ?? card.attack
-  const health = transform?.baseHealth ?? card.health
+  const { attack, health } = baseUnitStats(card, transform)
   const tags = [...new Set([...card.tags, ...(transform?.grantTags ?? [])])]
 
   const unit: BattleUnit = {

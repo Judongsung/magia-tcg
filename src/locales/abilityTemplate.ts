@@ -2,7 +2,7 @@ import { BATTLE_VALUE } from '../constants/battle/values.ts'
 import { BATTLE_RULES } from '../constants/battle/rules.ts'
 import { MECHANICS } from '../constants/battle/mechanics.ts'
 import { cardsById } from '../data/cards/index.ts'
-import type { CardDefinition } from '../game/cards/definition.ts'
+import { baseUnitStats, type CardDefinition, type CardEffect } from '../game/cards/definition.ts'
 import type { HeroPowerDefinition } from '../game/heroes/definition.ts'
 import type { AbilityText, GameText, RuleTextPart } from './types.ts'
 
@@ -10,18 +10,21 @@ const TEMPLATE_ROOT = {
   RULES: 'rules',
   BATTLE: 'battle',
   CARDS: 'cards',
+  SUMMON_STATS: 'summonStats',
 } as const
 
 const COMBAT_FORMATS = [BATTLE_VALUE.EFFECT_DAMAGE, BATTLE_VALUE.BUFF_ATTACK, BATTLE_VALUE.BUFF_HEALTH] as const
 type CombatFormat = typeof COMBAT_FORMATS[number]
-export type CombatNumberFormatters = Record<CombatFormat, (base: number) => number>
+export type CombatNumberFormatters = Record<CombatFormat, (base: number) => number> & {
+  summonStats: (card: CardDefinition, effect: CardEffect) => ReturnType<typeof baseUnitStats>
+}
 
 const ABSOLUTE_FORMAT = 'abs'
 const PASSIVE_ABILITY_KEYWORD = 'passiveAbility'
 
 type Rules = CardDefinition | HeroPowerDefinition | undefined
 
-function numericField(path: string, rules: Rules, location: string): number {
+function numericField(path: string, rules: Rules, location: string, formatters?: CombatNumberFormatters): number {
   const parts = path.split('.')
   let value: unknown = rules
 
@@ -44,6 +47,13 @@ function numericField(path: string, rules: Rules, location: string): number {
 
     if (value && typeof value === 'object' && Object.hasOwn(value, part)) {
       value = (value as Record<string, unknown>)[part]
+    } else if (part === TEMPLATE_ROOT.SUMMON_STATS) {
+      const effect = value as CardEffect | undefined
+      const summoned = effect?.cardId && cardsById.get(effect.cardId)
+
+      if (!effect || !summoned) throw new Error(`Missing summoned card for {${path}} at ${location}`)
+
+      value = formatters ? formatters.summonStats(summoned, effect) : baseUnitStats(summoned, effect.summonTransform)
     } else if (Array.isArray(value)) {
       const matches = value.filter(item => item?.id === part || item?.type === part)
 
@@ -59,16 +69,16 @@ function numericField(path: string, rules: Rules, location: string): number {
   return value
 }
 
-function numericExpression(expression: string, rules: Rules, location: string) {
+function numericExpression(expression: string, rules: Rules, location: string, formatters?: CombatNumberFormatters) {
   const [path, operator, operand, ...rest] = expression.trim().split(/\s+/)
-  const value = numericField(path, rules, location)
+  const value = numericField(path, rules, location, formatters)
 
   if (!operator) return value
   if (!operand || rest.length || (operator !== '+' && operator !== '-')) {
     throw new Error(`Invalid expression {${expression}} at ${location}`)
   }
 
-  const delta = /^\d+$/.test(operand) ? Number(operand) : numericField(operand, rules, location)
+  const delta = /^\d+$/.test(operand) ? Number(operand) : numericField(operand, rules, location, formatters)
 
   return operator === '+' ? value + delta : value - delta
 }
@@ -95,7 +105,7 @@ export function renderRuleText(source: string, rules: Rules, keywords: GameText[
     if (format && format !== ABSOLUTE_FORMAT && !combat) throw new Error(`Unknown number format ${format} at ${location}`)
 
     const values = key.split(',').map(expression => {
-      const value = numericExpression(expression, rules, location)
+      const value = numericExpression(expression, rules, location, formatters)
 
       if (combat && formatters) return formatters[combat](value)
 

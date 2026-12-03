@@ -155,7 +155,7 @@
   },
   "emp-red-flower-field": {
     "name": "붉은 꽃밭",
-    "text": "내 무덤 또는 {exile} 공간의 검객 하란을 전장에 소환한다. 이 효과로 소환된 하란은 {charge}을 얻고, 단독 결투 효과 대신 능력치가 {effects.searchCard.summonTransform.baseAttack}/{effects.searchCard.summonTransform.baseHealth}이 된다."
+    "text": "내 무덤 또는 {exile} 공간의 검객 하란을 전장에 소환한다. 이 효과로 소환된 하란은 {charge}을 얻고, 단독 결투 효과 대신 능력치가 {effects.searchCard.summonStats.attack}/{effects.searchCard.summonStats.health}이 된다."
   },
   "emp-rider": {
     "name": "평원 기마병",

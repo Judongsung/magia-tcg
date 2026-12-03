@@ -19,7 +19,7 @@
     "name": "기술자 아우렐리오",
     "power": {
       "name": "현장 조립",
-      "text": "{cards.principia-field-helper.attack}/{cards.principia-field-helper.health} 현장 조립 보조기 {effects.summon.amount}명을 소환한다."
+      "text": "{effects.summon.summonStats.attack}/{effects.summon.summonStats.health} 현장 조립 보조기 {effects.summon.amount}명을 소환한다."
     },
     "dialogues": [
       "뭘 쳐다봐, 잘생긴 소인 처음 봐?",
@@ -164,14 +164,14 @@
     "name": "협회장 지그문트",
     "power": {
       "name": "업무 배정",
-      "text": "하나를 선택한다. {effects.chooseOne.options.deploy.effects.summon.summonTransform.baseAttack}/{effects.chooseOne.options.deploy.effects.summon.summonTransform.baseHealth} 현장 파견 인원 {effects.chooseOne.options.deploy.effects.summon.amount}명을 소환하거나, 선택한 아군 하수인에게 +{effects.chooseOne.options.support.effects.buff.attack}/+{effects.chooseOne.options.support.effects.buff.health}를 부여한다.",
+      "text": "하나를 선택한다. {effects.chooseOne.options.deploy.effects.summon.summonStats.attack}/{effects.chooseOne.options.deploy.effects.summon.summonStats.health} 현장 파견 인원 {effects.chooseOne.options.deploy.effects.summon.amount}명을 소환하거나, 선택한 아군 하수인에게 +{effects.chooseOne.options.support.effects.buff.attack}/+{effects.chooseOne.options.support.effects.buff.health}를 부여한다.",
       "effects": {
         "hero-sigmund-assignment": {
           "text": "업무 배정 방식을 선택하세요.",
           "options": {
             "deploy": {
               "name": "현장 배치",
-              "text": "{effects.chooseOne.options.deploy.effects.summon.summonTransform.baseAttack}/{effects.chooseOne.options.deploy.effects.summon.summonTransform.baseHealth} 현장 파견 인원 {effects.chooseOne.options.deploy.effects.summon.amount}명을 소환한다."
+              "text": "{effects.chooseOne.options.deploy.effects.summon.summonStats.attack}/{effects.chooseOne.options.deploy.effects.summon.summonStats.health} 현장 파견 인원 {effects.chooseOne.options.deploy.effects.summon.amount}명을 소환한다."
             },
             "support": {
               "name": "집중 지원",

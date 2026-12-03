@@ -5,9 +5,9 @@ import { effectOwner } from '../game/battle/players.ts'
 import { valueSources } from '../game/battle/hooks.ts'
 import { buffAmount, effectDamage, statusStacks, valueAdjustment } from '../game/battle/values.ts'
 import type { BattleState, PlayerIndex } from '../game/battle/types.ts'
-import type { CardDefinition, CardEffect } from '../game/cards/definition.ts'
+import { baseUnitStats, type CardDefinition, type CardEffect, type SummonTransform } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
-import { appendPassiveAbilities, renderRuleText, resolveAbilityText } from './abilityTemplate.ts'
+import { appendPassiveAbilities, renderRuleText, resolveAbilityText, type CombatNumberFormatters } from './abilityTemplate.ts'
 import type { AbilityText, GameText } from './types.ts'
 
 function hasModifiers(state: BattleState) {
@@ -60,12 +60,26 @@ function describeVariableDamage(copy: AbilityText, effects: CardEffect[], state:
   return { ...copy, text: copy.text + note, textParts: [...copy.textParts ?? [copy.text], note] }
 }
 
-export function expectedUnitStats(state: BattleState, owner: PlayerIndex, card: CardDefinition) {
-  if (card.attack === undefined || card.health === undefined) return {}
+function summonStats(state: BattleState, owner: PlayerIndex, card: CardDefinition, transform?: SummonTransform) {
+  const base = baseUnitStats(card, transform)
+  const entering = transform?.suppressIntrinsicAuras ? undefined : card.valueModifiers
 
   return {
-    attack: Math.max(0, card.attack + valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, undefined, card.valueModifiers)),
-    health: Math.max(1, card.health + valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, undefined, card.valueModifiers)),
+    attack: Math.max(0, base.attack + valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, undefined, entering)),
+    health: Math.max(1, base.health + valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, undefined, entering)),
+  }
+}
+
+export function expectedUnitStats(state: BattleState, owner: PlayerIndex, card: CardDefinition) {
+  return card.attack === undefined || card.health === undefined ? {} : summonStats(state, owner, card)
+}
+
+function battleFormatters(state: BattleState, owner: PlayerIndex): CombatNumberFormatters {
+  return {
+    summonStats: (card, effect) => summonStats(state, effectOwner(owner, effect.side), card, effect.summonTransform),
+    [BATTLE_VALUE.EFFECT_DAMAGE]: (base: number) => effectDamage(state, owner, base),
+    [BATTLE_VALUE.BUFF_ATTACK]: (base: number) => buffAmount(state, owner, BATTLE_VALUE.BUFF_ATTACK, base),
+    [BATTLE_VALUE.BUFF_HEALTH]: (base: number) => buffAmount(state, owner, BATTLE_VALUE.BUFF_HEALTH, base),
   }
 }
 
@@ -76,11 +90,7 @@ export function battleCardView(state: BattleState, owner: PlayerIndex, card: Car
   if (!hasModifiers(state) && !card.valueModifiers?.length) return { card, copy: base }
 
   const display = { ...card, ...expectedUnitStats(state, owner, card), effects: card.effects.map(effect => displayEffect(state, owner, effect)) }
-  const formatters = {
-    [BATTLE_VALUE.EFFECT_DAMAGE]: (base: number) => effectDamage(state, owner, base),
-    [BATTLE_VALUE.BUFF_ATTACK]: (base: number) => buffAmount(state, owner, BATTLE_VALUE.BUFF_ATTACK, base),
-    [BATTLE_VALUE.BUFF_HEALTH]: (base: number) => buffAmount(state, owner, BATTLE_VALUE.BUFF_HEALTH, base),
-  }
+  const formatters = battleFormatters(state, owner)
   const copy = template ? resolveAbilityText(template, display, text.keywords, card.id, formatters) : base
 
   return { card: display, copy: describeVariableDamage(copy, card.effects, state, owner, text) }
@@ -96,8 +106,9 @@ export function battlePowerText(state: BattleState, owner: PlayerIndex, hero: He
 
   if (power.passive) power.passive = { ...power.passive, effects: power.passive.effects.map(child) }
 
-  const active = resolveAbilityText(template, power, text.keywords, hero.id)
-  const passive = template.passiveText && renderRuleText(template.passiveText, power, text.keywords, hero.id)
+  const formatters = battleFormatters(state, owner)
+  const active = resolveAbilityText(template, power, text.keywords, hero.id, formatters)
+  const passive = template.passiveText && renderRuleText(template.passiveText, power, text.keywords, hero.id, undefined, formatters)
 
   const copy = passive ? appendPassiveAbilities(active, [passive.textParts ?? [passive.text]], text.keywords) : active
 

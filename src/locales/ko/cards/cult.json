@@ -5,22 +5,22 @@
   },
   "krapadila-ash-womb": {
     "name": "잿더미의 잉태",
-    "text": "내 패의 꺼지지 않는 {krapadila-undying-ember}를 {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}~{effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장 소모한다. 소모한 수에 따라 용신의 아이 {effects.chooseOne.options.one-ember.effects.summon.amount,effects.chooseOne.options.two-embers.effects.summon.amount,effects.chooseOne.options.three-embers.effects.summon.amount}명을 소환한다: {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}장—{effects.chooseOne.options.one-ember.effects.summon.summonTransform.baseAttack}/{effects.chooseOne.options.one-ember.effects.summon.summonTransform.baseHealth}, {effects.chooseOne.options.two-embers.effects.consumeHandCard.amount}장—{effects.chooseOne.options.two-embers.effects.summon.summonTransform.baseAttack}/{effects.chooseOne.options.two-embers.effects.summon.summonTransform.baseHealth} {taunt}, {effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장—{effects.chooseOne.options.three-embers.effects.summon.summonTransform.baseAttack}/{effects.chooseOne.options.three-embers.effects.summon.summonTransform.baseHealth} {taunt} {rush}.",
+    "text": "내 패의 꺼지지 않는 {krapadila-undying-ember}를 {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}~{effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장 소모한다. 소모한 수에 따라 용신의 아이 {effects.chooseOne.options.one-ember.effects.summon.amount,effects.chooseOne.options.two-embers.effects.summon.amount,effects.chooseOne.options.three-embers.effects.summon.amount}명을 소환한다: {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}장—{effects.chooseOne.options.one-ember.effects.summon.summonStats.attack}/{effects.chooseOne.options.one-ember.effects.summon.summonStats.health}, {effects.chooseOne.options.two-embers.effects.consumeHandCard.amount}장—{effects.chooseOne.options.two-embers.effects.summon.summonStats.attack}/{effects.chooseOne.options.two-embers.effects.summon.summonStats.health} {taunt}, {effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장—{effects.chooseOne.options.three-embers.effects.summon.summonStats.attack}/{effects.chooseOne.options.three-embers.effects.summon.summonStats.health} {taunt} {rush}.",
     "effects": {
       "krapadila-ash-womb": {
         "text": "잿더미에 몇 개의 {krapadila-undying-ember}를 바칠까요?",
         "options": {
           "one-ember": {
             "name": "{krapadila-undying-ember} {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}장",
-            "text": "{krapadila-undying-ember} {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}장을 소모하고 {effects.chooseOne.options.one-ember.effects.summon.summonTransform.baseAttack}/{effects.chooseOne.options.one-ember.effects.summon.summonTransform.baseHealth} 용신의 아이를 소환합니다."
+            "text": "{krapadila-undying-ember} {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}장을 소모하고 {effects.chooseOne.options.one-ember.effects.summon.summonStats.attack}/{effects.chooseOne.options.one-ember.effects.summon.summonStats.health} 용신의 아이를 소환합니다."
           },
           "two-embers": {
             "name": "{krapadila-undying-ember} {effects.chooseOne.options.two-embers.effects.consumeHandCard.amount}장",
-            "text": "{krapadila-undying-ember} {effects.chooseOne.options.two-embers.effects.consumeHandCard.amount}장을 소모하고 {effects.chooseOne.options.two-embers.effects.summon.summonTransform.baseAttack}/{effects.chooseOne.options.two-embers.effects.summon.summonTransform.baseHealth} {taunt} 용신의 아이를 소환합니다."
+            "text": "{krapadila-undying-ember} {effects.chooseOne.options.two-embers.effects.consumeHandCard.amount}장을 소모하고 {effects.chooseOne.options.two-embers.effects.summon.summonStats.attack}/{effects.chooseOne.options.two-embers.effects.summon.summonStats.health} {taunt} 용신의 아이를 소환합니다."
           },
           "three-embers": {
             "name": "{krapadila-undying-ember} {effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장",
-            "text": "{krapadila-undying-ember} {effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장을 소모하고 {effects.chooseOne.options.three-embers.effects.summon.summonTransform.baseAttack}/{effects.chooseOne.options.three-embers.effects.summon.summonTransform.baseHealth} {taunt}·{rush} 용신의 아이를 소환합니다."
+            "text": "{krapadila-undying-ember} {effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장을 소모하고 {effects.chooseOne.options.three-embers.effects.summon.summonStats.attack}/{effects.chooseOne.options.three-embers.effects.summon.summonStats.health} {taunt}·{rush} 용신의 아이를 소환합니다."
           }
         }
       }

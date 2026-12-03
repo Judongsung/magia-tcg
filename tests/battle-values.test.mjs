@@ -1,3 +1,4 @@
+import { findHero } from '../src/data/heroes/index.ts'
 import { battleCardView, battlePowerText } from '../src/locales/battleAbility.ts'
 import { getGameText } from '../src/locales/index.ts'
 import { createCardDraft } from '../src/data/workshop/cardDraft.ts'
@@ -149,4 +150,26 @@ test('제작 영웅의 상시 보정과 발동 효과 원문을 독립적으로 
   const copy = battlePowerText(state, 0, hero, text)
   assert.match(copy.text, /3/)
   assert.match(copy.text, /지속 능력/)
+})
+
+test('소환 설명과 선택지는 하수인이 놓일 진영의 스탯 보정을 사용한다', () => {
+  const text = getGameText()
+  const state = createBattleSample(SAMPLE_DECKS)
+  state.valueModifiers = [
+    { owner: 0, modifier: { value: V.UNIT_ATTACK, side: 'friendly', amount: 2 } },
+    { owner: 0, modifier: { value: V.UNIT_HEALTH, side: 'enemy', amount: 3 } },
+  ]
+
+  const helper = summon(state, 0, 0, 'principia-field-helper')
+  const rabbit = summon(state, 1, 0, 'tower-trickster-rabbit')
+  refreshAuras(state)
+  const power = battlePowerText(state, 0, findHero('hero-aurelio'), text)
+  const commotion = battleCardView(state, 0, cardsById.get('tower-trickster-commotion'), text)
+  const assignment = battlePowerText(state, 0, findHero('hero-sigmund'), text)
+
+  assert.ok(power.text.includes(`${helper.attack}/${helper.maxHealth}`))
+  assert.ok(commotion.copy.text.includes(`${rabbit.attack}/${rabbit.maxHealth}`))
+  assert.match(assignment.text, /3\/2/)
+  assert.match(assignment.effects['hero-sigmund-assignment'].options.deploy.text, /3\/2/)
+  assert.match(text.heroes['hero-aurelio'].power.text, /1\/1/)
 })
