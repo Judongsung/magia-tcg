@@ -2,5 +2,20 @@
   "sample-iron-mountain": {
     "name": "철산",
     "text": "{ironMountain}. {inscrutable}. {overwhelm}. {cleave}."
+  },
+  "npc-iron-mountain-phase-1": {
+    "name": "철산 1페이즈",
+    "text": "플레이어가 적에게 피해를 총 {project.goal} 주면 철산이 공격력을 {effects.buff.attack} 얻고 2페이즈로 넘어갑니다.",
+    "project": { "name": "이번 페이즈에 입힌 피해" }
+  },
+  "npc-iron-mountain-phase-2": {
+    "name": "철산 2페이즈",
+    "text": "플레이어가 적에게 피해를 {project.goal} 더 주면 철산이 공격력을 {effects.buff.attack} 얻고 3페이즈로 넘어갑니다.",
+    "project": { "name": "이번 페이즈에 입힌 피해" }
+  },
+  "npc-iron-mountain-phase-3": {
+    "name": "철산 3페이즈",
+    "text": "마지막 페이즈입니다. 시간 동결을 사용해 철산을 봉인하세요.",
+    "project": { "name": "마지막 페이즈" }
   }
 }

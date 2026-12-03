@@ -1,5 +1,5 @@
 import { CARD_TYPES } from '../constants/cards/definition.ts'
-import { EFFECT } from '../constants/cards/effects.ts'
+import { EFFECT, EFFECT_SIDE } from '../constants/cards/effects.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
@@ -46,6 +46,15 @@ function validEffects(value: unknown): boolean {
   })
 }
 
+function validProject(rule: unknown) {
+  if (!isRecord(rule)) return false
+  if (rule.terminal === true) return rule.goal === undefined && rule.stat === undefined && rule.nextProjectId === undefined
+
+  return (rule.terminal === undefined || rule.terminal === false) && typeof rule.stat === 'string' && isWholeNumber(rule.goal, 1)
+    && (rule.statSide === undefined || rule.statSide === EFFECT_SIDE.FRIENDLY || rule.statSide === EFFECT_SIDE.ENEMY)
+    && (rule.nextProjectId === undefined || typeof rule.nextProjectId === 'string' && CATALOG_ID.test(rule.nextProjectId))
+}
+
 function validCardShape(definition: Record<string, unknown>, copy: Record<string, unknown>) {
   return typeof definition.type === 'string' && TYPES.has(definition.type) && isWholeNumber(definition.cost, CARD_DRAFT_LIMITS.MIN_COST)
     && Array.isArray(definition.tags) && definition.tags.every(tag => typeof tag === 'string')
@@ -53,8 +62,7 @@ function validCardShape(definition: Record<string, unknown>, copy: Record<string
     && (definition.type !== CARD_TYPES.UNIT || (isWholeNumber(definition.attack, CARD_DRAFT_LIMITS.MIN_ATTACK)
       && isWholeNumber(definition.health, CARD_DRAFT_LIMITS.MIN_HEALTH)))
     && (definition.type !== CARD_TYPES.EQUIPMENT || (isRecord(definition.equip) && typeof definition.equip.target === 'string'))
-    && (definition.type !== CARD_TYPES.PROJECT || (isRecord(definition.project) && typeof definition.project.stat === 'string'
-      && isWholeNumber(definition.project.goal, 1) && isRecord(copy.project) && typeof copy.project.name === 'string'))
+    && (definition.type !== CARD_TYPES.PROJECT || (validProject(definition.project) && isRecord(copy.project) && typeof copy.project.name === 'string'))
     && (definition.collectible === undefined || typeof definition.collectible === 'boolean')
     && validEffects(definition.effects) && typeof copy.text === 'string'
 }

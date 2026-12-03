@@ -216,6 +216,7 @@ export interface OwnedCard<Owner = PlayerIndex> {
 export interface OpeningCards<Owner = PlayerIndex> {
   hand?: OwnedCard<Owner>[]
   board?: OwnedCard<Owner>[]
+  projects?: OwnedCard<Owner>[]
 }
 
 export interface BattleState {

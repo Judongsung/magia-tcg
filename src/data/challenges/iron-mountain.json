@@ -5,7 +5,8 @@
   "hiddenHealthOwner": "OPPONENT",
   "afterMulligan": {
     "hand": [{ "owner": "PLAYER", "cardId": "sample-time-freeze" }],
-    "board": [{ "owner": "OPPONENT", "cardId": "sample-iron-mountain" }]
+    "board": [{ "owner": "OPPONENT", "cardId": "sample-iron-mountain" }],
+    "projects": [{ "owner": "OPPONENT", "cardId": "npc-iron-mountain-phase-1" }]
   },
   "allowedVictorySources": [{ "owner": "PLAYER", "cardId": "sample-time-freeze" }],
   "costModifiers": [{

@@ -1,0 +1,28 @@
+{
+  "id": "npc-iron-mountain-phase-2",
+  "faction": "npc",
+  "type": "project",
+  "cost": 0,
+  "collectible": false,
+  "tags": [
+    "project"
+  ],
+  "project": {
+    "stat": "enemyDamageDealt",
+    "statSide": "enemy",
+    "goal": 40,
+    "nextProjectId": "npc-iron-mountain-phase-3"
+  },
+  "effects": [
+    {
+      "trigger": "onProjectComplete",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "filter": {
+        "cardId": "sample-iron-mountain"
+      },
+      "attack": 2
+    }
+  ],
+  "artUrl": "assets/heroes/iron-mountain.png"
+}

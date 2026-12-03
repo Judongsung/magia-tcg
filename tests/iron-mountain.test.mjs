@@ -8,6 +8,7 @@ import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.
 import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
 import { emptySlots, placeUnit, unitAtSlot } from '../src/game/battle/board/board.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
+import { cardProgress } from '../src/game/battle/cardProgress.ts'
 import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { dealAreaDamage, dealDamage } from '../src/game/battle/combat/damage.ts'
 import { detach, moveCard } from '../src/game/battle/board/zones.ts'
@@ -63,6 +64,38 @@ test('철산은 광역 피해를 칸 수만큼 곱해서 받고 개별 공격은
 
   assert.equal(enemy.board.find(Boolean).health, boss.health - 23)
   assert.equal(emptySlots(enemy).length, 0)
+})
+
+test('철산 프로젝트는 시간 동결과 같은 피해를 집계하고 초과분을 이월하며 두 번만 강화한다', () => {
+  const state = createIronMountainSample()
+  const [player, enemy] = state.players
+  const boss = enemy.board.find(Boolean)
+  const ally = player.board.find(Boolean)
+  const spell = player.hand.find(entry => entry.cardId === TIME_FREEZE.id)
+
+  function check(phase, progress, attack, cost) {
+    runEffects(state)
+    assert.equal(enemy.project.cardId, `npc-iron-mountain-phase-${phase}`)
+    assert.equal(enemy.project.progress, progress)
+    assert.equal(boss.attack, attack)
+    assert.equal(effectiveCardCost(spell, TIME_FREEZE, state, 0), cost)
+  }
+
+  dealDamage(state, 1, boss.instanceId, ally.instanceId, 1)
+  check(1, 0, 4, 100)
+  dealAreaDamage(state, 0, ally.instanceId, boss.instanceId, 3)
+  check(1, 18, 4, 82)
+  dealDamage(state, 0, ally.instanceId, HERO_TARGET, 12)
+  dealDamage(state, 0, ally.instanceId, boss.instanceId, 1)
+  check(2, 11, 6, 69)
+  dealDamage(state, 0, ally.instanceId, boss.instanceId, 28)
+  check(2, 39, 6, 41)
+  dealDamage(state, 0, ally.instanceId, boss.instanceId, 1)
+  check(3, 0, 8, 40)
+  dealAreaDamage(state, 0, ally.instanceId, boss.instanceId, 8)
+  check(3, 0, 8, 0)
+  assert.deepEqual(cardProgress(cardsById.get(enemy.project.cardId), state, 1), [])
+  assert.equal(state.history.filter(entry => entry.kind === BATTLE_EVENT.PROJECT_COMPLETE).length, 2)
 })
 
 test('철산의 학살은 공격 대상 양옆에 같은 위력으로 적용되고 압도는 반격을 막는다', () => {
@@ -332,12 +365,16 @@ test('도전 시작 카드는 두 멀리건이 끝나면 지급되고 개발 샘
   assert.equal(countSpell(initial), 0)
   assert.equal(countSpell(partial), 0)
   assert.ok(partial.players[1].board.every(unit => unit === null))
+  assert.equal(partial.players[1].project, null)
 
   const state = applyBattleAction(partial, 0, { type: 'mulligan', replace: partial.players[0].hand.map(card => card.instanceId) })
 
   assert.equal(countSpell(state), 1)
   assert.equal(state.afterMulligan, undefined)
   assert.equal(state.players[0].mana, 1)
+  assert.equal(state.players[0].project, null)
+  assert.equal(state.players[1].project.cardId, 'npc-iron-mountain-phase-1')
+  assert.equal(state.players[1].project.progress, 0)
   assert.ok(state.players[0].board.every(unit => unit === null))
   assert.deepEqual(state.players[1].board.filter(Boolean).map(unit => unit.cardId), [IRON_MOUNTAIN.id])
   assert.equal(countSpell(applyBattleAction(state, 0, { type: 'end-turn' })), 1)

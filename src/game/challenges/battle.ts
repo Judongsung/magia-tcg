@@ -31,7 +31,11 @@ export function prepareChallenge(challenge: ChallengeDefinition, playerDeck: Bat
     const { afterMulligan, allowedVictorySources, costModifiers } = structuredClone(challenge)
 
     if (afterMulligan) {
-      state.afterMulligan = { hand: afterMulligan.hand?.map(resolveOwner), board: afterMulligan.board?.map(resolveOwner) }
+      state.afterMulligan = {
+        hand: afterMulligan.hand?.map(resolveOwner),
+        board: afterMulligan.board?.map(resolveOwner),
+        projects: afterMulligan.projects?.map(resolveOwner),
+      }
     }
     state.allowedVictorySources = allowedVictorySources?.map(resolveOwner)
     state.costModifiers = costModifiers?.map(resolveOwner)

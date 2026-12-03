@@ -57,7 +57,7 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
   if (project) {
     const goal = cardsById.get(project.cardId)!.project!.goal
 
-    value += profile.engine * (weights.PROJECT + weights.PROJECT_PROGRESS * project.progress / goal)
+    if (goal !== undefined) value += profile.engine * (weights.PROJECT + weights.PROJECT_PROGRESS * project.progress / goal)
   }
 
   return value

@@ -3,7 +3,8 @@ import { PROJECT_PROGRESS_METRIC } from '../../constants/battle/stats.ts'
 import { CONDITION } from '../../constants/cards/effects.ts'
 import { HEART, STATUS } from '../../constants/battle/mechanics.ts'
 import type { CardCondition, CardDefinition, CardEffect } from '../cards/definition.ts'
-import { conditionValue, statValue } from './resolution/conditions.ts'
+import { conditionValue } from './resolution/conditions.ts'
+import { projectStatValue } from './projects.ts'
 import type { BattleState, PlayerIndex } from './types.ts'
 
 export interface CardProgress {
@@ -51,11 +52,11 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
   if (card.id === HEART.BEAT || card.project?.engineerHeartProject) {
     addConditions([{ type: CONDITION.HERO_STATUS, status: STATUS.TECHNOLOGY }])
   }
-  if (card.project) {
+  if (card.project && !card.project.terminal) {
     const rule = card.project
     const active = player.project
     const value = active?.cardId === card.id ? active.progress
-      : rule.retroactive ? Math.min(rule.goal, statValue(player, rule.stat, rule.cardId)) : 0
+      : rule.retroactive ? Math.min(rule.goal, projectStatValue(state, owner, rule)) : 0
 
     counters.push({ metric: PROJECT_PROGRESS_METRIC, value, goal: rule.goal })
   }

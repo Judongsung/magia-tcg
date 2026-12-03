@@ -1,7 +1,7 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { STAT } from '../../constants/battle/stats.ts'
 import type { BATTLE_END_REASON } from '../../constants/battle/rules.ts'
-import type { FORMATION_TARGET } from '../../constants/cards/effects.ts'
+import type { EFFECT_SIDE, FORMATION_TARGET } from '../../constants/cards/effects.ts'
 
 import type { ValueModifier } from './valueModifier.ts'
 
@@ -147,6 +147,18 @@ export interface FormationBonus {
   filter?: CardFilter
 }
 
+export type ProjectRule = {
+  cardId?: string
+  statSide?: (typeof EFFECT_SIDE)[keyof typeof EFFECT_SIDE]
+  retroactive?: boolean
+  boardUnitLimit?: number
+  grantTagsToFriendlyUnits?: string[]
+  engineerHeartProject?: boolean
+} & (
+  | { terminal?: false; stat: string; goal: number; nextProjectId?: string }
+  | { terminal: true; stat?: never; goal?: never; nextProjectId?: never }
+)
+
 export interface CardDefinition {
   id: string
   faction: string
@@ -159,16 +171,7 @@ export interface CardDefinition {
   artCrop?: CardArtCrop & { origin?: Pick<CardArtCrop, 'x' | 'y'> }
   attack?: number
   health?: number
-  project?: {
-    stat: string
-    goal: number
-    nextProjectId?: string
-    cardId?: string
-    retroactive?: boolean
-    boardUnitLimit?: number
-    grantTagsToFriendlyUnits?: string[]
-    engineerHeartProject?: boolean
-  }
+  project?: ProjectRule
   equip?: {
     target: string
     targetKey?: string

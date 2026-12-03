@@ -1,4 +1,5 @@
 import { registerHeroPower } from './hooks.ts'
+import { startProject } from './projects.ts'
 import { placeUnit, unitPlacementSlots } from './board/board.ts'
 import { refreshAuras } from './board/auras.ts'
 import { opponent } from './players.ts'
@@ -180,6 +181,13 @@ function applyOpeningCards(state: BattleState, opening: NonNullable<BattleState[
 
     if (slot === undefined) throw new Error(`No opening board space for ${cardId}`)
     placeUnit(state, owner, slot, { cardId, instanceId: state.nextInstanceId++ })
+  }
+  for (const { owner, cardId } of opening.projects ?? []) {
+    const card = cardsById.get(cardId)
+
+    if (card?.type !== CARD_TYPES.PROJECT || !card.project) throw new Error(`Invalid opening project: ${cardId}`)
+    if (state.players[owner].project) throw new Error(`Opening project slot already occupied: ${cardId}`)
+    startProject(state, owner, { cardId, instanceId: state.nextInstanceId++ })
   }
   refreshAuras(state)
   delete state.afterMulligan
