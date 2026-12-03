@@ -195,7 +195,7 @@ test('시간 동결의 전장 할인은 미리암과 무대 뒤의 대역의 비
   assert.deepEqual(next.result, { winner: 0, reason: BATTLE_END_REASON.VICTORY_SPELL })
 })
 
-test('폭풍 그림자의 과잉 피해와 탈진은 비용을 대신 깎거나 전투를 끝내지 않는다', context => {
+test('철산 전장에서도 과잉 피해는 실제 체력까지만 계산하고 탈진에는 공통 패배 판정을 적용한다', context => {
   context.after(registerIronMountainSample())
 
   const state = createIronMountainSample()
@@ -204,13 +204,39 @@ test('폭풍 그림자의 과잉 피해와 탈진은 비용을 대신 깎거나 
   const source = player.board.find(Boolean)
 
   enemy.health = 4
-  assert.equal(dealDamage(state, 0, source.instanceId, HERO_TARGET, 20), 3)
+  const overkill = structuredClone(state)
+
+  assert.equal(dealDamage(overkill, 0, source.instanceId, HERO_TARGET, 20), 4)
+  assert.equal(effectiveCardCost(spell, TIME_FREEZE_SAMPLE_CARD, overkill, 0), 96)
+  assert.equal(dealDamage(state, 0, source.instanceId, HERO_TARGET, 3), 3)
   enemy.deck = []
   drawCards(state, 1, 1)
 
   assert.equal(effectiveCardCost(spell, TIME_FREEZE_SAMPLE_CARD, state, 0), 97)
-  assert.equal(enemy.health, 1)
-  assert.equal(state.result, null)
+  assert.equal(enemy.health, 0)
+  assert.deepEqual(state.result, { winner: 0, reason: BATTLE_END_REASON.FATIGUE })
+})
+
+test('같은 승리 효과의 허용 여부는 전장에 등록된 소유자와 카드 ID로 결정된다', context => {
+  context.after(registerIronMountainSample())
+
+  const card = { ...TIME_FREEZE_SAMPLE_CARD, id: 'test-victory-card', cost: 0 }
+  delete card.victoryReason
+  context.after(registerBattleTestCard(card))
+
+  const state = createIronMountainSample()
+  const instanceId = state.nextInstanceId++
+  const action = { type: 'cast', instanceId }
+
+  state.players[0].hand.push({ cardId: card.id, instanceId })
+  assert.equal(applyBattleAction(state, 0, action).result, null)
+  state.allowedVictorySources = [{ owner: 1, cardId: card.id }]
+  assert.equal(applyBattleAction(state, 0, action).result, null)
+  state.allowedVictorySources = [{ owner: 0, cardId: card.id }]
+  assert.deepEqual(applyBattleAction(state, 0, action).result, { winner: 0, reason: BATTLE_END_REASON.CARD_EFFECT })
+
+  delete state.allowedVictorySources
+  assert.deepEqual(applyBattleAction(state, 0, action).result, { winner: 0, reason: BATTLE_END_REASON.CARD_EFFECT })
 })
 
 test('철산은 보호막으로 한 번의 광역 피해를 막고 단일 효과 피해는 그대로 받는다', context => {

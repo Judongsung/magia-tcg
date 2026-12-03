@@ -1,5 +1,6 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { STAT } from '../../constants/battle/stats.ts'
+import type { BATTLE_END_REASON } from '../../constants/battle/rules.ts'
 import type { FORMATION_TARGET } from '../../constants/cards/effects.ts'
 
 import type { ValueModifier } from './valueModifier.ts'
@@ -195,6 +196,7 @@ export interface CardDefinition {
   comboAttackBonus?: number
   equipmentAttachedBuff?: { attack?: number; health?: number; once?: boolean }
   heroAttackWinGoal?: number
+  victoryReason?: typeof BATTLE_END_REASON.GEHENNA | typeof BATTLE_END_REASON.VICTORY_SPELL
   heavyMachineArmorReserveOnDeath?: number
   evolvesOnDeathTo?: string
   deathReplacement?: string

@@ -22,6 +22,7 @@
   "token": true,
   "collectible": false,
   "heroAttackWinGoal": 3,
+  "victoryReason": "gehenna-victory",
   "artUrl": "assets/cards/neutral-golden-sword-gehenna.webp",
   "artCrop": {
     "x": 0.58,

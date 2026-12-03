@@ -13,7 +13,6 @@ import { saveCompletedBattle, type BattleHistoryContext } from '../../data/battl
 import { cardsById } from '../../data/cards/index.ts'
 import { createBattle } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
-import { isVictorySpell } from '../../game/battle/spellObjective.ts'
 import type { BattleCard, BattleResult, BattleState, PlayerIndex } from '../../game/battle/types.ts'
 import { battleMessage, battleResultText, progressText } from '../../locales/battleText.ts'
 import { cardProgress } from '../../game/battle/cardProgress.ts'
@@ -122,7 +121,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   else if (selection?.kind === BATTLE_SELECTION.ATTACK) instruction = labels.attackTarget
   else if (decision.options.some(option => option.direct)) instruction = labels.chooseTarget
 
-  function onHover(owner: PlayerIndex, entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) {
+  function onHover(owner: PlayerIndex, entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[], currentCost?: number) {
     if (!entry || !anchor) {
       setHover(null)
 
@@ -131,7 +130,6 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
 
     const card = cardsById.get(entry.cardId)!
     const unit = state.players[owner].board.find(unit => unit?.instanceId === entry.instanceId)
-    const currentCost = isVictorySpell(state, owner, card.id) ? effectiveCardCost(entry, card, state, owner) : undefined
 
     setHover({ card, anchor, activeTags, owner, stats: unit ?? undefined, currentCost })
   }
@@ -171,6 +169,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
         if (hidden) return <span key={entry.instanceId} className="arena-cardback" aria-hidden="true"><i /></span>
 
         const card = cardsById.get(entry.cardId)!
+        const cost = effectiveCardCost(entry, card, state, owner)
         const options = owner === 0 ? actions.filter(a => BATTLE_FIELD.INSTANCE_ID in a && a.instanceId === entry.instanceId) : []
         const effect = directOption(entry.instanceId)
 
@@ -178,9 +177,9 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
           data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)}
           data-drag-source={options.length && !effect ? BATTLE_SELECTION.HAND : undefined}
           aria-disabled={!options.length && !effect} data-selected={selection?.kind === BATTLE_SELECTION.HAND && selection.id === entry.instanceId}
-          onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(owner, entry, event.currentTarget) }}
+          onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(owner, entry, event.currentTarget, undefined, cost) }}
           onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (options.length) selectHand(entry.instanceId) }}>
-          <CardFace entry={entry} text={text} expected={expectedUnitStats(state, owner, card)} cost={effectiveCardCost(entry, card, state, owner)}
+          <CardFace entry={entry} text={text} expected={expectedUnitStats(state, owner, card)} cost={cost}
             hideHealth={hiddenHealthOwner === owner} />
         </button>
       })}</div>

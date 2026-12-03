@@ -1,8 +1,8 @@
 import { IRON_MOUNTAIN_SAMPLE_RULES } from '../constants/battle/samples.ts'
-import { COMBAT_TAGS } from '../constants/battle/rules.ts'
+import { BATTLE_END_REASON, COMBAT_TAGS } from '../constants/battle/rules.ts'
 import { STAT } from '../constants/battle/stats.ts'
 import { CARD_TAG, CARD_TYPES } from '../constants/cards/definition.ts'
-import { COST_OPERATION } from '../constants/cards/effects.ts'
+import { COST_OPERATION, EFFECT, TRIGGER } from '../constants/cards/effects.ts'
 import { FACTION } from '../constants/factions.ts'
 import { registerBattleCards } from '../data/cards/index.ts'
 import { registerTestHero } from '../data/heroes/index.ts'
@@ -34,7 +34,8 @@ export const TIME_FREEZE_SAMPLE_CARD: CardDefinition = {
   cost: IRON_MOUNTAIN_SAMPLE_RULES.TIME_FREEZE_COST,
   tags: [],
   collectible: false,
-  effects: [],
+  effects: [{ trigger: TRIGGER.PLAY, type: EFFECT.REQUEST_VICTORY }],
+  victoryReason: BATTLE_END_REASON.VICTORY_SPELL,
 }
 
 export const IRON_MOUNTAIN_SAMPLE_HERO: HeroDefinition = {
@@ -82,7 +83,7 @@ export function createIronMountainSample() {
   }
   player.mana = player.maxMana = card.cost
   player.hand.push({ cardId: SAMPLE_SPELL_ID, instanceId: state.nextInstanceId++ }, { cardId: objectiveCard, instanceId: state.nextInstanceId++ })
-  state.spellObjective = { owner: 0, cardId: objectiveCard }
+  state.allowedVictorySources = [{ owner: 0, cardId: objectiveCard }]
   state.costModifiers = [{
     owner: 0,
     modifier: {

@@ -34,6 +34,7 @@ export const BATTLE_END_REASON = {
   SIMULTANEOUS_DEFEAT: 'simultaneous-defeat',
   FATIGUE: 'fatigue',
   GEHENNA: 'gehenna-victory',
+  CARD_EFFECT: 'card-effect-victory',
   VICTORY_SPELL: 'victory-spell',
   SURRENDER: 'surrender',
   TURN_LIMIT: 'turn-limit',

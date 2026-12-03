@@ -10,7 +10,6 @@ import { addStat } from '../resolution/conditions.ts'
 import { boardUnit } from '../effects/targets.ts'
 import { cardSubject, heroSubject, historySubject, recordBattleEvent } from '../history.ts'
 import { heroCanPreventDamage } from '../hooks.ts'
-import { spellObjectiveHealthFloor } from '../spellObjective.ts'
 import type { BattleLogSubject, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function healHero(state: BattleState, owner: PlayerIndex, amount: number, source?: BattleLogSubject) {
@@ -46,7 +45,7 @@ export function preventHeroDamage(state: BattleState, owner: PlayerIndex, amount
 export function damageHero(state: BattleState, owner: PlayerIndex, amount: number, poison = false,
   source?: BattleLogSubject, applier = source?.owner) {
   const player = state.players[owner]
-  const actual = Math.min(amount, Math.max(0, player.health - spellObjectiveHealthFloor(state, owner)))
+  const actual = Math.min(amount, player.health)
 
   if (preventHeroDamage(state, owner, amount)) return 0
 

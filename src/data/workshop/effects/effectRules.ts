@@ -49,6 +49,7 @@ const P = RULE_PARAM
 const simple: EffectSpec = { targets: [], numbers: [] }
 const count = { targets: [], numbers: [F.AMOUNT], maxCount: MAX_EFFECT_CARD_COUNT }
 const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
+  [EFFECT.REQUEST_VICTORY]: simple,
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: { targets: UNIT_TARGETS, numbers: [] },
   [EFFECT.ADD_VALUE_MODIFIER]: simple,
   [EFFECT.DAMAGE]: { targets: CHARACTERS, numbers: [F.AMOUNT] },

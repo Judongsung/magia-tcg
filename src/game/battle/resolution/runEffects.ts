@@ -19,7 +19,6 @@ import { placeSummonedUnit } from '../effects/summon.ts'
 import { refreshProjects } from '../projects.ts'
 import { randomIndex } from '../random.ts'
 import { checkHeroDefeats } from '../result.ts'
-import { isVictorySpell } from '../spellObjective.ts'
 import type { BattleState, CaptureBattleCheckpoint, EffectSelections, ResolutionStep } from '../types.ts'
 import { planSteps } from './planSteps.ts'
 import { turnStep } from '../turn/turnEffects.ts'
@@ -91,8 +90,12 @@ const STEP_HANDLERS: StepHandlers = {
   [RESOLUTION_STEP.AFTER_ATTACK]: afterAttack,
   [RESOLUTION_STEP.TURN]: turnStep,
   [RESOLUTION_STEP.BLAST]: (state, step) => damageHero(state, step.owner, step.amount, false, step.damageSource, step.applier),
-  [RESOLUTION_STEP.VICTORY_REQUEST](state, { owner, cardId, reason }) {
-    if (state.spellObjective && (reason !== BATTLE_END_REASON.VICTORY_SPELL || !isVictorySpell(state, owner, cardId))) return
+  [RESOLUTION_STEP.VICTORY_REQUEST](state, { owner, cardId }) {
+    const allowed = state.allowedVictorySources
+
+    if (allowed && !allowed.some(source => source.owner === owner && source.cardId === cardId)) return
+
+    const reason = cardsById.get(cardId)?.victoryReason ?? BATTLE_END_REASON.CARD_EFFECT
 
     state.phase = BATTLE_PHASE.FINISHED
     state.result = { winner: owner, reason }

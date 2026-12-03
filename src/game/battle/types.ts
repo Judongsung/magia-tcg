@@ -55,7 +55,6 @@ export type ResolutionStep =
     kind: typeof RESOLUTION_STEP.VICTORY_REQUEST
     owner: PlayerIndex
     cardId: string
-    reason: typeof BATTLE_END_REASON.GEHENNA | typeof BATTLE_END_REASON.VICTORY_SPELL
   }
   | {
     kind: typeof RESOLUTION_STEP.EFFECT
@@ -209,7 +208,7 @@ export interface BattleResult {
 }
 
 export interface BattleState {
-  spellObjective?: { owner: PlayerIndex; cardId: string }
+  allowedVictorySources?: { owner: PlayerIndex; cardId: string }[]
   costModifiers?: { owner: PlayerIndex; modifier: CostModifier }[]
   valueModifiers?: { owner: PlayerIndex; modifier: ValueModifier }[]
   hooks?: BattleHooks

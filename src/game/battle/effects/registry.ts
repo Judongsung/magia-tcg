@@ -10,6 +10,7 @@ import { gainEmptyManaCrystal } from './gainEmptyManaCrystal.ts'
 import { gainMana } from './gainMana.ts'
 import { heal } from './heal.ts'
 import { repair } from './repair.ts'
+import { requestVictory } from './requestVictory.ts'
 import { revealEnemyHand } from './revealEnemyHand.ts'
 import { searchCard } from './searchCard.ts'
 import { summon } from './summon.ts'
@@ -47,6 +48,7 @@ import type { EffectHandler } from './types.ts'
 type EffectKey = (typeof EFFECT)[keyof typeof EFFECT]
 
 const EFFECT_HANDLERS = {
+  [EFFECT.REQUEST_VICTORY]: requestVictory,
   [EFFECT.ADD_VALUE_MODIFIER]: addValueModifier,
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: randomAttackRampage,
   [EFFECT.DAMAGE]: damage,

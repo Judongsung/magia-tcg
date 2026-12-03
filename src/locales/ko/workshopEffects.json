@@ -46,6 +46,7 @@
   "test": "전투 테스트",
   "useConditionText": "사용 조건: {conditions}.",
   "names": {
+    "requestVictory": "전투 승리",
     "addValueModifier": "수치 보정",
     "randomAttackRampage": "무작위 하수인 연속 공격",
     "damage": "피해",
@@ -190,6 +191,7 @@
   "templates": {
     "addValueModifier": "{trigger}: {condition}이번 전투 동안 {side}의 {value}에 {amount}을 더한다.",
     "randomAttackRampage": "{trigger}: {condition}{target}이 다른 무작위 하수인을 공격한다. 더이상 공격할 수 없을 때까지 반복한다.",
+    "requestVictory": "{trigger}: {condition}이 대전에서 승리한다.",
     "damage": "{trigger}: {condition}{target}에게 피해를 {amount} 준다.",
     "heal": "{trigger}: {condition}{target}의 생명력을 {amount} 회복한다.",
     "draw": "{trigger}: {condition}카드를 {amount}장 뽑는다.",

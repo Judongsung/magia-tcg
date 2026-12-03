@@ -15,6 +15,7 @@ export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_
 export const FORMATION_TARGET = { AT_OR_AFTER_SOURCE: 'atOrAfterSource', IN_FORMATION: 'inFormation' } as const
 
 export const EFFECT = {
+  REQUEST_VICTORY: 'requestVictory',
   DAMAGE: 'damage',
   ADD_VALUE_MODIFIER: 'addValueModifier',
   RANDOM_ATTACK_RAMPAGE: 'randomAttackRampage',

@@ -5,7 +5,7 @@ import { hasActiveTaunt, revealUnit } from '../board/concealment.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { opponent } from '../players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
-import { BATTLE_ACTION, BATTLE_END_REASON, COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
+import { BATTLE_ACTION, COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardsById } from '../../../data/cards/index.ts'
@@ -157,7 +157,7 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   })
 
   if (progress?.winsOnNextAttack) {
-    return { kind: RESOLUTION_STEP.VICTORY_REQUEST, owner, cardId: progress.weapon.cardId, reason: BATTLE_END_REASON.GEHENNA } as const
+    return { kind: RESOLUTION_STEP.VICTORY_REQUEST, owner, cardId: progress.weapon.cardId } as const
   }
 }
 
