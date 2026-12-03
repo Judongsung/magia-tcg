@@ -19,7 +19,7 @@ export function CardChoiceButton({ card, text, selected, unavailable, onPick }: 
         dismiss()
         onPick()
       }}>
-      <CardFrame card={card} text={text} variant={CARD_VARIANT.COMPACT} />
+      <CardFrame card={card} owner={0} text={text} variant={CARD_VARIANT.COMPACT} />
     </button>
     {anchor && <CardHoverPreview card={card} anchor={anchor} text={text} onDismiss={dismiss} />}
   </>

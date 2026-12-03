@@ -1,3 +1,4 @@
+import { battlePowerText } from '../../../locales/battleAbility.ts'
 import { boardPosition } from '../../../game/battle/board/positions.ts'
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_SELECTION } from '../../../constants/battle/input.ts'
@@ -10,7 +11,7 @@ import { cardsById } from '../../../data/cards/index.ts'
 import { findHero } from '../../../data/heroes/index.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
-import type { BattleCard, BattlePlayer, BattleProject, BattleUnit, PlayerIndex, StatusStore } from '../../../game/battle/types.ts'
+import type { BattleCard, BattlePlayer, BattleProject, BattleState, BattleUnit, PlayerIndex, StatusStore } from '../../../game/battle/types.ts'
 import type { BattleDeck } from '../../../game/decks/definition.ts'
 import { battleMessage } from '../../../locales/battleText.ts'
 import type { GameText } from '../../../locales/types.ts'
@@ -21,13 +22,15 @@ type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: 
 
 const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH]
 
-export function HeroBanner({ deck, player, side, text, target, hit, onTarget, onPower, canPower }: {
-  deck: BattleDeck; player: BattlePlayer; side: PlayerIndex; text: GameText
+export function HeroBanner({ deck, player, side, state, text, target, hit, onTarget, onPower, canPower }: {
+  state: BattleState; deck: BattleDeck; player: BattlePlayer; side: PlayerIndex; text: GameText
   target?: string; hit?: boolean; onTarget?: () => void; onPower?: () => void; canPower?: boolean
 }) {
   const copy = text.heroes[player.heroId]
   const name = text.decks[deck.id]?.heroName ?? copy.name
-  const power = findHero(player.heroId)!.power
+  const hero = findHero(player.heroId)!
+  const power = hero.power
+  const description = battlePowerText(state, side, hero, text)
 
   return <section className="arena-hero" data-side={side} data-hero={side} data-hit={hit || undefined} aria-label={name}>
     <div className="arena-hero__art"><DeckHeroArt deck={deck} /></div>
@@ -44,7 +47,7 @@ export function HeroBanner({ deck, player, side, text, target, hit, onTarget, on
         <span className="arena-power-crown" aria-hidden="true" />{power.effects.length > 0 && <b>{power.cost}</b>}
       </button>
       <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">
-        <strong>{copy.power.name}{power.effects.length > 0 && ` · ${text.cardFrame.cost} ${power.cost}`}</strong><KeywordText {...copy.power} />
+        <strong>{copy.power.name}{power.effects.length > 0 && ` · ${text.cardFrame.cost} ${power.cost}`}</strong><KeywordText {...description} />
       </span>
     </div>
     {target && <button type="button" className="arena-hit" onClick={onTarget} aria-label={name + ' · ' + target} />}
@@ -108,8 +111,8 @@ export function UnidentifiedFace({ cost, text }: { cost: number; text: GameText 
   </span>
 }
 
-export function CardFace({ entry, text, battlefield, cost }: {
-  entry: BattleCard; text: GameText; battlefield?: BattleUnit; cost?: number
+export function CardFace({ entry, text, battlefield, cost, expected }: {
+  entry: BattleCard; text: GameText; battlefield?: BattleUnit; cost?: number; expected?: { attack?: number; health?: number }
 }) {
   const card = cardsById.get(entry.cardId)!
   const name = text.cards[card.id].name
@@ -121,7 +124,7 @@ export function CardFace({ entry, text, battlefield, cost }: {
     <span className="arena-face__foot">
       {battlefield && <DebuffBadges statuses={battlefield.statuses} text={text} />}
       <strong>{name}</strong>
-      {card.type === CARD_TYPES.UNIT && <UnitStats attack={battlefield?.attack ?? card.attack!} health={battlefield?.health ?? card.health!} text={text} />}
+      {card.type === CARD_TYPES.UNIT && <UnitStats attack={battlefield?.attack ?? expected?.attack ?? card.attack!} health={battlefield?.health ?? expected?.health ?? card.health!} text={text} />}
     </span>
   </span>
 }

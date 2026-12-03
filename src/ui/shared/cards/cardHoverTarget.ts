@@ -4,6 +4,7 @@ import type { PlayerIndex } from '../../../game/battle/types.ts'
 export interface CardHoverTarget {
   card: CardDefinition
   anchor: HTMLElement
+  stats?: Pick<CardDefinition, 'attack' | 'health'>
   activeTags?: string[]
   owner?: PlayerIndex
 }

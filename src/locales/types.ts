@@ -27,6 +27,8 @@ interface HeroAbilityText extends AbilityText {
 }
 
 export interface GameText {
+  cardTemplates?: Record<string, AbilityText>
+  powerTemplates?: Record<string, HeroAbilityText>
   development: {
     allOpponentDecks: string; editRoles: string; save: string; saved: string; loading: string; loadError: string
     saveError: string; conflict: string; invalid: string; noRoles: string; requiredSize: string; minimumSize: string

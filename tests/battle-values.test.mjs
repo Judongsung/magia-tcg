@@ -1,3 +1,10 @@
+import { battleCardView, battlePowerText } from '../src/locales/battleAbility.ts'
+import { getGameText } from '../src/locales/index.ts'
+import { createCardDraft } from '../src/data/workshop/cardDraft.ts'
+import { workshopBattleLibrary } from '../src/data/workshop/includedCards.ts'
+import { newRule } from '../src/data/workshop/effects/effectRules.ts'
+import { heroDefinition, heroPowerPreview } from '../src/data/workshop/heroDraft.ts'
+import { turnStep } from '../src/game/battle/turn/turnEffects.ts'
 import { applyBattleAction, previewBattleAction } from '../src/game/battle/index.ts'
 import { applyStatus } from '../src/game/battle/effects/applyStatus.ts'
 import { cardsById } from '../src/data/cards/index.ts'
@@ -90,4 +97,56 @@ test('계시는 사용한 전투에만 누적되며 양측의 기본 중독만 �
     assert.equal(unit.statuses.explosivePoison.stacks, 1)
     assert.equal(unit.statuses.poison.stacks, 3)
   }
+})
+
+test('양측의 중독 부여량과 기존 중독 피해는 별도로 계산한다', () => {
+  const state = createBattleSample(SAMPLE_DECKS)
+  state.valueModifiers = [{ owner: 0, modifier: { value: V.STATUS_STACKS, side: 'both', status: 'poison', amount: 1 } }]
+  const unit = summon(state, 1, 0, 'suwume-fragment')
+  const player = state.players[1]
+  player.statuses.poison = { applier: 0, sourceId: unit.instanceId, stacks: 3, duration: null }
+  const health = player.health
+  turnStep(state, { phase: 'poison', owner: 1 })
+  assert.equal(player.health, health - 3)
+  assert.equal(player.statuses.poison.stacks, 2)
+})
+
+test('공식과 제작 카드의 설명은 같은 보정을 읽고 도감 원문과 드로우 수를 유지한다', () => {
+  const baseText = getGameText()
+  const state = createBattleSample(SAMPLE_DECKS)
+  state.valueModifiers = [{ owner: 0, modifier: { value: V.STATUS_STACKS, side: 'friendly', status: 'poison', amount: 1 } }]
+  const vessel = cardsById.get('suwume-poison-vessel')
+  const fragment = cardsById.get('suwume-fragment')
+  assert.match(battleCardView(state, 0, vessel, baseText).copy.text, /중독을 2.*1장/)
+  assert.match(battleCardView(state, 1, vessel, baseText).copy.text, /중독을 1/)
+  assert.match(battleCardView(state, 1, fragment, baseText).copy.text, /중독을 2/)
+  assert.match(baseText.cards[vessel.id].text, /중독을 1/)
+
+  const draft = { ...createCardDraft(), abilities: [{ kind: 'triggered', id: 'poison', rule: newRule('applyStatus'),
+    template: '나만의 문구. {status}을 {stacks} 부여한다.' }] }
+  const library = workshopBattleLibrary(baseText, [draft])
+  assert.equal(library.loadFailed, false)
+  const copy = battleCardView(state, 0, library.customCards[0], library.text).copy
+  assert.match(copy.text, /나만의 문구. 중독을 2/)
+  assert.ok(copy.textParts.some(part => part.keywordId === 'poison'))
+})
+
+test('제작 영웅의 상시 보정과 발동 효과 원문을 독립적으로 복원한다', () => {
+  const draft = { id: 'hero-values', powerName: '검증', conditions: [], dialogues: [], cost: 1, faction: 'cult',
+    abilities: [
+      { id: 'passive', kind: 'continuous', effect: 'addValueModifier', modifier: { value: V.UNIT_HEALTH, side: 'friendly', amount: 2 } },
+      { id: 'damage', kind: 'triggered', rule: newRule('damage') },
+    ] }
+  const text = getGameText()
+  const hero = heroDefinition(draft)
+  const preview = heroPowerPreview(draft, text)
+  assert.deepEqual(hero.power.passive.valueModifiers, [draft.abilities[0].modifier])
+  assert.ok(preview.valid)
+
+  const state = createBattleSample(SAMPLE_DECKS)
+  state.valueModifiers = [{ owner: 0, modifier: { value: V.EFFECT_DAMAGE, side: 'friendly', amount: 2 } }]
+  text.powerTemplates[hero.id] = preview.source
+  const copy = battlePowerText(state, 0, hero, text)
+  assert.match(copy.text, /3/)
+  assert.match(copy.text, /지속 능력/)
 })

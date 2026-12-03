@@ -8,7 +8,7 @@ import { CARD_ZONE } from '../../constants/cards/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { conditionsMet } from './resolution/conditions.ts'
 import { queueTrigger } from './resolution/events.ts'
-import type { BattleCard, BattleState, PlayerIndex } from './types.ts'
+import type { BattleCard, BattleState, BattleUnit, PlayerIndex } from './types.ts'
 
 type Timing = typeof BATTLE_HOOK[keyof typeof BATTLE_HOOK]
 type BoardEvent = typeof BOARD_EVENTS[number]
@@ -20,11 +20,11 @@ interface Registration {
 
 export type BattleHooks = Partial<Record<Timing, Registration[]>>
 
-function register(hooks: BattleHooks, owner: PlayerIndex, slot: number, entry: BattleCard) {
+function register(hooks: BattleHooks, owner: PlayerIndex, slot: number, entry: BattleCard & Pick<BattleUnit, 'suppressIntrinsicAuras'>) {
   const card = cardsById.get(entry.cardId)!
   const timings: Timing[] = []
 
-  if (card.valueModifiers?.length) timings.push(BATTLE_HOOK.VALUE)
+  if (card.valueModifiers?.length && !entry.suppressIntrinsicAuras) timings.push(BATTLE_HOOK.VALUE)
   if (card.costModifiers?.length) timings.push(BATTLE_HOOK.COST)
   if (card.type === CARD_TYPES.UNIT) {
     if (card.deathReplacement === CARD_ZONE.EXILE) timings.push(BATTLE_HOOK.DEATH_DESTINATION)

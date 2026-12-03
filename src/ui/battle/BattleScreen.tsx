@@ -1,3 +1,6 @@
+import { battleCardView, battlePowerText, expectedUnitStats } from '../../locales/battleAbility.ts'
+import { findHero } from '../../data/heroes/index.ts'
+import { BattleCardViewContext } from '../shared/cards/battleCardViewContext.ts'
 import { CARD_TAG } from '../../constants/cards/definition.ts'
 import { BATTLE_MESSAGE_KEY } from '../../constants/battle/messages.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
@@ -90,7 +93,13 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
 
   useOpponentTurn(state, decks[1].difficulty, busy || Boolean(training), commit)
 
-  const ability = activeCard ? text.cards[activeCard] ?? text.heroes[activeCard]?.power : text.heroes[me.heroId].power
+  const viewCard = useCallback((card: CardDefinition, owner: PlayerIndex) => battleCardView(state, owner, card, text), [state, text])
+  const step = state.pendingChoice?.step
+  const abilityOwner = step && BATTLE_FIELD.SOURCE in step ? step.owner : 0
+  const selectedCard = activeCard ? cardsById.get(activeCard) : undefined
+  const selectedHero = selectedCard ? undefined : findHero(activeCard ?? state.players[abilityOwner].heroId)
+  const ability = selectedCard ? viewCard(selectedCard, abilityOwner).copy
+    : selectedHero && battlePowerText(state, abilityOwner, selectedHero, text)
   const end = actions.find(action => action.type === BATTLE_ACTION.END_TURN)
   const turnText = state.active === 0 ? labels.yourTurn : labels.theirTurn
   const result = state.result
@@ -112,7 +121,9 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   else if (decision.options.some(option => option.direct)) instruction = labels.chooseTarget
 
   function onHover(owner: PlayerIndex, entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) {
-    setHover(entry && anchor ? { card: cardsById.get(entry.cardId)!, anchor, activeTags, owner } : null)
+    const unit = entry && state.players[owner].board.find(unit => unit?.instanceId === entry.instanceId)
+
+    setHover(entry && anchor ? { card: cardsById.get(entry.cardId)!, anchor, activeTags, owner, stats: unit ?? undefined } : null)
   }
 
   function reset() {
@@ -159,7 +170,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
           aria-disabled={!options.length && !effect} data-selected={selection?.kind === BATTLE_SELECTION.HAND && selection.id === entry.instanceId}
           onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(owner, entry, event.currentTarget) }}
           onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (options.length) selectHand(entry.instanceId) }}>
-          <CardFace entry={entry} text={text} cost={effectiveCardCost(entry, card, state, owner)} />
+          <CardFace entry={entry} text={text} expected={expectedUnitStats(state, owner, card)} cost={effectiveCardCost(entry, card, state, owner)} />
         </button>
       })}</div>
     </section>
@@ -168,7 +179,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   const progress = useCallback((card: CardDefinition, owner: PlayerIndex) =>
     cardProgress(card, state, owner).map(counter => progressText(text, card.id, counter)), [state, text])
 
-  return <CardProgressContext value={progress}><main className="arena" {...drag.bindings} data-dragging={drag.dragging}
+  return <BattleCardViewContext value={viewCard}><CardProgressContext value={progress}><main className="arena" {...drag.bindings} data-dragging={drag.dragging}
     style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms' } as CSSProperties}>
     <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
       <h1>{training ? text.title.tutorial : DECK_FIELD.MODE in decks[0] ? text.title.roguelike : text.title.freeBattle}</h1>
@@ -185,7 +196,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     {training?.guide}
     <div className="arena-layout" inert={busy}>
       <div className="arena-band arena-band--enemy">
-        <HeroBanner deck={decks[1]} player={enemy} side={1} text={text} hit={motion?.heroes.has(1)}
+        <HeroBanner state={state} deck={decks[1]} player={enemy} side={1} text={text} hit={motion?.heroes.has(1)}
           target={enemyHero ? labels.chooseTarget : heroAttack ? labels.attackTarget : undefined}
           onTarget={() => { if (enemyHero) pickEffect(enemyHero); else if (heroAttack) act(heroAttack) }} />
         {hand(1)}
@@ -208,7 +219,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
       </div>
       <div className="arena-player-row">
         <div className="arena-band">
-          <HeroBanner deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)} hit={motion?.heroes.has(0)}
+          <HeroBanner state={state} deck={decks[0]} player={me} side={0} text={text} canPower={Boolean(powers.length)} hit={motion?.heroes.has(0)}
             target={allyHero ? labels.chooseTarget : undefined} onTarget={() => { if (allyHero) pickEffect(allyHero) }}
             onPower={selectPower} />
           {hand(0)}
@@ -252,9 +263,9 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     {opponentPlay && <aside className="arena-opponent-play" role="status">
       <strong>{opponentPlay.type === LOG_SUBJECT.POWER ? labels.opponentUsedPower : labels.opponentPlayed}</strong>
       {opponentPlay.type === LOG_SUBJECT.POWER
-        ? <HeroPowerDetails heroId={opponentPlay.id} text={text} />
+        ? <HeroPowerDetails heroId={opponentPlay.id} text={text} copy={battlePowerText(state, 1, findHero(opponentPlay.id)!, text)} />
         : opponentPlay.concealedCost !== undefined ? <UnidentifiedFace cost={opponentPlay.concealedCost} text={text} />
-        : <CardFrame card={cardsById.get(opponentPlay.id)!} text={text} />}
+        : <CardFrame owner={1} card={cardsById.get(opponentPlay.id)!} text={text} />}
     </aside>}
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
     {hover && !busy && !drag.dragging && (hover.concealedCost === undefined
@@ -269,5 +280,5 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
     {resultTitle && <BattleResultDialog title={resultTitle} actionLabel={resultAction} onContinue={continueFromResult}
       labels={labels} onViewHistory={() => historyDialog.current?.showModal()}
       notice={[resultNotice, historySaveFailed && labels.historySaveError].filter(Boolean).join(' ')} />}
-  </main></CardProgressContext>
+  </main></CardProgressContext></BattleCardViewContext>
 }

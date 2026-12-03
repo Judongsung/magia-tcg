@@ -1,4 +1,5 @@
 {
+  "variableDamageAdjustment": "\n조건에 따라 계산한 피해량에 {amount}을 더합니다.",
   "preview": "샘플 전장",
   "startFromOpening": "전투 시작",
   "openingHand": "시작 패",

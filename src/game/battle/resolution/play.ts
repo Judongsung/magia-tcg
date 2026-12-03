@@ -8,7 +8,7 @@ import { STAT } from '../../../constants/battle/stats.ts'
 import { TRIGGER, EQUIPMENT_HOST_KEY } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { findHero } from '../../../data/heroes/index.ts'
-import { refreshAuras } from '../board/auras.ts'
+import { applyStatBuff, refreshAuras } from '../board/auras.ts'
 import { placeUnit } from '../board/board.ts'
 import { effectiveCardCost } from '../cardCost.ts'
 import { addStat } from './conditions.ts'
@@ -67,9 +67,7 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
     const attached = cardsById.get(host.cardId)!.equipmentAttachedBuff
 
     if (attached && (!attached.once || !host.equipmentBonusUsed)) {
-      host.attack += attached.attack ?? 0
-      host.health += attached.health ?? 0
-      host.maxHealth += attached.health ?? 0
+      applyStatBuff(state, owner, host, attached.attack ?? 0, attached.health ?? 0)
       host.equipmentBonusUsed = true
     }
     queueTrigger(state, owner, source, TRIGGER.EQUIP, { hostId: host.instanceId })

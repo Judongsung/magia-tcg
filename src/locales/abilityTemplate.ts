@@ -1,3 +1,4 @@
+import { BATTLE_VALUE } from '../constants/battle/values.ts'
 import { BATTLE_RULES } from '../constants/battle/rules.ts'
 import { MECHANICS } from '../constants/battle/mechanics.ts'
 import { cardsById } from '../data/cards/index.ts'
@@ -10,6 +11,10 @@ const TEMPLATE_ROOT = {
   BATTLE: 'battle',
   CARDS: 'cards',
 } as const
+
+const COMBAT_FORMATS = [BATTLE_VALUE.EFFECT_DAMAGE, BATTLE_VALUE.BUFF_ATTACK, BATTLE_VALUE.BUFF_HEALTH] as const
+type CombatFormat = typeof COMBAT_FORMATS[number]
+export type CombatNumberFormatters = Record<CombatFormat, (base: number) => number>
 
 const ABSOLUTE_FORMAT = 'abs'
 const PASSIVE_ABILITY_KEYWORD = 'passiveAbility'
@@ -68,7 +73,7 @@ function numericExpression(expression: string, rules: Rules, location: string) {
   return operator === '+' ? value + delta : value - delta
 }
 
-export function renderRuleText(source: string, rules: Rules, keywords: GameText['keywords'], location: string, ids?: Set<string>) {
+export function renderRuleText(source: string, rules: Rules, keywords: GameText['keywords'], location: string, ids?: Set<string>, formatters?: CombatNumberFormatters) {
   const parts: RuleTextPart[] = []
   let cursor = 0
 
@@ -85,10 +90,14 @@ export function renderRuleText(source: string, rules: Rules, keywords: GameText[
       continue
     }
 
-    if (format && format !== ABSOLUTE_FORMAT) throw new Error(`Unknown number format ${format} at ${location}`)
+    const combat = COMBAT_FORMATS.find(candidate => candidate === format)
+
+    if (format && format !== ABSOLUTE_FORMAT && !combat) throw new Error(`Unknown number format ${format} at ${location}`)
 
     const values = key.split(',').map(expression => {
       const value = numericExpression(expression, rules, location)
+
+      if (combat && formatters) return formatters[combat](value)
 
       return format === ABSOLUTE_FORMAT ? Math.abs(value) : value
     })
@@ -121,10 +130,10 @@ export function appendPassiveAbilities<T extends AbilityText>(
   return { ...active, textParts, text: textParts.map(part => typeof part === 'string' ? part : part.name).join('') }
 }
 
-export function resolveAbilityText<T extends AbilityText>(template: T, rules: Rules, keywords: GameText['keywords'], ownerId: string) {
+export function resolveAbilityText<T extends AbilityText>(template: T, rules: Rules, keywords: GameText['keywords'], ownerId: string, formatters?: CombatNumberFormatters) {
   const copy = structuredClone(template)
   const ids = new Set<string>()
-  const render = (source: string, field: string) => renderRuleText(source, rules, keywords, `${ownerId}.${field}`, ids)
+  const render = (source: string, field: string) => renderRuleText(source, rules, keywords, `${ownerId}.${field}`, ids, formatters)
 
   Object.assign(copy, render(copy.text, 'text'))
   for (const [key, effect] of Object.entries(copy.effects ?? {})) {

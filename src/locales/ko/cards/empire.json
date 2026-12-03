@@ -5,7 +5,7 @@
   },
   "emp-arms-bearer": {
     "name": "병기 운반병",
-    "text": "이 하수인에게 처음 장비가 {onEquip}되면 생명력 +{equipmentAttachedBuff.health}."
+    "text": "이 하수인에게 처음 장비가 {onEquip}되면 생명력 +{equipmentAttachedBuff.health:buffHealth}."
   },
   "emp-arsenal-ledger": {
     "name": "군수 병기대장",

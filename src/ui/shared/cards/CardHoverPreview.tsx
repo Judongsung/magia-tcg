@@ -15,12 +15,12 @@ interface CardHoverPreviewProps extends CardHoverTarget {
   notesOnly?: boolean
 }
 
-export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, owner = 0, notesOnly }: CardHoverPreviewProps) {
+export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, stats, owner = 0, notesOnly }: CardHoverPreviewProps) {
   const keywords = useMemo(() => cardKeywords(card, text, activeTags), [card, text, activeTags])
   const progress = useContext(CardProgressContext)?.(card, owner) ?? []
 
   return <CardHoverPopup anchor={anchor} onDismiss={onDismiss} keywords={keywords} progress={{ heading: text.battle.conditionHeading, lines: progress }}>
-    {!notesOnly && <CardFrame card={card} text={text} />}
+    {!notesOnly && <CardFrame card={card} owner={owner} stats={stats} text={text} />}
   </CardHoverPopup>
 }
 

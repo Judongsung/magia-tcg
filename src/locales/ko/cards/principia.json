@@ -115,7 +115,7 @@
   },
   "principia-engineer-heart-beat": {
     "name": "엔지니어 하트 비트",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안, 자신을 포함한 아군 엔지니어 하트가 공격한 후 그 하수인과 마주 보는 적 하수인에게 {rules.beatDamage} 피해를 준다. 턴마다 최대 {rules.beatUses}회. {technologyProgress}가 {rules.beatTechnology} 이상이면 최대 {rules.upgradedBeatUses}회."
+    "text": "{engineerHeartSlot}번 칸에 있는 동안, 자신을 포함한 아군 엔지니어 하트가 공격한 후 그 하수인과 마주 보는 적 하수인에게 {rules.beatDamage:effectDamage} 피해를 준다. 턴마다 최대 {rules.beatUses}회. {technologyProgress}가 {rules.beatTechnology} 이상이면 최대 {rules.upgradedBeatUses}회."
   },
   "principia-engineer-heart-busking": {
     "name": "길거리 버스킹",
@@ -135,7 +135,7 @@
   },
   "principia-engineer-heart-one-heart": {
     "name": "하나로 뛰는 심장",
-    "text": "{technologyProgress}가 {conditions.heroStatus.min}이고 아군 엔지니어 하트가 있을 때만 사용할 수 있다. 모든 아군 엔지니어 하트에게 +{rules.heartBuff}/+{rules.heartBuff}."
+    "text": "{technologyProgress}가 {conditions.heroStatus.min}이고 아군 엔지니어 하트가 있을 때만 사용할 수 있다. 모든 아군 엔지니어 하트에게 +{rules.heartBuff:buffAttack}/+{rules.heartBuff:buffHealth}."
   },
   "principia-engineer-heart-reunion": {
     "name": "극적인 재결합",
@@ -162,7 +162,7 @@
   },
   "principia-engineer-heart-united-star": {
     "name": "하나된 별 엔지니어 하트",
-    "text": "{onPlay}: 사용한 칸에 따라 다음 효과를 발동한다. {rules.starSlots.summon}번: 전용 칸이 빈 무작위 엔지니어 하트 최대 {rules.starSummons}명을 덱에서 소환한다. {rules.starSlots.damage}번: 적 하수인 하나에게 {rules.starDamage} 피해를 준다. {rules.starSlots.protect}번: 모든 아군 하수인에게 {shield}을 부여하고 내 영웅을 {rules.starHealing} 회복한다. {rules.starSlots.areaDamage}번: 모든 적 하수인에게 {rules.starAreaDamage} 피해를 준다. {rules.starSlots.draw}번: 카드 {rules.starDraw}장을 뽑는다. {rules.starSlots.rally}번: 모든 아군 엔지니어 하트에게 +{rules.heartBuff}/+{rules.heartBuff}를 부여하고, 이미 공격한 멤버에게 추가 공격 기회를 부여하며, 이 하수인은 {charge}을 얻는다."
+    "text": "{onPlay}: 사용한 칸에 따라 다음 효과를 발동한다. {rules.starSlots.summon}번: 전용 칸이 빈 무작위 엔지니어 하트 최대 {rules.starSummons}명을 덱에서 소환한다. {rules.starSlots.damage}번: 적 하수인 하나에게 {rules.starDamage:effectDamage} 피해를 준다. {rules.starSlots.protect}번: 모든 아군 하수인에게 {shield}을 부여하고 내 영웅을 {rules.starHealing} 회복한다. {rules.starSlots.areaDamage}번: 모든 적 하수인에게 {rules.starAreaDamage:effectDamage} 피해를 준다. {rules.starSlots.draw}번: 카드 {rules.starDraw}장을 뽑는다. {rules.starSlots.rally}번: 모든 아군 엔지니어 하트에게 +{rules.heartBuff:buffAttack}/+{rules.heartBuff:buffHealth}를 부여하고, 이미 공격한 멤버에게 추가 공격 기회를 부여하며, 이 하수인은 {charge}을 얻는다."
   },
   "principia-escaped-yokai-subject": {
     "name": "탈출한 요괴 개조체",

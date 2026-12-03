@@ -154,6 +154,8 @@
 
 근거는 `draw`, `createCardInZone`, `moveTargetToZone`, `returnTemporaryExiles`, `processPoison`, `processCoolingEndTurn`이다. [영역·상태 처리](../original-app/src/engine.js) · [상태별 기본값과 중첩·지속 시간](../original-app/src/status.js)
 
+**전투 수치 보정.** 극소신의 계시는 이번 전투에서 양측이 새로 부여하는 중독을 1 늘리고, 여러 번 사용하면 합산한다. 이미 쌓인 중독은 그대로 턴 시작 피해를 주고 1 감소한다. 전투 지속 보정은 전투가 끝날 때까지, 전장 지속 보정은 원천이 활성화된 동안 적용한다. 효과 피해량은 연결 분배 전에 한 번 계산한다. 공격력·최대 체력의 지속 보정은 받은 피해를 보존하며, 강화량 보정은 강화가 해결되는 시점에 적용한다. [전투 수치 계산](../src/game/battle/values.ts) · [계시 카드 정의](../src/data/cards/cult/suwume-divine-revelation.json)
+
 **중독 규칙 변경.** 원본은 중독 중첩을 유지하면서 별도의 지속 시간을 줄였다. 현재 엔진에서는 새로 부여된 중첩이 누적되며 중첩 수가 다음 피해량과 남은 횟수를 결정한다. 독성의 연명은 중독된 적 하수인에게 중독을 1중첩 부여하고 1장을 뽑는다. 제작 카드의 중독 연장 효과는 남아 있는 중독에 지정 수치만큼 중첩을 더한다. [중첩 적용](../src/game/battle/board/status.ts) · [턴 시작 판정](../src/game/battle/turn/turnEffects.ts) · [독성의 연명](../src/data/cards/cult/suwume-prolong.json)
 
 ## 승패와 재현

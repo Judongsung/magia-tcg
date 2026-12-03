@@ -247,22 +247,24 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
               } else if (effect) {
                 const cost = row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER ? createAbility.continuous(row.id) : row
 
-                update({ ...cost, effect, type: cost.type, side: cost.side, amount: cost.amount })
+                update({ ...cost, effect })
               }
             }}>
               {CONTINUOUS_EFFECT_IDS.map(id => <option key={id} value={id}>{labels.continuousEffects[id].name}</option>)}
             </select></label>
             {row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER
               ? <ValueModifierFields modifier={row.modifier} text={text} onChange={modifier => update({ ...row, modifier })} />
-              : <><SelectField label={labels.side} value={row.side} options={Object.values(EFFECT_SIDE)} names={labels.sides}
-              onChange={side => update({ ...row, side: side as typeof row.side })} />
-            <SelectField label={text.workshop.cardType} value={row.type} options={DRAFT_CARD_TYPES} names={text.cardFrame.types}
-              onChange={type => update({ ...row, type: type as typeof row.type })} />
-            <label>{labels.amount}<input type="number" min={MIN_CONTINUOUS_AMOUNT} value={row.amount} onChange={event => {
-              const amount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(MIN_CONTINUOUS_AMOUNT, Math.trunc(event.currentTarget.valueAsNumber) || MIN_CONTINUOUS_AMOUNT))
+              : <>
+                <SelectField label={labels.side} value={row.side} options={Object.values(EFFECT_SIDE)} names={labels.sides}
+                  onChange={side => update({ ...row, side: side as typeof row.side })} />
+                <SelectField label={text.workshop.cardType} value={row.type} options={DRAFT_CARD_TYPES} names={text.cardFrame.types}
+                  onChange={type => update({ ...row, type: type as typeof row.type })} />
+                <label>{labels.amount}<input type="number" min={MIN_CONTINUOUS_AMOUNT} value={row.amount} onChange={event => {
+                  const amount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(MIN_CONTINUOUS_AMOUNT, Math.trunc(event.currentTarget.valueAsNumber) || MIN_CONTINUOUS_AMOUNT))
 
-              update({ ...row, amount })
-            }} /></label></>}
+                  update({ ...row, amount })
+                }} /></label>
+              </>}
           </div>}
           {row.kind === ABILITY_KIND.POSITION && <div className="workshop-setting__inputs">
             <label>{labels.params.slot}<select value={row.bonus.slot} onChange={e => update({ ...row, bonus: { ...row.bonus, slot: Number(e.target.value) } })}>

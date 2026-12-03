@@ -101,6 +101,10 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
   }
   const parts: RuleTextPart[] = draft.effectText ? [draft.effectText] : []
   const passive: RuleTextPart[][] = []
+  const activeSources = draft.effectText ? [draft.effectText] : []
+  const passiveSources: string[] = []
+  let activeIndex = 0
+  let passiveIndex = 0
   const render = (source: string, location: string, usedKeywords?: Set<string>) =>
     renderRuleText(source, rules, text.keywords, location, usedKeywords)
   const describeConditions = (conditions: DraftCondition[] = []) => conditions.map((condition, index) =>
@@ -114,11 +118,14 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       stat: condition.stat ? statLabel(text, condition.stat) : '',
     }, source => render(source, `${draft.id}.conditions.${index}`), text))
   const joinConditions = (conditions: ReturnType<typeof describeConditions>) => conditions.map(item => item.expanded).filter(Boolean).join(', ')
-  const append = (preview: DescriptionPreview, isContinuous = false) => {
+  const append = (preview: DescriptionPreview, isContinuous = false, source?: string) => {
     if (!preview.text) return
 
     const description = preview.textParts ?? [preview.text]
 
+    const sources = heroPower && isContinuous ? passiveSources : activeSources
+
+    sources.push(source ?? sourceText(description))
     if (heroPower && isContinuous) {
       passive.push(description)
       return
@@ -166,6 +173,9 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       return { ...preview, conditions: conditions.map(item => item.preview) }
     }
     const rule = row.rule
+    const path = heroPower && row.kind === ABILITY_KIND.CONTINUOUS
+      ? `passive.effects.${passiveIndex++}` : `effects.${activeIndex++}`
+
     collectOptions(rule)
     const effectConditions = describeConditions(rule.conditions)
     const condition = joinConditions(effectConditions)
@@ -178,10 +188,10 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       tag: rule.tag && Object.hasOwn(text.keywords, rule.tag) ? '{' + rule.tag + '}' : text.cardFrame.tags[rule.tag!] ?? '',
     }
 
-    if (rule.modifier) Object.assign(tokens, modifierTokens(rule.modifier, text))
+    if (rule.modifier) Object.assign(tokens, modifierTokens(rule.modifier, text), { amount: `{${path}.modifier.amount}` })
 
     for (const field of Object.values(EFFECT_FIELD)) {
-      if (rule[field] !== undefined) tokens[field] = String(rule[field])
+      if (rule[field] !== undefined) tokens[field] = `{${path}.${field}}`
     }
 
     if (rule.amountPerFriendlyUnit?.tag) {
@@ -190,12 +200,12 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       tokens.amount = labels.params.unitCountAmount.replace('{tag}', text.keywords[tag]?.name ?? text.cardFrame.tags[tag] ?? tag)
     }
     if (rule.type === EFFECT.SEARCH_CARD) {
-      tokens[EFFECT_FIELD.AMOUNT] = String(rule.amount ?? 1)
+      tokens[EFFECT_FIELD.AMOUNT] ??= String(rule.amount ?? 1)
     }
 
-    const { preview } = renderDescription(effectTemplate(row, text), tokens, source => render(source, row.id, ids), text)
+    const { expanded, preview } = renderDescription(effectTemplate(row, text), tokens, source => render(source, row.id, ids), text)
 
-    if (row.kind === ABILITY_KIND.TRIGGERED || supportsContinuous) append(preview, row.kind === ABILITY_KIND.CONTINUOUS)
+    if (row.kind === ABILITY_KIND.TRIGGERED || supportsContinuous) append(preview, row.kind === ABILITY_KIND.CONTINUOUS, expanded)
 
     return { ...preview, conditions: effectConditions.map(item => item.preview) }
   })
@@ -213,8 +223,8 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
   return {
     copy: appendPassiveAbilities(copy, passive, text.keywords),
     source: {
-      name: copy.name, text: sourceText(parts), effects: choices, project: copy.project,
-      ...(passive.length && { passiveText: passive.map(sourceText).join('\n') }),
+      name: copy.name, text: activeSources.join(' '), effects: choices, project: copy.project,
+      ...(passive.length && { passiveText: passiveSources.join('\n') }),
     },
     rows,
     conditions: conditionPreviews,

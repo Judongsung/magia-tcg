@@ -143,7 +143,7 @@ export function withWorkshopHeroes(base: GameText) {
 
         if (!preview.valid) throw new Error(`Invalid workshop hero description: ${hero.id}`)
 
-        return [{ definition: heroDefinition(hero), copy: { name: hero.name, dialogues: hero.dialogues, power: preview.copy } }]
+        return [{ definition: heroDefinition(hero), template: preview.source, copy: { name: hero.name, dialogues: hero.dialogues, power: preview.copy } }]
       } catch (error) {
         console.error('Could not include workshop hero', hero.id, error)
 
@@ -154,7 +154,9 @@ export function withWorkshopHeroes(base: GameText) {
 
     setWorkshopHeroes(included.map(entry => entry.definition))
 
-    return { ...base, heroes: { ...base.heroes, ...Object.fromEntries(copies) } }
+    const powerTemplates = { ...base.powerTemplates, ...Object.fromEntries(included.map(entry => [entry.definition.id, entry.template])) }
+
+    return { ...base, powerTemplates, heroes: { ...base.heroes, ...Object.fromEntries(copies) } }
   } catch (error) {
     console.error('Could not load workshop heroes', error)
     setWorkshopHeroes([])

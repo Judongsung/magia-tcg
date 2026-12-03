@@ -44,12 +44,17 @@ export function workshopBattleLibrary(baseText: GameText, entries: CardDraft[]):
   const customCards: CardDefinition[] = []
   const copies = new Map<string, GameText['cards'][string]>()
 
+  const templates = { ...baseText.cardTemplates }
+
   for (const draft of drafts) {
+    const preview = draftPreview(draft, names, null)
+
+    templates[draft.id] = preview.source
     customCards.push(draftCardDefinition(draft))
-    copies.set(draft.id, draftPreview(draft, names, null).copy)
+    copies.set(draft.id, preview.copy)
   }
 
-  const text = copies.size ? { ...baseText, cards: { ...baseText.cards, ...Object.fromEntries(copies) } } : baseText
+  const text = copies.size ? { ...baseText, cardTemplates: templates, cards: { ...baseText.cards, ...Object.fromEntries(copies) } } : baseText
 
   return { customCards, text, loadFailed }
 }

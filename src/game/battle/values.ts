@@ -4,10 +4,10 @@ import { sourceValueModifiers, valueSources } from './hooks.ts'
 import { effectOwner } from './players.ts'
 import type { BattleState, PlayerIndex } from './types.ts'
 
-export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: BattleValue, status?: string) {
+export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: BattleValue, status?: string, entering?: readonly ValueModifier[]) {
   const sources = valueSources(state)
 
-  if (!state.valueModifiers?.length && !sources?.length) return 0
+  if (!state.valueModifiers?.length && !sources?.length && !entering?.length) return 0
 
   function contribution(sourceOwner: PlayerIndex, modifier: ValueModifier) {
     if (modifier.value !== value || modifier.status !== status) return 0
@@ -18,6 +18,7 @@ export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: B
 
   let adjustment = 0
 
+  for (const modifier of entering ?? []) adjustment += contribution(owner, modifier)
   for (const entry of state.valueModifiers ?? []) adjustment += contribution(entry.owner, entry.modifier)
   for (const source of sources ?? []) {
     for (const modifier of sourceValueModifiers(source) ?? []) adjustment += contribution(source.owner, modifier)

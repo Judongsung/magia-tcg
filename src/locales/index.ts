@@ -110,5 +110,7 @@ export function getGameText(locale = BASE_LOCALE): GameText {
     return [id, { ...copy, power }]
   }))
 
-  return { ...text, keywords, cards, heroes: heroText }
+  const powerTemplates = Object.fromEntries(Object.entries(text.heroes).map(([id, hero]) => [id, hero.power]))
+
+  return { ...text, keywords, cardTemplates: text.cards, powerTemplates, cards, heroes: heroText }
 }

@@ -189,7 +189,9 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     const copy = { name: heading, power: preview.copy, dialogues: draft.dialogues }
 
     unregister.current = registerTestHero(hero)
-    setBattle({ decks: [player, SAMPLE_DECKS[1]], text: { ...text, heroes: { ...text.heroes, [hero.id]: copy } } })
+    const powerTemplates = { ...text.powerTemplates, [hero.id]: preview.source }
+
+    setBattle({ decks: [player, SAMPLE_DECKS[1]], text: { ...text, powerTemplates, heroes: { ...text.heroes, [hero.id]: copy } } })
   }
 
   if (battle) return <BattleScreen {...battle} subtitle={text.workshopEffects.test}
