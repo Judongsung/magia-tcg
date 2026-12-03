@@ -1,3 +1,4 @@
+import { effectDamage } from '../values.ts'
 import { activePositionBonuses } from '../board/positions.ts'
 import { heroPowerInstanceId, opponent } from '../players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
@@ -58,7 +59,9 @@ export function damageHero(state: BattleState, owner: PlayerIndex, amount: numbe
 
 export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
   amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND] = DAMAGE_KIND.EFFECT, spread = true): number {
-  return applyDamage(state, owner, sourceId, target, amount, kind, spread)
+  const resolved = kind === DAMAGE_KIND.EFFECT ? effectDamage(state, owner, amount) : amount
+
+  return applyDamage(state, owner, sourceId, target, resolved, kind, spread)
 }
 
 function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,

@@ -1,10 +1,12 @@
+import { BATTLE_VALUE } from '../../../constants/battle/values.ts'
+import { buffAmount, valueAdjustment } from '../values.ts'
 import { activePositionBonuses, FORMATION_TARGET_MATCH, inFormation } from './positions.ts'
 import { AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
 import { COMBAT_TAGS, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'
-import type { BattleState, BattleUnit } from '../types.ts'
+import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function grantTag(unit: BattleUnit, tag: string) {
   unit.permanentTags ??= []
@@ -18,16 +20,27 @@ export function buffUnit(unit: BattleUnit, attack: number, health: number) {
   unit.health += health
 }
 
+export function applyStatBuff(state: BattleState, owner: PlayerIndex, unit: BattleUnit, attack: number, health: number) {
+  const attackGain = buffAmount(state, owner, BATTLE_VALUE.BUFF_ATTACK, attack)
+  const healthGain = buffAmount(state, owner, BATTLE_VALUE.BUFF_HEALTH, health)
+
+  buffUnit(unit, attackGain, healthGain)
+}
+
 export function refreshAuras(state: BattleState) {
   const bonuses = new Map<BattleUnit, { attack: number; health: number; tags: Set<string> }>()
   const copies = new Map<BattleUnit, BattleUnit>()
   const duels: { target: BattleUnit; enemy: BattleUnit; attack: number; health: number }[] = []
 
-  for (const player of state.players) {
+  for (const owner of PLAYER_INDICES) {
+    const player = state.players[owner]
+    const attack = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK)
+    const health = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH)
+
     for (const unit of player.board) {
       if (!unit) continue
 
-      const bonus = { attack: 0, health: 0, tags: new Set<string>() }
+      const bonus = { attack, health, tags: new Set<string>() }
 
       for (const entry of unit.equipment ?? []) {
         const equip = cardsById.get(entry.cardId)!.equip!

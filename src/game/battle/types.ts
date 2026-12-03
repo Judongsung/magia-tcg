@@ -1,3 +1,4 @@
+import type { ValueModifier } from '../cards/valueModifier.ts'
 import { LOG_SUBJECT } from '../../constants/battle/events.ts'
 import type { BattleHooks } from './hooks.ts'
 import type { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battle/events.ts'
@@ -201,6 +202,7 @@ export interface BattleResult {
 }
 
 export interface BattleState {
+  valueModifiers?: { owner: PlayerIndex; modifier: ValueModifier }[]
   hooks?: BattleHooks
   deferOpponentChoices?: boolean
   history: BattleLogEntry[]

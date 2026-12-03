@@ -3,7 +3,7 @@ import { opponent } from '../players.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { HEART, MECHANICS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
 import { TRIGGER, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
-import { buffUnit, grantTag } from '../board/auras.ts'
+import { applyStatBuff, grantTag } from '../board/auras.ts'
 import { emptySlots, placeUnit } from '../board/board.ts'
 import { dealDamage, healHero } from '../combat/damage.ts'
 import { queueTrigger } from '../resolution/events.ts'
@@ -62,7 +62,7 @@ const SLOT_EFFECTS: Partial<Record<number, SlotEffect>> = {
     for (const unit of player.board) {
       if (!unit?.tags.includes(HEART.TAG)) continue
 
-      buffUnit(unit, MECHANICS.HEART_BUFF, MECHANICS.HEART_BUFF)
+      applyStatBuff(state, owner, unit, MECHANICS.HEART_BUFF, MECHANICS.HEART_BUFF)
       if (unit.attacked) {
         unit.attacked = false
         unit.attackReady = true

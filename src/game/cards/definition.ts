@@ -1,6 +1,8 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { FORMATION_TARGET } from '../../constants/cards/effects.ts'
 
+import type { ValueModifier } from './valueModifier.ts'
+
 type CardRule = Record<string, unknown>
 
 export interface CardFilter {
@@ -49,6 +51,7 @@ export interface CardEffect extends CardRule {
   type: string
   trigger?: string
   amount?: number
+  modifier?: ValueModifier
   amountPerFriendlyUnit?: CardFilter
   drawOnSuccess?: number
   attack?: number
@@ -184,6 +187,7 @@ export interface CardDefinition {
   conditions?: CardCondition[]
   admissionConditions?: CardCondition[]
   additionalCosts?: CardRule[]
+  valueModifiers?: ValueModifier[]
   costModifiers?: { side?: string; operation: string; amount: number; filter?: CardFilter; priority?: number }[]
   collectible?: boolean
   token?: boolean

@@ -24,6 +24,7 @@ function register(hooks: BattleHooks, owner: PlayerIndex, slot: number, entry: B
   const card = cardsById.get(entry.cardId)!
   const timings: Timing[] = []
 
+  if (card.valueModifiers?.length) timings.push(BATTLE_HOOK.VALUE)
   if (card.costModifiers?.length) timings.push(BATTLE_HOOK.COST)
   if (card.type === CARD_TYPES.UNIT) {
     if (card.deathReplacement === CARD_ZONE.EXILE) timings.push(BATTLE_HOOK.DEATH_DESTINATION)
@@ -58,6 +59,7 @@ export function registerHeroPower(hooks: BattleHooks, owner: PlayerIndex, heroId
 
   const timings: Timing[] = BOARD_EVENTS.filter(event => passive.effects.some(effect => effect.trigger === event))
 
+  if (passive.valueModifiers?.length) timings.push(BATTLE_HOOK.VALUE)
   if (passive.costModifiers?.length) timings.push(BATTLE_HOOK.COST)
   if (passive.preventHeroAttackWhile) timings.push(BATTLE_HOOK.HERO_ATTACK_TARGET)
   if (passive.preventFirstDamageEachEnemyTurn) timings.push(BATTLE_HOOK.HERO_DAMAGE)
@@ -104,6 +106,14 @@ export function deactivateAbilities(state: BattleState, instanceId: number) {
 export function activateAbilities(state: BattleState, owner: PlayerIndex, slot: number, source: BattleCard) {
   deactivateAbilities(state, source.instanceId)
   register(hooksFor(state), owner, slot, source)
+}
+
+export function valueSources(state: BattleState) {
+  return hooksFor(state)[BATTLE_HOOK.VALUE]
+}
+
+export function sourceValueModifiers({ source, slot }: Registration) {
+  return slot === HERO_SLOT ? heroPassive(source.cardId)?.valueModifiers : cardsById.get(source.cardId)?.valueModifiers
 }
 
 export function costSources(state: BattleState) {

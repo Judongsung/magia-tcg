@@ -1,6 +1,7 @@
 import { TRIGGER } from '../cards/effects.ts'
 
 export const BATTLE_HOOK = {
+  VALUE: 'calculateValue',
   COST: 'calculateCost',
   HERO_ATTACK_TARGET: 'heroAttackTarget',
   HERO_DAMAGE: 'heroDamage',
