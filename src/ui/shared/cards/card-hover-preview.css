@@ -35,5 +35,6 @@
   overflow-wrap: anywhere;
 }
 .card-hover-keywords > div { padding: .45rem .65rem; border: 1px solid #655448; border-radius: .4rem; background: #211b1a; }
-.card-hover-keywords dt { color: #efce91; font-weight: 700; }
+.card-hover-keywords dt { display: flex; align-items: center; gap: .28em; color: #efce91; font-weight: 700; }
+.card-hover-keywords dt svg { width: 1em; height: 1em; flex: none; }
 .card-hover-keywords dd { margin: .12rem 0 0; color: #eee6d9; white-space: pre-line; }

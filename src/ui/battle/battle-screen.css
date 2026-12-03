@@ -96,7 +96,6 @@
 }
 .arena-face { position: relative; display: block; height: 100%; width: 100%; isolation: isolate; overflow: hidden; background: #272d28; }
 .arena-face--unidentified { background: linear-gradient(145deg, #363b38, #171b19); color: #eee9df; }
-.arena-slot .arena-face--unidentified .arena-cost { left: .24rem; top: 1.55rem; }
 .arena-opponent-play .arena-face--unidentified, .arena-history-tip .arena-face--unidentified {
   width: min(13rem, 36vw); height: auto; aspect-ratio: 5 / 7; border: 1px solid #706e64; border-radius: .45rem;
 }
@@ -150,6 +149,16 @@
 .arena-slot__marks svg {
   width: clamp(.8rem, 1.3vw, 1.1rem); height: auto; aspect-ratio: 1; flex: none; padding: 1px;
   color: #f3f2ec; background: #151818df; border-radius: 3px;
+}
+.arena-slot { container-type: inline-size; }
+@container (max-width: 5rem) {
+  .arena-slot__header:has(svg:nth-child(4)) {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: .85rem;
+    align-items: center; justify-items: end; gap: 1px;
+  }
+  .arena-slot__header:has(svg:nth-child(4)) .arena-slot__index { justify-self: start; padding: 0 .12rem; }
+  .arena-slot__marks:has(svg:nth-child(4)) { display: contents; }
+  .arena-slot__marks:has(svg:nth-child(4)) svg { width: min(100%, .85rem); }
 }
 .arena-slot[data-keywords~="taunt"]::before { content: ''; position: absolute; z-index: 2; inset: 0; border: 2px solid #a4a6a8; border-radius: inherit; pointer-events: none; }
 .arena-slot[data-keywords~="shield"]::after { content: ''; position: absolute; z-index: 2; inset: 2px; border: 2px solid #97e0ff; border-radius: 3px; box-shadow: inset 0 0 .75rem #77cfff55; pointer-events: none; }

@@ -1,4 +1,5 @@
 import { KeywordText } from '../KeywordText.tsx'
+import { KeywordMark } from '../KeywordMark.tsx'
 import { useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { CardProgressContext } from './cardProgressContext.ts'
 import { HoverPopup } from '../overlays/HoverPopup.tsx'
@@ -52,7 +53,7 @@ export function CardHoverPopup({ anchor, onDismiss, keywords, progress, children
         {progress.lines.map(line => <dd key={line}>{line}</dd>)}
       </div>}
       {keywords.map(keyword => <div key={keyword.id}>
-        <dt>{keyword.name}</dt>
+        <dt>{keyword.name}<KeywordMark id={keyword.id} /></dt>
         <dd><KeywordText {...keyword} /></dd>
       </div>)}
     </dl>}

@@ -1,3 +1,5 @@
+import { LINK_KEYWORD, type KeywordMarkId } from '../../../constants/keywordMarks.ts'
+import { KeywordMark } from '../../shared/KeywordMark.tsx'
 import { battlePowerText } from '../../../locales/battleAbility.ts'
 import { boardPosition } from '../../../game/battle/board/positions.ts'
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
@@ -20,23 +22,15 @@ import { deckName } from '../../decks/deckName.ts'
 
 type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) => void
 
-const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH] as const
-type FieldKeyword = typeof FIELD_KEYWORDS[number]
-type FieldMark = FieldKeyword | typeof CARD_TAG.UNIDENTIFIED
+const FIELD_KEYWORDS = [
+  COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH, COMBAT_TAGS.IMMUNE, LINK_KEYWORD,
+] as const satisfies readonly KeywordMarkId[]
 
-const FIELD_MARKS = {
-  [COMBAT_TAGS.TAUNT]: <path d="M12 3 20 6v6c0 4-3.5 7.2-8 9-4.5-1.8-8-5-8-9V6Z" />,
-  [COMBAT_TAGS.SHIELD]: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /></>,
-  [COMBAT_TAGS.STEALTH]: <><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none" /></>,
-  [CARD_TAG.UNIDENTIFIED]: <path d="M8 8a4 4 0 1 1 6 3.5c-1.6.9-2 1.8-2 3.5m0 3.8v.3" />,
-}
-
-function FieldMarks({ marks }: { marks: FieldMark[] }) {
+function FieldMarks({ marks }: { marks: KeywordMarkId[] }) {
   if (!marks.length) return null
 
   return <span className="arena-slot__marks" aria-hidden="true">
-    {marks.map(mark => <svg key={mark} data-mark={mark} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">{FIELD_MARKS[mark]}</svg>)}
+    {marks.map(mark => <KeywordMark key={mark} id={mark} />)}
   </span>
 }
 
@@ -118,10 +112,10 @@ function UnitStats({ attack, health, text }: { attack: number | typeof HIDDEN_CA
   </span>
 }
 
-export function UnidentifiedFace({ cost, text }: { cost: number; text: GameText }) {
+export function UnidentifiedFace({ cost, text }: { cost?: number; text: GameText }) {
   return <span className="arena-face arena-face--unidentified">
     <AssetImage assetPath={UNIDENTIFIED_ART_PATH} draggable={false} />
-    <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>
+    {cost !== undefined && <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>}
     <span className="arena-face__foot">
       <strong>{text.keywords[CARD_TAG.UNIDENTIFIED].name}</strong>
       <UnitStats attack={HIDDEN_CARD_STAT} health={HIDDEN_CARD_STAT} text={text} />
@@ -167,10 +161,13 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
       const concealedCost = owner === 1 && unrevealed ? unit.concealedCost : undefined
       const hidden = concealedCost !== undefined
       const name = hidden ? text.keywords[CARD_TAG.UNIDENTIFIED].name : unit && text.cards[unit.cardId].name
-      const activeTags = unit && !hidden ? combatTags.filter(tag =>
+      const activeTags: string[] = unit && !hidden ? combatTags.filter(tag =>
         tag === COMBAT_TAGS.TAUNT ? hasActiveTaunt(unit) : unit.tags.includes(tag)) : []
+
+      if (!hidden && unit?.links?.length) activeTags.push(LINK_KEYWORD)
+
       const keywords = FIELD_KEYWORDS.filter(tag => activeTags.includes(tag) && (tag !== COMBAT_TAGS.SHIELD || !unrevealed))
-      const marks: FieldMark[] = unrevealed ? [CARD_TAG.UNIDENTIFIED, ...keywords] : keywords
+      const marks: KeywordMarkId[] = unrevealed ? [CARD_TAG.UNIDENTIFIED, ...keywords] : keywords
 
       return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
         data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
@@ -196,7 +193,7 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
           <span className="arena-slot__index">{position}</span>
           <FieldMarks marks={marks} />
         </span>
-        {hidden ? <UnidentifiedFace cost={concealedCost} text={text} /> : unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
+        {hidden ? <UnidentifiedFace text={text} /> : unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
       </button>
     })}
   </section>
