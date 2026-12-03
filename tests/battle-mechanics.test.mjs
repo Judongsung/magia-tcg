@@ -10,6 +10,8 @@ import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { cardsById } from '../src/data/cards/index.ts'
 import { addStatus } from '../src/game/battle/board/status.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
+import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
+import { drawCards } from '../src/game/battle/turn/drawCards.ts'
 import { scenario, addUnit } from './scenario.mjs'
 
 function play(state, instanceId = state.players[0].hand[0].instanceId, slot) {
@@ -313,6 +315,55 @@ test('독성의 연명은 중독된 적에게만 사용하여 중첩을 하나 �
   assert.equal(done.players[1].board[0].statuses.poison.stacks, 3)
   assert.equal(done.players[1].board[1].statuses?.poison, undefined)
   assert.deepEqual(done.players[0].hand, [drawn])
+})
+
+test('스우메의 분신은 양쪽 모두 위치 선택 없이 소환되고 추가 드로우와 등장 효과를 처리한다', () => {
+  for (const owner of [0, 1]) {
+    const state = scenario('emp-recruit')
+    const player = state.players[owner]
+    const ally = addUnit(state, owner, 'emp-recruit')
+    const extra = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
+    const fragment = { cardId: 'suwume-fragment', instanceId: state.nextInstanceId++ }
+
+    state.deferOpponentChoices = true
+    player.hand = []
+    player.deck = [extra, fragment]
+    drawCards(state, owner, 1)
+    runEffects(state)
+
+    const summoned = player.board.find(unit => unit?.instanceId === fragment.instanceId)
+
+    assert.equal(state.pendingSummon, null)
+    assert.ok(summoned)
+    assert.deepEqual(player.hand, [extra])
+    assert.equal(ally.statuses[STATUS.POISON].stacks, 1)
+    assert.equal(summoned.statuses[STATUS.LIFESTEAL].applier, 1 - owner)
+  }
+})
+
+test('사도의 독계는 덱 또는 무덤에서 두 후보 중 한 장을 찾고 후보가 없으면 한 장 뽑는다', () => {
+  const searches = [
+    { zone: 'deck', cardId: 'suwume-god' },
+    { zone: 'graveyard', cardId: 'suwume-serpentia' },
+    { zone: 'deck', cardId: 'emp-recruit', fallback: true },
+  ]
+
+  for (const { zone, cardId, fallback } of searches) {
+    const state = scenario('suwume-apostle-omen')
+    const player = state.players[0]
+    const target = { cardId, instanceId: state.nextInstanceId++ }
+    const decoy = { cardId: 'emp-guard', instanceId: state.nextInstanceId++ }
+
+    player.deck = []
+    player[zone].push(target)
+    if (!fallback) player.deck.push(decoy)
+
+    const resolved = play(state)
+
+    assert.deepEqual(resolved.players[0].hand, [target])
+    assert.equal(resolved.players[0][zone].some(card => card.instanceId === target.instanceId), false)
+    assert.equal(resolved.players[0].deck.length, fallback ? 0 : 1)
+  }
 })
 
 test('폭독은 하수인이 죽을 때 남아 있는 중독 중첩만큼 조종자에게 피해를 준다', () => {

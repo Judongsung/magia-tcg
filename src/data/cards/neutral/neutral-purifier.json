@@ -4,7 +4,7 @@
   "faction": "neutral",
   "type": "unit",
   "cost": 3,
-  "attack": 2,
+  "attack": 3,
   "health": 4,
   "tags": [
     "basic",

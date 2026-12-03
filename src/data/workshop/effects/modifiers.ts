@@ -3,7 +3,7 @@ import { EFFECT } from '../../../constants/cards/effects.ts'
 const FLAG = {
   SHUFFLE: 'shuffle', RECOVER: 'allowExileRecovery', REPLACE: 'replaceIfBoardFull',
   BYPASS: 'bypassAdmission', EQUIPPED: 'onlyIfEquipped', TEMPORARY: 'temporaryExile',
-  COMBINE_SEARCH_ZONES: 'combineSearchZones',
+  COMBINE_SEARCH_ZONES: 'combineSearchZones', AUTO_PLACE: 'autoPlace',
 } as const
 const NUMBER = {
   INCREASE: 'costIncrease',
@@ -18,7 +18,7 @@ interface Modifiers {
 }
 
 const create: Modifiers = { flags: [FLAG.SHUFFLE], numbers: [NUMBER.DISCOUNT, NUMBER.MIN_COST] }
-const move: Modifiers = { flags: [FLAG.RECOVER, FLAG.REPLACE], numbers: [NUMBER.NEXT_DISCOUNT, NUMBER.NEXT_MIN], filter: true }
+const move: Modifiers = { flags: [FLAG.RECOVER, FLAG.REPLACE, FLAG.AUTO_PLACE], numbers: [NUMBER.NEXT_DISCOUNT, NUMBER.NEXT_MIN], filter: true }
 export const EFFECT_MODIFIERS: Record<string, Modifiers> = {
   [EFFECT.DAMAGE]: {},
   [EFFECT.CREATE_CARD]: create,

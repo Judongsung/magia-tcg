@@ -70,6 +70,7 @@ export interface PendingSummon {
   cardId: string
   entry?: BattleCard
   replace?: boolean
+  autoPlace?: boolean
   transform?: SummonTransform
   remaining: number
   placedSlots: number[]

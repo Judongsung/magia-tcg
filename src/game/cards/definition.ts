@@ -82,6 +82,7 @@ export interface CardEffect extends CardRule {
   onlyIfEquipped?: boolean
   bypassAdmission?: boolean
   replaceIfBoardFull?: boolean
+  autoPlace?: boolean
   temporaryExile?: boolean
   allowExileRecovery?: boolean
   shuffle?: boolean

@@ -83,7 +83,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
 
       applyCardCostAdjustment(entry, effect)
       state.pendingSummon = { controller, boardOwner: owner, cardId: card.id, remaining: 1, placedSlots: [],
-        entry, transform: effect.summonTransform, replace }
+        entry, transform: effect.summonTransform, replace, ...(effect.autoPlace && { autoPlace: true }) }
 
       return true
     }

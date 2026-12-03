@@ -241,6 +241,7 @@
     "shuffle": "덱에 넣고 섞기",
     "allowExileRecovery": "유폐 공간에서 회수 허용",
     "replaceIfBoardFull": "전장이 가득 차면 하수인 교체",
+    "autoPlace": "전장에 자동 배치",
     "bypassAdmission": "입회 조건 생략",
     "onlyIfEquipped": "장비를 착용한 대상만",
     "temporaryExile": "임시 유폐",

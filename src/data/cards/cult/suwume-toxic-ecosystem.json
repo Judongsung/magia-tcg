@@ -2,7 +2,7 @@
   "id": "suwume-toxic-ecosystem",
   "faction": "cult",
   "type": "project",
-  "cost": 2,
+  "cost": 1,
   "project": {
     "stat": "poisonApplied",
     "goal": 6

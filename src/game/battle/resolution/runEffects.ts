@@ -164,7 +164,7 @@ export function runEffects(state: BattleState, capture?: CaptureBattleCheckpoint
       const pending = state.pendingSummon
       const fixed = designatedSlot(state, pending.boardOwner, pending.cardId)
 
-      if (fixed === undefined && !usesAutomaticChoices(state, pending.controller)) return
+      if (fixed === undefined && !pending.autoPlace && !usesAutomaticChoices(state, pending.controller)) return
 
       finishPlacement(state, fixed ?? automaticSlot(state, pending))
       continue

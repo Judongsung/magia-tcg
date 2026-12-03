@@ -16,7 +16,7 @@
       "trigger": "onPlay",
       "type": "damage",
       "target": "chosenPoisonedEnemyUnit",
-      "amount": 1,
+      "amount": 2,
       "optionalTarget": true
     }
   ],

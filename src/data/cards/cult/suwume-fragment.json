@@ -14,7 +14,8 @@
       "trigger": "onDraw",
       "type": "moveCard",
       "target": "selfCard",
-      "to": "board"
+      "to": "board",
+      "autoPlace": true
     },
     {
       "trigger": "onDraw",
