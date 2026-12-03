@@ -1,4 +1,6 @@
 import { registerHeroPower } from './hooks.ts'
+import { placeUnit, unitPlacementSlots } from './board/board.ts'
+import { refreshAuras } from './board/auras.ts'
 import { opponent } from './players.ts'
 import { DECK_MODE, DECK_FIELD } from '../../constants/decks.ts'
 import { BATTLE_PHASE, BATTLE_RULES, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
@@ -59,7 +61,7 @@ function openingHandBonus(deck: BattleDeck) {
   return DECK_FIELD.MODE in deck ? deck.openingHandBonus ?? 0 : 0
 }
 
-interface BattleOptions {
+export interface BattleOptions {
   seed?: number
   startingPlayer?: PlayerIndex
   deferOpponentChoices?: boolean
@@ -155,7 +157,30 @@ export function resolveMulligan(state: BattleState, owner: PlayerIndex, replace:
     secondPlayer.hand.push({ cardId: MANA_TOKEN_ID, instanceId: state.nextInstanceId++ })
 
     state.phase = BATTLE_PHASE.PLAYING
+    if (state.afterMulligan) applyOpeningCards(state, state.afterMulligan)
     beginTurn(state, state.startingPlayer)
     runEffects(state)
   }
+}
+
+function applyOpeningCards(state: BattleState, opening: NonNullable<BattleState['afterMulligan']>) {
+  for (const { owner, cardId } of opening.hand ?? []) {
+    const player = state.players[owner]
+
+    if (!cardsById.has(cardId)) throw new Error(`Unknown opening hand card: ${cardId}`)
+    if (player.hand.length >= BATTLE_RULES.HAND_LIMIT) throw new Error(`No opening hand space for ${cardId}`)
+    player.hand.push({ cardId, instanceId: state.nextInstanceId++ })
+  }
+  for (const { owner, cardId } of opening.board ?? []) {
+    const card = cardsById.get(cardId)
+
+    if (card?.type !== CARD_TYPES.UNIT) throw new Error(`Invalid opening unit: ${cardId}`)
+
+    const [slot] = unitPlacementSlots(state.players[owner], card)
+
+    if (slot === undefined) throw new Error(`No opening board space for ${cardId}`)
+    placeUnit(state, owner, slot, { cardId, instanceId: state.nextInstanceId++ })
+  }
+  refreshAuras(state)
+  delete state.afterMulligan
 }

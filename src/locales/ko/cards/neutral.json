@@ -1,4 +1,8 @@
 {
+  "sample-time-freeze": {
+    "name": "시간 동결",
+    "text": "적에게 입힌 피해만큼 비용이 감소합니다. 이 카드를 사용하면 승리합니다."
+  },
   "association-apprentice": {
     "name": "협회 수습 회원",
     "text": "조건 없이 현장에 투입할 수 있는 수습 회원."

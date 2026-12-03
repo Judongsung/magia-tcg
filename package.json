@@ -4,6 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "imports": {
+    "#challenge-files": {
+      "node": "./src/data/challenges/files.node.ts",
+      "default": "./src/data/challenges/files.vite.ts"
+    },
     "#card-files": {
       "node": "./src/data/cards/files.node.ts",
       "default": "./src/data/cards/files.vite.ts"

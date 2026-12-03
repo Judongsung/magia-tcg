@@ -26,8 +26,14 @@ const TOME_SAMPLE_BOARD = [
 ] as const
 const TOME_SAMPLE_FIRST_SLOT = 2
 
+export const SAMPLE_BATTLE_SEED = 44
+
 export function openSampleBattle(pair: BattleDecks) {
-  let state = createBattle(pair, { seed: 44, startingPlayer: 0, deferOpponentChoices: true })
+  return finishSampleMulligan(createBattle(pair, { seed: SAMPLE_BATTLE_SEED, startingPlayer: 0, deferOpponentChoices: true }))
+}
+
+export function finishSampleMulligan(initial: BattleState) {
+  let state = initial
 
   for (const owner of PLAYER_INDICES) state = applyBattleAction(state, owner, { type: BATTLE_ACTION.MULLIGAN, replace: [] })
 

@@ -27,7 +27,8 @@ export const BATTLE_RULES = {
 
 export const MANA_TOKEN_ID = 'system-second-mana'
 export const HERO_TARGET = 'hero'
-export const PLAYER_INDICES = [0, 1] as const
+export const PLAYER_INDEX = { PLAYER: 0, OPPONENT: 1 } as const
+export const PLAYER_INDICES = [PLAYER_INDEX.PLAYER, PLAYER_INDEX.OPPONENT] as const
 
 export const BATTLE_END_REASON = {
   HERO_DEFEATED: 'hero-defeated',

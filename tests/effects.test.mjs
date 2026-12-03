@@ -3,6 +3,7 @@ import test from 'node:test'
 import { officialCards as cards } from '../src/data/index.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { supportsCard } from '../src/game/battle/resolution/effectPlan.ts'
+import { usesWholeBoard } from '../src/game/battle/board/board.ts'
 import { getGameText } from '../src/locales/index.ts'
 import { optionText } from '../src/locales/battleText.ts'
 
@@ -356,6 +357,8 @@ test('모든 카드의 합법 행동을 끝까지 적용하며, 입장 조건과
     }
     for (const unit of [host, enemy]) unit.statuses = { poison: { stacks: 1, duration: 2, applier: 0, sourceId: source.instanceId } }
     if (card.id === 'emp-moonlit-final-duel') player.project = { ...entry('emp-haran-hellscape'), progress: 0, baseline: 0, completed: false }
+    if (usesWholeBoard(card)) player.board.fill(null)
+    if (card.cost > player.mana) source.costAdjustment = player.mana - card.cost
 
     const actions = legalBattleActions(state, 0).filter(action => action.instanceId === source.instanceId)
 

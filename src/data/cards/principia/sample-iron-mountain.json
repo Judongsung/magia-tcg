@@ -1,0 +1,13 @@
+{
+  "id": "sample-iron-mountain",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 6,
+  "attack": 4,
+  "health": 1000,
+  "tags": ["ironMountain", "inscrutable", "overwhelm", "cleave"],
+  "collectible": false,
+  "effects": [],
+  "artUrl": "assets/heroes/iron-mountain.png",
+  "artCrop": { "x": 0.62, "y": 0.27, "zoom": 1.31, "origin": { "x": 0.62, "y": 1 } }
+}

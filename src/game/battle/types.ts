@@ -207,8 +207,19 @@ export interface BattleResult {
   reason: (typeof BATTLE_END_REASON)[keyof typeof BATTLE_END_REASON]
 }
 
+export interface OwnedCard<Owner = PlayerIndex> {
+  owner: Owner
+  cardId: string
+}
+
+export interface OpeningCards<Owner = PlayerIndex> {
+  hand?: OwnedCard<Owner>[]
+  board?: OwnedCard<Owner>[]
+}
+
 export interface BattleState {
-  allowedVictorySources?: { owner: PlayerIndex; cardId: string }[]
+  afterMulligan?: OpeningCards
+  allowedVictorySources?: OwnedCard[]
   costModifiers?: { owner: PlayerIndex; modifier: CostModifier }[]
   valueModifiers?: { owner: PlayerIndex; modifier: ValueModifier }[]
   hooks?: BattleHooks

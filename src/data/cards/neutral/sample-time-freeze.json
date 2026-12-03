@@ -1,0 +1,10 @@
+{
+  "id": "sample-time-freeze",
+  "faction": "neutral",
+  "type": "spell",
+  "cost": 100,
+  "tags": [],
+  "collectible": false,
+  "effects": [{ "trigger": "onPlay", "type": "requestVictory" }],
+  "victoryReason": "victory-spell"
+}

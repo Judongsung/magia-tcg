@@ -1,4 +1,9 @@
 {
+  "iron-mountain": {
+    "name": "철산",
+    "archetypeTags": ["프린키피아"],
+    "playstyle": "철산이 공격 대상과 양옆 하수인에게 피해를 줍니다."
+  },
   "adventure-first-pyeonggang": {
     "name": "황녀 평강: 선봉대",
     "archetypeTags": ["제국"],

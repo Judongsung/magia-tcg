@@ -1,0 +1,19 @@
+{
+  "id": "iron-mountain",
+  "opponentDeckId": "npc-principia-automata",
+  "opponentHeroId": "sample-iron-mountain-hero",
+  "hiddenHealthOwner": "OPPONENT",
+  "afterMulligan": {
+    "hand": [{ "owner": "PLAYER", "cardId": "sample-time-freeze" }],
+    "board": [{ "owner": "OPPONENT", "cardId": "sample-iron-mountain" }]
+  },
+  "allowedVictorySources": [{ "owner": "PLAYER", "cardId": "sample-time-freeze" }],
+  "costModifiers": [{
+    "owner": "PLAYER",
+    "modifier": {
+      "operation": "add",
+      "filter": { "cardId": "sample-time-freeze" },
+      "amount": { "stat": "enemyDamageDealt", "multiplier": -1 }
+    }
+  }]
+}
