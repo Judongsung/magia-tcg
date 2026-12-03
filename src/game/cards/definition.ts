@@ -179,7 +179,6 @@ export interface CardDefinition {
   }[]
   forcedPlayFromHand?: boolean
   preventLethalOnce?: boolean
-  preventAttackRetaliation?: boolean
   extraAttackOnCombatKill?: boolean
   positionBonuses?: PositionBonus[]
   formationBonuses?: FormationBonus[]

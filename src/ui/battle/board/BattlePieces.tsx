@@ -9,6 +9,7 @@ import { UNIDENTIFIED_ART_PATH } from '../../../constants/assets.ts'
 import { CARD_TAG, CARD_TYPES, HIDDEN_CARD_STAT } from '../../../constants/cards/definition.ts'
 import { KeywordText } from '../../shared/KeywordText.tsx'
 import { AssetImage } from '../../shared/artwork/AssetImage.tsx'
+import { artImageStyle } from '../../shared/artwork/artImageStyle.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { findHero } from '../../../data/heroes/index.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
@@ -19,6 +20,7 @@ import { battleMessage } from '../../../locales/battleText.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { DeckHeroArt } from '../../decks/DeckHeroArt.tsx'
 import { deckName } from '../../decks/deckName.ts'
+import type { CSSProperties } from 'react'
 
 type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) => void
 
@@ -34,15 +36,17 @@ function FieldMarks({ marks }: { marks: KeywordMarkId[] }) {
   </span>
 }
 
-export function HeroBanner({ deck, player, side, state, text, target, hit, onTarget, onPower, canPower }: {
+export function HeroBanner({ deck, player, side, state, text, target, hit, onTarget, onPower, canPower, hideHealth }: {
   state: BattleState; deck: BattleDeck; player: BattlePlayer; side: PlayerIndex; text: GameText
-  target?: string; hit?: boolean; onTarget?: () => void; onPower?: () => void; canPower?: boolean
+  target?: string; hit?: boolean; onTarget?: () => void; onPower?: () => void; canPower?: boolean; hideHealth?: boolean
 }) {
   const copy = text.heroes[player.heroId]
   const name = text.decks[deck.id]?.heroName ?? copy.name
   const hero = findHero(player.heroId)!
   const power = hero.power
   const description = battlePowerText(state, side, hero, text)
+  const hasPower = power.effects.length > 0 || Boolean(power.passive)
+  const health = hideHealth ? HIDDEN_CARD_STAT : player.health
 
   return <section className="arena-hero" data-side={side} data-hero={side} data-hit={hit || undefined} aria-label={name}>
     <div className="arena-hero__art"><DeckHeroArt deck={deck} /></div>
@@ -51,8 +55,8 @@ export function HeroBanner({ deck, player, side, state, text, target, hit, onTar
       <DebuffBadges statuses={player.statuses} text={text} />
       <strong>{name}</strong>
     </div>
-    <span className="arena-hero__hp" aria-label={text.cardFrame.health + ' ' + player.health}>♥ {player.health}</span>
-    <div className="arena-power">
+    <span className="arena-hero__hp" aria-label={text.cardFrame.health + ' ' + health}>♥ {health}</span>
+    {hasPower && <div className="arena-power">
       <button type="button" className="arena-power-orb" aria-disabled={!canPower} onClick={canPower ? onPower : undefined}
         data-drag-source={canPower ? BATTLE_SELECTION.POWER : undefined}
         aria-label={text.battle.power + ' · ' + copy.power.name} aria-describedby={'arena-power-' + side}>
@@ -61,7 +65,7 @@ export function HeroBanner({ deck, player, side, state, text, target, hit, onTar
       <span id={'arena-power-' + side} className="arena-power__tip" role="tooltip">
         <strong>{copy.power.name}{power.effects.length > 0 && ` · ${text.cardFrame.cost} ${power.cost}`}</strong><KeywordText {...description} />
       </span>
-    </div>
+    </div>}
     {target && <button type="button" className="arena-hit" onClick={onTarget} aria-label={name + ' · ' + target} />}
   </section>
 }
@@ -123,39 +127,46 @@ export function UnidentifiedFace({ cost, text }: { cost?: number; text: GameText
   </span>
 }
 
-export function CardFace({ entry, text, battlefield, cost, expected }: {
-  entry: BattleCard; text: GameText; battlefield?: BattleUnit; cost?: number; expected?: { attack?: number; health?: number }
+export function CardFace({ entry, text, battlefield, cost, expected, hideHealth }: {
+  entry: BattleCard; text: GameText; battlefield?: BattleUnit; cost?: number; expected?: { attack?: number; health?: number }; hideHealth?: boolean
 }) {
   const card = cardsById.get(entry.cardId)!
   const name = text.cards[card.id].name
+  const artStyle = battlefield?.occupiesWholeBoard ? artImageStyle(card.artCrop)
+    : { objectPosition: `${(card.artCrop?.x ?? .5) * 100}% ${(card.artCrop?.y ?? .5) * 100}%` }
+  const healthHidden = hideHealth || (battlefield?.tags ?? card.tags).includes(COMBAT_TAGS.INSCRUTABLE)
+  const health = healthHidden ? HIDDEN_CARD_STAT : battlefield?.health ?? expected?.health ?? card.health!
 
   return <span className="arena-face">
-    <AssetImage draggable={false} assetPath={card.artUrl}
-      style={{ objectPosition: `${(card.artCrop?.x ?? .5) * 100}% ${(card.artCrop?.y ?? .5) * 100}%` }} />
+    <AssetImage draggable={false} assetPath={card.artUrl} style={artStyle} />
     {cost !== undefined && <b className="arena-cost" aria-label={text.cardFrame.cost + ' ' + cost}>{cost}</b>}
     <span className="arena-face__foot">
       {battlefield && <DebuffBadges statuses={battlefield.statuses} text={text} />}
       <strong>{name}</strong>
-      {card.type === CARD_TYPES.UNIT && <UnitStats attack={battlefield?.attack ?? expected?.attack ?? card.attack!} health={battlefield?.health ?? expected?.health ?? card.health!} text={text} />}
+      {card.type === CARD_TYPES.UNIT && <UnitStats attack={battlefield?.attack ?? expected?.attack ?? card.attack!} health={health} text={text} />}
     </span>
   </span>
 }
 
-export function FieldRow({ board, owner, text, enabled, selected, attacker, hitUnits, revealedUnits, canDrag, onSlot, onHover, onHoverUnidentified }: {
+export function FieldRow({ board, owner, text, enabled, selected, attacker, hitUnits, revealedUnits, canDrag, onSlot, onHover, onHoverUnidentified, hideHealth }: {
   board: BattlePlayer['board']; owner: PlayerIndex; text: GameText
   enabled: (index: number) => boolean; selected?: number; onSlot: (index: number) => void
   revealedUnits?: ReadonlySet<number>
   attacker?: number; hitUnits?: ReadonlySet<number>; canDrag?: (index: number) => boolean
   onHover: CardHoverHandler
   onHoverUnidentified?: (cost: number, anchor: HTMLElement) => void
+  hideHealth?: boolean
 }) {
   const side = owner === 0 ? text.battle.myField : text.battle.enemyField
   const combatTags = Object.values(COMBAT_TAGS)
+  const wholeBoard = board.some(unit => unit?.occupiesWholeBoard)
 
-  return <section className="arena-row" data-side={owner} aria-label={side}>
+  return <section className="arena-row" data-side={owner} aria-label={side} style={{ '--board-columns': board.length } as CSSProperties}>
     {board.map((unit, index) => {
+      if (wholeBoard && !unit) return null
+
       const position = boardPosition(owner, index, board.length)
-      const label = battleMessage(text, BATTLE_MESSAGE_KEY.SLOT, { side, slot: position })
+      const label = wholeBoard ? side : battleMessage(text, BATTLE_MESSAGE_KEY.SLOT, { side, slot: position })
       const available = enabled(index)
       const unrevealed = unit?.concealedCost !== undefined && !revealedUnits?.has(unit.instanceId)
       const concealedCost = owner === 1 && unrevealed ? unit.concealedCost : undefined
@@ -169,7 +180,7 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
       const keywords = FIELD_KEYWORDS.filter(tag => activeTags.includes(tag) && (tag !== COMBAT_TAGS.SHIELD || !unrevealed))
       const marks: KeywordMarkId[] = unrevealed ? [CARD_TAG.UNIDENTIFIED, ...keywords] : keywords
 
-      return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
+      return <button type="button" key={index} className={'arena-slot' + (wholeBoard ? ' arena-slot--whole-board' : '')} aria-disabled={!available}
         data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
         data-keywords={keywords.join(' ') || undefined}
         aria-description={marks.map(tag => text.keywords[tag].name).join(' · ') || undefined}
@@ -190,10 +201,13 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
         }}
         onPointerLeave={() => onHover()} aria-label={name ? label + ' · ' + name : label}>
         <span className="arena-slot__header">
-          <span className="arena-slot__index">{position}</span>
+          {wholeBoard ? <span className="arena-slot__positions" aria-hidden="true">{board.map((_, slot) =>
+            <span className="arena-slot__index" key={slot}>{boardPosition(owner, slot, board.length)}</span>)}</span>
+            : <span className="arena-slot__index">{position}</span>}
           <FieldMarks marks={marks} />
         </span>
-        {hidden ? <UnidentifiedFace text={text} /> : unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
+        {hidden ? <UnidentifiedFace text={text} /> : unit ? <CardFace entry={unit} battlefield={unit} text={text} hideHealth={hideHealth} />
+          : <span className="arena-slot__mark" aria-hidden="true" />}
       </button>
     })}
   </section>

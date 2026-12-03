@@ -5,6 +5,7 @@ import { preventHeroDamage } from '../combat/damage.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { checkHeroDefeats } from '../result.ts'
+import { spellObjectiveHealthFloor } from '../spellObjective.ts'
 import type { BattleState, PlayerIndex } from '../types.ts'
 
 export function drawCards(state: BattleState, owner: PlayerIndex, count: number) {
@@ -30,7 +31,7 @@ export function drawCards(state: BattleState, owner: PlayerIndex, count: number)
     if (preventHeroDamage(state, owner, player.fatigue)) continue
 
     recordBattleEvent(state, owner, { kind: BATTLE_EVENT.FATIGUE, amount: player.fatigue }, { targets: [heroSubject(state, owner)] })
-    player.health = Math.max(0, player.health - player.fatigue)
+    player.health = Math.max(spellObjectiveHealthFloor(state, owner), player.health - player.fatigue)
   }
 
   if (player.fatigue > initialFatigue) checkHeroDefeats(state, BATTLE_END_REASON.FATIGUE)

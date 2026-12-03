@@ -3,7 +3,7 @@ import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { findHero } from '../../data/heroes/index.ts'
 import { heroPowerInstanceId } from './players.ts'
-import { emptySlots } from './board/board.ts'
+import { emptySlots, unitPlacementSlots } from './board/board.ts'
 import { effectiveCardCost } from './cardCost.ts'
 import { attackActions } from './combat/combat.ts'
 import { summonPlacementActions } from './effects/summon.ts'
@@ -81,7 +81,7 @@ export function* battleActionGroups(state: BattleState, owner: PlayerIndex, incl
     }
 
     const actions: BattleAction[] = card.type === CARD_TYPES.UNIT
-      ? slots.map(slot => ({ type: BATTLE_ACTION.SUMMON, instanceId, slot }))
+      ? unitPlacementSlots(player, card, slots).map(slot => ({ type: BATTLE_ACTION.SUMMON, instanceId, slot }))
       : [{ type: PLAY_ACTION[card.type], instanceId }]
     const possible = actions.filter(include)
 

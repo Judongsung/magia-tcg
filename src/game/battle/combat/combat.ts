@@ -1,4 +1,5 @@
 import { activePositionBonuses, inFormation } from '../board/positions.ts'
+import { unitAtSlot } from '../board/board.ts'
 import { TRIGGER } from '../../../constants/cards/effects.ts'
 import { hasActiveTaunt, revealUnit } from '../board/concealment.ts'
 import { queueTrigger } from '../resolution/events.ts'
@@ -51,7 +52,7 @@ export function attackActions(state: BattleState, owner: PlayerIndex): BattleAct
 
 function beatAfterAttack(state: BattleState, owner: PlayerIndex, attacker: BattleUnit) {
   const player = state.players[owner]
-  const facing = state.players[opponent(owner)].board[player.board.indexOf(attacker)]
+  const facing = unitAtSlot(state.players[opponent(owner)].board, player.board.indexOf(attacker))
 
   if (!attacker.tags.includes(HEART.TAG) || !facing) return
 
@@ -105,27 +106,53 @@ export function heroAttackVictoryProgress(unit: BattleUnit) {
   }
 }
 
+function dealAttackDamage(state: BattleState, owner: PlayerIndex, attackerId: number, target: BattleUnit, amount: number) {
+  const dealt = dealDamage(state, owner, attackerId, target.instanceId, amount, DAMAGE_KIND.COMBAT)
+
+  if (dealt > 0 && target.health <= 0 && target.lastDamagedBy) target.lastDamagedBy.lethalAttack = true
+
+  return dealt
+}
+
+function cleaveDamage(state: BattleState, owner: PlayerIndex, attacker: BattleUnit, defenderBoard: (BattleUnit | null)[],
+  defender: BattleUnit, amount: number) {
+  if (!attacker.tags.includes(COMBAT_TAGS.CLEAVE) || defender.occupiesWholeBoard) return 0
+
+  const slot = defenderBoard.indexOf(defender)
+  const neighbors = [defenderBoard[slot - 1], defenderBoard[slot + 1]]
+  let dealt = 0
+
+  for (const unit of neighbors) {
+    if (unit && unit !== attacker) dealt += dealAttackDamage(state, owner, attacker.instanceId, unit, amount)
+  }
+
+  return dealt
+}
+
 export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, comboBonus: number, defenderOwner = opponent(owner)) {
   const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
-  const defender = state.players[defenderOwner].board.find(unit => unit?.instanceId === target)
+  const defenderBoard = state.players[defenderOwner].board
+  const defender = defenderBoard.find(unit => unit?.instanceId === target)
 
   if (!attacker || attacker.health <= 0 || (target !== HERO_TARGET && (!defender || defender.health <= 0))) return
 
-  const rose = attacker.equipment?.find(entry => cardsById.get(entry.cardId)?.preventAttackRetaliation)
   const retaliation = defender?.attack ?? 0
   const attack = attacker.attack + comboBonus
-  const dealt = dealDamage(state, owner, attackerId, target, attack, DAMAGE_KIND.COMBAT)
+  const dealt = defender ? dealAttackDamage(state, owner, attackerId, defender, attack)
+    : dealDamage(state, owner, attackerId, target, attack, DAMAGE_KIND.COMBAT)
   const killed = defender && defender.health <= 0
+  const adjacentDamage = defender ? cleaveDamage(state, owner, attacker, defenderBoard, defender, attack) : 0
 
-  if (killed && defender.lastDamagedBy) defender.lastDamagedBy.lethalAttack = true
-  if (attacker.tags.includes(COMBAT_TAGS.LIFESTEAL)) healHero(state, owner, dealt, cardSubject(owner, attacker))
-  if (defender && !rose) dealDamage(state, defenderOwner, defender.instanceId, attackerId, retaliation, DAMAGE_KIND.COMBAT)
+  if (attacker.tags.includes(COMBAT_TAGS.LIFESTEAL)) healHero(state, owner, dealt + adjacentDamage, cardSubject(owner, attacker))
+  if (defender && !attacker.tags.includes(COMBAT_TAGS.OVERWHELM)) {
+    dealDamage(state, defenderOwner, defender.instanceId, attackerId, retaliation, DAMAGE_KIND.COMBAT)
+  }
   if (target === HERO_TARGET) {
     const progress = heroAttackVictoryProgress(attacker)
 
     if (progress) {
       progress.weapon.heroAttackCount = progress.nextCount
-      if (progress.winsOnNextAttack) {
+      if (progress.winsOnNextAttack && state.spellObjective?.owner !== owner) {
         state.phase = BATTLE_PHASE.FINISHED
         state.result = { winner: owner, reason: BATTLE_END_REASON.GEHENNA }
       }

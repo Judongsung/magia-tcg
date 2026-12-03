@@ -5,6 +5,7 @@ export interface CardHoverTarget {
   card: CardDefinition
   anchor: HTMLElement
   stats?: Pick<CardDefinition, 'attack' | 'health'>
+  currentCost?: number
   activeTags?: string[]
   owner?: PlayerIndex
 }

@@ -1,0 +1,215 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { BATTLE_EVENT } from '../src/constants/battle/events.ts'
+import { BATTLE_END_REASON, BATTLE_RULES, COMBAT_TAGS, HERO_TARGET } from '../src/constants/battle/rules.ts'
+import { registerBattleTestCard } from '../src/data/cards/index.ts'
+import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
+import { emptySlots, unitAtSlot } from '../src/game/battle/board/board.ts'
+import { refreshAuras } from '../src/game/battle/board/auras.ts'
+import { dealAreaDamage, dealDamage } from '../src/game/battle/combat/damage.ts'
+import { detach, moveCard, returnExiles } from '../src/game/battle/board/zones.ts'
+import { drawCards } from '../src/game/battle/turn/drawCards.ts'
+import { getGameText } from '../src/locales/index.ts'
+import { IRON_MOUNTAIN_SAMPLE_CARD, IRON_MOUNTAIN_SAMPLE_HERO,
+  createIronMountainSample, registerIronMountainSample, TIME_FREEZE_SAMPLE_CARD } from '../src/samples/ironMountain.ts'
+import { addUnit, scenario } from './scenario.mjs'
+
+test('철산은 빈 전장에 한 기로 출전해 모든 칸을 차지한다', context => {
+  context.after(registerBattleTestCard(IRON_MOUNTAIN_SAMPLE_CARD))
+
+  const state = scenario(IRON_MOUNTAIN_SAMPLE_CARD.id)
+  const player = state.players[0]
+  const iron = player.hand[0]
+  const recruit = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
+  const plays = () => legalBattleActions(state, 0).filter(action => action.instanceId === iron.instanceId)
+
+  player.hand.push(recruit)
+  assert.equal(plays().length, 1)
+  addUnit(state, 0, 'emp-recruit')
+  assert.deepEqual(plays(), [])
+  player.board.fill(null)
+
+  const next = applyBattleAction(state, 0, plays()[0])
+  const board = next.players[0].board
+  const units = board.filter(Boolean)
+
+  assert.equal(units.length, 1)
+  assert.ok(board.every((_, slot) => unitAtSlot(board, slot) === units[0]))
+  assert.equal(legalBattleActions(next, 0).some(action => action.instanceId === recruit.instanceId), false)
+})
+
+test('철산은 광역 피해를 칸 수만큼 곱해서 받고 개별 공격은 한 번씩 받는다', context => {
+  context.after(registerIronMountainSample())
+
+  let state = createIronMountainSample()
+  const [boss] = state.players[1].board.filter(Boolean)
+  const attacks = legalBattleActions(state, 0).filter(action => action.type === 'attack' && action.target === boss.instanceId)
+  const spell = state.players[0].hand.find(entry => entry.cardId === 'emp-volley')
+
+  boss.health = 23
+  assert.equal(state.players[1].heroId, IRON_MOUNTAIN_SAMPLE_HERO.id)
+  assert.equal(attacks.length, 2)
+  assert.equal(new Set(attacks.map(action => action.attackerId)).size, 2)
+  state = applyBattleAction(state, 0, { type: 'cast', instanceId: spell.instanceId })
+  assert.equal(state.players[1].board.find(Boolean).health, boss.health - 18)
+  assert.deepEqual(state.history.filter(entry => entry.kind === BATTLE_EVENT.UNIT_DAMAGE && entry.instanceId === boss.instanceId)
+    .map(entry => entry.amount), [18])
+
+  state = applyBattleAction(state, 0, attacks[0])
+  assert.equal(state.players[1].board.find(Boolean).health, 1)
+  state = applyBattleAction(state, 0, attacks[1])
+
+  const enemy = state.players[1]
+
+  assert.equal(emptySlots(enemy).length, enemy.board.length)
+  assert.deepEqual(enemy.graveyard.filter(entry => entry.instanceId === boss.instanceId).map(entry => entry.cardId), [boss.cardId])
+})
+
+test('철산의 학살은 공격 대상 양옆에 같은 위력으로 적용되고 압도는 반격을 막는다', context => {
+  context.after(registerIronMountainSample())
+
+  const state = createIronMountainSample()
+  const [defenderSide, attackerSide] = state.players
+  const [boss] = attackerSide.board.filter(Boolean)
+
+  state.active = 1
+  boss.summonedTurn = state.turn - 1
+  defenderSide.board.fill(null)
+
+  const far = addUnit(state, 0, 'emp-bishin-master')
+  const left = addUnit(state, 0, 'emp-bishin-master')
+  const target = addUnit(state, 0, 'emp-bishin-master', [COMBAT_TAGS.SHIELD])
+  const right = addUnit(state, 0, 'emp-bishin-master')
+  const action = { type: 'attack', attackerId: boss.instanceId, target: target.instanceId }
+  const next = applyBattleAction(state, 1, action)
+
+  assert.equal(next.players[1].board.find(Boolean).health, boss.health)
+  assert.deepEqual(next.players[0].board.filter(Boolean).map(unit => unit.health), [far.health, left.health - boss.attack, target.health, right.health - boss.attack])
+  assert.equal(next.players[0].board[2].tags.includes(COMBAT_TAGS.SHIELD), false)
+
+  defenderSide.board[1] = null
+
+  const gap = applyBattleAction(state, 1, action)
+  const hero = applyBattleAction(state, 1, { ...action, target: HERO_TARGET })
+
+  assert.equal(gap.players[0].board[0].health, far.health)
+  assert.equal(hero.players[0].board[3].health, right.health)
+  assert.equal(hero.players[0].health, defenderSide.health - boss.attack)
+})
+
+test('라비앙 로즈는 장착 중에 압도를 부여하고 처치 후 추가 공격 효과도 유지한다', () => {
+  const state = scenario('neutral-la-vie-en-rose')
+  const priscilla = addUnit(state, 0, 'neutral-priscilla')
+  const opponent = addUnit(state, 1, 'emp-bishin-master')
+  const equip = legalBattleActions(state, 0).find(action => action.type === 'equip')
+  const battle = applyBattleAction(state, 0, equip)
+  const fighter = battle.players[0].board.find(Boolean)
+
+  assert.equal(fighter.tags.includes(COMBAT_TAGS.OVERWHELM), true)
+  assert.ok(getGameText().cards['neutral-la-vie-en-rose'].keywordIds.includes(COMBAT_TAGS.OVERWHELM))
+
+  const next = applyBattleAction(battle, 0, { type: 'attack', attackerId: priscilla.instanceId, target: opponent.instanceId })
+  const survivor = next.players[0].board.find(Boolean)
+
+  assert.equal(survivor.health, priscilla.health)
+  assert.equal(survivor.attacked, false)
+  assert.equal(survivor.tags.includes(COMBAT_TAGS.STEALTH), true)
+
+  detach(next, 0, survivor, survivor.equipment[0])
+  refreshAuras(next)
+  assert.equal(survivor.tags.includes(COMBAT_TAGS.OVERWHELM), false)
+})
+
+test('시간 동결은 실제로 준 피해로만 할인되고 철산을 유폐한 뒤 승리한다', context => {
+  context.after(registerIronMountainSample())
+
+  let state = createIronMountainSample()
+  const spell = state.players[0].hand.find(card => card.cardId === TIME_FREEZE_SAMPLE_CARD.id)
+  const [boss] = state.players[1].board.filter(Boolean)
+  const [attacker, ally] = state.players[0].board.filter(Boolean)
+  const cost = () => effectiveCardCost(spell, TIME_FREEZE_SAMPLE_CARD, state, 0)
+  const cast = () => legalBattleActions(state, 0).find(action => action.instanceId === spell.instanceId)
+
+  assert.equal(cost(), 100)
+  spell.costAdjustment = -100
+  assert.equal(cost(), 100)
+  assert.equal(cast(), undefined)
+
+  boss.tags.push(COMBAT_TAGS.SHIELD)
+  dealAreaDamage(state, 0, attacker.instanceId, boss.instanceId, 3)
+  dealDamage(state, 0, attacker.instanceId, ally.instanceId, 1)
+  dealDamage(state, 1, boss.instanceId, attacker.instanceId, 1)
+  assert.equal(cost(), 100)
+
+  dealAreaDamage(state, 0, attacker.instanceId, boss.instanceId, 3)
+  assert.equal(cost(), 82)
+  dealDamage(state, 0, attacker.instanceId, HERO_TARGET, 71)
+  assert.equal(cost(), 11)
+  state.players[0].mana = BATTLE_RULES.MANA_LIMIT
+  assert.equal(cast(), undefined)
+  dealDamage(state, 0, attacker.instanceId, HERO_TARGET, 1)
+  assert.equal(cost(), 10)
+
+  state = applyBattleAction(state, 0, cast())
+
+  assert.equal(state.players[0].mana, 0)
+  assert.equal(state.players[1].exile.some(card => card.instanceId === boss.instanceId), true)
+  assert.ok(state.players[1].board.every(unit => unit === null))
+  assert.deepEqual(state.result, { winner: 0, reason: BATTLE_END_REASON.VICTORY_SPELL })
+})
+
+test('폭풍 그림자의 과잉 피해와 탈진은 비용을 대신 깎거나 전투를 끝내지 않는다', context => {
+  context.after(registerIronMountainSample())
+
+  const state = createIronMountainSample()
+  const [player, enemy] = state.players
+  const spell = player.hand.find(card => card.cardId === TIME_FREEZE_SAMPLE_CARD.id)
+  const source = player.board.find(Boolean)
+
+  enemy.health = 4
+  assert.equal(dealDamage(state, 0, source.instanceId, HERO_TARGET, 20), 3)
+  enemy.deck = []
+  drawCards(state, 1, 1)
+
+  assert.equal(effectiveCardCost(spell, TIME_FREEZE_SAMPLE_CARD, state, 0), 97)
+  assert.equal(enemy.health, 1)
+  assert.equal(state.result, null)
+})
+
+test('철산은 보호막으로 한 번의 광역 피해를 막고 단일 효과 피해는 그대로 받는다', context => {
+  context.after(registerIronMountainSample())
+
+  const state = createIronMountainSample()
+  const [boss] = state.players[1].board.filter(Boolean)
+  const source = state.players[0].board.find(Boolean)
+
+  boss.tags.push(COMBAT_TAGS.SHIELD)
+  assert.equal(dealAreaDamage(state, 0, source.instanceId, boss.instanceId, 3), 0)
+  assert.equal(boss.tags.includes(COMBAT_TAGS.SHIELD), false)
+  assert.equal(dealDamage(state, 0, source.instanceId, boss.instanceId, 3), 3)
+  assert.equal(boss.health, boss.maxHealth - 3)
+})
+
+test('임시 유폐된 철산은 전장이 전부 비어 있을 때 돌아온다', context => {
+  context.after(registerIronMountainSample())
+
+  const state = createIronMountainSample()
+  const enemy = state.players[1]
+  const [boss] = enemy.board.filter(Boolean)
+
+  assert.equal(moveCard(state, 0, boss.instanceId, { to: 'exile', temporaryExile: true }), true)
+  assert.equal(emptySlots(enemy).length, enemy.board.length)
+
+  state.turn = enemy.exile[0].returnTurn
+  const blocked = structuredClone(state)
+
+  addUnit(blocked, 1, 'emp-recruit')
+  returnExiles(blocked, 1)
+  assert.equal(blocked.players[1].exile[0].instanceId, boss.instanceId)
+
+  returnExiles(state, 1)
+  assert.equal(enemy.exile.length, 0)
+  assert.equal(enemy.board.filter(Boolean).length, 1)
+  assert.equal(unitAtSlot(enemy.board, enemy.board.length - 1).instanceId, boss.instanceId)
+})

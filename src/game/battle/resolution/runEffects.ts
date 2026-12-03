@@ -5,7 +5,7 @@ import { EFFECT, TRIGGER } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
-import { emptySlots } from '../board/board.ts'
+import { pendingSummonSlots } from '../board/board.ts'
 import { resolveRampageAttack } from '../effects/randomAttackRampage.ts'
 import { afterAttack, resolveCombatDamage } from '../combat/combat.ts'
 import { conditionsMet } from './conditions.ts'
@@ -19,6 +19,7 @@ import { placeSummonedUnit } from '../effects/summon.ts'
 import { refreshProjects } from '../projects.ts'
 import { randomIndex } from '../random.ts'
 import { checkHeroDefeats } from '../result.ts'
+import { completeSpellObjective } from '../spellObjective.ts'
 import type { BattleState, CaptureBattleCheckpoint, EffectSelections, ResolutionStep } from '../types.ts'
 import { planSteps } from './planSteps.ts'
 import { turnStep } from '../turn/turnEffects.ts'
@@ -85,9 +86,10 @@ const STEP_HANDLERS: StepHandlers = {
   [RESOLUTION_STEP.COMBAT_DAMAGE]: (state, step) => resolveCombatDamage(state, step.owner, step.attackerId, step.target, step.comboBonus, step.defenderOwner),
   [RESOLUTION_STEP.AFTER_ATTACK]: afterAttack,
   [RESOLUTION_STEP.TURN]: turnStep,
-  [RESOLUTION_STEP.BLAST]: (state, step) => damageHero(state, step.owner, step.amount, false, step.damageSource),
+  [RESOLUTION_STEP.BLAST]: (state, step) => damageHero(state, step.owner, step.amount, false, step.damageSource, step.applier),
+  [RESOLUTION_STEP.COMPLETE_SPELL_OBJECTIVE]: (state, step) => completeSpellObjective(state, step.owner),
   [RESOLUTION_STEP.REPLACE](state, step) {
-    const slots = emptySlots(state.players[step.pending.boardOwner])
+    const slots = pendingSummonSlots(state.players[step.pending.boardOwner], step.pending)
 
     if (slots.length) {
       state.pendingSummon = step.pending

@@ -11,7 +11,7 @@ import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { applyCardCostAdjustment } from '../cardCost.ts'
 import { refreshAuras } from './auras.ts'
-import { emptySlots, placeUnit } from './board.ts'
+import { emptySlots, placeUnit, unitPlacementSlots, usesWholeBoard } from './board.ts'
 import { addStat, conditionsMet } from '../resolution/conditions.ts'
 import type { BattleCard, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
@@ -74,8 +74,8 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
 
     if (effect.to === CARD_ZONE.BOARD) {
       const fixed = designatedSlot(state, owner, card.id)
-      const open = emptySlots(player)
-      const replace = !open.length && effect.replaceIfBoardFull === true
+      const open = unitPlacementSlots(player, card)
+      const replace = effect.replaceIfBoardFull === true && !usesWholeBoard(card) && !emptySlots(player).length
 
       if (card.type !== CARD_TYPES.UNIT || (!replace && !open.length) || !conditionsMet(state, owner, card.admissionConditions)) return false
       if (fixed !== undefined && !open.includes(fixed)) return false
@@ -129,7 +129,7 @@ export function returnExiles(state: BattleState, owner: PlayerIndex) {
   for (const entry of [...player.exile]) {
     if (entry.returnTurn === undefined || entry.returnTurn > state.turn) continue
 
-    const slots = emptySlots(player)
+    const slots = unitPlacementSlots(player, cardsById.get(entry.cardId)!)
     const original = entry.lastSlot ?? 0
     const slot = slots.sort((a, b) => Math.abs(a - original) - Math.abs(b - original) || a - b)[0]
 

@@ -266,7 +266,7 @@
   },
   "neutral-la-vie-en-rose": {
     "name": "라비앙 로즈",
-    "text": "미검 프리실라에게만 {onEquip} 가능. 공격력 +{equip.attack}. {onEquip} 하수인이 공격할 때 전투 피해를 받지 않는다. 턴마다 한 번, 공격으로 적 하수인을 처치하면 {stealth}을 얻고 다시 공격할 수 있다."
+    "text": "미검 프리실라에게만 {onEquip}할 수 있다. {onEquip}한 하수인은 공격력이 {equip.attack} 증가하고 {overwhelm}를 얻는다. 턴마다 한 번, 공격으로 적 하수인을 처치하면 {stealth}을 얻고 다시 공격할 수 있다."
   },
   "neutral-library-golem": {
     "name": "기록 보관 골렘",

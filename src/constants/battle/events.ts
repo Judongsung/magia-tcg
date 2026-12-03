@@ -14,6 +14,7 @@ export const RESOLUTION_STEP = {
   ROLL: 'roll',
   REPLACE: 'replace',
   DEATHS: 'deaths',
+  COMPLETE_SPELL_OBJECTIVE: 'complete-spell-objective',
   EFFECT: 'effect',
 } as const
 

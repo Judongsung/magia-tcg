@@ -3,9 +3,12 @@ import { costSources, sourceCostModifiers } from './hooks.ts'
 import { COST_OPERATION } from '../../constants/cards/effects.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
 import { matchesCard } from './resolution/conditions.ts'
+import { isVictorySpell } from './spellObjective.ts'
 import type { BattleCard, BattleState, PlayerIndex } from './types.ts'
 
 export function effectiveCardCost(entry: BattleCard, card: CardDefinition, state?: BattleState, owner?: PlayerIndex) {
+  if (state?.spellObjective && isVictorySpell(state, owner, card.id)) return Math.max(0, card.cost - state.spellObjective.damage)
+
   let cost = card.cost
   let override: { amount: number; priority: number } | undefined
 

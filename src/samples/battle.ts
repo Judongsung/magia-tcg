@@ -26,7 +26,7 @@ const TOME_SAMPLE_BOARD = [
 ] as const
 const TOME_SAMPLE_FIRST_SLOT = 2
 
-function openSampleBattle(pair: BattleDecks) {
+export function openSampleBattle(pair: BattleDecks) {
   let state = createBattle(pair, { seed: 44, startingPlayer: 0, deferOpponentChoices: true })
 
   for (const owner of PLAYER_INDICES) state = applyBattleAction(state, owner, { type: BATTLE_ACTION.MULLIGAN, replace: [] })
@@ -79,7 +79,7 @@ export function createTomeBattleSample(pair: BattleDecks) {
   return finishBattleSample(state)
 }
 
-function finishBattleSample(state: BattleState) {
+export function finishBattleSample(state: BattleState) {
   refreshAuras(state)
   state.history = [{ kind: BATTLE_EVENT.SAMPLE, turn: state.turn, owner: state.active }]
 

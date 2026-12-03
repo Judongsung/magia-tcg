@@ -34,6 +34,7 @@ export const BATTLE_END_REASON = {
   SIMULTANEOUS_DEFEAT: 'simultaneous-defeat',
   FATIGUE: 'fatigue',
   GEHENNA: 'gehenna-victory',
+  VICTORY_SPELL: 'victory-spell',
   SURRENDER: 'surrender',
   TURN_LIMIT: 'turn-limit',
 } as const
@@ -46,6 +47,9 @@ export const COMBAT_TAGS = {
   STEALTH: 'stealth',
   SHIELD: 'shield',
   LIFESTEAL: 'lifesteal',
+  INSCRUTABLE: 'inscrutable',
+  OVERWHELM: 'overwhelm',
+  CLEAVE: 'cleave',
 } as const
 
 export const BATTLE_PHASE = {

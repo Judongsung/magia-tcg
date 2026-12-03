@@ -3,11 +3,12 @@ import { UnidentifiedFace } from '../board/BattlePieces.tsx'
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_FIELD } from '../../../constants/battle/rules.ts'
 import { BATTLE_EVENT, LOG_SUBJECT } from '../../../constants/battle/events.ts'
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { cardsById } from '../../../data/cards/index.ts'
 import { HoverPopup } from '../../shared/overlays/HoverPopup.tsx'
 import { useBackdropDismiss } from '../../shared/overlays/useBackdropDismiss.ts'
 import { CardFrame } from '../../shared/cards/CardFrame.tsx'
+import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
 import { bindHoverScroll } from '../../shared/overlays/bindHoverScroll.ts'
 import { DeckPortraitFace } from '../../decks/DeckPortrait.tsx'
 import type { BattleLogEntry, BattleLogSubject } from '../../../game/battle/types.ts'
@@ -66,12 +67,13 @@ function sourceOf(entry: BattleLogEntry): BattleLogSubject | undefined {
 
 function HistorySubject({ subject, decks, text }: { subject: BattleLogSubject; decks: BattleDecks; text: GameText }) {
   const side = subject.owner === 0 ? text.battle.player : text.battle.opponent
+  const hideHealth = useContext(BattleCardViewContext)?.hiddenHealthOwner === subject.owner
 
   return <div className="arena-history-tip__subject">
     {subject.owner === 1 && subject.concealedCost !== undefined
       ? <UnidentifiedFace cost={subject.concealedCost} text={text} />
       : subject.type === LOG_SUBJECT.CARD
-      ? <CardFrame card={cardsById.get(subject.id)!} text={text} />
+      ? <CardFrame card={cardsById.get(subject.id)!} text={text} hideHealth={hideHealth} />
       : <DeckPortraitFace deck={decks[subject.owner]} text={text} />}
     <small>{side}</small>
   </div>

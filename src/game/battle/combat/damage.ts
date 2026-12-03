@@ -10,6 +10,7 @@ import { addStat } from '../resolution/conditions.ts'
 import { boardUnit } from '../effects/targets.ts'
 import { cardSubject, heroSubject, historySubject, recordBattleEvent } from '../history.ts'
 import { heroCanPreventDamage } from '../hooks.ts'
+import { recordSpellObjectiveDamage, spellObjectiveHealthFloor } from '../spellObjective.ts'
 import type { BattleLogSubject, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function healHero(state: BattleState, owner: PlayerIndex, amount: number, source?: BattleLogSubject) {
@@ -42,14 +43,16 @@ export function preventHeroDamage(state: BattleState, owner: PlayerIndex, amount
   return true
 }
 
-export function damageHero(state: BattleState, owner: PlayerIndex, amount: number, poison = false, source?: BattleLogSubject) {
+export function damageHero(state: BattleState, owner: PlayerIndex, amount: number, poison = false,
+  source?: BattleLogSubject, applier = source?.owner) {
   const player = state.players[owner]
-  const actual = Math.min(amount, player.health)
+  const actual = Math.min(amount, Math.max(0, player.health - spellObjectiveHealthFloor(state, owner)))
 
   if (preventHeroDamage(state, owner, amount)) return 0
 
   if (actual > 0) {
     player.health -= actual
+    recordSpellObjectiveDamage(state, applier, owner, actual)
     recordBattleEvent(state, owner, { kind: BATTLE_EVENT.HERO_DAMAGE, amount: actual, lethal: player.health === 0, poison },
       { source, targets: [heroSubject(state, owner)] })
   }
@@ -64,8 +67,14 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
   return applyDamage(state, owner, sourceId, target, resolved, kind, spread)
 }
 
+export function dealAreaDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number, amount: number) {
+  const resolved = effectDamage(state, owner, amount)
+
+  return applyDamage(state, owner, sourceId, target, resolved, DAMAGE_KIND.EFFECT, false, true)
+}
+
 function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
-  amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND], spread: boolean): number {
+  amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND], spread: boolean, area = false): number {
   if (amount <= 0) return 0
 
   const source = historySubject(state, owner, sourceId)
@@ -73,7 +82,7 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
   if (target === HERO_TARGET || target === EFFECT_TARGET.FRIENDLY_HERO) {
     const side = target === HERO_TARGET ? opponent(owner) : owner
 
-    return damageHero(state, side, amount, kind === DAMAGE_KIND.POISON, source)
+    return damageHero(state, side, amount, kind === DAMAGE_KIND.POISON, source, owner)
   }
 
   const unit = boardUnit(state, target)
@@ -105,9 +114,12 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
     }
   }
   if (kind !== DAMAGE_KIND.COMBAT && unit.tags.includes(COMBAT_TAGS.IMMUNE)) return 0
+
+  const impact = area && unit.occupiesWholeBoard ? amount * board.length : amount
+
   if (unit.tags.includes(COMBAT_TAGS.SHIELD)) {
     loseTag(unit, COMBAT_TAGS.SHIELD)
-    recordBattleEvent(state, side, { kind: BATTLE_EVENT.SHIELD, amount }, details)
+    recordBattleEvent(state, side, { kind: BATTLE_EVENT.SHIELD, amount: impact }, details)
 
     return 0
   }
@@ -116,11 +128,12 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
   const protections = [board[slot - 1], board[slot + 1]].flatMap(ally =>
     ally ? activePositionBonuses(state, side, ally).map(bonus => bonus.adjacentReduction ?? 0) : [])
   const reduction = Math.max(0, ...protections)
-  const dealt = Math.min(unit.health, Math.max(0, amount - reduction))
+  const dealt = Math.min(unit.health, Math.max(0, impact - reduction))
 
   if (dealt === 0) return 0
 
   unit.health -= dealt
+  recordSpellObjectiveDamage(state, owner, side, dealt)
   recordBattleEvent(state, side, { kind: BATTLE_EVENT.UNIT_DAMAGE, instanceId: unit.instanceId, cardId: unit.cardId, amount: dealt, poison: kind === DAMAGE_KIND.POISON },
     { ...details, ...(unit.concealedCost !== undefined && { concealedCost: unit.concealedCost }) })
   unit.lastDamagedBy = { owner, instanceId: sourceId }

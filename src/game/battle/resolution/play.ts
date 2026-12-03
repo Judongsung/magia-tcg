@@ -16,10 +16,11 @@ import { queueTrigger } from './events.ts'
 import { boardUnit } from '../effects/targets.ts'
 import { refreshProjects, startProject } from '../projects.ts'
 import { plannedTargets, recordBattleEvent } from '../history.ts'
-import type { BattleCard, BattleState, EffectSelections, PlayerIndex } from '../types.ts'
+import type { BattleCard, BattleState, EffectSelections, PlayerIndex, ResolutionStep } from '../types.ts'
 import { detach } from '../board/zones.ts'
 import { planSteps } from './planSteps.ts'
 import { nextChoices, type ChoicePlan } from './choicePlan.ts'
+import { isVictorySpell } from '../spellObjective.ts'
 
 const CLUE_RECORD_ID = 'neutral-clue-record'
 
@@ -85,7 +86,12 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
   }
   refreshAuras(state)
   refreshProjects(state)
-  state.actionSteps.unshift(...steps, { kind: RESOLUTION_STEP.DEATHS })
+  const resolution: ResolutionStep[] = [...steps, { kind: RESOLUTION_STEP.DEATHS }]
+
+  if (card.type === CARD_TYPES.SPELL && isVictorySpell(state, owner, card.id)) {
+    resolution.push({ kind: RESOLUTION_STEP.COMPLETE_SPELL_OBJECTIVE, owner })
+  }
+  state.actionSteps.unshift(...resolution)
   if (awaitingCard) {
     state.pendingChoice = { owner, step: trigger, options, committedPlay: { choices, historyIndex } }
   }

@@ -1,7 +1,7 @@
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { leaveBoard } from '../board/zones.ts'
-import { enterBoard } from '../board/board.ts'
+import { enterBoard, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
 import { boardUnit, unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
@@ -15,11 +15,17 @@ export const transformSelfIntoTarget: EffectHandler = {
     if (!host || !target) return
 
     const card = cardsById.get(target.cardId)!
-    const slot = state.players[owner].board.indexOf(host)
+    const player = state.players[owner]
+    const slot = player.board.indexOf(host)
+    const remaining = { ...player, board: player.board.map(unit => unit === host ? null : unit) }
+    const slots = unitPlacementSlots(remaining, card)
+    const destination = usesWholeBoard(card) ? slots[0] : slot
     const ready = host.attackReady || host.tags.some(tag => tag === COMBAT_TAGS.RUSH || tag === COMBAT_TAGS.CHARGE)
 
+    if (destination === undefined || !slots.includes(destination)) return
+
     leaveBoard(state, owner, slot)
-    enterBoard(state, owner, slot, { cardId: card.id, instanceId: host.instanceId, attack: card.attack!,
+    enterBoard(state, owner, destination, { cardId: card.id, instanceId: host.instanceId, attack: card.attack!,
       health: card.health!, maxHealth: card.health!, summonedTurn: host.summonedTurn, attacked: host.attacked,
       tags: [...card.tags], attackReady: Boolean(ready && !host.attacked) })
   },

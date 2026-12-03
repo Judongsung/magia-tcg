@@ -4,13 +4,15 @@ import { cardsById } from '../../../data/cards/index.ts'
 import { conditionsMet } from '../resolution/conditions.ts'
 import { BATTLE_ACTION } from '../../../constants/battle/rules.ts'
 import { PILES } from '../board/zones.ts'
-import { emptySlots, placeUnit } from '../board/board.ts'
+import { pendingSummonSlots, placeUnit, unitPlacementSlots } from '../board/board.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../types.ts'
 import type { EffectHandler } from './types.ts'
 
 export const summon: EffectHandler = {
   canPlay(state, owner, effect) {
-    return effect.optionalTarget === true || emptySlots(state.players[effectOwner(owner, effect.side)]).length > 0
+    const player = state.players[effectOwner(owner, effect.side)]
+
+    return effect.optionalTarget === true || unitPlacementSlots(player, cardsById.get(effect.cardId!)!).length > 0
   },
   apply({ state, owner, effect }) {
     const boardOwner = effectOwner(owner, effect.side)
@@ -21,9 +23,11 @@ export const summon: EffectHandler = {
 
     const fixed = designatedSlot(state, boardOwner, card.id)
 
-    if (fixed !== undefined && state.players[boardOwner].board[fixed] !== null) return
+    const slots = unitPlacementSlots(state.players[boardOwner], card)
+
+    if (fixed !== undefined && !slots.includes(fixed)) return
     if (!effect.bypassAdmission && !conditionsMet(state, boardOwner, card.admissionConditions)) return
-    if (!emptySlots(state.players[boardOwner]).length || (key && usedKeys.includes(key))) return
+    if (!slots.length || (key && usedKeys.includes(key))) return
 
     if (key) usedKeys.push(key)
     state.pendingSummon = {
@@ -39,7 +43,7 @@ export function summonPlacementActions(state: BattleState, owner: PlayerIndex): 
   if (!pending || pending.controller !== owner) return []
 
   const player = state.players[pending.boardOwner]
-  const slots = pending.replace ? player.board.flatMap((unit, i) => unit && unit.cardId !== pending.cardId ? [i] : []) : emptySlots(player)
+  const slots = pendingSummonSlots(player, pending)
 
   return slots.map(slot => ({ type: BATTLE_ACTION.PLACE_SUMMON, slot }))
 }
@@ -64,7 +68,7 @@ export function placeSummonedUnit(state: BattleState, slot: number) {
   pending.placedSlots.push(slot)
   pending.remaining--
 
-  if (pending.remaining > 0 && emptySlots(player).length > 0) return
+  if (pending.remaining > 0 && pendingSummonSlots(player, pending).length > 0) return
 
   const units = pending.placedSlots.sort((a, b) => a - b).map(index => player.board[index]!)
 

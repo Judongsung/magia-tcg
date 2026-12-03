@@ -5,7 +5,7 @@ import { STATUS, DAMAGE_KIND, MECHANICS } from '../../../constants/battle/mechan
 import { EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { automaticSelection } from '../resolution/autoChoice.ts'
-import { emptySlots } from '../board/board.ts'
+import { emptySlots, unitPlacementSlots } from '../board/board.ts'
 import { effectiveCardCost } from '../cardCost.ts'
 import { dealDamage } from '../combat/damage.ts'
 import { planCardPlay } from '../resolution/effectPlan.ts'
@@ -59,11 +59,12 @@ function forcedPlay(state: BattleState, owner: PlayerIndex) {
 
     if (!card.forcedPlayFromHand || effectiveCardCost(entry, card, state, owner) > player.mana) continue
 
+    const placements = unitPlacementSlots(player, card, slots)
     const { plans } = planCardPlay(state, owner, card, entry.instanceId, true)
 
-    if (!plans) continue
+    if (!plans || !placements.length) continue
 
-    const slot = slots[randomIndex(state, slots.length)]
+    const slot = placements[randomIndex(state, placements.length)]
     const choices = automaticSelection(state, plans)
 
     state.actionSteps.unshift({ kind: RESOLUTION_STEP.TURN, phase: TURN_STEP.FORCED, owner })

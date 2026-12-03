@@ -64,7 +64,7 @@ export function collectDeaths(state: BattleState) {
     const poison = unit.statuses?.[STATUS.POISON]?.stacks
     const explosive = unit.statuses?.[STATUS.EXPLOSIVE]
 
-    if (poison && explosive) state.events.push({ kind: RESOLUTION_STEP.BLAST, owner, amount: poison,
+    if (poison && explosive) state.events.push({ kind: RESOLUTION_STEP.BLAST, owner, amount: poison, applier: explosive.applier,
       damageSource: historySubject(state, explosive.applier, explosive.sourceId) })
     queueTrigger(state, owner, unit, TRIGGER.DEATH)
     if (unit.lastDamagedBy?.lethalAttack) {

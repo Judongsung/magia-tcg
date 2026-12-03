@@ -37,6 +37,7 @@ export function planningPosition(state: BattleState, owner: PlayerIndex) {
       cardId: AI_SETTINGS.UNKNOWN_CARD, instanceId: unit.instanceId, attack: estimate, health: estimate, maxHealth: estimate,
       summonedTurn: unit.summonedTurn, attacked: unit.attacked, tags: [CARD_TAG.UNIDENTIFIED],
       concealedCost: unit.concealedCost, links: unit.links,
+      ...(unit.occupiesWholeBoard && { occupiesWholeBoard: unit.occupiesWholeBoard }),
     }
   }
 

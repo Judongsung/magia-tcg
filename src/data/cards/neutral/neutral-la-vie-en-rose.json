@@ -8,6 +8,7 @@
     "targetKey": "host",
     "attack": 4,
     "health": 0,
+    "grantTags": ["overwhelm"],
     "filter": {
       "cardId": "neutral-priscilla"
     }
@@ -23,7 +24,6 @@
   ],
   "token": true,
   "collectible": false,
-  "preventAttackRetaliation": true,
   "extraAttackOnCombatKill": true,
   "artUrl": "assets/cards/neutral-la-vie-en-rose.webp",
   "artCrop": {

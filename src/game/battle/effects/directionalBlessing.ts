@@ -3,6 +3,7 @@ import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { MECHANICS, STATUS } from '../../../constants/battle/mechanics.ts'
 import { applyStatBuff, grantTag } from '../board/auras.ts'
 import { addStatus } from '../board/status.ts'
+import { unitAtSlot } from '../board/board.ts'
 import type { EffectHandler } from './types.ts'
 
 export const directionalBlessing: EffectHandler = {
@@ -17,7 +18,7 @@ export const directionalBlessing: EffectHandler = {
     const right = owner === 0 ? 1 : -1
     const leftAlly = board[slot - right]
     const rightAlly = board[slot + right]
-    const facing = state.players[opponent(owner)].board[slot]
+    const facing = unitAtSlot(state.players[opponent(owner)].board, slot)
 
     if (leftAlly && !leftAlly.tags.includes(COMBAT_TAGS.IMMUNE)) {
       applyStatBuff(state, owner, leftAlly, effect.leftAttack ?? 0, 0)

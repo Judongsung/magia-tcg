@@ -47,10 +47,11 @@ export type ResolutionStep =
     killed: boolean
     defender?: { owner: PlayerIndex } & BattleCard
   }
-  | { kind: typeof RESOLUTION_STEP.BLAST; owner: PlayerIndex; amount: number; damageSource?: BattleLogSubject }
+  | { kind: typeof RESOLUTION_STEP.BLAST; owner: PlayerIndex; amount: number; applier?: PlayerIndex; damageSource?: BattleLogSubject }
   | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
   | { kind: typeof RESOLUTION_STEP.REPLACE; pending: PendingSummon; slot: number }
   | { kind: typeof RESOLUTION_STEP.DEATHS }
+  | { kind: typeof RESOLUTION_STEP.COMPLETE_SPELL_OBJECTIVE; owner: PlayerIndex }
   | {
     kind: typeof RESOLUTION_STEP.EFFECT
     context?: TriggerContext
@@ -107,6 +108,7 @@ export interface BattleUnit extends BattleCard {
   attack: number
   health: number
   maxHealth: number
+  occupiesWholeBoard?: true
   equipment?: BattleCard[]
   links?: number[]
   tags: string[]
@@ -202,6 +204,7 @@ export interface BattleResult {
 }
 
 export interface BattleState {
+  spellObjective?: { owner: PlayerIndex; cardId: string; damage: number }
   valueModifiers?: { owner: PlayerIndex; modifier: ValueModifier }[]
   hooks?: BattleHooks
   deferOpponentChoices?: boolean

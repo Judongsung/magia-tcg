@@ -1,11 +1,11 @@
 import { designatedSlot, boardPosition } from '../board/positions.ts'
 import { opponent } from '../players.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
-import { HEART, MECHANICS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
+import { HEART, MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { TRIGGER, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
 import { applyStatBuff, grantTag } from '../board/auras.ts'
 import { emptySlots, placeUnit } from '../board/board.ts'
-import { dealDamage, healHero } from '../combat/damage.ts'
+import { dealAreaDamage, dealDamage, healHero } from '../combat/damage.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { randomIndex } from '../random.ts'
 import { drawCards } from '../turn/drawCards.ts'
@@ -51,7 +51,7 @@ const SLOT_EFFECTS: Partial<Record<number, SlotEffect>> = {
   [MECHANICS.STAR_SLOTS.AREA_DAMAGE]({ state, owner, source }) {
     const enemies = state.players[opponent(owner)].board.filter(unit => unit !== null)
 
-    for (const enemy of enemies) dealDamage(state, owner, source.instanceId, enemy.instanceId, MECHANICS.STAR_AREA_DAMAGE, DAMAGE_KIND.EFFECT, false)
+    for (const enemy of enemies) dealAreaDamage(state, owner, source.instanceId, enemy.instanceId, MECHANICS.STAR_AREA_DAMAGE)
   },
   [MECHANICS.STAR_SLOTS.DRAW]({ state, owner }) {
     drawCards(state, owner, MECHANICS.STAR_DRAW)

@@ -25,6 +25,7 @@ export const CARD_TYPE_ORDER = {
 } as const
 
 export const CARD_TAG = {
+  IRON_MOUNTAIN: 'ironMountain',
   UNIDENTIFIED: 'unidentified',
   ASSOCIATION: 'association',
   MACHINE: 'machine',

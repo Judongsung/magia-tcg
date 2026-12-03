@@ -1,7 +1,7 @@
 import { CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
-import { emptySlots } from '../board/board.ts'
+import { emptySlots, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
 import { matchesCard } from '../resolution/conditions.ts'
 import { randomIndex } from '../random.ts'
 import { drawCards } from '../turn/drawCards.ts'
@@ -13,8 +13,16 @@ function* candidates(player: BattlePlayer, effect: CardEffect) {
   for (const zone of effect.fromZones ?? []) {
     if (!pileName(zone)) throw new Error(`Unknown search zone '${zone}'`)
 
-    const found = player[zone].filter(entry => (!effect.cardId || entry.cardId === effect.cardId)
-      && (!effect.cardIds || effect.cardIds.includes(entry.cardId)) && matchesCard(cardsById.get(entry.cardId)!, effect.filter))
+    const found = player[zone].filter(entry => {
+      if (effect.cardId && entry.cardId !== effect.cardId) return false
+      if (effect.cardIds && !effect.cardIds.includes(entry.cardId)) return false
+
+      const card = cardsById.get(entry.cardId)!
+
+      if (effect.to === CARD_ZONE.BOARD && usesWholeBoard(card) && !unitPlacementSlots(player, card).length) return false
+
+      return matchesCard(card, effect.filter)
+    })
 
     if (found.length) yield found
   }

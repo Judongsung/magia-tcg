@@ -1,6 +1,7 @@
 import { BATTLE_ACTION, HERO_TARGET } from '../../../../constants/battle/rules.ts'
 import { actionAt, actionGroupSize, type BattleActionGroup } from '../../../battle/actions.ts'
 import { designatedSlot } from '../../../battle/board/positions.ts'
+import { unitAtSlot } from '../../../battle/board/board.ts'
 import { opponent } from '../../../battle/players.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
 
@@ -29,7 +30,7 @@ function orderedPlacements(state: BattleState, owner: PlayerIndex, actions: Batt
 
     const left = Number(Boolean(board[action.slot - 1]))
     const right = Number(Boolean(board[action.slot + 1]))
-    const facing = Number(Boolean(enemy.board[action.slot]))
+    const facing = Number(Boolean(unitAtSlot(enemy.board, action.slot)))
 
     return { index, preferred: action.slot === preferred, contacts: left + right + facing, shape: `${left}${right}${facing}` }
   }).sort((a, b) => Number(b.preferred) - Number(a.preferred) || b.contacts - a.contacts)

@@ -5,7 +5,7 @@ import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, CARD_ZONE, EQUIPMENT_
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardDefinition, CardEffect, CardEffectOption } from '../../cards/definition.ts'
 import { conditionsMet } from './conditions.ts'
-import { summonCapacity } from '../board/board.ts'
+import { summonCapacity, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
 import { getEffectHandler } from '../effects/registry.ts'
 import { boardUnit, effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
 import type { BattleState, EffectSelections, PlayerIndex, TriggerContext } from '../types.ts'
@@ -86,10 +86,12 @@ function boardMoveTargets(query: PlanQuery, values: ChoiceValue[], reserveSlot: 
     const card = entry && cardsById.get(entry.cardId)
 
     if (card?.type !== CARD_TYPES.UNIT || !conditionsMet(state, owner, card.admissionConditions)) return false
+    if (reserved && usesWholeBoard(card)) return false
 
     const fixed = designatedSlot(state, owner, card.id)
+    const slots = unitPlacementSlots(player, card)
 
-    return fixed === undefined || player.board[fixed] === null
+    return fixed === undefined ? slots.length > 0 : slots.includes(fixed)
   })
 }
 
