@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_EVENT } from '../src/constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_RULES, COMBAT_TAGS, HERO_TARGET } from '../src/constants/battle/rules.ts'
+import { sacrificeUnit } from '../src/game/battle/effects/sacrificeUnit.ts'
 import { registerBattleTestCard } from '../src/data/cards/index.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
@@ -9,7 +10,7 @@ import { emptySlots, placeUnit, unitAtSlot } from '../src/game/battle/board/boar
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { dealAreaDamage, dealDamage } from '../src/game/battle/combat/damage.ts'
-import { detach, moveCard, returnExiles } from '../src/game/battle/board/zones.ts'
+import { detach, moveCard } from '../src/game/battle/board/zones.ts'
 import { drawCards } from '../src/game/battle/turn/drawCards.ts'
 import { getGameText } from '../src/locales/index.ts'
 import { IRON_MOUNTAIN_SAMPLE_CARD, IRON_MOUNTAIN_SAMPLE_HERO,
@@ -48,7 +49,6 @@ test('철산은 광역 피해를 칸 수만큼 곱해서 받고 개별 공격은
   const attacks = legalBattleActions(state, 0).filter(action => action.type === 'attack' && action.target === boss.instanceId)
   const spell = state.players[0].hand.find(entry => entry.cardId === 'emp-volley')
 
-  boss.health = 23
   assert.equal(state.players[1].heroId, IRON_MOUNTAIN_SAMPLE_HERO.id)
   assert.equal(attacks.length, 2)
   assert.equal(new Set(attacks.map(action => action.attackerId)).size, 2)
@@ -58,13 +58,13 @@ test('철산은 광역 피해를 칸 수만큼 곱해서 받고 개별 공격은
     .map(entry => entry.amount), [18])
 
   state = applyBattleAction(state, 0, attacks[0])
-  assert.equal(state.players[1].board.find(Boolean).health, 1)
+  assert.equal(state.players[1].board.find(Boolean).health, boss.health - 22)
   state = applyBattleAction(state, 0, attacks[1])
 
   const enemy = state.players[1]
 
-  assert.equal(emptySlots(enemy).length, enemy.board.length)
-  assert.deepEqual(enemy.graveyard.filter(entry => entry.instanceId === boss.instanceId).map(entry => entry.cardId), [boss.cardId])
+  assert.equal(enemy.board.find(Boolean).health, boss.health - 23)
+  assert.equal(emptySlots(enemy).length, 0)
 })
 
 test('철산의 학살은 공격 대상 양옆에 같은 위력으로 적용되고 압도는 반격을 막는다', context => {
@@ -227,25 +227,57 @@ test('철산은 보호막으로 한 번의 광역 피해를 막고 단일 효과
   assert.equal(boss.health, boss.maxHealth - 3)
 })
 
-test('임시 유폐된 철산은 전장이 전부 비어 있을 때 돌아온다', context => {
+test('일반 유폐 주문과 전장 이탈 효과가 철산을 옮길 수 없다', context => {
   context.after(registerIronMountainSample())
 
   const state = createIronMountainSample()
-  const enemy = state.players[1]
+  const [player, enemy] = state.players
   const [boss] = enemy.board.filter(Boolean)
+  const exileSpell = { cardId: 'hanna-cell-exchange', instanceId: state.nextInstanceId++ }
+  const reserve = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
 
-  assert.equal(moveCard(state, 0, boss.instanceId, { to: 'exile', temporaryExile: true }), true)
-  assert.equal(emptySlots(enemy).length, enemy.board.length)
+  player.hand.push(exileSpell)
+  const exile = legalBattleActions(state, 0).find(action => action.instanceId === exileSpell.instanceId)
+  const next = applyBattleAction(state, 0, exile)
 
-  state.turn = enemy.exile[0].returnTurn
-  const blocked = structuredClone(state)
+  assert.equal(next.players[1].board.find(Boolean).instanceId, boss.instanceId)
+  assert.equal(next.players[1].exile.some(entry => entry.instanceId === boss.instanceId), false)
+  assert.equal(moveCard(state, 0, boss.instanceId, { to: 'exile', temporaryExile: true }), false)
+  for (const to of ['hand', 'deck', 'graveyard']) {
+    assert.equal(moveCard(state, 1, boss.instanceId, { to }), false)
+  }
 
-  addUnit(blocked, 1, 'emp-recruit')
-  returnExiles(blocked, 1)
-  assert.equal(blocked.players[1].exile[0].instanceId, boss.instanceId)
+  enemy.graveyard.push(reserve)
+  assert.equal(moveCard(state, 1, reserve.instanceId, { to: 'board', replaceIfBoardFull: true }), false)
+  assert.equal(state.pendingSummon, null)
 
-  returnExiles(state, 1)
-  assert.equal(enemy.exile.length, 0)
-  assert.equal(enemy.board.filter(Boolean).length, 1)
-  assert.equal(unitAtSlot(enemy.board, enemy.board.length - 1).instanceId, boss.instanceId)
+  sacrificeUnit.apply({ state, owner: 1, source: boss, effect: { type: 'sacrificeUnit' },
+    choices: {}, path: 'test', targetIds: [boss.instanceId] })
+  assert.equal(boss.health, boss.maxHealth)
+})
+
+test('철산과 폭풍 그림자는 안전 정수 최대 체력에서 피해를 받으며 시간 동결로 승리한다', context => {
+  context.after(registerIronMountainSample())
+
+  const state = createIronMountainSample()
+  const [player, enemy] = state.players
+  const spell = player.hand.find(card => card.cardId === TIME_FREEZE_SAMPLE_CARD.id)
+  const [boss] = enemy.board.filter(Boolean)
+  const [attacker] = player.board.filter(Boolean)
+
+  assert.equal(enemy.health, Number.MAX_SAFE_INTEGER)
+  assert.equal(boss.health, Number.MAX_SAFE_INTEGER)
+  assert.equal(dealDamage(state, 0, attacker.instanceId, HERO_TARGET, 100), 100)
+  assert.equal(dealDamage(state, 0, attacker.instanceId, boss.instanceId, 1), 1)
+  assert.equal(enemy.health, Number.MAX_SAFE_INTEGER - 100)
+  assert.equal(boss.health, Number.MAX_SAFE_INTEGER - 1)
+  assert.equal(state.result, null)
+
+  player.mana = 0
+  const cast = legalBattleActions(state, 0).find(action => action.instanceId === spell.instanceId)
+  const next = applyBattleAction(state, 0, cast)
+
+  assert.equal(next.players[0].mana, 0)
+  assert.ok(next.players[1].exile.some(entry => entry.instanceId === boss.instanceId))
+  assert.deepEqual(next.result, { winner: 0, reason: BATTLE_END_REASON.VICTORY_SPELL })
 })

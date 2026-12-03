@@ -1,7 +1,7 @@
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { leaveBoard } from '../board/zones.ts'
-import { enterBoard, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
+import { canLeaveBoardByEffect, enterBoard, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
 import { boardUnit, unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
@@ -12,7 +12,7 @@ export const transformSelfIntoTarget: EffectHandler = {
     const host = boardUnit(state, source.instanceId)
     const target = unitTargets(context)[0]
 
-    if (!host || !target) return
+    if (!host || !target || !canLeaveBoardByEffect(host)) return
 
     const card = cardsById.get(target.cardId)!
     const player = state.players[owner]

@@ -18,6 +18,10 @@ export function usesWholeBoard(card: Pick<CardDefinition, 'tags'>) {
   return card.tags.includes(CARD_TAG.IRON_MOUNTAIN)
 }
 
+export function canLeaveBoardByEffect(unit: BattleUnit) {
+  return !unit.tags.includes(CARD_TAG.IRON_MOUNTAIN)
+}
+
 export function unitAtSlot(board: BattlePlayer['board'], slot: number) {
   if (slot < 0 || slot >= board.length) return null
 
@@ -48,7 +52,8 @@ export function unitPlacementSlots(player: BattlePlayer, card: Pick<CardDefiniti
 }
 
 export function pendingSummonSlots(player: BattlePlayer, pending: PendingSummon) {
-  if (pending.replace) return player.board.flatMap((unit, slot) => unit && unit.cardId !== pending.cardId ? [slot] : [])
+  if (pending.replace) return player.board.flatMap((unit, slot) =>
+    unit && unit.cardId !== pending.cardId && canLeaveBoardByEffect(unit) ? [slot] : [])
 
   return unitPlacementSlots(player, cardsById.get(pending.cardId)!)
 }

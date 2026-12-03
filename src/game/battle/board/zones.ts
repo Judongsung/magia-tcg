@@ -11,7 +11,7 @@ import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { applyCardCostAdjustment } from '../cardCost.ts'
 import { refreshAuras } from './auras.ts'
-import { emptySlots, placeUnit, unitPlacementSlots, usesWholeBoard } from './board.ts'
+import { canLeaveBoardByEffect, emptySlots, placeUnit, unitPlacementSlots, usesWholeBoard } from './board.ts'
 import { addStat, conditionsMet } from '../resolution/conditions.ts'
 import type { BattleCard, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
@@ -57,7 +57,7 @@ export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number)
   return card
 }
 
-export function moveCard(state: BattleState, controller: PlayerIndex, id: number | string, effect: CardEffect) {
+export function moveCard(state: BattleState, controller: PlayerIndex, id: number | string, effect: CardEffect, seal = false) {
   for (const owner of PLAYER_INDICES) {
     const player = state.players[owner]
     const slot = player.board.findIndex(unit => unit?.instanceId === id)
@@ -67,6 +67,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     const entry = unit ?? host?.equipment?.find(card => card.instanceId === id) ?? (from && player[from].find(card => card.instanceId === id))
 
     if (!entry) continue
+    if (unit && !canLeaveBoardByEffect(unit) && !(seal && effect.to === CARD_ZONE.EXILE)) return false
     if (from === effect.to || (from === CARD_ZONE.EXILE && !effect.allowExileRecovery)) return false
     if (effect.to === CARD_ZONE.HAND && player.hand.length >= BATTLE_RULES.HAND_LIMIT) return false
 
@@ -79,7 +80,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
 
       if (card.type !== CARD_TYPES.UNIT || (!replace && !open.length) || !conditionsMet(state, owner, card.admissionConditions)) return false
       if (fixed !== undefined && !open.includes(fixed)) return false
-      if (replace && !player.board.some(existing => existing && existing.cardId !== entry.cardId)) return false
+      if (replace && !player.board.some(existing => existing && existing.cardId !== entry.cardId && canLeaveBoardByEffect(existing))) return false
 
       applyCardCostAdjustment(entry, effect)
       state.pendingSummon = { controller, boardOwner: owner, cardId: card.id, remaining: 1, placedSlots: [],
