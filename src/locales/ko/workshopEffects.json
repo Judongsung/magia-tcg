@@ -29,7 +29,12 @@
     "positionBonus": "지정 칸 효과", "aura": "조건부 키워드", "triggered": "발동 효과", "continuous": "지속 효과", "replacement": "대체 규칙" },
   "unitOnly": "카드 종류가 하수인일 때 적용됩니다.",
   "amount": "변경량",
+  "values": {
+    "statusStacks": "부여량", "effectDamage": "효과 피해량", "unitAttack": "하수인 공격력", "unitHealth": "하수인 최대 체력",
+    "buffAttack": "강화로 부여하는 공격력", "buffHealth": "강화로 부여하는 체력"
+  },
   "continuousEffects": {
+    "addValueModifier": { "name": "수치 보정", "text": "이 능력이 활성화된 동안 {side}의 {value}에 {amount}을 더한다." },
     "costIncrease": { "name": "비용 증가", "text": "전장에 있는 동안 {side} {type} 비용이 {amount} 증가한다." },
     "costDecrease": { "name": "비용 감소", "text": "전장에 있는 동안 {side} {type} 비용이 {amount} 감소한다." }
   },
@@ -41,6 +46,7 @@
   "test": "전투 테스트",
   "useConditionText": "사용 조건: {conditions}.",
   "names": {
+    "addValueModifier": "수치 보정",
     "randomAttackRampage": "무작위 하수인 연속 공격",
     "damage": "피해",
     "heal": "회복",
@@ -156,6 +162,7 @@
     "onUnequip": "장착 해제 시"
   },
   "sides": {
+    "both": "양측",
     "friendly": "아군",
     "enemy": "상대"
   },
@@ -181,6 +188,7 @@
     "gameStat": "전투 기록"
   },
   "templates": {
+    "addValueModifier": "{trigger}: {condition}이번 전투 동안 {side}의 {value}에 {amount}을 더한다.",
     "randomAttackRampage": "{trigger}: {condition}{target}이 다른 무작위 하수인을 공격한다. 더이상 공격할 수 없을 때까지 반복한다.",
     "damage": "{trigger}: {condition}{target}에게 피해를 {amount} 준다.",
     "heal": "{trigger}: {condition}{target}의 생명력을 {amount} 회복한다.",

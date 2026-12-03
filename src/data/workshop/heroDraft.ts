@@ -9,7 +9,7 @@ import type { HeroDefinition } from '../../game/heroes/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { officialHeroes, setWorkshopHeroes } from '../heroes/index.ts'
 import { validAbilities, hasEffectRule, type DraftAbility } from './effects/abilities.ts'
-import { battleConditions, battleEffect, draftCostModifiers, type CardDraftArtwork } from './cardDraft.ts'
+import { battleConditions, battleEffect, draftCostModifiers, draftValueModifiers, type CardDraftArtwork } from './cardDraft.ts'
 import { abilityPreview } from './effects/effectCopy.ts'
 import { HERO_EFFECT_SPECS, validConditions, type DraftCondition } from './effects/effectRules.ts'
 import { isArtwork } from './savedCards.ts'
@@ -99,6 +99,7 @@ export function setWorkshopHeroIncluded(heroId: string, includedInGame: boolean)
 export function heroDefinition(draft: HeroDraft): HeroDefinition {
   const effects = draft.abilities.filter(hasEffectRule)
   const passive = effects.filter(row => row.kind === ABILITY_KIND.CONTINUOUS).map(row => battleEffect(row.rule))
+  const valueModifiers = draftValueModifiers(draft.abilities)
   const costModifiers = draftCostModifiers(draft.abilities)
   const active = effects.filter(row => row.kind === ABILITY_KIND.TRIGGERED).map(row => {
     const effect = battleEffect(row.rule)
@@ -111,7 +112,7 @@ export function heroDefinition(draft: HeroDraft): HeroDefinition {
   return { id: draft.id, faction: draft.faction, maxHealth: BATTLE_RULES.HERO_HEALTH,
     portraitUrl: draft.artwork?.url, portraitCrop: draft.artwork?.crop,
     power: { cost: draft.cost, conditions: battleConditions(draft.conditions), effects: active,
-      ...(passive.length || costModifiers.length ? { passive: { effects: passive, costModifiers } } : {}) } }
+      ...(passive.length || costModifiers.length || valueModifiers.length ? { passive: { effects: passive, costModifiers, ...(valueModifiers.length && { valueModifiers }) } } : {}) } }
 }
 
 export function heroEditorText(base: GameText): GameText {
@@ -121,6 +122,7 @@ export function heroEditorText(base: GameText): GameText {
   return { ...base, workshopEffects: { ...labels,
     triggers: { ...labels.triggers, [TRIGGER.FRIENDLY_SPELL_PLAYED]: base.workshop.heroSpellPlayed },
     continuousEffects: {
+      ...labels.continuousEffects,
       [CONTINUOUS_EFFECT.COST_INCREASE]: { ...labels.continuousEffects.costIncrease, text: costText.costIncrease },
       [CONTINUOUS_EFFECT.COST_DECREASE]: { ...labels.continuousEffects.costDecrease, text: costText.costDecrease },
     },

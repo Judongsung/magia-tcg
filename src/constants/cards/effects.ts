@@ -16,6 +16,7 @@ export const FORMATION_TARGET = { AT_OR_AFTER_SOURCE: 'atOrAfterSource', IN_FORM
 
 export const EFFECT = {
   DAMAGE: 'damage',
+  ADD_VALUE_MODIFIER: 'addValueModifier',
   RANDOM_ATTACK_RAMPAGE: 'randomAttackRampage',
   HEAL: 'heal',
   REPAIR: 'repair',

@@ -1,3 +1,4 @@
+import { validValueModifier, type ValueModifier } from '../../../game/cards/valueModifier.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { isBoardEvent } from '../../../constants/battle/hooks.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
@@ -10,12 +11,22 @@ import { ABILITY_KIND, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_
 export type AbilityKind = typeof ABILITY_KIND[keyof typeof ABILITY_KIND]
 
 export type TriggeredAbility = DraftEffect & { kind: typeof ABILITY_KIND.TRIGGERED }
-export interface ContinuousAbility {
+interface ContinuousValueAbility {
+  id: string
+  kind: typeof ABILITY_KIND.CONTINUOUS
+  effect: typeof CONTINUOUS_EFFECT.VALUE_MODIFIER
+  modifier: ValueModifier
+  template?: string
+}
+
+type ContinuousAbility = ContinuousCostAbility | ContinuousValueAbility
+
+interface ContinuousCostAbility {
   kind: typeof ABILITY_KIND.CONTINUOUS
   id: string
   side: typeof EFFECT_SIDE[keyof typeof EFFECT_SIDE]
   type: CardDefinition['type']
-  effect: ContinuousEffect
+  effect: Exclude<ContinuousEffect, typeof CONTINUOUS_EFFECT.VALUE_MODIFIER>
   amount: number
   template?: string
 }
@@ -55,7 +66,7 @@ export const createAbility = {
   [ABILITY_KIND.POSITION]: (id: string): PositionAbility => ({ id, kind: ABILITY_KIND.POSITION, bonus: { slot: 1, attack: 1 } }),
   [ABILITY_KIND.AURA]: (id: string): AuraAbility => ({ id, kind: ABILITY_KIND.AURA, tag: COMBAT_TAGS.STEALTH, conditions: [] }),
   [ABILITY_KIND.TRIGGERED]: (id: string): TriggeredAbility => ({ id, kind: ABILITY_KIND.TRIGGERED, rule: newRule(EFFECT.DAMAGE) }),
-  [ABILITY_KIND.CONTINUOUS]: (id: string): ContinuousAbility => ({
+  [ABILITY_KIND.CONTINUOUS]: (id: string): ContinuousCostAbility => ({
     id, kind: ABILITY_KIND.CONTINUOUS, side: EFFECT_SIDE.FRIENDLY, type: CARD_TYPES.SPELL,
     effect: CONTINUOUS_EFFECT.COST_DECREASE, amount: 1,
   }),
@@ -85,6 +96,8 @@ export function validAbilities(value: unknown, cardType: CardDefinition['type'],
     if (row.kind === ABILITY_KIND.TRIGGERED) return validDraftEffects([row], cardType, references)
     if (row.kind === ABILITY_KIND.CONTINUOUS) {
       if (WORKSHOP_ABILITY_FIELD.RULE in row) return !!row.rule && isBoardEvent(row.rule.trigger) && validDraftEffects([row], CARD_TYPES.UNIT, references)
+
+      if (row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER) return validValueModifier(row.modifier)
 
       return Object.values(EFFECT_SIDE).includes(row.side) && Object.values(CARD_TYPES).includes(row.type)
         && CONTINUOUS_EFFECT_IDS.includes(row.effect) && Number.isSafeInteger(row.amount) && row.amount >= MIN_CONTINUOUS_AMOUNT

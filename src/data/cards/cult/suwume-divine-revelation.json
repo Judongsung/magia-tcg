@@ -2,23 +2,21 @@
   "id": "suwume-divine-revelation",
   "faction": "cult",
   "type": "spell",
-  "cost": 2,
+  "cost": 6,
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "searchCard",
-      "cardId": "suwume-god",
-      "fromZones": [
-        "deck",
-        "graveyard"
-      ],
-      "to": "hand",
-      "fallbackDraw": 1
+      "type": "addValueModifier",
+      "modifier": {
+        "value": "statusStacks",
+        "side": "both",
+        "status": "poison",
+        "amount": 1
+      }
     }
   ],
   "tags": [
     "suwume",
-    "search",
     "core"
   ],
   "artUrl": "assets/cards/suwume-divine-revelation.webp",

@@ -10,6 +10,12 @@ export type ValueModifier = { side: Side; amount: number } & (
   | { value: Exclude<BattleValue, typeof BATTLE_VALUE.STATUS_STACKS>; status?: never }
 )
 
+export function newValueModifier(value: BattleValue = BATTLE_VALUE.STATUS_STACKS, side: Side = MODIFIER_SIDE.FRIENDLY, amount = 1): ValueModifier {
+  return value === BATTLE_VALUE.STATUS_STACKS
+    ? { value, status: STATUS.POISON, side, amount }
+    : { value, side, amount }
+}
+
 export function validValueModifier(input: unknown): input is ValueModifier {
   if (!input || typeof input !== 'object') return false
 

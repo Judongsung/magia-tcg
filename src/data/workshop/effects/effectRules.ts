@@ -1,3 +1,4 @@
+import { newValueModifier, validValueModifier } from '../../../game/cards/valueModifier.ts'
 import { EFFECT_MODIFIERS } from './modifiers.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
@@ -49,6 +50,7 @@ const simple: EffectSpec = { targets: [], numbers: [] }
 const count = { targets: [], numbers: [F.AMOUNT], maxCount: MAX_EFFECT_CARD_COUNT }
 const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: { targets: UNIT_TARGETS, numbers: [] },
+  [EFFECT.ADD_VALUE_MODIFIER]: simple,
   [EFFECT.DAMAGE]: { targets: CHARACTERS, numbers: [F.AMOUNT] },
   [EFFECT.HEAL]: { targets: HERO_TARGETS, numbers: [F.AMOUNT] },
   [EFFECT.REPAIR]: { targets: UNIT_TARGETS, numbers: [F.AMOUNT] },
@@ -164,6 +166,7 @@ export function newRule(type: string, trigger: string = TRIGGER.PLAY): CardEffec
     { kind: BRANCH_KIND.UNIT, side: EFFECT_SIDE.ENEMY, effects: [nestedRule(EFFECT.DAMAGE, T.BRANCH_TARGET)] },
     { kind: BRANCH_KIND.HERO, side: EFFECT_SIDE.FRIENDLY, effects: [nestedRule(EFFECT.HEAL, T.BRANCH_TARGET)] },
   ]
+  if (type === EFFECT.ADD_VALUE_MODIFIER) rule.modifier = newValueModifier()
   if (type === EFFECT.CHOOSE_ONE) rule.choiceId = crypto.randomUUID()
   if (type === EFFECT.REDUCE_RANDOM_HAND_COST) rule.minimumCost = 0
 
@@ -236,7 +239,8 @@ function validRule(rule: CardEffect, references: CardReferences, cardType: CardD
 
   const known = (id?: string) => typeof id === 'string' && Boolean(id) && (!references || references.has(id))
 
-  return validConditions(rule.conditions, references)
+  return (rule.type === EFFECT.ADD_VALUE_MODIFIER ? validValueModifier(rule.modifier) : rule.modifier === undefined)
+    && validConditions(rule.conditions, references)
     && (modifiers?.flags ?? []).every(key => rule[key] === undefined || typeof rule[key] === 'boolean')
     && (modifiers?.numbers ?? []).every(key => rule[key] === undefined || Number.isSafeInteger(rule[key]) && rule[key]! >= 0 && rule[key]! <= MAX_EFFECT_CARD_COUNT)
     && (rule.options === undefined || params.includes(P.OPTIONS))

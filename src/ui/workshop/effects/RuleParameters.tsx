@@ -1,3 +1,4 @@
+import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX } from '../../../constants/cards/effects.ts'
@@ -76,6 +77,7 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
   }
 
   return <>
+    {rule.modifier && <ValueModifierFields modifier={rule.modifier} text={text} onChange={modifier => onChange({ modifier })} />}
     {spec.referencesCard && <label>{labels.card}<select value={rule.cardId ?? ''} onChange={event => onChange({ cardId: event.currentTarget.value || undefined })}>
       {rule.type === EFFECT.SEARCH_CARD && <option value="">{labels.any}</option>}
       {referenceCards(rule.type, cards).map(card => <option key={card.id} value={card.id}>{cardName(card.id)}</option>)}

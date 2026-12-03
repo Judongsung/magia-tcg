@@ -1,3 +1,4 @@
+import { addValueModifier } from './addValueModifier.ts'
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { buff } from './buff.ts'
 import { chooseOne } from './chooseOne.ts'
@@ -46,6 +47,7 @@ import type { EffectHandler } from './types.ts'
 type EffectKey = (typeof EFFECT)[keyof typeof EFFECT]
 
 const EFFECT_HANDLERS = {
+  [EFFECT.ADD_VALUE_MODIFIER]: addValueModifier,
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: randomAttackRampage,
   [EFFECT.DAMAGE]: damage,
   [EFFECT.HEAL]: heal,

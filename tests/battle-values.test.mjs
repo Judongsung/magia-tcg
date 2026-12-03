@@ -1,3 +1,6 @@
+import { applyBattleAction, previewBattleAction } from '../src/game/battle/index.ts'
+import { applyStatus } from '../src/game/battle/effects/applyStatus.ts'
+import { cardsById } from '../src/data/cards/index.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_VALUE as V } from '../src/constants/battle/values.ts'
@@ -54,4 +57,37 @@ test('효과 피해 보정은 연결 분배 전 한 번만 적용되고 일반 �
   assert.deepEqual([a.health, b.health], [2, 2])
   dealDamage(state, 0, source, a.instanceId, 1, 'combat')
   assert.equal(a.health + b.health, 3)
+})
+
+test('계시는 사용한 전투에만 누적되며 양측의 기본 중독만 바꾼다', () => {
+  let state = createBattleSample(SAMPLE_DECKS)
+  const vessel = cardsById.get('suwume-poison-vessel')
+  const source = summon(state, 0, 0, vessel.id)
+  const cardId = 'suwume-divine-revelation'
+
+  source.statuses = { poison: { stacks: 3, applier: 0, sourceId: source.instanceId, duration: null } }
+  for (const owner of [0, 1]) {
+    state.active = owner
+    state.players[owner].mana = 6
+    const instanceId = state.nextInstanceId++
+    state.players[owner].hand.push({ cardId, instanceId })
+    const action = { type: 'cast', instanceId }
+    const preview = previewBattleAction(state, owner, state.randomState, action)
+    const next = applyBattleAction(state, owner, action)
+
+    assert.deepEqual(preview, next)
+    assert.equal(state.valueModifiers?.length ?? 0, owner)
+    state = next
+  }
+  assert.equal(state.players[0].board[0].statuses.poison.stacks, 3)
+  for (const owner of [0, 1]) {
+    const unit = state.players[owner].board[2]
+    delete unit.statuses?.poison
+    const context = { state, owner, source: unit, effect: vessel.effects[0], choices: {}, path: '', targetIds: [unit.instanceId] }
+    applyStatus.apply(context)
+    assert.equal(unit.statuses.poison.stacks, 3)
+    applyStatus.apply({ ...context, effect: cardsById.get('suwume-burst').effects[0] })
+    assert.equal(unit.statuses.explosivePoison.stacks, 1)
+    assert.equal(unit.statuses.poison.stacks, 3)
+  }
 })

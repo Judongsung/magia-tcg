@@ -1,3 +1,6 @@
+import type { ValueModifier } from '../../../game/cards/valueModifier.ts'
+import { BATTLE_VALUE } from '../../../constants/battle/values.ts'
+import { CONTINUOUS_EFFECT } from '../../../constants/workshop.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { EFFECT_FIELD, type CardReferences, type DraftCondition, type DraftEffect } from './effectRules.ts'
@@ -13,6 +16,14 @@ import { validCardAbilities, draftCardDefinition, type CardDraft } from '../card
 
 const CONDITIONS_PLACEHOLDER = '{conditions}'
 const EXTEND_POISON_TEMPLATE = 'extendPoison'
+
+function modifierTokens(modifier: ValueModifier, text: GameText) {
+  const labels = text.workshopEffects
+  const value = modifier.value === BATTLE_VALUE.STATUS_STACKS
+    ? `{${modifier.status}} ${labels.values[modifier.value]}` : labels.values[modifier.value]
+
+  return { side: labels.sides[modifier.side], value, amount: String(modifier.amount) }
+}
 
 export function conditionTemplate(condition: DraftCondition, text: GameText) {
   return condition.template ?? text.workshopEffects.conditionNames[condition.type]
@@ -140,7 +151,9 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
         tokens.condition = joinConditions(conditions)
         tokens.tag = text.keywords[row.tag] ? '{' + row.tag + '}' : text.cardFrame.tags[row.tag] ?? row.tag
       }
-      if (row.kind === ABILITY_KIND.CONTINUOUS) {
+      if (row.kind === ABILITY_KIND.CONTINUOUS && row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER) {
+        Object.assign(tokens, modifierTokens(row.modifier, text))
+      } else if (row.kind === ABILITY_KIND.CONTINUOUS) {
         tokens.side = labels.sides[row.side]
         tokens.type = text.cardFrame.types[row.type]
         tokens.amount = String(row.amount)
@@ -164,6 +177,8 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       side: labels.sides[rule.side ?? EFFECT_SIDE.FRIENDLY], secondaryTarget: labels.targets[rule.secondaryTarget!] ?? '',
       tag: rule.tag && Object.hasOwn(text.keywords, rule.tag) ? '{' + rule.tag + '}' : text.cardFrame.tags[rule.tag!] ?? '',
     }
+
+    if (rule.modifier) Object.assign(tokens, modifierTokens(rule.modifier, text))
 
     for (const field of Object.values(EFFECT_FIELD)) {
       if (rule[field] !== undefined) tokens[field] = String(rule[field])

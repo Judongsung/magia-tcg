@@ -40,6 +40,7 @@ export interface GameText {
     activationCondition: string; alwaysActive: string
     stat: string; compare: string; atLeast: string; below: string
     addAbility: string; kinds: Record<string, string>; unitOnly: string; amount: string
+    values: Record<string, string>
     continuousEffects: Record<ContinuousEffect, NamedText>; exileText: string
     addOption: string; removeOption: string; optionNumber: string; optionName: string; projectGoal: string
     params: Record<string, string>; branches: Record<string, string>; any: string; advanced: string; defaultValue: string

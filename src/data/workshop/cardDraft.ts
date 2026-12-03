@@ -93,6 +93,9 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
 
   if (unit && positionBonuses.length) card.positionBonuses = positionBonuses
   if (unit && auras.length) card.auras = auras
+  const valueModifiers = draftValueModifiers(abilities)
+
+  if (unit && valueModifiers.length) card.valueModifiers = valueModifiers
   if (modifiers.length) card.costModifiers = modifiers
 
   return card
@@ -101,12 +104,16 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
 const SIGNED_COST = {
   [CONTINUOUS_EFFECT.COST_INCREASE]: (amount: number) => amount,
   [CONTINUOUS_EFFECT.COST_DECREASE]: (amount: number) => -amount,
-} satisfies Record<ContinuousEffect, (amount: number) => number>
+} satisfies Record<Exclude<ContinuousEffect, typeof CONTINUOUS_EFFECT.VALUE_MODIFIER>, (amount: number) => number>
 
 export function draftCostModifiers(abilities: DraftAbility[]) {
-  return abilities.filter(hasContinuousEffect).map(row => ({
+  return abilities.filter(hasContinuousEffect).filter(row => row.effect !== CONTINUOUS_EFFECT.VALUE_MODIFIER).map(row => ({
     side: row.side, operation: COST_OPERATION.ADD, amount: SIGNED_COST[row.effect](row.amount), filter: { type: row.type },
   }))
+}
+
+export function draftValueModifiers(abilities: DraftAbility[]) {
+  return abilities.filter(hasContinuousEffect).flatMap(row => row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER ? [row.modifier] : [])
 }
 
 export function battleConditions(conditions?: DraftCondition[]) {

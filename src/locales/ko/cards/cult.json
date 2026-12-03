@@ -238,7 +238,7 @@
   },
   "suwume-divine-revelation": {
     "name": "극소신의 계시",
-    "text": "내 덱 또는 무덤에서 극소신 스우메를 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
+    "text": "이번 전투 동안 양측이 부여하는 {poison}이 {effects.addValueModifier.modifier.amount} 증가한다."
   },
   "suwume-drop": {
     "name": "미세한 독방울",

@@ -1,6 +1,8 @@
+import { ValueModifierFields } from './ValueModifierFields.tsx'
+import { newValueModifier } from '../../../game/cards/valueModifier.ts'
 import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { ABILITY_KIND, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
+import { ABILITY_KIND, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { BOARD_EVENTS, isBoardEvent } from '../../../constants/battle/hooks.ts'
 import { createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility } from '../../../data/workshop/effects/abilities.ts'
 import { DRAFT_CARD_TYPES } from '../../../data/workshop/cardDraft.ts'
@@ -217,6 +219,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
       {rows.map((row, index) => {
         const preview = previews[index]
         const name = hasEffectRule(row) ? labels.names[row.rule.type]
+          : row.kind === ABILITY_KIND.CONTINUOUS && row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER ? labels.continuousEffects[row.effect].name
           : row.kind === ABILITY_KIND.CONTINUOUS ? `${labels.sides[row.side]} ${text.cardFrame.types[row.type]} ${labels.continuousEffects[row.effect].name} ${row.amount}`
           : row.kind === ABILITY_KIND.AURA || row.kind === ABILITY_KIND.POSITION ? labels.kinds[row.kind] : text.keywords.exileOnDeath.name
 
@@ -239,11 +242,19 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
             <label>{labels.effect}<select value={row.effect} onChange={event => {
               const effect = CONTINUOUS_EFFECT_IDS.find(id => id === event.currentTarget.value)
 
-              if (effect) update({ ...row, effect })
+              if (effect === CONTINUOUS_EFFECT.VALUE_MODIFIER) {
+                update({ id: row.id, kind: row.kind, effect, modifier: newValueModifier() })
+              } else if (effect) {
+                const cost = row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER ? createAbility.continuous(row.id) : row
+
+                update({ ...cost, effect, type: cost.type, side: cost.side, amount: cost.amount })
+              }
             }}>
               {CONTINUOUS_EFFECT_IDS.map(id => <option key={id} value={id}>{labels.continuousEffects[id].name}</option>)}
             </select></label>
-            <SelectField label={labels.side} value={row.side} options={Object.values(EFFECT_SIDE)} names={labels.sides}
+            {row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER
+              ? <ValueModifierFields modifier={row.modifier} text={text} onChange={modifier => update({ ...row, modifier })} />
+              : <><SelectField label={labels.side} value={row.side} options={Object.values(EFFECT_SIDE)} names={labels.sides}
               onChange={side => update({ ...row, side: side as typeof row.side })} />
             <SelectField label={text.workshop.cardType} value={row.type} options={DRAFT_CARD_TYPES} names={text.cardFrame.types}
               onChange={type => update({ ...row, type: type as typeof row.type })} />
@@ -251,7 +262,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
               const amount = Math.min(Number.MAX_SAFE_INTEGER, Math.max(MIN_CONTINUOUS_AMOUNT, Math.trunc(event.currentTarget.valueAsNumber) || MIN_CONTINUOUS_AMOUNT))
 
               update({ ...row, amount })
-            }} /></label>
+            }} /></label></>}
           </div>}
           {row.kind === ABILITY_KIND.POSITION && <div className="workshop-setting__inputs">
             <label>{labels.params.slot}<select value={row.bonus.slot} onChange={e => update({ ...row, bonus: { ...row.bonus, slot: Number(e.target.value) } })}>
