@@ -147,17 +147,17 @@ export interface FormationBonus {
   filter?: CardFilter
 }
 
-export type ProjectRule = {
+export interface ProjectRule {
+  stat: string
+  goal: number
+  nextProjectId?: string
   cardId?: string
   statSide?: (typeof EFFECT_SIDE)[keyof typeof EFFECT_SIDE]
   retroactive?: boolean
   boardUnitLimit?: number
   grantTagsToFriendlyUnits?: string[]
   engineerHeartProject?: boolean
-} & (
-  | { terminal?: false; stat: string; goal: number; nextProjectId?: string }
-  | { terminal: true; stat?: never; goal?: never; nextProjectId?: never }
-)
+}
 
 export interface CardDefinition {
   id: string

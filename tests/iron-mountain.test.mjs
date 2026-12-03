@@ -66,7 +66,7 @@ test('철산은 광역 피해를 칸 수만큼 곱해서 받고 개별 공격은
   assert.equal(emptySlots(enemy).length, 0)
 })
 
-test('철산 프로젝트는 시간 동결과 같은 피해를 집계하고 초과분을 이월하며 두 번만 강화한다', () => {
+test('철산 프로젝트는 시간 동결과 같은 누적 피해 20·60에서 한 번씩 강화하고 2페이즈에서 완료된다', () => {
   const state = createIronMountainSample()
   const [player, enemy] = state.players
   const boss = enemy.board.find(Boolean)
@@ -87,14 +87,16 @@ test('철산 프로젝트는 시간 동결과 같은 피해를 집계하고 초�
   check(1, 18, 4, 82)
   dealDamage(state, 0, ally.instanceId, HERO_TARGET, 12)
   dealDamage(state, 0, ally.instanceId, boss.instanceId, 1)
-  check(2, 11, 6, 69)
+  check(2, 31, 6, 69)
   dealDamage(state, 0, ally.instanceId, boss.instanceId, 28)
-  check(2, 39, 6, 41)
+  check(2, 59, 6, 41)
+  assert.equal(enemy.project.completed, false)
   dealDamage(state, 0, ally.instanceId, boss.instanceId, 1)
-  check(3, 0, 8, 40)
+  check(2, 60, 8, 40)
+  assert.equal(enemy.project.completed, true)
   dealAreaDamage(state, 0, ally.instanceId, boss.instanceId, 8)
-  check(3, 0, 8, 0)
-  assert.deepEqual(cardProgress(cardsById.get(enemy.project.cardId), state, 1), [])
+  check(2, 60, 8, 0)
+  assert.equal(cardProgress(cardsById.get(enemy.project.cardId), state, 1)[0].value, 60)
   assert.equal(state.history.filter(entry => entry.kind === BATTLE_EVENT.PROJECT_COMPLETE).length, 2)
 })
 

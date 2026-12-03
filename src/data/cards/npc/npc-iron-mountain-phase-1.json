@@ -10,6 +10,7 @@
   "project": {
     "stat": "enemyDamageDealt",
     "statSide": "enemy",
+    "retroactive": true,
     "goal": 20,
     "nextProjectId": "npc-iron-mountain-phase-2"
   },

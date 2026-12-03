@@ -48,9 +48,8 @@ function validEffects(value: unknown): boolean {
 
 function validProject(rule: unknown) {
   if (!isRecord(rule)) return false
-  if (rule.terminal === true) return rule.goal === undefined && rule.stat === undefined && rule.nextProjectId === undefined
 
-  return (rule.terminal === undefined || rule.terminal === false) && typeof rule.stat === 'string' && isWholeNumber(rule.goal, 1)
+  return typeof rule.stat === 'string' && isWholeNumber(rule.goal, 1)
     && (rule.statSide === undefined || rule.statSide === EFFECT_SIDE.FRIENDLY || rule.statSide === EFFECT_SIDE.ENEMY)
     && (rule.nextProjectId === undefined || typeof rule.nextProjectId === 'string' && CATALOG_ID.test(rule.nextProjectId))
 }

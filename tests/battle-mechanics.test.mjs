@@ -242,7 +242,7 @@ test('소급 프로젝트는 착수 시점에 보상을 한 번만 지급하고 
   assert.equal(pass(pass(done)).players[0].hand.filter(entry => entry.cardId === 'principia-utility-drone').length, 2)
 })
 
-test('프로젝트는 완료 효과의 대상 선택이 끝난 뒤 교체하고 초과 진행도와 새 오라를 적용한다', t => {
+test('프로젝트는 완료 효과의 대상 선택 뒤 교체하고 착수형 후속 프로젝트는 진행도 0에서 시작한다', t => {
   const base = cardsById.get('tower-grand-thesis')
   const second = { ...base, id: 'test-second-project', effects: [],
     project: { stat: STAT.ENEMY_DAMAGE_DEALT, goal: 40, grantTagsToFriendlyUnits: ['rush'] } }
@@ -276,7 +276,10 @@ test('프로젝트는 완료 효과의 대상 선택이 끝난 뒤 교체하고 
   assert.ok(!owner.board[0].tags.includes('taunt') && owner.board[0].tags.includes('rush'))
   assert.equal(owner.project.cardId, second.id)
   assert.notEqual(owner.project.instanceId, firstInstance)
-  assert.equal(owner.project.progress, 10)
+  assert.equal(owner.project.progress, 0)
+  owner.stats[STAT.ENEMY_DAMAGE_DEALT] += 2
+  refreshProjects(next)
+  assert.equal(owner.project.progress, 2)
   assert.equal(owner.project.completed, false)
   assert.equal(owner.mana, player.mana)
 })
@@ -284,7 +287,8 @@ test('프로젝트는 완료 효과의 대상 선택이 끝난 뒤 교체하고 
 test('한 번에 여러 프로젝트 목표를 넘으면 순서대로 한 번씩 완료하고 다른 통계는 새로 집계한다', t => {
   const base = { ...cardsById.get('tower-grand-thesis'), effects: [] }
   const third = { ...base, id: 'test-project-three', project: { stat: STAT.HERO_HEALING, goal: 5 } }
-  const second = { ...base, id: 'test-project-two', project: { stat: STAT.ENEMY_DAMAGE_DEALT, goal: 40, nextProjectId: third.id } }
+  const second = { ...base, id: 'test-project-two',
+    project: { stat: STAT.ENEMY_DAMAGE_DEALT, retroactive: true, goal: 60, nextProjectId: third.id } }
   const first = { ...base, id: 'test-project-one', project: { stat: STAT.ENEMY_DAMAGE_DEALT, goal: 20, nextProjectId: second.id } }
 
   t.after(registerBattleCards([first, second, third]))

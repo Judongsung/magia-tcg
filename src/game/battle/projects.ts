@@ -12,15 +12,13 @@ import { cardSubject, recordBattleEvent } from './history.ts'
 import type { BattleCard, BattleState, PlayerIndex } from './types.ts'
 
 export function projectStatValue(state: BattleState, owner: PlayerIndex, rule: ProjectRule) {
-  if (rule.terminal) return 0
-
   return statValue(state.players[effectOwner(owner, rule.statSide)], rule.stat, rule.cardId)
 }
 
-export function startProject(state: BattleState, owner: PlayerIndex, entry: BattleCard, carriedBaseline?: number) {
+export function startProject(state: BattleState, owner: PlayerIndex, entry: BattleCard) {
   const player = state.players[owner]
   const rule = cardsById.get(entry.cardId)!.project!
-  const baseline = rule.retroactive ? 0 : carriedBaseline ?? projectStatValue(state, owner, rule)
+  const baseline = rule.retroactive ? 0 : projectStatValue(state, owner, rule)
 
   if (player.project) deactivateAbilities(state, player.project.instanceId)
   player.project = { ...entry, baseline, progress: 0, completed: false }
@@ -32,19 +30,13 @@ export function advanceProject(state: BattleState, owner: PlayerIndex, instanceI
 
   if (!current?.completed || current.instanceId !== instanceId) return
 
-  const previous = cardsById.get(current.cardId)!.project!
   const next = cardsById.get(nextProjectId)
 
   if (next?.type !== CARD_TYPES.PROJECT || !next.project) {
     throw new Error(`Invalid next project '${nextProjectId}' on '${current.cardId}'`)
   }
 
-  const sharesCounter = !previous.terminal && !next.project.terminal && !previous.engineerHeartProject && !next.project.engineerHeartProject
-    && effectOwner(owner, previous.statSide) === effectOwner(owner, next.project.statSide)
-    && previous.stat === next.project.stat && previous.cardId === next.project.cardId
-  const baseline = sharesCounter ? current.baseline + previous.goal : undefined
-
-  startProject(state, owner, { cardId: nextProjectId, instanceId: state.nextInstanceId++ }, baseline)
+  startProject(state, owner, { cardId: nextProjectId, instanceId: state.nextInstanceId++ })
 }
 
 export function refreshProjects(state: BattleState) {
@@ -55,8 +47,6 @@ export function refreshProjects(state: BattleState) {
     if (!project || project.completed) continue
 
     const rule = cardsById.get(project.cardId)!.project!
-    if (rule.terminal) continue
-
     let value = projectStatValue(state, owner, rule)
 
     if (rule.engineerHeartProject) {

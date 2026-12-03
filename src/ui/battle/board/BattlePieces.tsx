@@ -78,10 +78,8 @@ function ProjectStatus({ project, text, onHover }: { project: BattleProject; tex
     onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(project, event.currentTarget) }}
     onPointerLeave={() => onHover()}>
     <strong>{copy.name}</strong>
-    {goal !== undefined && <>
-      <span>{project.progress} / {goal}{project.completed && <> · {text.battle.projectComplete}</>}</span>
-      <progress value={project.progress} max={goal} aria-label={copy.project?.name ?? copy.name} />
-    </>}
+    <span>{project.progress} / {goal}{project.completed && <> · {text.battle.projectComplete}</>}</span>
+    <progress value={project.progress} max={goal} aria-label={copy.project?.name ?? copy.name} />
   </section>
 }
 

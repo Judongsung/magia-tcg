@@ -52,7 +52,7 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
   if (card.id === HEART.BEAT || card.project?.engineerHeartProject) {
     addConditions([{ type: CONDITION.HERO_STATUS, status: STATUS.TECHNOLOGY }])
   }
-  if (card.project && !card.project.terminal) {
+  if (card.project) {
     const rule = card.project
     const active = player.project
     const value = active?.cardId === card.id ? active.progress
