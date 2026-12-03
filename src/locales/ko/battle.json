@@ -14,6 +14,7 @@
   "conditionHeading": "조건 진행도",
   "enemyConditionProgress": "현재 상대 {name} {value}",
   "progress_heroHealingDone": "영웅 누적 회복량",
+  "progress_enemyDamageDealt": "적에게 입힌 누적 피해",
   "progress_associationCardsPlayed": "협회 카드 사용 수",
   "progress_unidentifiedCardsPlayed": "정체불명 카드 사용 수",
   "progress_spellsPlayed": "주문 사용 수",

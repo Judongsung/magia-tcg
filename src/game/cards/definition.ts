@@ -1,4 +1,5 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
+import type { STAT } from '../../constants/battle/stats.ts'
 import type { FORMATION_TARGET } from '../../constants/cards/effects.ts'
 
 import type { ValueModifier } from './valueModifier.ts'
@@ -18,6 +19,14 @@ export interface CardFilter {
   equipped?: boolean
   connected?: boolean
   status?: string
+}
+
+export interface CostModifier {
+  side?: string
+  operation: string
+  amount: number | { stat: (typeof STAT)[keyof typeof STAT]; multiplier: number }
+  filter?: CardFilter
+  priority?: number
 }
 
 export interface CardCondition {
@@ -194,7 +203,7 @@ export interface CardDefinition {
   admissionConditions?: CardCondition[]
   additionalCosts?: CardRule[]
   valueModifiers?: ValueModifier[]
-  costModifiers?: { side?: string; operation: string; amount: number; filter?: CardFilter; priority?: number }[]
+  costModifiers?: CostModifier[]
   collectible?: boolean
   token?: boolean
   [mechanic: string]: unknown

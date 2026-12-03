@@ -4,7 +4,7 @@ import type { BattleHooks } from './hooks.ts'
 import type { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battle/events.ts'
 import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET, PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import type { TRIGGER } from '../../constants/cards/effects.ts'
-import type { CardEffect, SummonTransform } from '../cards/definition.ts'
+import type { CardEffect, CostModifier, SummonTransform } from '../cards/definition.ts'
 import type { ChoicePlan } from './resolution/choicePlan.ts'
 
 export type PlayerIndex = (typeof PLAYER_INDICES)[number]
@@ -204,7 +204,8 @@ export interface BattleResult {
 }
 
 export interface BattleState {
-  spellObjective?: { owner: PlayerIndex; cardId: string; damage: number }
+  spellObjective?: { owner: PlayerIndex; cardId: string }
+  costModifiers?: { owner: PlayerIndex; modifier: CostModifier }[]
   valueModifiers?: { owner: PlayerIndex; modifier: ValueModifier }[]
   hooks?: BattleHooks
   deferOpponentChoices?: boolean

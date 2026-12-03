@@ -10,7 +10,7 @@ import { addStat } from '../resolution/conditions.ts'
 import { boardUnit } from '../effects/targets.ts'
 import { cardSubject, heroSubject, historySubject, recordBattleEvent } from '../history.ts'
 import { heroCanPreventDamage } from '../hooks.ts'
-import { recordSpellObjectiveDamage, spellObjectiveHealthFloor } from '../spellObjective.ts'
+import { spellObjectiveHealthFloor } from '../spellObjective.ts'
 import type { BattleLogSubject, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function healHero(state: BattleState, owner: PlayerIndex, amount: number, source?: BattleLogSubject) {
@@ -52,7 +52,7 @@ export function damageHero(state: BattleState, owner: PlayerIndex, amount: numbe
 
   if (actual > 0) {
     player.health -= actual
-    recordSpellObjectiveDamage(state, applier, owner, actual)
+    if (applier !== undefined && applier !== owner) addStat(state.players[applier], STAT.ENEMY_DAMAGE_DEALT, actual)
     recordBattleEvent(state, owner, { kind: BATTLE_EVENT.HERO_DAMAGE, amount: actual, lethal: player.health === 0, poison },
       { source, targets: [heroSubject(state, owner)] })
   }
@@ -133,7 +133,7 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
   if (dealt === 0) return 0
 
   unit.health -= dealt
-  recordSpellObjectiveDamage(state, owner, side, dealt)
+  if (owner !== side) addStat(state.players[owner], STAT.ENEMY_DAMAGE_DEALT, dealt)
   recordBattleEvent(state, side, { kind: BATTLE_EVENT.UNIT_DAMAGE, instanceId: unit.instanceId, cardId: unit.cardId, amount: dealt, poison: kind === DAMAGE_KIND.POISON },
     { ...details, ...(unit.concealedCost !== undefined && { concealedCost: unit.concealedCost }) })
   unit.lastDamagedBy = { owner, instanceId: sourceId }

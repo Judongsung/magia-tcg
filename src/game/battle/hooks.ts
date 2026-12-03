@@ -66,7 +66,7 @@ export function registerHeroPower(hooks: BattleHooks, owner: PlayerIndex, heroId
   subscribe(hooks, owner, HERO_SLOT, { cardId: heroId, instanceId: heroPowerInstanceId(owner) }, timings)
 }
 
-export function sourceCostModifiers(registration: Registration) {
+function sourceCostModifiers(registration: Registration) {
   const { source, slot } = registration
 
   return slot === HERO_SLOT ? heroPassive(source.cardId)?.costModifiers : cardsById.get(source.cardId)?.costModifiers
@@ -116,8 +116,14 @@ export function sourceValueModifiers({ source, slot }: Registration) {
   return slot === HERO_SLOT ? heroPassive(source.cardId)?.valueModifiers : cardsById.get(source.cardId)?.valueModifiers
 }
 
-export function costSources(state: BattleState) {
-  return hooksFor(state)[BATTLE_HOOK.COST] ?? []
+export function* activeCostModifiers(state: BattleState) {
+  yield* state.costModifiers ?? []
+
+  for (const registration of hooksFor(state)[BATTLE_HOOK.COST] ?? []) {
+    for (const modifier of sourceCostModifiers(registration) ?? []) {
+      yield { owner: registration.owner, modifier }
+    }
+  }
 }
 
 export function heroCanBeAttacked(state: BattleState, owner: PlayerIndex) {

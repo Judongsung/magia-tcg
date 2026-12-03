@@ -5,7 +5,8 @@ import { BATTLE_END_REASON, BATTLE_RULES, COMBAT_TAGS, HERO_TARGET } from '../sr
 import { registerBattleTestCard } from '../src/data/cards/index.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
-import { emptySlots, unitAtSlot } from '../src/game/battle/board/board.ts'
+import { emptySlots, placeUnit, unitAtSlot } from '../src/game/battle/board/board.ts'
+import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { dealAreaDamage, dealDamage } from '../src/game/battle/combat/damage.ts'
 import { detach, moveCard, returnExiles } from '../src/game/battle/board/zones.ts'
@@ -121,7 +122,7 @@ test('라비앙 로즈는 장착 중에 압도를 부여하고 처치 후 추가
   assert.equal(survivor.tags.includes(COMBAT_TAGS.OVERWHELM), false)
 })
 
-test('시간 동결은 실제로 준 피해로만 할인되고 철산을 유폐한 뒤 승리한다', context => {
+test('시간 동결은 적에게 실제로 준 피해만큼 할인되고 철산을 유폐한 뒤 승리한다', context => {
   context.after(registerIronMountainSample())
 
   let state = createIronMountainSample()
@@ -131,8 +132,6 @@ test('시간 동결은 실제로 준 피해로만 할인되고 철산을 유폐�
   const cost = () => effectiveCardCost(spell, TIME_FREEZE_SAMPLE_CARD, state, 0)
   const cast = () => legalBattleActions(state, 0).find(action => action.instanceId === spell.instanceId)
 
-  assert.equal(cost(), 100)
-  spell.costAdjustment = -100
   assert.equal(cost(), 100)
   assert.equal(cast(), undefined)
 
@@ -157,6 +156,43 @@ test('시간 동결은 실제로 준 피해로만 할인되고 철산을 유폐�
   assert.equal(state.players[1].exile.some(card => card.instanceId === boss.instanceId), true)
   assert.ok(state.players[1].board.every(unit => unit === null))
   assert.deepEqual(state.result, { winner: 0, reason: BATTLE_END_REASON.VICTORY_SPELL })
+})
+
+test('시간 동결의 전장 할인은 미리암과 무대 뒤의 대역의 비용 조정과 함께 적용된다', context => {
+  context.after(registerIronMountainSample())
+
+  const state = createIronMountainSample()
+  const player = state.players[0]
+  const spell = player.hand.find(card => card.cardId === TIME_FREEZE_SAMPLE_CARD.id)
+  const cost = () => effectiveCardCost(spell, TIME_FREEZE_SAMPLE_CARD, state, 0)
+  const cast = () => legalBattleActions(state, 0).find(action => action.instanceId === spell.instanceId)
+  const miriam = { cardId: 'tower-miriam', instanceId: state.nextInstanceId++ }
+  const double = { cardId: 'hanna-backstage-double', instanceId: state.nextInstanceId++ }
+
+  player.hand = [spell]
+  spell.costAdjustment = 1
+  dealDamage(state, 0, player.board.find(Boolean).instanceId, HERO_TARGET, 93)
+  assert.equal(cost(), 8)
+  assert.equal(effectiveCardCost(spell, TIME_FREEZE_SAMPLE_CARD, state, 1), 101)
+
+  placeUnit(state, 0, emptySlots(player)[0], miriam)
+  placeUnit(state, 0, emptySlots(player)[0], double)
+  assert.equal(cost(), 7)
+  assert.equal(cast(), undefined)
+  moveCard(state, 0, double.instanceId, { to: 'exile' })
+  runEffects(state)
+  assert.equal(cost(), 6)
+  assert.ok(cast())
+
+  moveCard(state, 0, miriam.instanceId, { to: 'hand' })
+  assert.equal(cost(), 7)
+  assert.equal(cast(), undefined)
+  player.mana = 8
+
+  const next = applyBattleAction(state, 0, cast())
+
+  assert.equal(next.players[0].mana, 1)
+  assert.deepEqual(next.result, { winner: 0, reason: BATTLE_END_REASON.VICTORY_SPELL })
 })
 
 test('폭풍 그림자의 과잉 피해와 탈진은 비용을 대신 깎거나 전투를 끝내지 않는다', context => {
