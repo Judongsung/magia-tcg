@@ -3,7 +3,7 @@
   "faction": "cult",
   "type": "unit",
   "cost": 1,
-  "attack": 1,
+  "attack": 2,
   "health": 1,
   "tags": [
     "suwume"

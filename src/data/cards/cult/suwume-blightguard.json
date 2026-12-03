@@ -3,7 +3,7 @@
   "faction": "cult",
   "type": "unit",
   "cost": 3,
-  "attack": 2,
+  "attack": 3,
   "health": 5,
   "tags": [
     "taunt",
