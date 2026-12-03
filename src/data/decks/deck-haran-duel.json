@@ -71,7 +71,7 @@
   "official": true,
   "retiredOfficial": false,
   "starterRecommended": false,
-  "aiOpponent": true,
+  "aiOpponent": false,
   "difficulty": "hard",
   "catalogOrder": 17
 }

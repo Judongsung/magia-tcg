@@ -1,4 +1,5 @@
 import { CARD_TAG } from '../cards/definition.ts'
+import { DECK_DIFFICULTY, type DeckDifficulty } from '../decks.ts'
 
 export const EVALUATION_WEIGHTS = {
   DANGER_PENALTY: 3,
@@ -33,6 +34,12 @@ export const AI_SETTINGS = {
 } as const
 
 export const GAMEPLAY_SEARCH_POLICY = { TAUNT_FINISH: 'beam-taunt-finish' } as const
+export const DIFFICULTY_PREVIEWS = {
+  [DECK_DIFFICULTY.EASY]: 32,
+  [DECK_DIFFICULTY.NORMAL]: 64,
+  [DECK_DIFFICULTY.HARD]: 96,
+  [DECK_DIFFICULTY.HELLFIRE]: AI_SETTINGS.MAX_PREVIEWS,
+} as const satisfies Record<DeckDifficulty, number>
 export const DEFAULT_SEARCH_POLICY = GAMEPLAY_SEARCH_POLICY.TAUNT_FINISH
 
 export const SEARCH_POLICY = {

@@ -16,20 +16,25 @@ test('개발 서버는 상대 덱과 사용처를 별도 파일에 저장하고 
     writeFileSync(join(root, 'src/data', path), JSON.stringify(value))
   }
 
-  for (const path of ['adventure/opponent-decks', 'decks/roles', 'cards']) {
+  for (const path of ['adventure/opponent-decks', 'decks/roles', 'decks/opponents', 'cards']) {
     mkdirSync(join(root, 'src/data', path), { recursive: true })
   }
 
   const cards = Array.from({ length: 15 }, (_, index) => ({ cardId: 'card-' + index, count: 2 }))
-  const deck = { id: 'test-hellfire', heroId: 'hero-joshua', faction: 'principia', cards, systemOpponent: true }
+  const deck = { id: 'test-hellfire', heroId: 'hero-joshua', faction: 'principia', cards, systemOpponent: true, difficulty: 'hellfire' }
   const rolesPath = 'decks/roles/opponents.json'
   const deckPath = 'decks/test-hellfire.json'
   const initialRoles = {
     adventure: { firstBattle: deck.id, secondBattle: deck.id, elite: deck.id, boss: deck.id },
-    hellfire: [deck.id],
+    freeBattle: [deck.id],
   }
 
   write(deckPath, deck)
+  const playerPreset = { ...deck, id: 'deck-empire', systemOpponent: false, difficulty: 'easy' }
+  const npcPreset = { ...playerPreset, id: 'npc-empire', systemOpponent: true, playerPresetId: playerPreset.id }
+
+  write('decks/deck-empire.json', playerPreset)
+  write('decks/opponents/npc-empire.json', npcPreset)
   write('adventure/opponent-decks/elite.json', { ...deck, id: 'test-elite', cards: cards.slice(0, 5), systemOpponent: false })
   write(rolesPath, initialRoles)
   for (const { cardId } of cards) write('cards/' + cardId + '.json', { id: cardId, faction: 'principia', type: 'unit', tags: [] })
@@ -69,11 +74,19 @@ test('개발 서버는 상대 덱과 사용처를 별도 파일에 저장하고 
   assert.deepEqual(read(rolesPath), before.roles)
   assert.equal((await send(update)).status, 409)
 
-  const roles = { ...before.roles, adventure: { ...before.roles.adventure, elite: 'test-elite' } }
+  const roles = { ...before.roles, adventure: { ...before.roles.adventure, elite: 'test-elite' }, adventureDifficulty: { elite: 'normal' } }
   const assign = { type: OPPONENT_UPDATE.ROLES, revision: workspace.revision, roles }
 
-  assert.equal((await send({ ...assign, roles: { ...roles, hellfire: [] } })).status, 400)
+  assert.equal((await send({ ...assign, roles: { ...roles, freeBattle: [] } })).status, 400)
+  assert.equal((await send({ ...assign, roles: { ...roles, adventureDifficulty: { elite: 'invalid' } } })).status, 400)
   assert.equal((await send(assign)).status, 200)
   assert.deepEqual(read(rolesPath), roles)
   assert.deepEqual(read(deckPath), { ...deck, cards: editedCards })
+  const latest = await (await fetch(url)).json()
+  const regular = { ...update, revision: latest.revision, deckId: npcPreset.id, difficulty: 'hard' }
+
+  assert.equal((await send({ ...regular, difficulty: 'invalid' })).status, 400)
+  assert.equal((await send(regular)).status, 200)
+  assert.deepEqual(read('decks/opponents/npc-empire.json'), { ...npcPreset, cards: editedCards, difficulty: 'hard' })
+  assert.deepEqual(read('decks/deck-empire.json'), playerPreset)
 })

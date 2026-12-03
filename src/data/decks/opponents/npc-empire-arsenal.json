@@ -1,0 +1,98 @@
+{
+  "id": "npc-empire-arsenal",
+  "playerPresetId": "deck-empire-arsenal",
+  "strategyId": "deck-empire-arsenal",
+  "heroId": "hero-emperor",
+  "faction": "empire",
+  "cards": [
+    {
+      "cardId": "emp-arms-bearer",
+      "count": 2
+    },
+    {
+      "cardId": "emp-guard",
+      "count": 2
+    },
+    {
+      "cardId": "emp-smith",
+      "count": 2
+    },
+    {
+      "cardId": "emp-rider",
+      "count": 2
+    },
+    {
+      "cardId": "emp-supply-quartermaster",
+      "count": 2
+    },
+    {
+      "cardId": "emp-standard",
+      "count": 2
+    },
+    {
+      "cardId": "emp-armorer",
+      "count": 2
+    },
+    {
+      "cardId": "emp-general",
+      "count": 2
+    },
+    {
+      "cardId": "emp-pyeonggang",
+      "count": 1
+    },
+    {
+      "cardId": "emp-cheonha-general",
+      "count": 1
+    },
+    {
+      "cardId": "emp-jiha-general",
+      "count": 1
+    },
+    {
+      "cardId": "emp-blade",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-balanced-blade",
+      "count": 1
+    },
+    {
+      "cardId": "emp-arsenal-ledger",
+      "count": 1
+    },
+    {
+      "cardId": "emp-command",
+      "count": 1
+    },
+    {
+      "cardId": "emp-final-march",
+      "count": 1
+    },
+    {
+      "cardId": "emp-royal-summons",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-rift",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-kingless-crown",
+      "count": 1
+    },
+    {
+      "cardId": "emp-emperor-incarnate",
+      "count": 1
+    },
+    {
+      "cardId": "emp-continental-campaign",
+      "count": 1
+    }
+  ],
+  "difficulty": "normal",
+  "systemOpponent": true,
+  "official": false,
+  "starterRecommended": false,
+  "aiOpponent": false
+}

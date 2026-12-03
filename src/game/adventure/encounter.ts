@@ -1,4 +1,4 @@
-import { ENCOUNTER_STAGE } from '../../constants/adventure.ts'
+import { ENCOUNTER_DIFFICULTY, ENCOUNTER_STAGE } from '../../constants/adventure.ts'
 import { DECK_MODE } from '../../constants/decks.ts'
 import type { AdventureEncounter } from '../../data/adventure/encounters.ts'
 import { decks } from '../../data/decks/index.ts'
@@ -41,5 +41,5 @@ export function encounterDeck(encounter: AdventureEncounter): AdventureDeck {
     remaining -= count
   }
 
-  return { ...deck, mode: DECK_MODE.ADVENTURE, maxHealth, cards }
+  return { ...deck, mode: DECK_MODE.ADVENTURE, maxHealth, cards, difficulty: encounter.difficulty ?? ENCOUNTER_DIFFICULTY[stage] }
 }

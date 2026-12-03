@@ -1,7 +1,7 @@
 import {
   ADVENTURE_ACT_COUNT, ADVENTURE_FIRST_ACT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_REWARDS,
 } from '../../constants/adventure.ts'
-import { DECK_MODE, PRESET_DECK_ID } from '../../constants/decks.ts'
+import { DECK_MODE, PRESET_DECK_ID, isDeckDifficulty } from '../../constants/decks.ts'
 import type { AdventureRewards } from '../../game/adventure/rewards.ts'
 import { limitRestOffer } from '../../game/adventure/restOffer.ts'
 import { isValidSeed } from '../../game/battle/random.ts'
@@ -80,6 +80,7 @@ function validBattle(value: unknown): boolean {
     && typeof deck.faction === 'string' && officialHeroes.some(hero => hero.id === deck.heroId && hero.faction === deck.faction)
     && isInteger(deck.maxHealth, 1) && validDeck(deck.cards)
     && (deck.strategyId === undefined || typeof deck.strategyId === 'string')
+    && (deck.difficulty === undefined || isDeckDifficulty(deck.difficulty))
     && (deck.openingHandBonus === undefined || isInteger(deck.openingHandBonus, 0))
     && isAdventureBattleDeck(deck.cards, deck.faction, cardsById, deck.openingHandBonus)
 }

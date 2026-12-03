@@ -1,0 +1,94 @@
+{
+  "id": "npc-bloodline",
+  "playerPresetId": "deck-bloodline",
+  "strategyId": "deck-bloodline",
+  "heroId": "hero-moses",
+  "faction": "tower",
+  "cards": [
+    {
+      "cardId": "bloodline-succession-rite",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-house-servant",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-rose-page",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-invitation",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-blood-oath",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-herald",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-physician",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-night-stalker",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-rose-guard",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-blood-levy",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-crimson-rite",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-tax-collector",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-night-heir",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-coffin-keeper",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-natalia",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-bloodmoon-executor",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-night-banquet",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-return",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-grand-duke",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-blood-eclipse",
+      "count": 1
+    }
+  ],
+  "difficulty": "hard",
+  "systemOpponent": true,
+  "official": false,
+  "starterRecommended": false,
+  "aiOpponent": false
+}

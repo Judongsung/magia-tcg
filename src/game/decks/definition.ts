@@ -1,4 +1,4 @@
-import { DECK_MODE, DECK_DIFFICULTY, DECK_FIELD } from '../../constants/decks.ts'
+import { DECK_MODE, DECK_FIELD, type DeckDifficulty } from '../../constants/decks.ts'
 import type { DECK_ISSUES } from '../../constants/decks.ts'
 import type { HeroDefinition } from '../heroes/definition.ts'
 
@@ -13,10 +13,11 @@ export interface DeckCardEntry {
 export interface DeckDefinition {
   id: string
   strategyId?: string
+  playerPresetId?: string
   faction: string
   heroId: string
   cards: DeckCardEntry[]
-  difficulty: (typeof DECK_DIFFICULTY)[keyof typeof DECK_DIFFICULTY]
+  difficulty: DeckDifficulty
   official: boolean
   starterRecommended: boolean
   aiOpponent: boolean
@@ -27,7 +28,7 @@ export interface DeckDefinition {
 }
 
 export type OpponentDeckSource = Pick<DeckDefinition,
-  'id' | 'heroId' | 'faction' | 'cards' | 'heroPresentation' | 'strategyId' | 'systemOpponent'>
+  'id' | 'heroId' | 'faction' | 'cards' | 'heroPresentation' | 'strategyId' | 'systemOpponent'> & { difficulty?: DeckDifficulty }
 
 export interface AdventureDeck extends OpponentDeckSource {
   mode: typeof DECK_MODE.ADVENTURE

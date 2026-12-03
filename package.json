@@ -8,6 +8,10 @@
       "node": "./src/data/cards/files.node.ts",
       "default": "./src/data/cards/files.vite.ts"
     },
+    "#opponent-preset-files": {
+      "node": "./src/data/decks/opponents/files.node.ts",
+      "default": "./src/data/decks/opponents/files.vite.ts"
+    },
     "#hero-files": {
       "node": "./src/data/heroes/files.node.ts",
       "default": "./src/data/heroes/files.vite.ts"

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { decisionBudget } from '../src/game/ai/gameplay.ts'
+import { encounterDifficulty } from '../src/game/decks/opponentRoles.ts'
 import { DECK_MODE } from '../src/constants/decks.ts'
 import { ACT_ONE_ENCOUNTERS } from '../src/data/adventure/encounters.ts'
 import { officialCards as catalog } from '../src/data/cards/index.ts'
@@ -98,4 +100,14 @@ test('상대의 생명력과 덱 크기를 독립적으로 조정해도 원본 �
   assert.equal(players[0].health, 30)
   assert.equal(players[0].hand.length + players[0].deck.length, 30)
   assert.deepEqual(preset, before)
+})
+test('같은 모험 덱도 단계별 난이도와 예산을 독립적으로 적용한다', () => {
+  const stages = ['firstBattle', 'secondBattle', 'elite', 'boss']
+  const defaults = stages.map(stage => encounterDifficulty({}, stage))
+  const override = { adventureDifficulty: { firstBattle: 'hard' } }
+  const difficulty = encounterDifficulty(override, 'firstBattle')
+
+  assert.deepEqual(defaults.map(level => decisionBudget(level).limit), [32, 64, 96, 128])
+  assert.equal(encounterDeck({ ...ACT_ONE_ENCOUNTERS[0], difficulty }).difficulty, 'hard')
+  assert.equal(encounterDifficulty(override, 'secondBattle'), 'normal')
 })

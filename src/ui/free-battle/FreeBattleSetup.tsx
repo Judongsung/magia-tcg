@@ -67,7 +67,7 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart }: {
 
     return !hero?.opponentOnly && (isUserDeck(deck) || (hero && deck.official && !deck.retiredOfficial))
   })
-  const opponentDecks = library.filter(deck => deck.systemOpponent ? deck.hellfireOpponent : deck.aiOpponent)
+  const opponentDecks = library.filter(deck => deck.aiOpponent)
   const [selection, setSelection] = useState<{ ids: FreeBattleDeckSelection; storageFailed: boolean }>(() => {
     try {
       return { ids: loadDeckSelection(), storageFailed: false }
@@ -79,7 +79,8 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart }: {
   })
   const player = playerDecks.find(deck => deck.id === selection.ids.player) ?? playerDecks[0]
   const opponent = opponentDecks.find(deck => deck.id === selection.ids.opponent)
-    ?? opponentDecks.find(deck => deck.id !== player?.id) ?? opponentDecks[0]
+    ?? opponentDecks.find(deck => deck.playerPresetId && deck.playerPresetId === selection.ids.opponent)
+    ?? opponentDecks.find(deck => deck.id !== player?.id && deck.playerPresetId !== player?.id) ?? opponentDecks[0]
   const chosen = { player, opponent }
   const playerHero = findHero(player?.heroId)
   const opponentHero = findHero(opponent?.heroId)

@@ -88,7 +88,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, sub
   const labels = text.battle
   const unidentified = { id: CARD_TAG.UNIDENTIFIED, ...text.keywords[CARD_TAG.UNIDENTIFIED] }
 
-  useOpponentTurn(state, busy || Boolean(training), commit)
+  useOpponentTurn(state, decks[1].difficulty, busy || Boolean(training), commit)
 
   const ability = activeCard ? text.cards[activeCard] ?? text.heroes[activeCard]?.power : text.heroes[me.heroId].power
   const end = actions.find(action => action.type === BATTLE_ACTION.END_TURN)

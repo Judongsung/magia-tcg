@@ -1,0 +1,90 @@
+{
+  "id": "npc-empire",
+  "playerPresetId": "deck-empire",
+  "strategyId": "deck-empire",
+  "heroId": "hero-pyeonggang",
+  "faction": "empire",
+  "cards": [
+    {
+      "cardId": "emp-recruit",
+      "count": 1
+    },
+    {
+      "cardId": "emp-formation-trainee",
+      "count": 2
+    },
+    {
+      "cardId": "emp-guard",
+      "count": 2
+    },
+    {
+      "cardId": "emp-smith",
+      "count": 2
+    },
+    {
+      "cardId": "emp-rider",
+      "count": 2
+    },
+    {
+      "cardId": "emp-standard",
+      "count": 2
+    },
+    {
+      "cardId": "emp-general",
+      "count": 2
+    },
+    {
+      "cardId": "emp-pyeonggang",
+      "count": 1
+    },
+    {
+      "cardId": "emp-blade",
+      "count": 2
+    },
+    {
+      "cardId": "emp-command",
+      "count": 2
+    },
+    {
+      "cardId": "emp-volley",
+      "count": 2
+    },
+    {
+      "cardId": "emp-royal-summons",
+      "count": 1
+    },
+    {
+      "cardId": "emp-princess-escort",
+      "count": 2
+    },
+    {
+      "cardId": "emp-guard-rotation",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-rift",
+      "count": 1
+    },
+    {
+      "cardId": "emp-armorer",
+      "count": 1
+    },
+    {
+      "cardId": "emp-jiha-general",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-coalition-commander",
+      "count": 1
+    },
+    {
+      "cardId": "emp-continental-campaign",
+      "count": 1
+    }
+  ],
+  "difficulty": "easy",
+  "systemOpponent": true,
+  "official": false,
+  "starterRecommended": false,
+  "aiOpponent": false
+}

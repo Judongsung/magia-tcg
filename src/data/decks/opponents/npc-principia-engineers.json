@@ -1,0 +1,82 @@
+{
+  "id": "npc-principia-engineers",
+  "playerPresetId": "deck-principia-engineers",
+  "strategyId": "deck-principia-engineers",
+  "heroId": "hero-huxley",
+  "faction": "principia",
+  "cards": [
+    {
+      "cardId": "principia-prototype-drone",
+      "count": 2
+    },
+    {
+      "cardId": "principia-calibration",
+      "count": 2
+    },
+    {
+      "cardId": "principia-prototype-turret",
+      "count": 2
+    },
+    {
+      "cardId": "principia-field-test",
+      "count": 2
+    },
+    {
+      "cardId": "principia-chief-blueprint",
+      "count": 1
+    },
+    {
+      "cardId": "principia-modular-frame",
+      "count": 2
+    },
+    {
+      "cardId": "principia-repair-engineer",
+      "count": 2
+    },
+    {
+      "cardId": "principia-assembly-line",
+      "count": 2
+    },
+    {
+      "cardId": "principia-precision-walker",
+      "count": 2
+    },
+    {
+      "cardId": "principia-recovery-hauler",
+      "count": 2
+    },
+    {
+      "cardId": "principia-accelerator-cannon",
+      "count": 2
+    },
+    {
+      "cardId": "principia-mass-production",
+      "count": 2
+    },
+    {
+      "cardId": "principia-self-improving-golem",
+      "count": 2
+    },
+    {
+      "cardId": "principia-completion-process",
+      "count": 2
+    },
+    {
+      "cardId": "principia-chief-engineer",
+      "count": 1
+    },
+    {
+      "cardId": "principia-apex-colossus",
+      "count": 1
+    },
+    {
+      "cardId": "principia-master-plan",
+      "count": 1
+    }
+  ],
+  "difficulty": "normal",
+  "systemOpponent": true,
+  "official": false,
+  "starterRecommended": false,
+  "aiOpponent": false
+}

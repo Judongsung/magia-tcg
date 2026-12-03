@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 import { ENCOUNTER_STAGE } from '../../src/constants/adventure.ts'
+import { DECK_DIFFICULTY, isDeckDifficulty } from '../../src/constants/decks.ts'
 import { OPPONENT_DECK_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, OPPONENT_UPDATE } from '../../src/constants/development.ts'
 import { readJsonFiles } from '../../src/data/readJsonFiles.node.ts'
 import type { CardDefinition } from '../../src/game/cards/definition.ts'
@@ -13,6 +14,7 @@ import { allowedHost, isRecord, jsonContents, readRequest, replaceFile, sendJson
 
 const REQUEST_LIMIT = 64 * 1024
 const DECK_DIRECTORY = 'src/data/decks'
+const OPPONENT_PRESET_DIRECTORY = 'src/data/decks/opponents'
 const ADVENTURE_DIRECTORY = 'src/data/adventure/opponent-decks'
 const ROLES_FILE = 'src/data/decks/roles/opponents.json'
 
@@ -25,16 +27,22 @@ function cardEntries(value: unknown): DeckCardEntry[] | undefined {
 }
 
 function parseRoles(value: unknown): OpponentRoles | undefined {
-  if (!isRecord(value) || !isRecord(value.adventure) || !Array.isArray(value.hellfire)) return
+  if (!isRecord(value) || !isRecord(value.adventure) || !Array.isArray(value.freeBattle)) return
 
   const adventure = value.adventure
   const stages = Object.values(ENCOUNTER_STAGE)
 
   if (Object.keys(adventure).length !== stages.length
     || !stages.every(stage => Object.hasOwn(adventure, stage) && typeof adventure[stage] === 'string')
-    || !value.hellfire.every(id => typeof id === 'string')) return
+    || !value.freeBattle.every(id => typeof id === 'string')) return
 
-  return { adventure: adventure as OpponentRoles['adventure'], hellfire: [...value.hellfire] }
+  const difficulties = value.adventureDifficulty
+
+  if (difficulties !== undefined && (!isRecord(difficulties) || !Object.entries(difficulties).every(([key, level]) =>
+    Object.hasOwn(adventure, key) && isDeckDifficulty(level)))) return
+
+  return { adventure: adventure as OpponentRoles['adventure'], freeBattle: [...value.freeBattle],
+    ...(difficulties && { adventureDifficulty: difficulties as OpponentRoles['adventureDifficulty'] }) }
 }
 
 function readWorkspace(root: string) {
@@ -44,7 +52,7 @@ function readWorkspace(root: string) {
 
   if (!roles) throw new Error('Invalid opponent role configuration')
 
-  for (const directory of [ADVENTURE_DIRECTORY, DECK_DIRECTORY]) {
+  for (const directory of [ADVENTURE_DIRECTORY, DECK_DIRECTORY, OPPONENT_PRESET_DIRECTORY]) {
     const folder = join(root, directory)
     const files = readJsonFiles<OpponentDeckSource>(folder, '*.json')
 
@@ -82,12 +90,13 @@ function updateWorkspace(root: string, current: ReturnType<typeof readWorkspace>
   const entry = registered.get(data.deckId)
   const cards = cardEntries(data.cards)
 
-  if (!entry || !cards) return false
+  if (!entry || !cards || (data.difficulty !== undefined && !isDeckDifficulty(data.difficulty))) return false
 
-  const deck = { ...entry.deck, cards }
+  const deck = { ...entry.deck, cards, ...(data.difficulty && { difficulty: data.difficulty }) }
 
-  if (!validOpponentDeck(deck, definitions, state.roles.hellfire.includes(deck.id))) return false
-  if (JSON.stringify(cards) !== JSON.stringify(entry.deck.cards)) replaceFile(entry.path, jsonContents(deck))
+  if (!validOpponentDeck(deck, definitions, state.roles.freeBattle.includes(deck.id))) return false
+  if (state.roles.adventure[ENCOUNTER_STAGE.BOSS] === deck.id && deck.difficulty !== DECK_DIFFICULTY.HELLFIRE) return false
+  if (JSON.stringify(deck) !== JSON.stringify(entry.deck)) replaceFile(entry.path, jsonContents(deck))
 
   return true
 }

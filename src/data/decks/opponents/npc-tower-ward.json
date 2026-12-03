@@ -1,0 +1,94 @@
+{
+  "id": "npc-tower-ward",
+  "playerPresetId": "deck-tower-ward",
+  "strategyId": "deck-tower-ward",
+  "heroId": "hero-moses",
+  "faction": "tower",
+  "cards": [
+    {
+      "cardId": "tower-apprentice",
+      "count": 1
+    },
+    {
+      "cardId": "tower-assistant",
+      "count": 2
+    },
+    {
+      "cardId": "tower-warder",
+      "count": 2
+    },
+    {
+      "cardId": "tower-theorist",
+      "count": 2
+    },
+    {
+      "cardId": "tower-resonance-researcher",
+      "count": 2
+    },
+    {
+      "cardId": "tower-bloom-observer",
+      "count": 2
+    },
+    {
+      "cardId": "tower-measuring-golem",
+      "count": 1
+    },
+    {
+      "cardId": "tower-layered-barrier-golem",
+      "count": 2
+    },
+    {
+      "cardId": "tower-virgil",
+      "count": 1
+    },
+    {
+      "cardId": "tower-miriam",
+      "count": 1
+    },
+    {
+      "cardId": "tower-archive-golem",
+      "count": 1
+    },
+    {
+      "cardId": "tower-moses",
+      "count": 1
+    },
+    {
+      "cardId": "tower-miriam-call",
+      "count": 2
+    },
+    {
+      "cardId": "tower-spark",
+      "count": 2
+    },
+    {
+      "cardId": "tower-ward",
+      "count": 2
+    },
+    {
+      "cardId": "tower-overload-release",
+      "count": 1
+    },
+    {
+      "cardId": "tower-catalyst-stone",
+      "count": 1
+    },
+    {
+      "cardId": "tower-forbidden-black-flame",
+      "count": 2
+    },
+    {
+      "cardId": "tower-forbidden-opening",
+      "count": 1
+    },
+    {
+      "cardId": "tower-abyss-project",
+      "count": 1
+    }
+  ],
+  "difficulty": "normal",
+  "systemOpponent": true,
+  "official": false,
+  "starterRecommended": false,
+  "aiOpponent": false
+}

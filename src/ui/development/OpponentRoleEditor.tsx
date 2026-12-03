@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { ENCOUNTER_STAGE } from '../../constants/adventure.ts'
-import { DECK_ISSUES, DECK_LIMITS } from '../../constants/decks.ts'
+import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import type { OpponentDeckSource } from '../../game/decks/definition.ts'
-import { validOpponentDeck, validOpponentRoles, type EncounterStage, type OpponentRoles } from '../../game/decks/opponentRoles.ts'
+import { encounterDifficulty, validOpponentDeck, validOpponentRoles, type EncounterStage, type OpponentRoles } from '../../game/decks/opponentRoles.ts'
+import { OpponentDifficultySelect } from './OpponentDifficultySelect.tsx'
 import type { GameText } from '../../locales/types.ts'
 
 export function OpponentRoleEditor({ roles, decks, text, act, nameOf, onSave, onBack }: {
@@ -21,9 +22,9 @@ export function OpponentRoleEditor({ roles, decks, text, act, nameOf, onSave, on
     setPending(previous => ({ ...previous, adventure: { ...previous.adventure, [stage]: id } }))
   }
 
-  function setHellfire(id: string, checked: boolean) {
+  function setFreeBattle(id: string, checked: boolean) {
     setPending(previous => ({
-      ...previous, hellfire: checked ? [...previous.hellfire, id] : previous.hellfire.filter(entry => entry !== id),
+      ...previous, freeBattle: checked ? [...previous.freeBattle, id] : previous.freeBattle.filter(entry => entry !== id),
     }))
   }
 
@@ -44,27 +45,32 @@ export function OpponentRoleEditor({ roles, decks, text, act, nameOf, onSave, on
     <fieldset disabled={saving}>
       <legend>{text.title.roguelike} · {act}</legend>
       {Object.values(ENCOUNTER_STAGE).map(stage => (
-        <label key={stage}>
+        <div key={stage} className="opponent-decks__encounter"><label>
           {text.adventure[stage]}
           <select value={pending.adventure[stage]} onChange={event => selectEncounter(stage, event.target.value)}>
             {decks.map(deck => <option key={deck.id} value={deck.id}
-              disabled={stage === ENCOUNTER_STAGE.BOSS && !pending.hellfire.includes(deck.id)}>
+              disabled={stage === ENCOUNTER_STAGE.BOSS && (!pending.freeBattle.includes(deck.id) || deck.difficulty !== DECK_DIFFICULTY.HELLFIRE)}>
               {nameOf(deck)}
             </option>)}
           </select>
         </label>
+          <OpponentDifficultySelect label={copy.encounterDifficulty} text={text} difficulty={encounterDifficulty(pending, stage)}
+            onChange={level => setPending(previous => ({ ...previous,
+              adventureDifficulty: { ...previous.adventureDifficulty, [stage]: level },
+            }))} />
+        </div>
       ))}
       <p>{copy.bossNeedsHellfire}</p>
     </fieldset>
     <fieldset disabled={saving}>
-      <legend>{copy.freeBattleHellfire}</legend>
+      <legend>{text.title.freeBattle}</legend>
       {decks.map(deck => {
-        const checked = pending.hellfire.includes(deck.id)
+        const checked = pending.freeBattle.includes(deck.id)
         const eligible = validOpponentDeck(deck, cardsById, true)
 
         return <label key={deck.id} className="opponent-decks__role-check">
           <input type="checkbox" checked={checked} disabled={!checked && !eligible}
-            onChange={event => setHellfire(deck.id, event.target.checked)} />
+            onChange={event => setFreeBattle(deck.id, event.target.checked)} />
           {nameOf(deck)}
         </label>
       })}

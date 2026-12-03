@@ -30,7 +30,7 @@ export interface GameText {
   development: {
     allOpponentDecks: string; editRoles: string; save: string; saved: string; loading: string; loadError: string
     saveError: string; conflict: string; invalid: string; noRoles: string; requiredSize: string; minimumSize: string
-    freeBattleHellfire: string; bossNeedsHellfire: string
+    presetDifficulty: string; encounterDifficulty: string; previewLimit: string; bossNeedsHellfire: string
     editCards: string; editHeroes: string; editNpc: string; backup: string; backingUp: string; backupSaved: string; backupError: string
     catalogLoadError: string; catalogInvalid: string; definitionJson: string; translationJson: string; editSource: string
     unsaved: string; selectEntry: string; opponentOnly: string; invalidJson: string; searchEntry: string; missingStartingDeck: string

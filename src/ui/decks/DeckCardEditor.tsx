@@ -16,6 +16,7 @@ interface DeckCardEditorProps {
   workshopCardIds: ReadonlySet<string>
   mode?: (typeof DECK_MODE)[keyof typeof DECK_MODE]
   nameField?: ReactNode
+  deckDetails?: ReactNode
   headingId?: string
   saveLabel: string
   saveConstraint?: (entries: DeckCardEntry[]) => string | undefined
@@ -24,7 +25,7 @@ interface DeckCardEditorProps {
 }
 
 export function DeckCardEditor({ deck, sideLabel, text, definitions, workshopCardIds,
-  mode = DECK_MODE.STANDARD, nameField, headingId, saveLabel, saveConstraint, onSave, onBack }: DeckCardEditorProps) {
+  mode = DECK_MODE.STANDARD, nameField, deckDetails, headingId, saveLabel, saveConstraint, onSave, onBack }: DeckCardEditorProps) {
   const [entries, setEntries] = useState(deck.cards)
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
@@ -76,7 +77,7 @@ export function DeckCardEditor({ deck, sideLabel, text, definitions, workshopCar
     </div>
     <div className="free-battle__rail">
       <DeckSidebar deck={{ ...deck, cards: entries }} sideLabel={sideLabel} text={text} definitions={definitions}
-        nameField={nameField} cardLimit={mode === DECK_MODE.ADVENTURE ? null : DECK_LIMITS[DECK_ISSUES.SIZE]}
+        nameField={nameField} deckDetails={deckDetails} cardLimit={mode === DECK_MODE.ADVENTURE ? null : DECK_LIMITS[DECK_ISSUES.SIZE]}
         onRemove={id => change(id, -1)} />
       <p className="deck-editor-status" role="status">{message || (issue ? explain(issue) : constraint)}</p>
       <button type="button" className="menu-button" disabled={saving || issue !== null || Boolean(constraint)}

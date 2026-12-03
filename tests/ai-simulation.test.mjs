@@ -90,3 +90,17 @@ test('전략 재대전은 저장된 탐색 방식과 예산을 복원하고 대�
   assert.ok(samples.every(sample => sample.ms >= 0 && sample.count <= trial.previewLimit))
   assert.deepEqual(replayMatch(pair, JSON.parse(JSON.stringify(match)), actions, true), match.result)
 })
+
+test('프리셋 난이도는 결정마다 새 예산을 적용하고 고정 예산 실험은 그 값을 우선한다', () => {
+  const easy = pair.map(deck => ({ ...deck, difficulty: 'easy' }))
+  const trial = { owner: 1, phase: 'validation', variant: 'difficulty', search: 'beam-taunt-finish',
+    opponentSearch: 'beam-taunt-finish', weights: {} }
+  const costs = []
+  const capped = simulateMatch(easy, { ...setup, trial }, undefined, (_ms, used) => costs.push(used))
+  const reference = simulateMatch(easy, { ...setup, trial: { ...trial, previewLimit: 32 } })
+
+  assert.ok(capped.match.result)
+  assert.equal(capped.match.stateHash, reference.match.stateHash)
+  assert.ok(Math.max(...costs) > 0 && Math.max(...costs) <= 32)
+  assert.deepEqual(capped.actions, simulateMatch(easy, setup).actions)
+})

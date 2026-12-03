@@ -190,7 +190,7 @@ test('효과로 대기 중인 소환은 현재 턴보다 실제 선택권을 우
 test('프리셋 덱으로 멀리건부터 마지막 행동까지 표준 AI가 대전을 완주한다', () => {
   for (const [index, deck] of decks.entries()) {
     const player = playableOfficialHeroes.some(hero => hero.id === deck.heroId) ? deck : decks[0]
-    const pair = [player, decks[(index + 1) % decks.length]]
+    const pair = deck.playerPresetId ? [decks[0], deck] : [player, decks[(index + 1) % decks.length]]
     let state = createBattle(pair, { seed: 44 + index, deferOpponentChoices: true })
 
     for (const owner of [0, 1]) state = applyBattleAction(state, owner, chooseStandardAction(state, owner))

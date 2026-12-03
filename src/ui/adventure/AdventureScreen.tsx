@@ -79,8 +79,8 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
   function startBattle() {
     if (!run) return
 
-    const { id, mode, heroId, faction, cards, maxHealth, strategyId } = encounter.deck
-    const opponent = { id, mode, heroId, faction, cards, maxHealth, ...(strategyId && { strategyId }) }
+    const { id, mode, heroId, faction, cards, maxHealth, strategyId, difficulty } = encounter.deck
+    const opponent = { id, mode, heroId, faction, cards, maxHealth, difficulty, ...(strategyId && { strategyId }) }
     const updated = { run, battle: { seed: randomSeed(), opponent } }
 
     if (onCheckpoint(updated)) setCheckpoint(updated)
@@ -106,7 +106,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
   }
 
   if (battle && run) {
-    const decks: BattleDecks = [player, battle.opponent]
+    const decks: BattleDecks = [player, { ...battle.opponent, difficulty: battle.opponent.difficulty ?? encounter.deck.difficulty }]
 
     return <BattleScreen decks={decks} text={text} onBack={onBack} subtitle={labels[encounter.stage]}
       historyContext={{ mode: DECK_MODE.ADVENTURE, runSeed: run.seed, act: run.act, stage: encounter.stage }}

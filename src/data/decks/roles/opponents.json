@@ -5,7 +5,19 @@
     "elite": "adventure-elite-niels-bohr",
     "boss": "hellfire-joshua"
   },
-  "hellfire": [
+  "freeBattle": [
+    "npc-bloodline",
+    "npc-empire-arsenal",
+    "npc-empire-martial",
+    "npc-empire",
+    "npc-hanna-exile",
+    "npc-haran-duel",
+    "npc-krapadila",
+    "npc-principia-automata",
+    "npc-principia-engineer-heart",
+    "npc-principia-engineers",
+    "npc-suwume",
+    "npc-tower-ward",
     "hellfire-hanna",
     "hellfire-abraham",
     "hellfire-engineer-heart",

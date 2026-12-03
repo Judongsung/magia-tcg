@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ADVENTURE_FIRST_ACT, ENCOUNTER_STAGE } from '../../constants/adventure.ts'
-import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS, DECK_MODE } from '../../constants/decks.ts'
+import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS, DECK_MODE, type DeckDifficulty } from '../../constants/decks.ts'
 import { OPPONENT_DECK_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, OPPONENT_UPDATE } from '../../constants/development.ts'
 import { ACT_ONE_HEALTH } from '../../data/adventure/encounters.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { findHero } from '../../data/heroes/index.ts'
 import { battleHeroHealth, type AdventureDeck, type DeckCardEntry, type OpponentDeckSource } from '../../game/decks/definition.ts'
-import { opponentDeckMode, type EncounterStage } from '../../game/decks/opponentRoles.ts'
+import { encounterDifficulty, opponentDeckMode, type EncounterStage } from '../../game/decks/opponentRoles.ts'
 import type { OpponentUpdate, OpponentWorkspace } from '../../game/decks/opponentWorkspace.ts'
 import { deckSize, MINIMUM_ADVENTURE_DECK_SIZE } from '../../game/decks/rules.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -16,12 +16,13 @@ import { DeckPicker } from '../decks/DeckPicker.tsx'
 import { DeckSidebar } from '../decks/DeckSidebar.tsx'
 import { FilterTabs } from '../shared/FilterTabs.tsx'
 import { OpponentRoleEditor } from './OpponentRoleEditor.tsx'
+import { OpponentDifficultySelect } from './OpponentDifficultySelect.tsx'
 import './opponent-decks.css'
 
-const GROUP = { ADVENTURE: 'adventure', HELLFIRE: 'hellfire', ALL: 'all' } as const
+const GROUP = { ADVENTURE: 'adventure', ALL: 'all' } as const
 const VIEW = { BROWSE: 'browse', CARDS: 'cards', ROLES: 'roles' } as const
 const NO_WORKSHOP_CARDS = new Set<string>()
-type Group = (typeof GROUP)[keyof typeof GROUP]
+type Group = (typeof GROUP)[keyof typeof GROUP] | DeckDifficulty
 type View = (typeof VIEW)[keyof typeof VIEW]
 
 interface OpponentEntry {
@@ -51,7 +52,8 @@ function entriesFor({ decks, roles }: OpponentWorkspace, group: Group): Opponent
     key: stage, stage, deck: { ...entries.get(roles.adventure[stage])!, maxHealth: ACT_ONE_HEALTH[stage] },
   }))
 
-  const visible = group === GROUP.HELLFIRE ? roles.hellfire.map(id => entries.get(id)!) : [...entries.values()]
+  const visible = group === GROUP.ALL ? [...entries.values()] : roles.freeBattle.map(id => entries.get(id)!)
+    .filter(deck => (deck.difficulty ?? DECK_DIFFICULTY.NORMAL) === group)
 
   return visible.map(deck => ({ key: deck.id, deck }))
 }
@@ -61,12 +63,13 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
   const [group, setGroup] = useState<Group>(GROUP.ADVENTURE)
   const [selectedKey, setSelectedKey] = useState<string>()
   const [view, setView] = useState<View>(VIEW.BROWSE)
+  const [difficulty, setDifficulty] = useState<DeckDifficulty>(DECK_DIFFICULTY.NORMAL)
   const [notice, setNotice] = useState('')
   const labels = text.development
   const act = text.adventure.routeAct.replace('{act}', String(ADVENTURE_FIRST_ACT))
   const tabs = [
     { id: GROUP.ADVENTURE, name: text.title.roguelike },
-    { id: GROUP.HELLFIRE, name: text.deckDifficulties[DECK_DIFFICULTY.HELLFIRE] },
+    ...Object.values(DECK_DIFFICULTY).map(id => ({ id, name: text.deckDifficulties[id] })),
     { id: GROUP.ALL, name: labels.allOpponentDecks },
   ]
 
@@ -87,7 +90,7 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
   const selected = entries.find(entry => entry.key === selectedKey) ?? entries[0]
   const hero = selected && findHero(selected.deck.heroId)
   const sideLabel = selected?.stage ? act + ' · ' + text.adventure[selected.stage]
-    : group === GROUP.HELLFIRE ? labels.freeBattleHellfire : text.freeBattle.opponent
+    : text.freeBattle.opponent
   const nameOf = (deck: OpponentDeckSource) => text.decks[deck.id]?.name ?? text.heroes[deck.heroId].name
   const options = entries.map(({ key, deck, stage }) => {
     const heroName = text.decks[deck.id]?.heroName ?? text.heroes[deck.heroId].name
@@ -97,11 +100,12 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
   })
   const currentRoles = selected && workspace ? [
     ...Object.values(ENCOUNTER_STAGE).filter(stage => workspace.roles.adventure[stage] === selected.deck.id)
-      .map(stage => act + ' · ' + text.adventure[stage]),
-    ...(workspace.roles.hellfire.includes(selected.deck.id) ? [labels.freeBattleHellfire] : []),
+      .map(stage => act + ' · ' + text.adventure[stage] + ' · ' + text.deckDifficulties[encounterDifficulty(workspace.roles, stage)]),
+    ...(workspace.roles.freeBattle.includes(selected.deck.id) ? [text.title.freeBattle + ' · ' + text.deckDifficulties[selected.deck.difficulty ?? DECK_DIFFICULTY.NORMAL]] : []),
   ] : []
 
   function open(next: View) {
+    if (next === VIEW.CARDS) setDifficulty(selected?.deck.difficulty ?? DECK_DIFFICULTY.NORMAL)
     setNotice('')
     setView(next)
   }
@@ -111,6 +115,10 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
 
     try {
       setWorkspace(await fetchWorkspace(update))
+      if (update.type === OPPONENT_UPDATE.CARDS && update.difficulty && group !== GROUP.ALL && group !== GROUP.ADVENTURE) {
+        setGroup(update.difficulty)
+        setSelectedKey(update.deckId)
+      }
       setView(VIEW.BROWSE)
       setNotice(labels.saved)
     } catch (error) {
@@ -125,10 +133,10 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
   function saveCards(cards: DeckCardEntry[]) {
     if (!workspace || !selected) return
 
-    return save({ type: OPPONENT_UPDATE.CARDS, revision: workspace.revision, deckId: selected.deck.id, cards })
+    return save({ type: OPPONENT_UPDATE.CARDS, revision: workspace.revision, deckId: selected.deck.id, cards, difficulty })
   }
 
-  const mode = selected && workspace ? opponentDeckMode(selected.deck, workspace.roles.hellfire.includes(selected.deck.id))
+  const mode = selected && workspace ? opponentDeckMode(selected.deck, workspace.roles.freeBattle.includes(selected.deck.id))
     : DECK_MODE.ADVENTURE
   const hasFixedSize = mode === DECK_MODE.OPPONENT
   const requiredSize = hasFixedSize ? DECK_LIMITS[DECK_ISSUES.SIZE] : MINIMUM_ADVENTURE_DECK_SIZE
@@ -160,9 +168,12 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
     {selected && view === VIEW.CARDS && <DeckCardEditor key={selected.deck.id} deck={selected.deck} text={text}
       sideLabel={sideLabel} definitions={cardsById} workshopCardIds={NO_WORKSHOP_CARDS} saveLabel={labels.save}
       mode={mode} onSave={saveCards} onBack={() => open(VIEW.BROWSE)}
+      deckDetails={<OpponentDifficultySelect label={labels.presetDifficulty} difficulty={difficulty} text={text} onChange={setDifficulty} />}
       saveConstraint={cards => {
         const count = deckSize(cards)
         const valid = hasFixedSize ? count === requiredSize : count >= requiredSize
+
+        if (selected.deck.id === workspace?.roles.adventure[ENCOUNTER_STAGE.BOSS] && difficulty !== DECK_DIFFICULTY.HELLFIRE) return labels.bossNeedsHellfire
 
         return valid ? undefined : (hasFixedSize ? labels.requiredSize : labels.minimumSize).replace('{count}', String(requiredSize))
       }} />}

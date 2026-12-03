@@ -1,0 +1,94 @@
+{
+  "id": "npc-suwume",
+  "playerPresetId": "deck-suwume",
+  "strategyId": "deck-suwume",
+  "heroId": "hero-serpentia",
+  "faction": "cult",
+  "cards": [
+    {
+      "cardId": "suwume-larva",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-viper",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-inoculator",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-alchemist",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-venom-bramble",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-blightguard",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-plaguecaller",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-serpentia",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-god",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-explosive-hunter",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-drop",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-spread",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-burst",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-divine-revelation",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-apostle-omen",
+      "count": 1
+    },
+    {
+      "cardId": "neutral-warden",
+      "count": 2
+    },
+    {
+      "cardId": "suwume-plague-matriarch",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-venom-reflux",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-great-cycle",
+      "count": 1
+    },
+    {
+      "cardId": "suwume-toxic-ecosystem",
+      "count": 1
+    }
+  ],
+  "difficulty": "normal",
+  "systemOpponent": true,
+  "official": false,
+  "starterRecommended": false,
+  "aiOpponent": false
+}

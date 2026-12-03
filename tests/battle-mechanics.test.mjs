@@ -65,7 +65,8 @@ test('프리셋 덱 대전이 합법 행동만으로 종료되고 카드 ID와 �
   for (const [index, deck] of decks.entries()) {
     const player = playableOfficialHeroes.some(hero => hero.id === deck.heroId) ? deck : decks[0]
     const seed = 44
-    let state = createBattle([player, decks[(index + 1) % decks.length]], { seed })
+    const pair = deck.playerPresetId ? [decks[0], deck] : [player, decks[(index + 1) % decks.length]]
+    let state = createBattle(pair, { seed })
     let sequence = seed + index
 
     for (const owner of [0, 1]) state = applyBattleAction(state, owner, { type: 'mulligan', replace: [] })
