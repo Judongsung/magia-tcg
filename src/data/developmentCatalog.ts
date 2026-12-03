@@ -26,7 +26,7 @@ const ID_SUFFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const TYPES = new Set<string>(Object.values(CARD_TYPES))
 const EFFECTS = new Set<string>(Object.values(EFFECT))
 const CARD_FACTIONS = new Set(OFFICIAL_CARD_FACTIONS)
-const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId'])
+const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId', 'nextProjectId'])
 const CARD_REFERENCE_LIST = 'cardIds'
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -3,19 +3,39 @@ import { PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import { activateAbilities, deactivateAbilities } from './hooks.ts'
 import { MECHANICS, STATUS } from '../../constants/battle/mechanics.ts'
 import { TRIGGER } from '../../constants/cards/effects.ts'
+import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { statValue } from './resolution/conditions.ts'
 import { cardSubject, recordBattleEvent } from './history.ts'
 import type { BattleCard, BattleState, PlayerIndex } from './types.ts'
 
-export function startProject(state: BattleState, owner: PlayerIndex, entry: BattleCard) {
+export function startProject(state: BattleState, owner: PlayerIndex, entry: BattleCard, carriedBaseline?: number) {
   const player = state.players[owner]
   const rule = cardsById.get(entry.cardId)!.project!
-  const baseline = rule.retroactive ? 0 : statValue(player, rule.stat, rule.cardId)
+  const baseline = rule.retroactive ? 0 : carriedBaseline ?? statValue(player, rule.stat, rule.cardId)
 
   if (player.project) deactivateAbilities(state, player.project.instanceId)
   player.project = { ...entry, baseline, progress: 0, completed: false }
   activateAbilities(state, owner, player.board.length, entry)
+}
+
+export function advanceProject(state: BattleState, owner: PlayerIndex, instanceId: number, nextProjectId: string) {
+  const current = state.players[owner].project
+
+  if (!current?.completed || current.instanceId !== instanceId) return
+
+  const previous = cardsById.get(current.cardId)!.project!
+  const next = cardsById.get(nextProjectId)
+
+  if (next?.type !== CARD_TYPES.PROJECT || !next.project) {
+    throw new Error(`Invalid next project '${nextProjectId}' on '${current.cardId}'`)
+  }
+
+  const sharesCounter = !previous.engineerHeartProject && !next.project.engineerHeartProject
+    && previous.stat === next.project.stat && previous.cardId === next.project.cardId
+  const baseline = sharesCounter ? current.baseline + previous.goal : undefined
+
+  startProject(state, owner, { cardId: nextProjectId, instanceId: state.nextInstanceId++ }, baseline)
 }
 
 export function refreshProjects(state: BattleState) {
@@ -43,5 +63,8 @@ export function refreshProjects(state: BattleState) {
     project.completed = true
     recordBattleEvent(state, owner, { kind: BATTLE_EVENT.PROJECT_COMPLETE }, { source: cardSubject(owner, project) })
     state.events.push({ kind: RESOLUTION_STEP.TRIGGER, trigger: TRIGGER.PROJECT, owner, source: project })
+    if (rule.nextProjectId !== undefined) {
+      state.events.push({ kind: RESOLUTION_STEP.ADVANCE_PROJECT, owner, instanceId: project.instanceId, nextProjectId: rule.nextProjectId })
+    }
   }
 }

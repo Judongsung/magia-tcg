@@ -16,7 +16,7 @@ import { selectionAt } from './choicePlan.ts'
 import { queueTrigger } from './events.ts'
 import { getEffectHandler } from '../effects/registry.ts'
 import { placeSummonedUnit } from '../effects/summon.ts'
-import { refreshProjects } from '../projects.ts'
+import { advanceProject, refreshProjects } from '../projects.ts'
 import { randomIndex } from '../random.ts'
 import { checkHeroDefeats } from '../result.ts'
 import type { BattleState, CaptureBattleCheckpoint, EffectSelections, ResolutionStep } from '../types.ts'
@@ -89,6 +89,11 @@ const STEP_HANDLERS: StepHandlers = {
   },
   [RESOLUTION_STEP.AFTER_ATTACK]: afterAttack,
   [RESOLUTION_STEP.TURN]: turnStep,
+  [RESOLUTION_STEP.ADVANCE_PROJECT](state, step, queue) {
+    advanceProject(state, step.owner, step.instanceId, step.nextProjectId)
+    refreshAuras(state)
+    queue.unshift({ kind: RESOLUTION_STEP.DEATHS })
+  },
   [RESOLUTION_STEP.BLAST]: (state, step) => damageHero(state, step.owner, step.amount, false, step.damageSource, step.applier),
   [RESOLUTION_STEP.VICTORY_REQUEST](state, { owner, cardId }) {
     const allowed = state.allowedVictorySources

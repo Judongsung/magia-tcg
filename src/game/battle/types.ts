@@ -50,6 +50,7 @@ export type ResolutionStep =
   | { kind: typeof RESOLUTION_STEP.BLAST; owner: PlayerIndex; amount: number; applier?: PlayerIndex; damageSource?: BattleLogSubject }
   | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
   | { kind: typeof RESOLUTION_STEP.REPLACE; pending: PendingSummon; slot: number }
+  | { kind: typeof RESOLUTION_STEP.ADVANCE_PROJECT; owner: PlayerIndex; instanceId: number; nextProjectId: string }
   | { kind: typeof RESOLUTION_STEP.DEATHS }
   | {
     kind: typeof RESOLUTION_STEP.VICTORY_REQUEST

@@ -8,7 +8,8 @@ import { decks } from '../src/data/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { refreshAuras } from '../src/game/battle/board/auras.ts'
-import { cardsById } from '../src/data/cards/index.ts'
+import { cardsById, registerBattleCards } from '../src/data/cards/index.ts'
+import { refreshProjects } from '../src/game/battle/projects.ts'
 import { addStatus } from '../src/game/battle/board/status.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
@@ -239,6 +240,71 @@ test('소급 프로젝트는 착수 시점에 보상을 한 번만 지급하고 
   assert.equal(owner.hand.filter(entry => entry.cardId === 'principia-utility-drone').length, 2)
   assert.ok(legalBattleActions(done, 0).every(action => action.type !== 'start-project'))
   assert.equal(pass(pass(done)).players[0].hand.filter(entry => entry.cardId === 'principia-utility-drone').length, 2)
+})
+
+test('프로젝트는 완료 효과의 대상 선택이 끝난 뒤 교체하고 초과 진행도와 새 오라를 적용한다', t => {
+  const base = cardsById.get('tower-grand-thesis')
+  const second = { ...base, id: 'test-second-project', effects: [],
+    project: { stat: STAT.ENEMY_DAMAGE_DEALT, goal: 40, grantTagsToFriendlyUnits: ['rush'] } }
+  const first = { ...base, id: 'test-first-project',
+    effects: [{ trigger: 'onProjectComplete', type: 'buff', target: 'chosenFriendlyUnit', targetKey: 'ally', attack: 2 }],
+    project: { stat: STAT.ENEMY_DAMAGE_DEALT, goal: 20, nextProjectId: second.id, grantTagsToFriendlyUnits: ['taunt'] } }
+
+  t.after(registerBattleCards([first, second]))
+  const setup = scenario(first.id)
+  const unit = addUnit(setup, 0, 'emp-recruit')
+
+  setup.players[0].stats[STAT.ENEMY_DAMAGE_DEALT] = 5
+  const state = play(setup)
+  const player = state.players[0]
+  const firstInstance = player.project.instanceId
+
+  player.stats[STAT.ENEMY_DAMAGE_DEALT] += 30
+  refreshProjects(state)
+  runEffects(state)
+
+  assert.equal(player.project.cardId, first.id)
+  assert.ok(player.board[0].tags.includes('taunt'))
+  assert.equal(player.board[0].attack, unit.attack)
+
+  const choice = legalBattleActions(state, 0).find(action => action.type === 'select-effect' && action.choices.ally === unit.instanceId)
+  assert.ok(choice)
+  const next = applyBattleAction(state, 0, choice)
+  const owner = next.players[0]
+
+  assert.equal(owner.board[0].attack, unit.attack + 2)
+  assert.ok(!owner.board[0].tags.includes('taunt') && owner.board[0].tags.includes('rush'))
+  assert.equal(owner.project.cardId, second.id)
+  assert.notEqual(owner.project.instanceId, firstInstance)
+  assert.equal(owner.project.progress, 10)
+  assert.equal(owner.project.completed, false)
+  assert.equal(owner.mana, player.mana)
+})
+
+test('한 번에 여러 프로젝트 목표를 넘으면 순서대로 한 번씩 완료하고 다른 통계는 새로 집계한다', t => {
+  const base = { ...cardsById.get('tower-grand-thesis'), effects: [] }
+  const third = { ...base, id: 'test-project-three', project: { stat: STAT.HERO_HEALING, goal: 5 } }
+  const second = { ...base, id: 'test-project-two', project: { stat: STAT.ENEMY_DAMAGE_DEALT, goal: 40, nextProjectId: third.id } }
+  const first = { ...base, id: 'test-project-one', project: { stat: STAT.ENEMY_DAMAGE_DEALT, goal: 20, nextProjectId: second.id } }
+
+  t.after(registerBattleCards([first, second, third]))
+  const state = play(scenario(first.id))
+  const player = state.players[0]
+
+  player.stats[STAT.ENEMY_DAMAGE_DEALT] = 65
+  player.stats[STAT.HERO_HEALING] = 8
+  refreshProjects(state)
+  runEffects(state)
+
+  assert.equal(player.project.cardId, third.id)
+  assert.equal(player.project.progress, 0)
+  player.stats[STAT.HERO_HEALING] += 5
+  refreshProjects(state)
+  runEffects(state)
+
+  assert.equal(player.project.completed, true)
+  assert.deepEqual(state.history.filter(event => event.kind === 'projectComplete').map(event => event.source.id),
+    [first.id, second.id, third.id])
 })
 
 test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 빈 마나 수정 하나를 한 번 얻는다', () => {

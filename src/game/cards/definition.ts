@@ -162,6 +162,7 @@ export interface CardDefinition {
   project?: {
     stat: string
     goal: number
+    nextProjectId?: string
     cardId?: string
     retroactive?: boolean
     boardUnitLimit?: number

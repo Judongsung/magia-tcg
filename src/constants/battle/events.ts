@@ -13,6 +13,7 @@ export const RESOLUTION_STEP = {
   BLAST: 'blast',
   ROLL: 'roll',
   REPLACE: 'replace',
+  ADVANCE_PROJECT: 'advance-project',
   DEATHS: 'deaths',
   VICTORY_REQUEST: 'victory-request',
   EFFECT: 'effect',
