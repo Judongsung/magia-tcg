@@ -96,7 +96,7 @@
 }
 .arena-face { position: relative; display: block; height: 100%; width: 100%; isolation: isolate; overflow: hidden; background: #272d28; }
 .arena-face--unidentified { background: linear-gradient(145deg, #363b38, #171b19); color: #eee9df; }
-.arena-slot .arena-face--unidentified .arena-cost { left: auto; right: .18rem; }
+.arena-slot .arena-face--unidentified .arena-cost { left: .24rem; top: 1.55rem; }
 .arena-opponent-play .arena-face--unidentified, .arena-history-tip .arena-face--unidentified {
   width: min(13rem, 36vw); height: auto; aspect-ratio: 5 / 7; border: 1px solid #706e64; border-radius: .45rem;
 }
@@ -137,12 +137,23 @@
 .arena-row { grid-column: 2; width: 100%; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); margin-inline: auto; max-width: min(100%,88vh); gap: clamp(.25rem,.62vw,.7rem); }
 .arena .arena-slot { position: relative; min-width: 0; padding: 0; overflow: hidden; border-radius: 5px; border: 1px solid #4f5051; background: linear-gradient(145deg,#282a29,#202322); aspect-ratio: .82; display: grid; place-items: center; }
 .arena-row[data-side="0"] .arena-slot { background: linear-gradient(145deg,#28332c,#232a25); border-color: #46584b; }
-.arena-slot__index { position: absolute; z-index: 2; top: .32rem; left: .38rem; font: .68rem/1 var(--font-ui); color: #9eaaa1; }
+.arena-slot__header {
+  position: absolute; z-index: 2; inset: .32rem .38rem auto;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 2px; pointer-events: none;
+}
+.arena-slot__index { flex: none; font: .68rem/1 var(--font-ui); color: #9eaaa1; }
 .arena-slot[data-occupied="true"] .arena-slot__index { background: #121615cc; border-radius: 2px; padding: .15rem .23rem; color: #eee; }
 .arena-slot__mark { width: .55rem; height: .55rem; border-color: #69716b55; }
+.arena-slot__marks {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; min-width: 0;
+}
+.arena-slot__marks svg {
+  width: clamp(.8rem, 1.3vw, 1.1rem); height: auto; aspect-ratio: 1; flex: none; padding: 1px;
+  color: #f3f2ec; background: #151818df; border-radius: 3px;
+}
 .arena-slot[data-keywords~="taunt"]::before { content: ''; position: absolute; z-index: 2; inset: 0; border: 2px solid #a4a6a8; border-radius: inherit; pointer-events: none; }
 .arena-slot[data-keywords~="shield"]::after { content: ''; position: absolute; z-index: 2; inset: 2px; border: 2px solid #97e0ff; border-radius: 3px; box-shadow: inset 0 0 .75rem #77cfff55; pointer-events: none; }
-.arena-slot[data-keywords~="stealth"] .arena-face::after { background-color: rgb(0 0 0 / 22%); }
+.arena-slot[data-keywords~="stealth"] .arena-face::after { background-color: rgb(0 0 0 / 34%); }
 .arena .arena-slot[data-available="true"] { outline: 2px solid var(--friendly); }
 .arena .arena-slot[data-selected="true"] { outline: 2px solid var(--brass); }
 .arena-divider { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: .7rem; min-height: 2.6rem; }
@@ -310,7 +321,7 @@
   .arena-project { max-width: 9rem; }
   .arena-debuffs > span { font-size: .56rem; }
   .arena-slot .arena-debuffs { margin-inline: -.2rem; }
-  .arena-slot__index { left: .15rem; top: .15rem; }
+  .arena-slot__header { inset: .15rem .15rem auto; }
   .arena-slot .arena-face__foot strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .arena-slot .arena-stats { font-size: .58rem; }
   .arena-divider { gap: .23rem; }

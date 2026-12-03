@@ -20,7 +20,25 @@ import { deckName } from '../../decks/deckName.ts'
 
 type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) => void
 
-const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH]
+const FIELD_KEYWORDS = [COMBAT_TAGS.TAUNT, COMBAT_TAGS.SHIELD, COMBAT_TAGS.STEALTH] as const
+type FieldKeyword = typeof FIELD_KEYWORDS[number]
+type FieldMark = FieldKeyword | typeof CARD_TAG.UNIDENTIFIED
+
+const FIELD_MARKS = {
+  [COMBAT_TAGS.TAUNT]: <path d="M12 3 20 6v6c0 4-3.5 7.2-8 9-4.5-1.8-8-5-8-9V6Z" />,
+  [COMBAT_TAGS.SHIELD]: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /></>,
+  [COMBAT_TAGS.STEALTH]: <><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none" /></>,
+  [CARD_TAG.UNIDENTIFIED]: <path d="M8 8a4 4 0 1 1 6 3.5c-1.6.9-2 1.8-2 3.5m0 3.8v.3" />,
+}
+
+function FieldMarks({ marks }: { marks: FieldMark[] }) {
+  if (!marks.length) return null
+
+  return <span className="arena-slot__marks" aria-hidden="true">
+    {marks.map(mark => <svg key={mark} data-mark={mark} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">{FIELD_MARKS[mark]}</svg>)}
+  </span>
+}
 
 export function HeroBanner({ deck, player, side, state, text, target, hit, onTarget, onPower, canPower }: {
   state: BattleState; deck: BattleDeck; player: BattlePlayer; side: PlayerIndex; text: GameText
@@ -145,18 +163,19 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
       const position = boardPosition(owner, index, board.length)
       const label = battleMessage(text, BATTLE_MESSAGE_KEY.SLOT, { side, slot: position })
       const available = enabled(index)
-      const concealedCost = owner === 1 && unit && !revealedUnits?.has(unit.instanceId) ? unit.concealedCost : undefined
+      const unrevealed = unit?.concealedCost !== undefined && !revealedUnits?.has(unit.instanceId)
+      const concealedCost = owner === 1 && unrevealed ? unit.concealedCost : undefined
       const hidden = concealedCost !== undefined
       const name = hidden ? text.keywords[CARD_TAG.UNIDENTIFIED].name : unit && text.cards[unit.cardId].name
       const activeTags = unit && !hidden ? combatTags.filter(tag =>
         tag === COMBAT_TAGS.TAUNT ? hasActiveTaunt(unit) : unit.tags.includes(tag)) : []
-      const shieldVisible = unit?.concealedCost === undefined || revealedUnits?.has(unit.instanceId)
-      const keywords = FIELD_KEYWORDS.filter(tag => activeTags.includes(tag) && (tag !== COMBAT_TAGS.SHIELD || shieldVisible))
+      const keywords = FIELD_KEYWORDS.filter(tag => activeTags.includes(tag) && (tag !== COMBAT_TAGS.SHIELD || !unrevealed))
+      const marks: FieldMark[] = unrevealed ? [CARD_TAG.UNIDENTIFIED, ...keywords] : keywords
 
       return <button type="button" key={index} className="arena-slot" aria-disabled={!available}
         data-slot={index} data-owner={owner} data-instance={unit?.instanceId}
         data-keywords={keywords.join(' ') || undefined}
-        aria-description={keywords.map(tag => text.keywords[tag].name).join(' · ') || undefined}
+        aria-description={marks.map(tag => text.keywords[tag].name).join(' · ') || undefined}
         data-drag-source={unit && canDrag?.(index) ? BATTLE_SELECTION.ATTACK : undefined}
         data-attacking={unit && unit.instanceId === attacker ? true : undefined}
         data-hit={unit && hitUnits?.has(unit.instanceId) ? true : undefined}
@@ -173,7 +192,10 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
           onHover(unit, event.currentTarget, [...activeTags, ...Object.keys(unit.statuses ?? {})])
         }}
         onPointerLeave={() => onHover()} aria-label={name ? label + ' · ' + name : label}>
-        <span className="arena-slot__index">{position}</span>
+        <span className="arena-slot__header">
+          <span className="arena-slot__index">{position}</span>
+          <FieldMarks marks={marks} />
+        </span>
         {hidden ? <UnidentifiedFace cost={concealedCost} text={text} /> : unit ? <CardFace entry={unit} battlefield={unit} text={text} /> : <span className="arena-slot__mark" aria-hidden="true" />}
       </button>
     })}
