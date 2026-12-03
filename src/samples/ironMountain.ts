@@ -2,7 +2,7 @@ import { IRON_MOUNTAIN_SAMPLE_RULES } from '../constants/battle/samples.ts'
 import { COMBAT_TAGS } from '../constants/battle/rules.ts'
 import { STAT } from '../constants/battle/stats.ts'
 import { CARD_TAG, CARD_TYPES } from '../constants/cards/definition.ts'
-import { COST_OPERATION, EFFECT, EFFECT_TARGET, TRIGGER } from '../constants/cards/effects.ts'
+import { COST_OPERATION } from '../constants/cards/effects.ts'
 import { FACTION } from '../constants/factions.ts'
 import { registerBattleCards } from '../data/cards/index.ts'
 import { registerTestHero } from '../data/heroes/index.ts'
@@ -34,8 +34,7 @@ export const TIME_FREEZE_SAMPLE_CARD: CardDefinition = {
   cost: IRON_MOUNTAIN_SAMPLE_RULES.TIME_FREEZE_COST,
   tags: [],
   collectible: false,
-  effects: [{ trigger: TRIGGER.PLAY, type: EFFECT.EXILE, target: EFFECT_TARGET.ENEMY_UNITS,
-    filter: { cardId: IRON_MOUNTAIN_SAMPLE_CARD.id } }],
+  effects: [],
 }
 
 export const IRON_MOUNTAIN_SAMPLE_HERO: HeroDefinition = {

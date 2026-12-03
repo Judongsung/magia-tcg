@@ -57,7 +57,7 @@ export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number)
   return card
 }
 
-export function moveCard(state: BattleState, controller: PlayerIndex, id: number | string, effect: CardEffect, seal = false) {
+export function moveCard(state: BattleState, controller: PlayerIndex, id: number | string, effect: CardEffect) {
   for (const owner of PLAYER_INDICES) {
     const player = state.players[owner]
     const slot = player.board.findIndex(unit => unit?.instanceId === id)
@@ -67,7 +67,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     const entry = unit ?? host?.equipment?.find(card => card.instanceId === id) ?? (from && player[from].find(card => card.instanceId === id))
 
     if (!entry) continue
-    if (unit && !canLeaveBoardByEffect(unit) && !(seal && effect.to === CARD_ZONE.EXILE)) return false
+    if (unit && !canLeaveBoardByEffect(unit)) return false
     if (from === effect.to || (from === CARD_ZONE.EXILE && !effect.allowExileRecovery)) return false
     if (effect.to === CARD_ZONE.HAND && player.hand.length >= BATTLE_RULES.HAND_LIMIT) return false
 

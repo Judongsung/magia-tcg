@@ -27,7 +27,7 @@ export default function BattlePreview({ scene, text, onBack }: BattlePreviewProp
 }
 
 const STORM_HERO_NAME = '폭풍 그림자'
-const TIME_FREEZE_TEXT = { name: '시간 동결', text: '적에게 입힌 피해만큼 비용이 감소합니다. 철산을 봉인합니다.' }
+const TIME_FREEZE_TEXT = { name: '시간 동결', text: '적에게 입힌 피해만큼 비용이 감소합니다. 이 카드를 사용하면 승리합니다.' }
 const sampleCardRegistered = () => cardsById.has(IRON_MOUNTAIN_SAMPLE_CARD.id)
 
 function registerSampleCard(onChange: () => void) {

@@ -122,7 +122,7 @@ test('라비앙 로즈는 장착 중에 압도를 부여하고 처치 후 추가
   assert.equal(survivor.tags.includes(COMBAT_TAGS.OVERWHELM), false)
 })
 
-test('시간 동결은 적에게 실제로 준 피해만큼 할인되고 철산을 유폐한 뒤 승리한다', context => {
+test('시간 동결은 적에게 실제로 준 피해만큼 할인되고 사용하면 승리한다', context => {
   context.after(registerIronMountainSample())
 
   let state = createIronMountainSample()
@@ -153,8 +153,8 @@ test('시간 동결은 적에게 실제로 준 피해만큼 할인되고 철산�
   state = applyBattleAction(state, 0, cast())
 
   assert.equal(state.players[0].mana, 0)
-  assert.equal(state.players[1].exile.some(card => card.instanceId === boss.instanceId), true)
-  assert.ok(state.players[1].board.every(unit => unit === null))
+  assert.equal(state.players[1].exile.some(card => card.instanceId === boss.instanceId), false)
+  assert.equal(state.players[1].board.find(Boolean).instanceId, boss.instanceId)
   assert.deepEqual(state.result, { winner: 0, reason: BATTLE_END_REASON.VICTORY_SPELL })
 })
 
@@ -278,6 +278,6 @@ test('철산과 폭풍 그림자는 안전 정수 최대 체력에서 피해를 
   const next = applyBattleAction(state, 0, cast)
 
   assert.equal(next.players[0].mana, 0)
-  assert.ok(next.players[1].exile.some(entry => entry.instanceId === boss.instanceId))
+  assert.equal(next.players[1].board.find(Boolean).instanceId, boss.instanceId)
   assert.deepEqual(next.result, { winner: 0, reason: BATTLE_END_REASON.VICTORY_SPELL })
 })
