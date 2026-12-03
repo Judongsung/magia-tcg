@@ -52,6 +52,8 @@ function moveFoundCard(state: BattleState, owner: PlayerIndex, effect: CardEffec
 
 export const searchCard: EffectHandler = {
   canPlay(state, owner, effect) {
+    if (effect.optionalTarget) return true
+
     const player = state.players[owner]
     const found = !searchGroups(player, effect).next().done
 
@@ -60,6 +62,8 @@ export const searchCard: EffectHandler = {
     return effect.to !== CARD_ZONE.BOARD || Boolean(emptySlots(player).length || effect.replaceIfBoardFull)
   },
   apply({ state, owner, effect, path, context }) {
+    if (effect.optionalTarget && effect.to === CARD_ZONE.BOARD && !effect.replaceIfBoardFull && !emptySlots(state.players[owner]).length) return
+
     const amount = effect.amount ?? 1
     const searchedCardIds = context?.searchedCardIds
 

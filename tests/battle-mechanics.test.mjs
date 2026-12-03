@@ -3,6 +3,7 @@ import test from 'node:test'
 import { BATTLE_RULES, COMBAT_TAGS } from '../src/constants/battle/rules.ts'
 import { dealDamage } from '../src/game/battle/combat/damage.ts'
 import { DAMAGE_KIND, STATUS } from '../src/constants/battle/mechanics.ts'
+import { STAT } from '../src/constants/battle/stats.ts'
 import { decks } from '../src/data/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
@@ -26,6 +27,38 @@ function play(state, instanceId = state.players[0].hand[0].instanceId, slot) {
 function pass(state) {
   return applyBattleAction(state, state.active, { type: 'end-turn' })
 }
+
+test('카스투노바 대공은 자신이 놓일 칸이 있으면 출전하고 조건을 충족한 만큼 부활시킨다', () => {
+  for (const [openSlots, healing, candidates, revived] of [
+    [0, 10, 2, 0], [1, 10, 2, 0], [2, 10, 2, 1], [3, 10, 2, 2], [3, 10, 1, 1], [2, 10, 0, 0], [2, 9, 2, 0],
+  ]) {
+    const state = scenario('bloodline-grand-duke')
+    const player = state.players[0]
+    const duke = player.hand[0]
+    const label = `빈 칸 ${openSlots}, 회복 ${healing}, 무덤 후보 ${candidates}`
+
+    for (let i = openSlots; i < BATTLE_RULES.BOARD_SLOTS; i++) addUnit(state, 0, 'emp-recruit')
+    player.stats[STAT.HERO_HEALING] = healing
+    player.graveyard = Array.from({ length: candidates }, () => ({
+      cardId: 'bloodline-herald', instanceId: state.nextInstanceId++,
+    }))
+
+    const action = legalBattleActions(state, 0).find(candidate => candidate.instanceId === duke.instanceId)
+    assert.equal(Boolean(action), openSlots > 0, label)
+    if (!action) continue
+
+    let next = applyBattleAction(state, 0, action)
+    while (next.pendingSummon) {
+      const placement = legalBattleActions(next, 0).find(candidate => candidate.type === 'place-summon')
+      assert.ok(placement, label)
+      next = applyBattleAction(next, 0, placement)
+    }
+
+    assert.ok(next.players[0].board.some(unit => unit?.instanceId === duke.instanceId), label)
+    assert.equal(next.players[0].graveyard.length, candidates - revived, label)
+    assert.equal(next.players[0].board.filter(unit => unit?.cardId === 'bloodline-herald').length, revived, label)
+  }
+})
 
 test('네온과 로즈의 진형 보너스는 양쪽 전장에서 지정 칸과 대상 조건을 따른다', () => {
   for (const owner of [0, 1]) {

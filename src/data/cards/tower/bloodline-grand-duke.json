@@ -20,6 +20,7 @@
         "graveyard"
       ],
       "to": "board",
+      "optionalTarget": true,
       "filter": {
         "type": "unit",
         "tag": "bloodline",
@@ -42,6 +43,7 @@
         "graveyard"
       ],
       "to": "board",
+      "optionalTarget": true,
       "filter": {
         "type": "unit",
         "tag": "bloodline",
