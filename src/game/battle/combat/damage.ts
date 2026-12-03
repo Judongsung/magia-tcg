@@ -58,6 +58,11 @@ export function damageHero(state: BattleState, owner: PlayerIndex, amount: numbe
 
 export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
   amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND] = DAMAGE_KIND.EFFECT, spread = true): number {
+  return applyDamage(state, owner, sourceId, target, amount, kind, spread)
+}
+
+function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
+  amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND], spread: boolean): number {
   if (amount <= 0) return 0
 
   const source = historySubject(state, owner, sourceId)
@@ -91,9 +96,9 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
       let dealt = 0
 
       recordBattleEvent(state, side, { kind: BATTLE_EVENT.LINK_SPREAD }, { source: cardSubject(side, unit), targets: allies.map(ally => cardSubject(side, ally)) })
-      for (const ally of allies) dealt += dealDamage(state, owner, sourceId, ally.instanceId, damageShare(ally), kind, false)
+      for (const ally of allies) dealt += applyDamage(state, owner, sourceId, ally.instanceId, damageShare(ally), kind, false)
 
-      return dealt + dealDamage(state, owner, sourceId, target, damageShare(unit), kind, false)
+      return dealt + applyDamage(state, owner, sourceId, target, damageShare(unit), kind, false)
     }
   }
   if (kind !== DAMAGE_KIND.COMBAT && unit.tags.includes(COMBAT_TAGS.IMMUNE)) return 0
