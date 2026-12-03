@@ -45,8 +45,9 @@ const DECK_SIDES = [DECK_SIDE.PLAYER, DECK_SIDE.OPPONENT] as const
 type Side = typeof DECK_SIDES[number]
 type DeckGroup = (typeof DECK_GROUP)[keyof typeof DECK_GROUP] | DeckDefinition['difficulty']
 
-export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart }: {
+export function FreeBattleSetup({ text: baseText, heading, onBackToTitle, onStart }: {
   text: GameText; onBackToTitle: () => void
+  heading: string
   onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
 }) {
   const [battleCards] = useState(() => loadIncludedWorkshopCards(baseText))
@@ -159,7 +160,7 @@ export function FreeBattleSetup({ text: baseText, onBackToTitle, onStart }: {
   const setup = (
     <section className="free-battle">
       <div className="free-battle__match">
-        <h2 id="heading-freeBattle">{text.title.freeBattle}</h2>
+        <h2 id="heading-freeBattle">{heading}</h2>
         {battleCards.loadFailed && <p role="status">{text.workshop.readError}</p>}
         {loadFailed && <p role="status">{labels.loadError}</p>}
         {orderError && <p role="status">{labels.saveError}</p>}

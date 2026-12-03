@@ -100,6 +100,7 @@ export interface GameText {
     adventureContinue: string
     adventureRestart: string
     adventureRestartWarning: string
+    challenge: string
     confirm: string
     cancel: string
     freeBattle: string

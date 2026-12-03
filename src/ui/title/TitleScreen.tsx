@@ -23,10 +23,11 @@ const MENU_ITEMS: readonly TitleMenuItem[] = [
   ...(import.meta.env.DEV ? [TITLE_MENU.DEVELOPMENT] : []),
   TITLE_MENU.SETTINGS,
 ]
-const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
+const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.CHALLENGE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
 const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
-  TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
+  TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, TITLE_MENU.CHALLENGE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
 ]
+type BattleSetupMode = typeof TITLE_MENU.FREE_BATTLE | typeof TITLE_MENU.CHALLENGE
 const PUBLIC_PATH_PREFIX = '/public/'
 const DEVELOPMENT_VIEW = { MENU: 'menu', NPC: 'npc' } as const
 type DevelopmentView = (typeof DEVELOPMENT_VIEW)[keyof typeof DEVELOPMENT_VIEW]
@@ -60,7 +61,7 @@ export function TitleScreen({
 }: TitleScreenProps) {
   const text = locale.title
   const [background] = useState(pickBackground)
-  const [battleOpen, setBattleOpen] = useState(false)
+  const [battleMode, setBattleMode] = useState<BattleSetupMode | null>(null)
   const [developmentView, setDevelopmentView] = useState<DevelopmentView | null>(() => {
     const saved = window.history.state?.[DEVELOPMENT_HISTORY.MENU]
 
@@ -92,15 +93,18 @@ export function TitleScreen({
     setDevelopmentView(view)
   }
 
+  function openBattleSetup(mode: BattleSetupMode) {
+    setBattleMode(mode)
+    panels.current.freeBattle?.showModal()
+  }
+
   const menuActions: Partial<Record<TitleMenuItem, () => void>> = {
     [TITLE_MENU.ROGUELIKE]: onAdventure,
     [TITLE_MENU.ADVENTURE_CONTINUE]: onAdventure,
     [TITLE_MENU.TUTORIAL]: () => setTutorial({}),
     [TITLE_MENU.PREVIOUS]: () => panels.current.start?.close(),
-    [TITLE_MENU.FREE_BATTLE]: () => {
-      setBattleOpen(true)
-      panels.current.freeBattle?.showModal()
-    },
+    [TITLE_MENU.CHALLENGE]: () => openBattleSetup(TITLE_MENU.CHALLENGE),
+    [TITLE_MENU.FREE_BATTLE]: () => openBattleSetup(TITLE_MENU.FREE_BATTLE),
     [TITLE_MENU.DEVELOPMENT]: () => openDevelopment(DEVELOPMENT_VIEW.MENU),
   }
 
@@ -187,9 +191,9 @@ export function TitleScreen({
         </Suspense>}
       </TitlePanel>}
       <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"
-        onClose={() => setBattleOpen(false)} ref={element => { panels.current.freeBattle = element }}>
-        {battleOpen && <Suspense fallback={<h2 id="heading-freeBattle">{text.freeBattle}</h2>}>
-          <FreeBattleSetup text={locale} onStart={onStart} onBackToTitle={returnToTitle} />
+        onClose={() => setBattleMode(null)} ref={element => { panels.current.freeBattle = element }}>
+        {battleMode && <Suspense fallback={<h2 id="heading-freeBattle">{text[battleMode]}</h2>}>
+          <FreeBattleSetup heading={text[battleMode]} text={locale} onStart={onStart} onBackToTitle={returnToTitle} />
         </Suspense>}
       </TitlePanel>
     </main>

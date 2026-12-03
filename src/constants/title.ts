@@ -8,6 +8,7 @@ export const TITLE_MENU = {
   ROGUELIKE: 'roguelike',
   ADVENTURE_CONTINUE: 'adventureContinue',
   ADVENTURE_RESTART: 'adventureRestart',
+  CHALLENGE: 'challenge',
   FREE_BATTLE: 'freeBattle',
   PREVIOUS: 'previous',
 } as const
