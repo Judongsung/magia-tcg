@@ -28,4 +28,5 @@ export const OFFICIAL_CARD_ID_PREFIX: Readonly<Record<string, string>> = {
   [FACTION.PRINCIPIA]: 'principia-',
   [FACTION.NEUTRAL]: 'neutral-',
   [FACTION.SYSTEM]: 'system-',
+  [FACTION.NPC]: 'npc-',
 }

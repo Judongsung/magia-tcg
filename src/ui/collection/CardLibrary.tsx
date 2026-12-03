@@ -1,4 +1,5 @@
 import { CARD_TYPES, CARD_VARIANT } from '../../constants/cards/definition.ts'
+import { FACTION } from '../../constants/factions.ts'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
@@ -54,11 +55,12 @@ export function CardLibrary({ cards, text, onPick, cardCounts, renderDetails, wo
   const search = normalizeSearch(query)
   const entries = useMemo(() => index
     .filter(({ card, searchText }) => {
-      const matchesTab = selectedTab === WORKSHOP_TAB ? workshopCardIds.has(card.id)
-        : selectedTab === null || card.faction === selectedTab
+      if (!selectedTypes.has(card.type) || !searchText.includes(search)) return false
+      if (card.faction === FACTION.NPC) return selectedTab === FACTION.NPC
+      if (!showGenerated && card.collectible === false) return false
+      if (selectedTab === WORKSHOP_TAB) return workshopCardIds.has(card.id)
 
-      return matchesTab && (showGenerated || card.collectible !== false)
-        && selectedTypes.has(card.type) && searchText.includes(search)
+      return selectedTab === null || card.faction === selectedTab
     })
     .map(({ card }) => card), [index, selectedTypes, selectedTab, search, showGenerated, workshopCardIds])
   const factions = useMemo(() => new Set(cards.map(card => card.faction)), [cards])
@@ -99,7 +101,7 @@ export function CardLibrary({ cards, text, onPick, cardCounts, renderDetails, wo
             </label>
           ))}
         </div>
-        {renderDetails && <label><input type="checkbox" checked={showGenerated}
+        {renderDetails && selectedTab !== FACTION.NPC && <label><input type="checkbox" checked={showGenerated}
           onChange={event => setShowGenerated(event.target.checked)} />{text.catalog.showGenerated}</label>}
       </div>
       <FilterTabs label={text.catalog.faction} options={tabs} selected={selectedTab} onSelect={id => { dismiss(); setSelectedTab(id) }} />

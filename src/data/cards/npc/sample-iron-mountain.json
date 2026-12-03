@@ -1,6 +1,6 @@
 {
   "id": "sample-iron-mountain",
-  "faction": "principia",
+  "faction": "npc",
   "type": "unit",
   "cost": 6,
   "attack": 4,

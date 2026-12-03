@@ -3,10 +3,9 @@ import { CENTERED_ART } from '../../constants/artwork.ts'
 import { TRIGGER } from '../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
-import { FACTION_ORDER } from '../../constants/factions.ts'
+import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
 import type { CardSource, CatalogSource, HeroSource } from '../../data/developmentCatalog.ts'
-import { DRAFT_CARD_FACTIONS } from '../../data/workshop/cardDraft.ts'
 import { EFFECT_SPECS, RULE_PARAM } from '../../data/workshop/effects/effectRules.ts'
 import type { CardEffect } from '../../game/cards/definition.ts'
 import { appendPassiveAbilities, renderRuleText, resolveAbilityText } from '../../locales/abilityTemplate.ts'
@@ -86,7 +85,7 @@ function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
       <CardArtworkField artwork={art || undefined} frame={artFrame} name={copy.name} text={text}
         onChange={art => update({ artUrl: art.url, artCrop: { ...art.crop, origin: { x: art.crop.x, y: art.crop.y } } })} />
       <label>{labels.cardName}<input value={copy.name} onChange={event => onChange({ ...source, copy: { ...copy, name: event.currentTarget.value } })} /></label>
-      <FactionField value={definition.faction} factions={DRAFT_CARD_FACTIONS} text={text} onChange={faction => update({ faction })} />
+      <FactionField value={definition.faction} factions={OFFICIAL_CARD_FACTIONS} text={text} onChange={faction => update({ faction })} />
       <NumField label={labels.mana} value={definition.cost} min={CARD_DRAFT_LIMITS.MIN_COST} onChange={cost => update({ cost })} />
       {unit && <>
         <NumField label={text.cardFrame.attack} value={definition.attack!} min={CARD_DRAFT_LIMITS.MIN_ATTACK} onChange={attack => update({ attack })} />

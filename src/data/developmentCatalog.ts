@@ -1,7 +1,7 @@
 import { CARD_TYPES } from '../constants/cards/definition.ts'
 import { EFFECT } from '../constants/cards/effects.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
-import { FACTION, FACTION_ORDER } from '../constants/factions.ts'
+import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
@@ -25,7 +25,7 @@ const CATALOG_ID = /^[a-z0-9][a-z0-9-]{0,95}$/
 const ID_SUFFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const TYPES = new Set<string>(Object.values(CARD_TYPES))
 const EFFECTS = new Set<string>(Object.values(EFFECT))
-const CARD_FACTIONS = new Set([...FACTION_ORDER, FACTION.SYSTEM])
+const CARD_FACTIONS = new Set(OFFICIAL_CARD_FACTIONS)
 const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId'])
 const CARD_REFERENCE_LIST = 'cardIds'
 
