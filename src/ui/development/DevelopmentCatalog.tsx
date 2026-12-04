@@ -10,6 +10,7 @@ import { CardWorkshopDialog } from '../workshop/CardWorkshopDialog.tsx'
 import { HeroWorkshop } from '../workshop/HeroWorkshop.tsx'
 import { useWorkshopDraft } from '../workshop/useWorkshopDraft.ts'
 import { CatalogFields } from './CatalogFields.tsx'
+import { DevelopmentCardPicker } from './DevelopmentCardPicker.tsx'
 import { loadCatalog, saveCatalog } from './catalogRequests.ts'
 import '../workshop/card-workshop.css'
 import './development.css'
@@ -44,6 +45,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
   const labels = text.development
   const [catalog, setCatalog] = useState<Catalog>()
   const [creating, setCreating] = useState(false)
+  const [pickingCard, setPickingCard] = useState(false)
   const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
@@ -85,6 +87,18 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
 
     return () => request.abort()
   }, [text, cardEditor, open])
+
+  function selectEntry(id: string) {
+    const entry = entries.find(item => item.definition.id === id)
+
+    if (!entry || id === draft?.entry.definition.id) return
+
+    navigate(() => {
+      rememberEntry(id)
+      open(createDraft(entry))
+      setNotice('')
+    })
+  }
 
   async function store(source: CatalogSource, revision: string | null) {
     rememberEntry(source.definition.id)
@@ -147,20 +161,12 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
         <button className="menu-button" type="button" disabled={!catalog} onClick={() => navigate(() => setCreating(true))}>
           {cardEditor ? text.workshop.addCard : text.workshop.addHero}
         </button>
+        {cardEditor && <button className="menu-button" type="button" aria-haspopup="dialog" disabled={!catalog}
+          onClick={() => setPickingCard(true)}>{labels.pickCardFromCatalog}</button>}
         <aside className="card-workshop__sidebar">
           <input type="search" aria-label={labels.searchEntry} placeholder={labels.searchEntry} value={query} onChange={event => setQuery(event.currentTarget.value)} />
           <div className="card-workshop__card-list">
-            <CardList rows={rows} label={heading} text={text} selectedId={draft?.entry.definition.id} onSelect={id => {
-              const entry = entries.find(item => item.definition.id === id)
-
-              if (!entry || id === draft?.entry.definition.id) return
-
-              navigate(() => {
-                rememberEntry(id)
-                open(createDraft(entry))
-                setNotice('')
-              })
-            }} />
+            <CardList rows={rows} label={heading} text={text} selectedId={draft?.entry.definition.id} onSelect={selectEntry} />
           </div>
         </aside>
         {notice && <p role="status">{notice}</p>}
@@ -179,6 +185,11 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
         </div>
       </section> : <p className="card-workshop__empty">{catalog ? labels.selectEntry : notice || labels.loading}</p>}
     </div>
+    {cardEditor && pickingCard && catalog && <DevelopmentCardPicker entries={catalog.cards} text={text}
+      onClose={() => setPickingCard(false)} onPick={id => {
+        setPickingCard(false)
+        selectEntry(id)
+      }} />}
     {pendingNavigation && <CardWorkshopDialog title={labels.unsaved} message={notice} onCancel={() => { if (!saving) cancelNavigation() }}>
       <button className="menu-button" type="button" disabled={saving || !canSave} onClick={() => confirmNavigation(save)}>{labels.save}</button>
       <button className="menu-button" type="button" disabled={saving} onClick={() => confirmNavigation()}>{text.workshop.discard}</button>

@@ -18,8 +18,9 @@ const WORKSHOP_TAB = 'workshop'
 type CardLibraryProps = {
   cards: CardDefinition[]
   text: GameText
-  workshopCardIds: ReadonlySet<string>
+  workshopCardIds?: ReadonlySet<string>
   workshopLoadFailed?: boolean
+  showGeneratedFilter?: boolean
 } & (
   | { onPick: (card: CardDefinition) => void; cardCounts?: ReadonlyMap<string, number>; renderDetails?: never }
   | { renderDetails: (card: CardDefinition) => ReactNode; onPick?: never; cardCounts?: never }
@@ -41,7 +42,8 @@ function cardSearchText(card: CardDefinition, text: GameText) {
   return fields.filter((field): field is string => Boolean(field)).map(normalizeSearch).join('\n')
 }
 
-export function CardLibrary({ cards, text, onPick, cardCounts, renderDetails, workshopCardIds, workshopLoadFailed }: CardLibraryProps) {
+export function CardLibrary({ cards, text, onPick, cardCounts, renderDetails, workshopCardIds, workshopLoadFailed,
+  showGeneratedFilter = Boolean(renderDetails) }: CardLibraryProps) {
   const [selectedTab, setSelectedTab] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [selectedTypes, setSelectedTypes] = useState(() => new Set<CardDefinition['type']>(FILTER_CARD_TYPES))
@@ -58,7 +60,7 @@ export function CardLibrary({ cards, text, onPick, cardCounts, renderDetails, wo
       if (!selectedTypes.has(card.type) || !searchText.includes(search)) return false
       if (card.faction === FACTION.NPC) return selectedTab === FACTION.NPC
       if (!showGenerated && card.collectible === false) return false
-      if (selectedTab === WORKSHOP_TAB) return workshopCardIds.has(card.id)
+      if (selectedTab === WORKSHOP_TAB) return workshopCardIds?.has(card.id)
 
       return selectedTab === null || card.faction === selectedTab
     })
@@ -68,7 +70,7 @@ export function CardLibrary({ cards, text, onPick, cardCounts, renderDetails, wo
   const tabs = [
     { id: null, name: text.catalog.all },
     ...Object.entries(text.catalog.factions).filter(([id]) => factions.has(id)).map(([id, name]) => ({ id, name })),
-    { id: WORKSHOP_TAB, name: text.title.workshop },
+    ...(workshopCardIds ? [{ id: WORKSHOP_TAB, name: text.title.workshop }] : []),
   ]
 
   useLayoutEffect(() => {
@@ -101,8 +103,8 @@ export function CardLibrary({ cards, text, onPick, cardCounts, renderDetails, wo
             </label>
           ))}
         </div>
-        {renderDetails && selectedTab !== FACTION.NPC && <label><input type="checkbox" checked={showGenerated}
-          onChange={event => setShowGenerated(event.target.checked)} />{text.catalog.showGenerated}</label>}
+        {showGeneratedFilter && selectedTab !== FACTION.NPC && <label><input type="checkbox" checked={showGenerated}
+          onChange={event => { dismiss(); setShowGenerated(event.currentTarget.checked) }} />{text.catalog.showGenerated}</label>}
       </div>
       <FilterTabs label={text.catalog.faction} options={tabs} selected={selectedTab} onSelect={id => { dismiss(); setSelectedTab(id) }} />
       <div className={renderDetails ? 'catalog-body' : 'catalog-body catalog-body--list'}>

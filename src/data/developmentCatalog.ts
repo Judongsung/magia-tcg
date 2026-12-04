@@ -1,5 +1,5 @@
 import { CARD_TYPES } from '../constants/cards/definition.ts'
-import { EFFECT, EFFECT_SIDE } from '../constants/cards/effects.ts'
+import { CONDITION, EFFECT, EFFECT_SIDE } from '../constants/cards/effects.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
@@ -25,6 +25,7 @@ const CATALOG_ID = /^[a-z0-9][a-z0-9-]{0,95}$/
 const ID_SUFFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const TYPES = new Set<string>(Object.values(CARD_TYPES))
 const EFFECTS = new Set<string>(Object.values(EFFECT))
+const CONDITIONS = new Set<string>(Object.values(CONDITION))
 const CARD_FACTIONS = new Set(OFFICIAL_CARD_FACTIONS)
 const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId', 'nextProjectId'])
 const CARD_REFERENCE_LIST = 'cardIds'
@@ -37,15 +38,23 @@ function isWholeNumber(value: unknown, minimum: number) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum
 }
 
+function validConditionRows(value: unknown): boolean {
+  return value === undefined || (Array.isArray(value) && value.every(condition =>
+    isRecord(condition) && typeof condition.type === 'string' && CONDITIONS.has(condition.type)
+    && (condition.min === undefined || isWholeNumber(condition.min, 0))
+    && (condition.max === undefined || isWholeNumber(condition.max, 0))
+    && (condition.filter === undefined || isRecord(condition.filter))))
+}
+
 function validEffects(value: unknown): boolean {
   return Array.isArray(value) && value.every(effect => {
-    if (!isRecord(effect) || typeof effect.type !== 'string' || !EFFECTS.has(effect.type)) return false
+    if (!isRecord(effect) || typeof effect.type !== 'string' || !EFFECTS.has(effect.type) || !validConditionRows(effect.conditions)) return false
 
     const nested = effect.type === EFFECT.SCHEDULE_TURN_START || effect.type === EFFECT.REACT_TO_CARDS_THIS_TURN
 
     return (nested ? Array.isArray(effect.effects) && effect.effects.length > 0 && validEffects(effect.effects)
       : effect.effects === undefined) && [effect.options, effect.branches].every(group => group === undefined || (Array.isArray(group)
-      && group.every(entry => isRecord(entry) && validEffects(entry.effects))))
+      && group.every(entry => isRecord(entry) && validConditionRows(entry.conditions) && validEffects(entry.effects))))
   })
 }
 
@@ -66,6 +75,9 @@ function validCardShape(definition: Record<string, unknown>, copy: Record<string
     && (definition.type !== CARD_TYPES.EQUIPMENT || (isRecord(definition.equip) && typeof definition.equip.target === 'string'))
     && (definition.type !== CARD_TYPES.PROJECT || (validProject(definition.project) && isRecord(copy.project) && typeof copy.project.name === 'string'))
     && (definition.collectible === undefined || typeof definition.collectible === 'boolean')
+    && validConditionRows(definition.conditions) && validConditionRows(definition.admissionConditions)
+    && (definition.auras === undefined || Array.isArray(definition.auras)
+      && definition.auras.every(aura => isRecord(aura) && validConditionRows(aura.conditions)))
     && validEffects(definition.effects) && typeof copy.text === 'string'
 }
 

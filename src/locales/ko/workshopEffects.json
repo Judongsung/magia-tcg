@@ -22,6 +22,8 @@
   "compare": "비교",
   "atLeast": "이상",
   "below": "미만",
+  "withinRange": "범위 안",
+  "outsideRange": "범위 밖",
   "addAbility": "+ 능력 추가",
   "activationCondition": "발동 조건",
   "alwaysActive": "이 하수인이 전장에 있는 동안 항상",

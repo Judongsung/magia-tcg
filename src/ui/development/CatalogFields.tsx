@@ -1,13 +1,10 @@
 import { useRef } from 'react'
 import { CENTERED_ART } from '../../constants/artwork.ts'
-import { TRIGGER } from '../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
 import type { CardSource, CatalogSource, HeroSource } from '../../data/developmentCatalog.ts'
-import { EFFECT_SPECS, RULE_PARAM } from '../../data/workshop/effects/effectSpecs.ts'
-import type { CardEffect } from '../../game/cards/definition.ts'
 import { appendPassiveAbilities, renderRuleText, resolveAbilityText } from '../../locales/abilityTemplate.ts'
 import type { GameText } from '../../locales/types.ts'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
@@ -16,7 +13,10 @@ import { CardFrame } from '../shared/cards/CardFrame.tsx'
 import { CardArtworkField } from '../workshop/CardArtworkField.tsx'
 import { CardTagFields } from '../workshop/CardTagFields.tsx'
 import { HeroDialogueFields } from '../workshop/HeroDialogueFields.tsx'
-import { RuleParameters } from '../workshop/effects/RuleParameters.tsx'
+import { CatalogConditionFields } from './CatalogConditionFields.tsx'
+import { EditableEffects } from './CatalogEffectFields.tsx'
+
+const ADMISSION_KEYWORD = 'admission'
 
 interface FieldsProps<T extends CatalogSource> {
   source: T
@@ -36,31 +36,6 @@ function FactionField({ value, factions, text, onChange }: { value: string; fact
   return <label>{text.catalog.faction}<select value={value} onChange={event => onChange(event.currentTarget.value)}>
     {factions.map(faction => <option key={faction} value={faction}>{text.catalog.factions[faction]}</option>)}
   </select></label>
-}
-
-function EditableEffects({ effects, cardType, text, onChange }: {
-  effects: CardEffect[]; cardType: CardSource['definition']['type']; text: GameText; onChange: (effects: CardEffect[]) => void
-}) {
-  const rows = effects.map((rule, index) => ({ rule, index })).filter(({ rule }) => {
-    if (!rule || !Object.hasOwn(EFFECT_SPECS, rule.type) || rule.options || rule.branches) return false
-
-    const params = EFFECT_SPECS[rule.type].params ?? []
-
-    return !params.includes(RULE_PARAM.OPTIONS) && !params.includes(RULE_PARAM.BRANCHES)
-  })
-
-  if (!rows.length) return null
-
-  return <fieldset className="card-workshop__wide workshop-conditions">
-    <legend>{text.workshopEffects.effect}</legend>
-    {rows.map(({ rule, index }) => <details className="workshop-setting" key={index}>
-      <summary>{index + 1}. {text.workshopEffects.names[rule.type]}</summary>
-      <div className="workshop-setting__inputs">
-        <RuleParameters cardType={cardType} trigger={rule.trigger ?? TRIGGER.PLAY} rule={rule} text={text}
-          onChange={changes => onChange(effects.map((item, position) => position === index ? { ...item, ...changes } : item))} />
-      </div>
-    </details>)}
-  </fieldset>
 }
 
 function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
@@ -96,7 +71,19 @@ function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
         {labels.generatedOnlyCard}
       </label>
       <CardTagFields unit={unit} tags={definition.tags} text={text} onChange={tags => update({ tags })} />
-      {Array.isArray(definition.effects) && <EditableEffects effects={definition.effects} cardType={definition.type}
+      <div className="card-workshop__wide">
+        <CatalogConditionFields label={text.workshopEffects.useCondition} conditions={definition.conditions} text={text}
+          onChange={conditions => update({ conditions })} />
+      </div>
+      {unit && (definition.admissionConditions?.length || definition.tags.includes(ADMISSION_KEYWORD)) ? <div className="card-workshop__wide">
+        <CatalogConditionFields label={text.keywords[ADMISSION_KEYWORD].name} conditions={definition.admissionConditions} text={text}
+          onChange={admissionConditions => update({ admissionConditions })} />
+      </div> : null}
+      {definition.auras?.map((aura, index) => <div className="card-workshop__wide" key={index}>
+        <CatalogConditionFields label={`${index + 1}. ${text.development.auraCondition}`} conditions={aura.conditions} text={text}
+          onChange={conditions => update({ auras: definition.auras?.map(item => item === aura ? { ...item, conditions } : item) })} />
+      </div>)}
+      {Array.isArray(definition.effects) && <EditableEffects effects={definition.effects} cardType={definition.type} editConditions
         text={text} onChange={effects => update({ effects })} />}
     </div>
   </>

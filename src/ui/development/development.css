@@ -3,4 +3,4 @@
 .development-catalog__source summary { cursor: pointer; }
 .development-catalog__source label { margin-top: .6rem; }
 .development-catalog__source textarea { font-family: monospace; tab-size: 2; }
-.development-catalog input[type='search'] { width: 100%; min-width: 0; font: inherit; }
+.development-catalog .card-workshop__sidebar input[type='search'] { width: 100%; min-width: 0; font: inherit; }

@@ -1,5 +1,5 @@
 import { effectOwner } from '../players.ts'
-import { CONDITION } from '../../../constants/cards/effects.ts'
+import { CONDITION, DEFAULT_CONDITION_MINIMUM } from '../../../constants/cards/effects.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { findHero } from '../../../data/heroes/index.ts'
@@ -61,7 +61,7 @@ export function conditionsMet(state: BattleState, owner: PlayerIndex, conditions
   return conditions.every(condition => {
     const player = state.players[effectOwner(owner, condition.side)]
     const value = conditionValue(player, condition)
-    const matches = value >= (condition.min ?? 1) && (condition.max === undefined || value <= condition.max)
+    const matches = value >= (condition.min ?? DEFAULT_CONDITION_MINIMUM) && (condition.max === undefined || value <= condition.max)
 
     return condition.not ? !matches : matches
   })

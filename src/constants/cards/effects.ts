@@ -99,6 +99,7 @@ export const ROOT_EFFECT_PATH = 'effects'
 export const EQUIPMENT_HOST_KEY = 'host'
 export const STOP_SELECTION = 'stop'
 
+export const DEFAULT_CONDITION_MINIMUM = 1
 export const CONDITION = {
   UNIT_COUNT: 'unitCount',
   HAND_CARD: 'handCard',

@@ -2,7 +2,7 @@ import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
-import { CARD_ZONE, CONDITION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, CONDITION, DEFAULT_CONDITION_MINIMUM, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
 import type { CardCondition, CardEffect } from '../../../game/cards/definition.ts'
 import { newValueModifier } from '../../../game/cards/valueModifier.ts'
 import { officialCards } from '../../cards/index.ts'
@@ -67,7 +67,7 @@ export function newOption() {
 }
 
 export function newCondition(type: string = CONDITION.UNIT_COUNT): DraftCondition {
-  return { type, side: EFFECT_SIDE.FRIENDLY, min: 1, ...(type === CONDITION.GAME_STAT && { stat: STAT.TURN_ATTACKS }),
+  return { type, side: EFFECT_SIDE.FRIENDLY, min: DEFAULT_CONDITION_MINIMUM, ...(type === CONDITION.GAME_STAT && { stat: STAT.TURN_ATTACKS }),
     ...(type === CONDITION.HERO_STATUS && { status: STATUS.TECHNOLOGY }),
     ...(type === CONDITION.PROJECT_STARTED && { cardId: officialCards.find(card => card.project)!.id }),
     ...(type === CONDITION.PLAYER_FACTION && { faction: FACTION_ORDER[0] }) }

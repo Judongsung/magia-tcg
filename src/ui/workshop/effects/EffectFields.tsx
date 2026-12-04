@@ -7,7 +7,7 @@ import { BOARD_EVENTS, boardEventFor, isBoardEvent } from '../../../constants/ba
 import { createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility } from '../../../data/workshop/effects/abilities.ts'
 import { DRAFT_CARD_TYPES } from '../../../data/workshop/cardDraft.ts'
 import { RuleParameters } from './RuleParameters.tsx'
-import { CONDITION, EFFECT, EFFECT_SIDE, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
+import { CONDITION, DEFAULT_CONDITION_MINIMUM, EFFECT, EFFECT_SIDE, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { WorkshopCardReferences } from './cardReferences.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
@@ -90,9 +90,10 @@ function toggleSetting<T>(opened: Set<T>, id: T) {
   return next
 }
 
-export function ConditionFields({ label, conditions = [], previews, text, onChange }: {
-  label: string; conditions?: DraftCondition[]; previews: DescriptionPreview[]
+export function ConditionFields({ label, conditions = [], previews, text, onChange, renderExtraFields }: {
+  label: string; conditions?: DraftCondition[]; previews?: DescriptionPreview[]
   text: GameText; onChange: (conditions: DraftCondition[]) => void
+  renderExtraFields?: (condition: DraftCondition, onChange: (condition: DraftCondition) => void) => ReactNode
 }) {
   const labels = text.workshopEffects
   const [opened, setOpened] = useState<Set<number>>(() => new Set())
@@ -116,13 +117,13 @@ export function ConditionFields({ label, conditions = [], previews, text, onChan
 
   return <fieldset className="workshop-conditions"><legend>{label}</legend>
     {conditions.map((condition, index) => <SettingPanel key={index}
-      title={labels.conditions[condition.type]} open={opened.has(index)} invalid={Boolean(previews[index].error)}
+      title={labels.conditions[condition.type]} open={opened.has(index)} invalid={Boolean(previews?.[index]?.error)}
       onToggle={() => setOpened(previous => toggleSetting(previous, index))}
       onRemove={() => remove(index)} removeLabel={labels.removeCondition}>
       <div className="workshop-setting__inputs">
         <SelectField label={label} value={condition.type} options={WORKSHOP_CONDITIONS} names={labels.conditions}
           onChange={type => change(index, { ...newCondition(type), side: condition.side, min: condition.min, template: condition.template })} />
-        <SelectField label={labels.side} value={condition.side} options={Object.values(EFFECT_SIDE)} names={labels.sides}
+        <SelectField label={labels.side} value={condition.side ?? EFFECT_SIDE.FRIENDLY} options={Object.values(EFFECT_SIDE)} names={labels.sides}
           onChange={side => change(index, { ...condition, side })} />
         {(condition.type === CONDITION.UNIT_COUNT || condition.type === CONDITION.HAND_CARD) && <SelectField label={labels.params.filterTag}
           value={condition.filter?.tag ?? ''} options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': labels.any }}
@@ -140,18 +141,21 @@ export function ConditionFields({ label, conditions = [], previews, text, onChan
         </select></label>}
         <label>{labels.compare}<select value={Number(Boolean(condition.not))}
           onChange={event => change(index, { ...condition, not: Boolean(Number(event.currentTarget.value)) })}>
-          <option value={0}>{labels.atLeast}</option><option value={1}>{labels.below}</option>
+          <option value={0}>{condition.max === undefined ? labels.atLeast : labels.withinRange}</option>
+          <option value={1}>{condition.max === undefined ? labels.below : labels.outsideRange}</option>
         </select></label>
-        <label>{labels.minimum}<input type="number" min={1} max={Number.MAX_SAFE_INTEGER} value={condition.min}
+        <label>{labels.minimum}<input type="number" min={DEFAULT_CONDITION_MINIMUM} max={condition.max ?? Number.MAX_SAFE_INTEGER}
+          value={condition.min ?? DEFAULT_CONDITION_MINIMUM}
           onChange={event => {
-            const value = Math.trunc(event.currentTarget.valueAsNumber) || 1
+            const value = Math.trunc(event.currentTarget.valueAsNumber) || DEFAULT_CONDITION_MINIMUM
 
-            change(index, { ...condition, min: Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, value)) })
+            change(index, { ...condition, min: Math.min(condition.max ?? Number.MAX_SAFE_INTEGER, Math.max(DEFAULT_CONDITION_MINIMUM, value)) })
           }} /></label>
+        {renderExtraFields?.(condition, next => change(index, next))}
       </div>
-      <DescriptionField label={labels.conditionDescription} source={conditionTemplate(condition, text)}
+      {previews?.[index] && <DescriptionField label={labels.conditionDescription} source={conditionTemplate(condition, text)}
         edited={condition.template !== undefined} preview={previews[index]} text={text}
-        onChange={template => change(index, { ...condition, template })} />
+        onChange={template => change(index, { ...condition, template })} />}
     </SettingPanel>)}
     <button type="button" onClick={add}>{labels.addCondition}</button>
   </fieldset>

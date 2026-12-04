@@ -34,7 +34,10 @@ export interface GameText {
     allOpponentDecks: string; editRoles: string; save: string; saved: string; loading: string; loadError: string
     saveError: string; conflict: string; invalid: string; noRoles: string; requiredSize: string; minimumSize: string
     presetDifficulty: string; encounterDifficulty: string; previewLimit: string; bossNeedsHellfire: string
-    editCards: string; editHeroes: string; editNpc: string; backup: string; backingUp: string; backupSaved: string; backupError: string
+    editCards: string; pickCardFromCatalog: string; editHeroes: string; editNpc: string; backup: string
+    auraCondition: string; conditionMaximum: string; conditionDamaged: string; conditionEquipped: string
+    conditionConnected: string; conditionYes: string; conditionNo: string
+    backingUp: string; backupSaved: string; backupError: string
     catalogLoadError: string; catalogInvalid: string; definitionJson: string; translationJson: string; editSource: string
     unsaved: string; selectEntry: string; opponentOnly: string; invalidJson: string; searchEntry: string; missingStartingDeck: string
     simulation: {
@@ -51,7 +54,7 @@ export interface GameText {
   }
   workshopEffects: {
     activationCondition: string; alwaysActive: string; playedTypeCondition: string
-    stat: string; compare: string; atLeast: string; below: string
+    stat: string; compare: string; atLeast: string; below: string; withinRange: string; outsideRange: string
     addAbility: string; kinds: Record<string, string>; unitOnly: string; amount: string
     values: Record<string, string>
     continuousEffects: Record<ContinuousEffect, NamedText>; exileText: string
