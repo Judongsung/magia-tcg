@@ -13,8 +13,16 @@
   "tutorial": "튜토리얼",
   "encyclopedia": "백과사전",
   "settings": "설정",
+  "language": "언어",
   "workshop": "해리의 바다",
   "development": "개발자 도구",
   "largeText": "글자 크게 보기",
+  "opponentPlaySpeed": "상대 행동 표시 속도",
+  "opponentPlaySpeeds": {
+    "fast": "빠르게",
+    "normal": "보통",
+    "slow": "느리게"
+  },
+  "settingsSaveError": "설정을 저장할 수 없습니다.",
   "back": "타이틀로 돌아가기"
 }

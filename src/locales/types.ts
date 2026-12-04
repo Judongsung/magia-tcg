@@ -1,6 +1,7 @@
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { DeckDefinition, DeckIssue } from '../game/decks/definition.ts'
 import type { RestReward } from '../game/adventure/rewards.ts'
+import type { OpponentPlaySpeed } from '../constants/battle/presentation.ts'
 
 import type { ContinuousEffect } from '../constants/workshop.ts'
 
@@ -108,9 +109,13 @@ export interface GameText {
     tutorial: string
     encyclopedia: string
     settings: string
+    language: string
     workshop: string
     development: string
     largeText: string
+    opponentPlaySpeed: string
+    opponentPlaySpeeds: Record<OpponentPlaySpeed, string>
+    settingsSaveError: string
     back: string
   }
   workshop: {

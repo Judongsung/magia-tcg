@@ -5,6 +5,7 @@ import { SAMPLE_SCENE, type SampleScene } from './constants/battle/samples.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from './constants/workshop.ts'
 import { DEVELOPMENT_HISTORY } from './constants/development.ts'
 import { loadAdventureSave, writeAdventureSave, type AdventureCheckpoint } from './data/adventure/save.ts'
+import { loadLanguage, saveLanguage } from './data/settings/language.ts'
 import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
 import { registerBattleCards } from './data/cards/index.ts'
 import type { IncludedWorkshopCards } from './data/workshop/includedCards.ts'
@@ -24,8 +25,8 @@ const WorkshopScreen = lazy(() => import('./ui/workshop/WorkshopScreen.tsx'))
 const DevelopmentCatalog = import.meta.env.DEV ? lazy(() => import('./ui/development/DevelopmentCatalog.tsx')) : null
 const BattleScreen = lazy(() => import('./ui/battle/BattleScreen.tsx').then(module => ({ default: module.BattleScreen })))
 const AdventureScreen = lazy(() => import('./ui/adventure/AdventureScreen.tsx'))
-const baseText = getGameText(document.documentElement.lang)
-const initialText = withWorkshopHeroes(baseText)
+const initialLanguage = loadLanguage()
+const initialText = withWorkshopHeroes(getGameText(initialLanguage))
 
 const SAMPLE_QUERY_KEY = 'sample'
 const WORKSHOP_MENU = 'menu'
@@ -35,8 +36,11 @@ type BattleSession =
   | { mode: typeof CHALLENGE_MODE; challenge: ReturnType<typeof prepareChallenge>; text: GameText; unregisterCards: () => void }
   | { mode: typeof SESSION_MODE.SAMPLE; scene: SampleScene }
 
+document.documentElement.lang = initialLanguage
+document.title = initialText.title.name
+
 export default function App() {
-  const [text, setText] = useState(initialText)
+  const [{ language, text }, setLocalization] = useState({ language: initialLanguage, text: initialText })
   const [adventuring, setAdventuring] = useState(false)
   const [adventureSave, setAdventureSave] = useState(() => ({ ...loadAdventureSave(), saveFailed: false }))
   const adventureToken = useRef(adventureSave.token)
@@ -102,8 +106,17 @@ export default function App() {
   }
 
   function leaveWorkshop(next: typeof WORKSHOP_MENU | null) {
-    setText(withWorkshopHeroes(baseText))
+    setLocalization({ language, text: withWorkshopHeroes(getGameText(language)) })
     setWorkshop(next)
+  }
+
+  function changeLanguage(next: string) {
+    const base = getGameText(next)
+
+    saveLanguage(next)
+    document.documentElement.lang = next
+    document.title = base.title.name
+    setLocalization({ language: next, text: withWorkshopHeroes(base) })
   }
 
   function openDevelopment(editor: WorkshopEditor | null, closeMenu = false) {
@@ -159,7 +172,8 @@ export default function App() {
     </Suspense>
   }
 
-  return <TitleScreen locale={text} onAdventure={() => setAdventuring(true)} onStart={startFreeBattle} onChallenge={startChallenge}
+  return <TitleScreen locale={text} language={language} onLanguageChange={changeLanguage}
+    onAdventure={() => setAdventuring(true)} onStart={startFreeBattle} onChallenge={startChallenge}
     hasAdventureSave={Boolean(adventureSave.checkpoint)} adventureNotice={adventureNotice} onRestartAdventure={restartAdventure}
     openWorkshopMenu={workshop === WORKSHOP_MENU} onWorkshop={setWorkshop}
     onDevelopment={openDevelopment}

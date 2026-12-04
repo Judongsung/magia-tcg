@@ -11,6 +11,7 @@ import { TitleMenu } from './TitleMenu.tsx'
 import { TitlePanel } from './TitlePanel.tsx'
 import type { TitleMenuItem } from './types.ts'
 import { Encyclopedia } from '../collection/Encyclopedia.tsx'
+import { SettingsPanel } from '../settings/SettingsPanel.tsx'
 import { AssetImage } from '../shared/artwork/AssetImage.tsx'
 import { TutorialMenu } from '../tutorial/TutorialMenu.tsx'
 import './title.css'
@@ -42,6 +43,8 @@ function pickBackground() {
 
 interface TitleScreenProps {
   locale: GameText
+  language: string
+  onLanguageChange: (language: string) => void
   onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
   onChallenge: (challenge: ReturnType<typeof prepareChallenge>, cards: IncludedWorkshopCards) => void
   onAdventure: () => void
@@ -59,7 +62,7 @@ type TutorialView =
   | { chapter?: never; completed?: TutorialChapter }
 
 export function TitleScreen({
-  locale, onAdventure, hasAdventureSave, adventureNotice, onRestartAdventure, onStart, onChallenge,
+  locale, language, onLanguageChange, onAdventure, hasAdventureSave, adventureNotice, onRestartAdventure, onStart, onChallenge,
   openWorkshopMenu, onWorkshop, onCloseWorkshopMenu, onDevelopment,
 }: TitleScreenProps) {
   const text = locale.title
@@ -174,16 +177,7 @@ export function TitleScreen({
           <form method="dialog"><button className="menu-button">{text.back}</button></form>
         </div>
       </TitlePanel>
-      <TitlePanel aria-labelledby="heading-settings" ref={element => { panels.current.settings = element }}>
-        <h2 id="heading-settings">{text.settings}</h2>
-        <label className="size-setting">
-          <input type="checkbox" onChange={event => {
-            document.documentElement.classList.toggle('large-text', event.currentTarget.checked)
-          }} />
-          {text.largeText}
-        </label>
-        <form method="dialog"><button className="menu-button">{text.back}</button></form>
-      </TitlePanel>
+      <SettingsPanel text={text} language={language} onLanguageChange={onLanguageChange} ref={element => { panels.current.settings = element }} />
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
       {DevelopmentMenu && OpponentDeckBrowser && <TitlePanel className={developmentView === DEVELOPMENT_VIEW.NPC ? 'opponent-decks-panel' : undefined}
         aria-labelledby="heading-development" onClose={() => openDevelopment(null)} ref={element => { panels.current.development = element }}>

@@ -7,9 +7,10 @@ import type { SoundCue } from '../../../audio/soundCues.ts'
 import type { BattleState } from '../../../game/battle/types.ts'
 import type { BattleResolution } from './battleResolution.ts'
 import { BATTLE_MOTION_MS } from '../../../constants/battle/input.ts'
+import { OPPONENT_PLAY_HOLD_MS } from '../../../constants/battle/presentation.ts'
+import { loadOpponentPlaySpeed } from '../../../data/battle/presentationSettings.ts'
 import { battleMotion } from './battleMotion.ts'
 
-const OPPONENT_PLAY_HOLD_MS = 2000
 const BATTLE_MOTION_PAUSE_MS = 160
 const CUE_SPACING_SECONDS = 0.065
 const ATTACK_CONTACT_SECONDS = BATTLE_MOTION_MS * 0.42 / 1000
@@ -30,6 +31,7 @@ interface Transition {
 
 export function useBattlePresentation(createInitial: () => BattleState, onPresented?: (next: BattleState) => void) {
   const [sounds] = useState(() => new SoundEffects())
+  const [opponentPlaySpeed] = useState(loadOpponentPlaySpeed)
   const [state, setState] = useState(createInitial)
   const [transition, setTransition] = useState<Transition | null>(null)
 
@@ -104,11 +106,12 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
   useEffect(() => {
     if (!transition) return
 
-    const duration = transition.pause ? BATTLE_MOTION_PAUSE_MS : transition.plays.length ? OPPONENT_PLAY_HOLD_MS : BATTLE_MOTION_MS
+    const duration = transition.pause ? BATTLE_MOTION_PAUSE_MS
+      : transition.plays.length ? OPPONENT_PLAY_HOLD_MS[opponentPlaySpeed] : BATTLE_MOTION_MS
     const timer = window.setTimeout(() => advance(transition), duration)
 
     return () => window.clearTimeout(timer)
-  }, [transition])
+  }, [transition, opponentPlaySpeed])
 
   function present({ next, checkpoints }: BattleResolution) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
