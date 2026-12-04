@@ -11,6 +11,7 @@ import { draw } from './draw.ts'
 import { drawToHandLimit } from './drawToHandLimit.ts'
 import { gainEmptyManaCrystal } from './gainEmptyManaCrystal.ts'
 import { changeMana } from './changeMana.ts'
+import { castSourceFromHand } from './castSourceFromHand.ts'
 import { heal } from './heal.ts'
 import { repair } from './repair.ts'
 import { requestVictory } from './requestVictory.ts'
@@ -62,6 +63,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.REPAIR]: repair,
   [EFFECT.BUFF]: buff,
   [EFFECT.DRAW]: draw,
+  [EFFECT.CAST_SOURCE_FROM_HAND]: castSourceFromHand,
   [EFFECT.DRAW_TO_HAND_LIMIT]: drawToHandLimit,
   [EFFECT.GAIN_EMPTY_MANA_CRYSTAL]: gainEmptyManaCrystal,
   [EFFECT.CHOOSE_ONE]: chooseOne,

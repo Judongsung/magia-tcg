@@ -26,6 +26,7 @@ export const EFFECT = {
   REPAIR: 'repair',
   BUFF: 'buff',
   DRAW: 'draw',
+  CAST_SOURCE_FROM_HAND: 'castSourceFromHand',
   DRAW_TO_HAND_LIMIT: 'drawToHandLimit',
   GAIN_EMPTY_MANA_CRYSTAL: 'gainEmptyManaCrystal',
   CHOOSE_ONE: 'chooseOne',

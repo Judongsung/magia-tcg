@@ -6,6 +6,7 @@
     "openingHandSize": 0
   },
   "opponentHeroId": "sample-iron-mountain-hero",
+  "startingSide": "OPPONENT",
   "hiddenHealthOwner": "OPPONENT",
   "afterMulligan": {
     "hand": [{ "owner": "PLAYER", "cardId": "sample-time-freeze" }],

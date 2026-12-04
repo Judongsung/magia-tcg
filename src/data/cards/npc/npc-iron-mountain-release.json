@@ -7,6 +7,10 @@
   "tags": [],
   "effects": [
     {
+      "trigger": "onDraw",
+      "type": "castSourceFromHand"
+    },
+    {
       "trigger": "onPlay",
       "type": "gainEmptyManaCrystal",
       "amount": 9

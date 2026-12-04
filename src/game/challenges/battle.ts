@@ -25,10 +25,11 @@ export function challengeOpponentDeck(challenge: ChallengeDefinition) {
 
 export function prepareChallenge(challenge: ChallengeDefinition, playerDeck: BattleDeck) {
   const pair: BattleDecks = [playerDeck, challengeOpponentDeck(challenge)]
+  const startingPlayer = challenge.startingSide === undefined ? undefined : playerIndex(challenge.startingSide)
   const hiddenHealthOwner = challenge.hiddenHealthOwner === undefined ? undefined : playerIndex(challenge.hiddenHealthOwner)
 
   function createInitial(options?: BattleOptions) {
-    const state = createBattle(pair, { deferOpponentChoices: true, ...options })
+    const state = createBattle(pair, { deferOpponentChoices: true, ...options, startingPlayer: startingPlayer ?? options?.startingPlayer })
     const { afterMulligan, allowedVictorySources, costModifiers } = structuredClone(challenge)
 
     if (afterMulligan) {

@@ -29,6 +29,10 @@
       },
       "amount": 1,
       "shuffle": true
+    },
+    {
+      "trigger": "onDraw",
+      "type": "castSourceFromHand"
     }
   ],
   "artUrl": "assets/heroes/iron-mountain.png"

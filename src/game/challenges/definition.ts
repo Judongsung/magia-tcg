@@ -10,6 +10,7 @@ export interface ChallengeDefinition {
   opponentDeckId: string
   opponentDeckOverride?: { cards: DeckCardEntry[]; openingHandSize: number }
   opponentHeroId: string
+  startingSide?: ChallengeSide
   hiddenHealthOwner?: ChallengeSide
   afterMulligan?: OpeningCards<ChallengeSide>
   allowedVictorySources?: OwnedCard<ChallengeSide>[]
