@@ -1,7 +1,7 @@
 import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
-import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
 import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedRule, newOption, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectRules.ts'
 import { useContext } from 'react'
 import { WorkshopCardReferences } from './cardReferences.ts'
@@ -93,7 +93,7 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
     {params.includes(RULE_PARAM.SECONDARY) && select(labels.params.secondaryTarget, rule.secondaryTarget, availableTargets(SECONDARY_TARGETS, trigger, cardType).filter(id => specs[EFFECT.BUFF].targets.includes(id)), id => labels.targets[id],
       secondaryTarget => onChange({ secondaryTarget, secondaryTargetKey: secondaryTarget.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined }))}
     {spec.numbers.filter(field => !(rule.amountPerFriendlyUnit && field === EFFECT_FIELD.AMOUNT)).map(field => {
-      const minimum = numericMinimum(field)
+      const minimum = numericMinimum(field, rule.type)
 
       return <label key={field}>{labels.fields[field]}<input type="number" min={minimum} max={spec.maxCount} value={rule[field] ?? ''}
         onChange={event => {
@@ -103,6 +103,10 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
           onChange({ [field]: Math.min(maximum, Math.max(minimum ?? Number.MIN_SAFE_INTEGER, value)) })
         }} /></label>
     })}
+    {rule.effects && <div className="card-workshop__wide workshop-sub-effects">
+      <SubEffects cardType={cardType} trigger={TRIGGER.TURN_START} specs={specs} effects={rule.effects}
+        text={text} branch={false} onChange={effects => onChange({ effects })} />
+    </div>}
     {rule.options && <div className="card-workshop__wide workshop-sub-effects">
       {rule.options.map((option, index) => {
         const options = rule.options!

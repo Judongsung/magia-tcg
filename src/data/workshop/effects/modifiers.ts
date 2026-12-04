@@ -22,6 +22,7 @@ const move: Modifiers = { flags: [FLAG.RECOVER, FLAG.REPLACE, FLAG.AUTO_PLACE], 
 export const EFFECT_MODIFIERS: Record<string, Modifiers> = {
   [EFFECT.DAMAGE]: {},
   [EFFECT.CREATE_CARD]: create,
+  [EFFECT.CREATE_RANDOM_CARD]: { ...create, filter: true },
   [EFFECT.CREATE_CARD_IF_TARGET_SURVIVES]: create,
   [EFFECT.SUMMON]: { flags: [FLAG.BYPASS] },
   [EFFECT.REPAIR]: { numbers: [NUMBER.DRAW], filter: true },

@@ -63,7 +63,7 @@ function searchesForNamedUnique(effect: CardEffect): boolean {
 
   const branches = [...(effect.options ?? []), ...(effect.branches ?? [])]
 
-  return branches.some(branch => branch.effects.some(searchesForNamedUnique))
+  return Boolean(effect.effects?.some(searchesForNamedUnique)) || branches.some(branch => branch.effects.some(searchesForNamedUnique))
 }
 
 export const adventureRewardCards: readonly CardDefinition[] = officialCards.filter(card =>

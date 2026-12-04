@@ -19,7 +19,8 @@ export function challengeOpponentDeck(challenge: ChallengeDefinition) {
 
   if (!preset) throw new Error(`Unknown opponent deck for ${challenge.id}: ${challenge.opponentDeckId}`)
 
-  return { ...preset, id: challenge.id, heroId: challenge.opponentHeroId, strategyId: preset.strategyId ?? preset.id }
+  return { ...preset, ...challenge.opponentDeckOverride, id: challenge.id, heroId: challenge.opponentHeroId,
+    strategyId: preset.strategyId ?? preset.id }
 }
 
 export function prepareChallenge(challenge: ChallengeDefinition, playerDeck: BattleDeck) {

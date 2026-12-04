@@ -1,4 +1,5 @@
 import { createDraftLibrary } from './draftLibrary.ts'
+import { migrateManaEffects } from './effects/migrateManaEffects.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
@@ -44,7 +45,7 @@ function validHeroRule(rule: CardEffect): boolean {
 
   const nested = [...rule.options ?? [], ...rule.branches ?? []]
 
-  return nested.every(group => group.effects.every(validHeroRule))
+  return (rule.effects ?? []).every(validHeroRule) && nested.every(group => group.effects.every(validHeroRule))
 }
 
 export function validHero(value: unknown): value is HeroDraft {
@@ -63,11 +64,15 @@ export function validHero(value: unknown): value is HeroDraft {
     && hero.abilities.every(row => row.kind === ABILITY_KIND.CONTINUOUS || (row.kind === ABILITY_KIND.TRIGGERED && row.rule.trigger === TRIGGER.PLAY))
 }
 
-const library = createDraftLibrary(STORAGE_KEY, value => {
-  if (!validHero(value)) throw new Error('Invalid workshop hero')
+export function parseWorkshopHero(value: unknown): HeroDraft {
+  const hero = migrateManaEffects(value)
 
-  return value
-})
+  if (!validHero(hero)) throw new Error('Invalid workshop hero')
+
+  return hero
+}
+
+const library = createDraftLibrary(STORAGE_KEY, parseWorkshopHero)
 export const loadHeroDrafts = library.list
 
 export function saveHeroDraft(draft: HeroDraft) {

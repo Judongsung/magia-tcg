@@ -2,8 +2,8 @@ import { FACTION } from '../../constants/factions.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import { CARD_TYPES, DECK_CARD_TAGS } from '../../constants/cards/definition.ts'
 import type { CardDefinition } from '../cards/definition.ts'
-import { DECK_ISSUES, DECK_LIMITS, DECK_MODE } from '../../constants/decks.ts'
-import type { CardCountChange, DeckCardEntry, DeckIssue } from './definition.ts'
+import { DECK_FIELD, DECK_ISSUES, DECK_LIMITS, DECK_MODE } from '../../constants/decks.ts'
+import type { BattleDeck, CardCountChange, DeckCardEntry, DeckIssue } from './definition.ts'
 
 type DeckMode = (typeof DECK_MODE)[keyof typeof DECK_MODE]
 export const MINIMUM_ADVENTURE_DECK_SIZE = 2 * Math.max(BATTLE_RULES.FIRST_HAND, BATTLE_RULES.SECOND_HAND)
@@ -57,6 +57,23 @@ export function isAdventureBattleDeck(entries: DeckCardEntry[], faction: string,
   return Number.isSafeInteger(handBonus) && handBonus >= 0
     && deckIssue(entries, faction, cards, DECK_MODE.ADVENTURE) === null
     && deckSize(entries) >= MINIMUM_ADVENTURE_DECK_SIZE + 2 * handBonus
+}
+
+export function isBattleDeckReady(deck: BattleDeck, cards: ReadonlyMap<string, CardDefinition>, allowOpponentDeck = false) {
+  if (DECK_FIELD.MODE in deck) return isAdventureBattleDeck(deck.cards, deck.faction, cards, deck.openingHandBonus)
+
+  if (deck.openingHandSize !== undefined) {
+    const hand = deck.openingHandSize
+    const size = deckSize(deck.cards)
+
+    // A fixed encounter deck may contain generated cards. Reserve enough cards to redraw its opening hand.
+    return allowOpponentDeck && deck.systemOpponent === true && Number.isSafeInteger(hand) && hand >= 0 && hand <= BATTLE_RULES.HAND_LIMIT
+      && size >= Math.max(1, hand * 2) && size <= DECK_LIMITS[DECK_ISSUES.SIZE]
+      && deck.cards.every(row => Number.isSafeInteger(row.count) && row.count > 0 && cards.has(row.cardId))
+      && new Set(deck.cards.map(row => row.cardId)).size === deck.cards.length
+  }
+
+  return isCompleteDeck(deck.cards, deck.faction, cards, allowOpponentDeck && deck.systemOpponent ? DECK_MODE.OPPONENT : DECK_MODE.STANDARD)
 }
 
 export function changeCardCount(entries: DeckCardEntry[], cardId: string, delta: CardCountChange): DeckCardEntry[] {

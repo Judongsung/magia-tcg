@@ -12,6 +12,7 @@ export interface DeckCardEntry {
 
 export interface DeckDefinition {
   id: string
+  openingHandSize?: number
   strategyId?: string
   playerPresetId?: string
   faction: string

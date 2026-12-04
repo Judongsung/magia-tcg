@@ -1,10 +1,10 @@
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import type { EffectHandler } from './types.ts'
 
-export const gainMana: EffectHandler = {
+export const changeMana: EffectHandler = {
   apply({ state, owner, effect }) {
     const player = state.players[owner]
 
-    player.mana = Math.min(BATTLE_RULES.MANA_LIMIT, player.mana + effect.amount!)
+    player.mana = Math.max(0, Math.min(BATTLE_RULES.MANA_LIMIT, player.mana + effect.amount!))
   },
 }

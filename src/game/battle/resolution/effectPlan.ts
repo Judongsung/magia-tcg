@@ -14,6 +14,7 @@ import { COMPLETE_CHOICE, joinChoices, normalizeSelections, omitChoices, type Ch
 export function supportsCard(card: CardDefinition): boolean {
   function supported(effect: CardEffect): boolean {
     return !!getEffectHandler(effect.type)
+      && (effect.effects ?? []).every(supported)
       && (effect.options ?? []).every(option => option.effects.every(supported))
       && (effect.branches ?? []).every(branch => branch.effects.every(supported))
   }

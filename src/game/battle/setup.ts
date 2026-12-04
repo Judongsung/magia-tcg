@@ -3,7 +3,7 @@ import { startProject } from './projects.ts'
 import { placeUnit, unitPlacementSlots } from './board/board.ts'
 import { refreshAuras } from './board/auras.ts'
 import { opponent } from './players.ts'
-import { DECK_MODE, DECK_FIELD } from '../../constants/decks.ts'
+import { DECK_FIELD } from '../../constants/decks.ts'
 import { BATTLE_PHASE, BATTLE_RULES, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
 import { runEffects } from './resolution/runEffects.ts'
 import { beginTurn } from './turn/turnEffects.ts'
@@ -11,20 +11,14 @@ import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { findHero } from '../../data/heroes/index.ts'
 import { battleHeroHealth, type BattleDeck, type BattleDecks } from '../decks/definition.ts'
-import { isAdventureBattleDeck, isCompleteDeck } from '../decks/rules.ts'
+import { isBattleDeckReady } from '../decks/rules.ts'
 import { NONZERO_SEED, shuffle, randomSeed, isValidSeed } from './random.ts'
 import type { BattlePlayer, BattleState, PlayerIndex } from './types.ts'
 
 function createPlayer(deck: BattleDeck, allowOpponentDeck: boolean): BattlePlayer {
   const hero = findHero(deck.heroId)
-  const handBonus = openingHandBonus(deck)
 
-  const validDeck = DECK_FIELD.MODE in deck && deck.mode === DECK_MODE.ADVENTURE
-    ? isAdventureBattleDeck(deck.cards, deck.faction, cardsById, handBonus)
-    : isCompleteDeck(deck.cards, deck.faction, cardsById,
-      allowOpponentDeck && deck.systemOpponent ? DECK_MODE.OPPONENT : DECK_MODE.STANDARD)
-
-  if (!hero || hero.faction !== deck.faction || !validDeck) {
+  if (!hero || hero.faction !== deck.faction || !isBattleDeckReady(deck, cardsById, allowOpponentDeck)) {
     throw new Error(`Invalid battle deck: ${deck.id}`)
   }
 
@@ -56,10 +50,6 @@ function createPlayer(deck: BattleDeck, allowOpponentDeck: boolean): BattlePlaye
     board: Array(BATTLE_RULES.BOARD_SLOTS).fill(null),
     graveyard: [],
   }
-}
-
-function openingHandBonus(deck: BattleDeck) {
-  return DECK_FIELD.MODE in deck ? deck.openingHandBonus ?? 0 : 0
 }
 
 export interface BattleOptions {
@@ -118,16 +108,15 @@ function initializeBattle(decks: BattleDecks, options: BattleOptions, allowNpcMa
     }
     shuffle(state, player.deck)
 
+    const baseHandSize = index === startingPlayer ? BATTLE_RULES.FIRST_HAND : BATTLE_RULES.SECOND_HAND
+    const handSize = DECK_FIELD.MODE in definition ? baseHandSize + (definition.openingHandBonus ?? 0) : definition.openingHandSize ?? baseHandSize
     const projectIndex = player.deck.findLastIndex(entry => cardsById.get(entry.cardId)!.type === CARD_TYPES.PROJECT)
 
-    if (projectIndex >= 0) {
+    if (handSize > 0 && projectIndex >= 0) {
       const [project] = player.deck.splice(projectIndex, 1)
 
       player.hand.push(project)
     }
-
-    const baseHandSize = index === startingPlayer ? BATTLE_RULES.FIRST_HAND : BATTLE_RULES.SECOND_HAND
-    const handSize = baseHandSize + openingHandBonus(definition)
 
     while (player.hand.length < handSize) {
       player.hand.push(player.deck.pop()!)

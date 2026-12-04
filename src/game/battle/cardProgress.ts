@@ -19,9 +19,9 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
   const counters: CardProgress[] = []
   const player = state.players[owner]
 
-  function addConditions(conditions: readonly CardCondition[] = []) {
+  function addConditions(conditions: readonly CardCondition[] = [], controller = owner) {
     for (const condition of conditions) {
-      const side = effectOwner(owner, condition.side)
+      const side = effectOwner(controller, condition.side)
       const subject = state.players[side]
       const enemy = side !== owner
       const metric = condition.type === CONDITION.GAME_STAT ? condition.stat
@@ -35,18 +35,19 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
     }
   }
 
-  function visit(effect: CardEffect) {
-    addConditions(effect.conditions)
+  function visit(effect: CardEffect, controller: PlayerIndex) {
+    addConditions(effect.conditions, controller)
+    effect.effects?.forEach(child => visit(child, effectOwner(controller, effect.side)))
     for (const option of effect.options ?? []) {
-      addConditions(option.conditions)
-      option.effects.forEach(visit)
+      addConditions(option.conditions, controller)
+      option.effects.forEach(child => visit(child, controller))
     }
-    for (const branch of effect.branches ?? []) branch.effects.forEach(visit)
+    for (const branch of effect.branches ?? []) branch.effects.forEach(child => visit(child, controller))
   }
 
   addConditions(card.conditions)
   addConditions(card.admissionConditions)
-  card.effects.forEach(visit)
+  card.effects.forEach(effect => visit(effect, owner))
   for (const aura of card.auras ?? []) addConditions(aura.conditions)
 
   if (card.id === HEART.BEAT || card.project?.engineerHeartProject) {

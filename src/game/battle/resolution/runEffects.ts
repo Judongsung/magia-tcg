@@ -123,7 +123,7 @@ const STEP_HANDLERS: StepHandlers = {
     const options = step.effect.options!
     const option = options[randomIndex(state, options.length)]
 
-    queue.unshift({ kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source, trigger: TRIGGER.PLAY, effects: option.effects },
+    queue.unshift({ kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source, trigger: TRIGGER.PLAY, effects: option.effects, context: step.context },
       { ...step, count: step.count - 1 })
   },
   [RESOLUTION_STEP.TRIGGER](state, step, queue) {
@@ -150,7 +150,7 @@ const STEP_HANDLERS: StepHandlers = {
 
     const historyStart = state.history.length
     const unit = state.players[step.owner].board.find(unit => unit?.instanceId === step.source.instanceId)
-    const source = cardSubject(step.owner, unit ?? step.source)
+    const source = cardSubject(step.context?.sourceOwner ?? step.owner, unit ?? step.source)
     const branch = handler.apply({ state, ...step })
 
     for (const entry of state.history.slice(historyStart)) entry.source ??= source

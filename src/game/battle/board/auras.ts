@@ -20,11 +20,17 @@ export function buffUnit(unit: BattleUnit, attack: number, health: number) {
   unit.health += health
 }
 
-export function applyStatBuff(state: BattleState, owner: PlayerIndex, unit: BattleUnit, attack: number, health: number) {
+export function applyStatBuff(state: BattleState, owner: PlayerIndex, unit: BattleUnit, attack: number, health: number, duration?: number | null) {
   const attackGain = buffAmount(state, owner, BATTLE_VALUE.BUFF_ATTACK, attack)
   const healthGain = buffAmount(state, owner, BATTLE_VALUE.BUFF_HEALTH, health)
 
-  buffUnit(unit, attackGain, healthGain)
+  if (duration == null) {
+    buffUnit(unit, attackGain, healthGain)
+  } else {
+    if (!Number.isSafeInteger(duration) || duration <= 0) throw new Error('Invalid stat buff duration')
+    unit.temporaryBuffs ??= []
+    unit.temporaryBuffs.push({ attack: attackGain, health: healthGain, remainingTurns: duration })
+  }
 }
 
 export function refreshAuras(state: BattleState) {
@@ -42,6 +48,10 @@ export function refreshAuras(state: BattleState) {
 
       const bonus = { attack, health, tags: new Set<string>() }
 
+      for (const buff of unit.temporaryBuffs ?? []) {
+        bonus.attack += buff.attack
+        bonus.health += buff.health
+      }
       for (const entry of unit.equipment ?? []) {
         const equip = cardsById.get(entry.cardId)!.equip!
 

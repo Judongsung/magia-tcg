@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DECK_DIFFICULTY, DECK_MODE, DECK_SELECTION_KEY } from '../../constants/decks.ts'
+import { DECK_DIFFICULTY, DECK_SELECTION_KEY } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { findHero } from '../../data/heroes/index.ts'
 import { factionOrder, playableHeroesByFaction, workshopHeroesByFaction } from '../shared/factionOrder.ts'
@@ -9,7 +9,7 @@ import { loadIncludedWorkshopCards, type IncludedWorkshopCards } from '../../dat
 import { HeroPicker } from '../heroes/HeroPicker.tsx'
 import type { BattleDecks, DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
 import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
-import { isCompleteDeck } from '../../game/decks/rules.ts'
+import { isBattleDeckReady } from '../../game/decks/rules.ts'
 import { moveUserDeck } from '../../game/decks/userDeckOrder.ts'
 import type { GameText } from '../../locales/types.ts'
 import { DeckPortrait } from '../decks/DeckPortrait.tsx'
@@ -89,8 +89,8 @@ export function BattleSetup({ text: baseText, heading, challengeOpponents, onBac
   const playerHero = findHero(player?.heroId)
   const opponentHero = findHero(opponent?.heroId)
   const matchDecks: BattleDecks | undefined = player && opponent && playerHero && opponentHero
-    && isCompleteDeck(player.cards, player.faction, definitions)
-    && isCompleteDeck(opponent.cards, opponent.faction, definitions, opponent.systemOpponent ? DECK_MODE.OPPONENT : DECK_MODE.STANDARD)
+    && isBattleDeckReady(player, definitions)
+    && isBattleDeckReady(opponent, definitions, true)
     ? [player, opponent] : undefined
   const [side, setSide] = useState<Side>(DECK_SIDE.PLAYER)
   const [screen, setScreen] = useState<(typeof SETUP_VIEW)[keyof typeof SETUP_VIEW]>(SETUP_VIEW.MATCH)

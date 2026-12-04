@@ -6,7 +6,7 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "gainMana",
+      "type": "changeMana",
       "amount": 1
     }
   ],

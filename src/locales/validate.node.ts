@@ -38,6 +38,7 @@ export function checkAbility(owner: AbilityText, effects: CardEffect[], path: st
     }
     for (const option of effect.options ?? []) option.effects.forEach(visit)
     for (const branch of effect.branches ?? []) branch.effects.forEach(visit)
+    effect.effects?.forEach(visit)
   }
 
   effects.forEach(visit)

@@ -16,6 +16,7 @@ import { validCardAbilities, draftCardDefinition, type CardDraft } from '../card
 
 const CONDITIONS_PLACEHOLDER = '{conditions}'
 const EXTEND_POISON_TEMPLATE = 'extendPoison'
+const TIMED_BUFF_TEMPLATE = 'timedBuff'
 
 function modifierTokens(modifier: ValueModifier, text: GameText) {
   const labels = text.workshopEffects
@@ -31,6 +32,8 @@ export function conditionTemplate(condition: DraftCondition, text: GameText) {
 
 export function effectTemplate(row: DraftEffect, text: GameText) {
   const { rule } = row
+  if (rule.type === EFFECT.BUFF && rule.duration != null) return row.template ?? text.workshopEffects.templates[TIMED_BUFF_TEMPLATE]
+
   const template = rule.type === EFFECT.EXTEND_STATUS && rule.status === STATUS.POISON
     ? EXTEND_POISON_TEMPLATE : rule.type
 
@@ -98,6 +101,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       ])) }
     }
     for (const group of [...rule.options ?? [], ...rule.branches ?? []]) group.effects.forEach(collectOptions)
+    rule.effects?.forEach(collectOptions)
   }
   const parts: RuleTextPart[] = draft.effectText ? [draft.effectText] : []
   const passive: RuleTextPart[][] = []

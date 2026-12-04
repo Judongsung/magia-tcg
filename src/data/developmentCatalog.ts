@@ -41,7 +41,8 @@ function validEffects(value: unknown): boolean {
   return Array.isArray(value) && value.every(effect => {
     if (!isRecord(effect) || typeof effect.type !== 'string' || !EFFECTS.has(effect.type)) return false
 
-    return [effect.options, effect.branches].every(group => group === undefined || (Array.isArray(group)
+    return (effect.type === EFFECT.SCHEDULE_TURN_START ? Array.isArray(effect.effects) && effect.effects.length > 0 && validEffects(effect.effects)
+      : effect.effects === undefined) && [effect.options, effect.branches].every(group => group === undefined || (Array.isArray(group)
       && group.every(entry => isRecord(entry) && validEffects(entry.effects))))
   })
 }

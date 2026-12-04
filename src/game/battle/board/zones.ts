@@ -126,6 +126,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
 
 export function returnExiles(state: BattleState, owner: PlayerIndex) {
   const player = state.players[owner]
+  let returned = false
 
   for (const entry of [...player.exile]) {
     if (entry.returnTurn === undefined || entry.returnTurn > state.turn) continue
@@ -140,6 +141,9 @@ export function returnExiles(state: BattleState, owner: PlayerIndex) {
     player.exile.splice(player.exile.indexOf(entry), 1)
     placeUnit(state, owner, slot, { cardId: entry.cardId, instanceId: entry.instanceId }, undefined, false)
     player.board[slot]!.summonedTurn = state.turn - 1
+    returned = true
   }
   refreshAuras(state)
+
+  return returned
 }

@@ -122,6 +122,7 @@ export function battleConditions(conditions?: DraftCondition[]) {
 
 export function battleEffect(rule: DraftEffect['rule']): DraftEffect['rule'] {
   const effect = { ...rule, conditions: battleConditions(rule.conditions) }
+  if (effect.effects) effect.effects = effect.effects.map(battleEffect)
 
   // The original discount rolls against the hand at resolution, after earlier effects.
   if (effect.type === EFFECT.REDUCE_RANDOM_HAND_COST && effect.target === EFFECT_TARGET.RANDOM_HAND_CARD) delete effect.target

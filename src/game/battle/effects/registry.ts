@@ -1,13 +1,16 @@
 import { addValueModifier } from './addValueModifier.ts'
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { buff } from './buff.ts'
+import { scheduleTurnStart } from './scheduleTurnStart.ts'
+import { shuffleBoard } from './shuffleBoard.ts'
 import { chooseOne } from './chooseOne.ts'
 import { createCard } from './createCard.ts'
+import { createRandomCard } from './createRandomCard.ts'
 import { damage } from './damage.ts'
 import { draw } from './draw.ts'
 import { drawToHandLimit } from './drawToHandLimit.ts'
 import { gainEmptyManaCrystal } from './gainEmptyManaCrystal.ts'
-import { gainMana } from './gainMana.ts'
+import { changeMana } from './changeMana.ts'
 import { heal } from './heal.ts'
 import { repair } from './repair.ts'
 import { requestVictory } from './requestVictory.ts'
@@ -48,6 +51,9 @@ import type { EffectHandler } from './types.ts'
 type EffectKey = (typeof EFFECT)[keyof typeof EFFECT]
 
 const EFFECT_HANDLERS = {
+  [EFFECT.SCHEDULE_TURN_START]: scheduleTurnStart,
+  [EFFECT.CHANGE_MANA]: changeMana,
+  [EFFECT.SHUFFLE_BOARD]: shuffleBoard,
   [EFFECT.REQUEST_VICTORY]: requestVictory,
   [EFFECT.ADD_VALUE_MODIFIER]: addValueModifier,
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: randomAttackRampage,
@@ -57,10 +63,10 @@ const EFFECT_HANDLERS = {
   [EFFECT.BUFF]: buff,
   [EFFECT.DRAW]: draw,
   [EFFECT.DRAW_TO_HAND_LIMIT]: drawToHandLimit,
-  [EFFECT.GAIN_MANA]: gainMana,
   [EFFECT.GAIN_EMPTY_MANA_CRYSTAL]: gainEmptyManaCrystal,
   [EFFECT.CHOOSE_ONE]: chooseOne,
   [EFFECT.CREATE_CARD]: createCard,
+  [EFFECT.CREATE_RANDOM_CARD]: createRandomCard,
   [EFFECT.SEARCH_CARD]: searchCard,
   [EFFECT.REVEAL_ENEMY_HAND]: revealEnemyHand,
   [EFFECT.SUMMON]: summon,

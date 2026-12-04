@@ -1,4 +1,5 @@
 import { createDraftLibrary } from './draftLibrary.ts'
+import { migrateManaEffects } from './effects/migrateManaEffects.ts'
 import { ART_ZOOM } from '../../constants/artwork.ts'
 import { isBoardEvent } from '../../constants/battle/hooks.ts'
 import { EFFECT_SIDE } from '../../constants/cards/effects.ts'
@@ -88,7 +89,7 @@ function isCardDraft(value: unknown): value is CardDraft {
 }
 
 export function parseWorkshopCard(value: unknown): CardDraft {
-  const card = migrateCard(value)
+  const card = migrateCard(migrateManaEffects(value))
 
   if (!isCardDraft(card)) throw new Error('Invalid workshop card')
 

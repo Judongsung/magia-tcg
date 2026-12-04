@@ -103,6 +103,22 @@ export function deactivateAbilities(state: BattleState, instanceId: number) {
   }
 }
 
+export function updateBoardHookSlots(state: BattleState, owner: PlayerIndex) {
+  const slots = new Map<number, number>()
+
+  state.players[owner].board.forEach((unit, slot) => {
+    if (!unit) return
+    slots.set(unit.instanceId, slot)
+    for (const item of unit.equipment ?? []) slots.set(item.instanceId, slot)
+  })
+  for (const subscribers of Object.values(hooksFor(state))) {
+    for (const sub of subscribers) {
+      if (sub.owner === owner) sub.slot = slots.get(sub.source.instanceId) ?? sub.slot
+    }
+    subscribers.sort((a, b) => a.owner - b.owner || a.slot - b.slot)
+  }
+}
+
 export function activateAbilities(state: BattleState, owner: PlayerIndex, slot: number, source: BattleCard) {
   deactivateAbilities(state, source.instanceId)
   register(hooksFor(state), owner, slot, source)

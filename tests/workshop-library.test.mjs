@@ -1,12 +1,29 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createCardDraft } from '../src/data/workshop/cardDraft.ts'
-import { loadWorkshopCards, saveWorkshopCard } from '../src/data/workshop/savedCards.ts'
+import { loadWorkshopCards, parseWorkshopCard, saveWorkshopCard } from '../src/data/workshop/savedCards.ts'
 import { loadIncludedWorkshopCards } from '../src/data/workshop/includedCards.ts'
-import { createHeroDraft, heroDefinition, loadHeroDrafts, saveHeroDraft, withWorkshopHeroes } from '../src/data/workshop/heroDraft.ts'
+import { createHeroDraft, heroDefinition, loadHeroDrafts, parseWorkshopHero, saveHeroDraft, withWorkshopHeroes } from '../src/data/workshop/heroDraft.ts'
 import { createAbility } from '../src/data/workshop/effects/abilities.ts'
 import { findHero, registerTestHero, setWorkshopHeroes, workshopHeroes } from '../src/data/heroes/index.ts'
 import { getGameText } from '../src/locales/index.ts'
+
+test('기존 카드와 영웅의 마나 효과를 중첩 선택지까지 변환한다', () => {
+  const effects = [{ type: 'gainMana', amount: 1 }, { type: 'reduceNextMana', side: 'enemy', amount: 2 }]
+  const rule = { type: 'chooseOne', trigger: 'onPlay', choiceId: 'pick', options: [{ id: 'mana', effects }] }
+  const row = { id: 'choice', rule, kind: 'triggered' }
+  const card = parseWorkshopCard({ ...createCardDraft(), abilities: [row] })
+  const hero = parseWorkshopHero({ ...createHeroDraft(), name: '영웅', powerName: '선택', abilities: [row] })
+
+  for (const draft of [card, hero]) {
+    const [gain, scheduled] = draft.abilities[0].rule.options[0].effects
+
+    assert.deepEqual(gain, { type: 'changeMana', amount: 1 })
+    assert.equal(scheduled.type, 'scheduleTurnStart')
+    assert.equal(scheduled.side, 'enemy')
+    assert.deepEqual(scheduled.effects, [{ type: 'changeMana', amount: -2 }])
+  }
+})
 
 test('제작 카드·영웅의 정상 항목을 불러오고 편집해도 판독 불가 항목이 보존된다', context => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')

@@ -32,6 +32,7 @@ export const WORKSHOP_TAGS = [...new Set(officialCards.flatMap(card => card.tags
 export const WORKSHOP_STATS = Object.values(STAT)
 export const BRANCH_KIND = { UNIT: 'unit', HERO: 'hero' } as const
 export const RULE_PARAM = {
+  EFFECTS: 'effects',
   TO: 'to', FROM_ZONES: 'fromZones', TO_CARD: 'toCardId', CARDS: 'cardIds', STATUS: 'status', TAG: 'tag',
   SECONDARY: 'secondaryTarget', SIDE: 'side', ZONE: 'zone', OPTIONS: 'options', BRANCHES: 'branches',
 } as const
@@ -49,6 +50,9 @@ const P = RULE_PARAM
 const simple: EffectSpec = { targets: [], numbers: [] }
 const count = { targets: [], numbers: [F.AMOUNT], maxCount: MAX_EFFECT_CARD_COUNT }
 const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
+  [EFFECT.SCHEDULE_TURN_START]: { ...simple, params: [P.SIDE, P.EFFECTS] },
+  [EFFECT.CHANGE_MANA]: { ...simple, numbers: [F.AMOUNT] },
+  [EFFECT.SHUFFLE_BOARD]: { ...simple, params: [P.SIDE] },
   [EFFECT.REQUEST_VICTORY]: simple,
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: { targets: UNIT_TARGETS, numbers: [] },
   [EFFECT.ADD_VALUE_MODIFIER]: simple,
@@ -57,11 +61,11 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.REPAIR]: { targets: UNIT_TARGETS, numbers: [F.AMOUNT] },
   [EFFECT.DRAW]: count,
   [EFFECT.DRAW_TO_HAND_LIMIT]: simple,
-  [EFFECT.GAIN_MANA]: { ...simple, numbers: [F.AMOUNT] },
   [EFFECT.GAIN_EMPTY_MANA_CRYSTAL]: { ...simple, numbers: [F.AMOUNT] },
   [EFFECT.BUFF]: { targets: UNIT_TARGETS, numbers: [F.ATTACK, F.HEALTH] },
   [EFFECT.APPLY_STATUS]: { targets: CHARACTERS, numbers: [F.STACKS], params: [P.STATUS] },
   [EFFECT.CREATE_CARD]: { ...count, referencesCard: true, params: [P.ZONE, P.SIDE] },
+  [EFFECT.CREATE_RANDOM_CARD]: { ...count, params: [P.ZONE, P.SIDE] },
   [EFFECT.SUMMON]: { ...count, referencesCard: true, params: [P.SIDE] },
   [EFFECT.SEARCH_CARD]: { ...simple, referencesCard: true, params: [P.FROM_ZONES, P.TO] },
   [EFFECT.REVEAL_ENEMY_HAND]: simple,
@@ -103,8 +107,8 @@ export const HERO_EFFECT_SPECS: typeof EFFECT_SPECS = Object.fromEntries(Object.
   .map(([id, spec]) => [id, { ...spec, targets: spec.targets.filter(target => !CARD_SOURCE_TARGETS.has(target)) }]))
 export const SECONDARY_TARGETS = UNIT_TARGETS
 
-export function numericMinimum(field: NumericField) {
-  if (field === F.ATTACK || field === F.HEALTH) return undefined
+export function numericMinimum(field: NumericField, type?: string) {
+  if (field === F.ATTACK || field === F.HEALTH || type === EFFECT.CHANGE_MANA) return undefined
 
   return field === F.MINIMUM_COST ? 0 : 1
 }
@@ -163,6 +167,7 @@ export function newRule(type: string, trigger: string = TRIGGER.PLAY): CardEffec
   if (params.includes(P.CARDS)) rule.cardIds = [officialCards[0].id]
   if (params.includes(P.SECONDARY)) rule.secondaryTarget = T.OTHER_FRIENDLY_UNITS
   if (params.includes(P.OPTIONS)) rule.options = [newOption(), newOption()]
+  if (params.includes(P.EFFECTS)) rule.effects = [nestedRule(EFFECT.DRAW)]
   if (params.includes(P.BRANCHES)) rule.branches = [
     { kind: BRANCH_KIND.UNIT, side: EFFECT_SIDE.ENEMY, effects: [nestedRule(EFFECT.DAMAGE, T.BRANCH_TARGET)] },
     { kind: BRANCH_KIND.HERO, side: EFFECT_SIDE.FRIENDLY, effects: [nestedRule(EFFECT.HEAL, T.BRANCH_TARGET)] },
@@ -241,16 +246,20 @@ function validRule(rule: CardEffect, references: CardReferences, cardType: CardD
   const known = (id?: string) => typeof id === 'string' && Boolean(id) && (!references || references.has(id))
 
   return (rule.type === EFFECT.ADD_VALUE_MODIFIER ? validValueModifier(rule.modifier) : rule.modifier === undefined)
+    && (rule.type !== EFFECT.BUFF || rule.duration == null || Number.isSafeInteger(rule.duration) && rule.duration > 0)
     && validConditions(rule.conditions, references)
     && (modifiers?.flags ?? []).every(key => rule[key] === undefined || typeof rule[key] === 'boolean')
     && (modifiers?.numbers ?? []).every(key => rule[key] === undefined || Number.isSafeInteger(rule[key]) && rule[key]! >= 0 && rule[key]! <= MAX_EFFECT_CARD_COUNT)
     && (rule.options === undefined || params.includes(P.OPTIONS))
+    && (params.includes(P.EFFECTS) ? Array.isArray(rule.effects) && rule.effects.length > 0
+      && rule.effects.every(child => child && child.trigger === undefined && validRule(child, references, cardType, false, TRIGGER.TURN_START))
+      : rule.effects === undefined)
     && (rule.branches === undefined || params.includes(P.BRANCHES))
     && (spec.targets.length ? availableTargets(spec.targets, trigger, cardType).includes(rule.target ?? '') || (branchTarget && rule.target === T.BRANCH_TARGET) : rule.target === undefined)
     && (rule.secondaryTarget === undefined || (params.includes(P.SECONDARY) && availableTargets(SECONDARY_TARGETS, trigger, cardType).includes(rule.secondaryTarget)))
     && (rule.amountPerFriendlyUnit === undefined || (rule.type === EFFECT.DAMAGE && typeof rule.amountPerFriendlyUnit?.tag === 'string'))
     && (!rule.target?.startsWith(TARGET_PREFIX.CHOSEN) || typeof rule.targetKey === 'string')
-    && spec.numbers.every(field => Number.isSafeInteger(rule[field]) && rule[field]! >= (numericMinimum(field) ?? Number.MIN_SAFE_INTEGER)
+    && spec.numbers.every(field => Number.isSafeInteger(rule[field]) && rule[field]! >= (numericMinimum(field, rule.type) ?? Number.MIN_SAFE_INTEGER)
       && rule[field]! <= (spec.maxCount ?? Number.MAX_SAFE_INTEGER))
     && (rule.type !== EFFECT.SEARCH_CARD || rule.amount === undefined
       || (Number.isSafeInteger(rule.amount) && rule.amount >= 1 && rule.amount <= MAX_EFFECT_CARD_COUNT))

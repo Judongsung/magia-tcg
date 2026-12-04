@@ -14,6 +14,7 @@ export type EffectSelections = Record<string, string | number>
 export type EffectTrigger = (typeof TRIGGER)[keyof typeof TRIGGER]
 
 export interface TriggerContext {
+  sourceOwner?: PlayerIndex
   hostId?: number
   eventSourceId?: number
   branchTarget?: number | string
@@ -48,7 +49,7 @@ export type ResolutionStep =
     defender?: { owner: PlayerIndex } & BattleCard
   }
   | { kind: typeof RESOLUTION_STEP.BLAST; owner: PlayerIndex; amount: number; applier?: PlayerIndex; damageSource?: BattleLogSubject }
-  | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number }
+  | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number; context?: TriggerContext }
   | { kind: typeof RESOLUTION_STEP.REPLACE; pending: PendingSummon; slot: number }
   | { kind: typeof RESOLUTION_STEP.ADVANCE_PROJECT; owner: PlayerIndex; instanceId: number; nextProjectId: string }
   | { kind: typeof RESOLUTION_STEP.DEATHS }
@@ -110,6 +111,7 @@ export interface BattleCard {
 }
 
 export interface BattleUnit extends BattleCard {
+  temporaryBuffs?: { attack: number; health: number; remainingTurns: number }[]
   attack: number
   health: number
   maxHealth: number
@@ -141,6 +143,7 @@ export interface BattleProject extends BattleCard {
 }
 
 export interface BattlePlayer {
+  nextTurnStartEffects?: TriggerStep[]
   deckId: string
   strategyId?: string
   heroId: string

@@ -43,6 +43,7 @@ function displayEffect(state: BattleState, owner: PlayerIndex, effect: CardEffec
   }
   const child = (rule: CardEffect) => displayEffect(state, owner, rule)
 
+  if (effect.effects) display.effects = effect.effects.map(rule => displayEffect(state, effectOwner(owner, effect.side), rule))
   if (effect.options) display.options = effect.options.map(option => ({ ...option, effects: option.effects.map(child) }))
   if (effect.branches) display.branches = effect.branches.map(branch => ({ ...branch, effects: branch.effects.map(child) }))
 
@@ -52,6 +53,7 @@ function displayEffect(state: BattleState, owner: PlayerIndex, effect: CardEffec
 function variableDamage(effect: CardEffect): boolean {
   return effect.type === EFFECT.DAMAGE_FROM_STATUS || effect.type === EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE || Boolean(effect.amountPerFriendlyUnit)
     || Boolean(effect.options?.some(option => option.effects.some(variableDamage)))
+    || Boolean(effect.effects?.some(variableDamage))
     || Boolean(effect.branches?.some(branch => branch.effects.some(variableDamage)))
 }
 

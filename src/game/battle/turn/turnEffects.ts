@@ -1,4 +1,5 @@
 import { opponent } from '../players.ts'
+import { refreshAuras } from '../board/auras.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP, TURN_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_FIELD, BATTLE_PHASE, BATTLE_RULES, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { STATUS, DAMAGE_KIND, MECHANICS } from '../../../constants/battle/mechanics.ts'
@@ -18,10 +19,7 @@ import { tickStatus } from '../board/status.ts'
 import type { BattleState, PlayerIndex, ResolutionStep } from '../types.ts'
 import { returnExiles } from '../board/zones.ts'
 import { playEntry } from '../resolution/play.ts'
-
-const TURN_START_SEQUENCE = [
-  TURN_STEP.FORCED, TURN_STEP.RETURN, TURN_STEP.POISON, TURN_STEP.START, TURN_STEP.DRAW, TURN_STEP.FORCED,
-] as const
+import { publishTurnStart } from './turnStart.ts'
 
 export function beginTurn(state: BattleState, owner: PlayerIndex) {
   if (state.turn >= BATTLE_RULES.TURN_LIMIT) {
@@ -45,7 +43,7 @@ export function beginTurn(state: BattleState, owner: PlayerIndex) {
     if (unit) unit.attacked = false
   }
 
-  state.actionSteps.unshift(...TURN_START_SEQUENCE.map(phase => ({ kind: RESOLUTION_STEP.TURN, owner, phase })))
+  publishTurnStart(state, owner)
 }
 
 function forcedPlay(state: BattleState, owner: PlayerIndex) {
@@ -78,16 +76,35 @@ type TurnStep = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.TURN }>
 type TurnHandler = (state: BattleState, owner: PlayerIndex) => void
 
 const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
+  [TURN_STEP.EXPIRE_BUFFS](state, owner) {
+    let expired = false
+
+    for (const unit of state.players[owner].board) {
+      if (!unit?.temporaryBuffs) continue
+
+      const active = unit.temporaryBuffs.filter(buff => --buff.remainingTurns > 0)
+
+      if (active.length !== unit.temporaryBuffs.length) expired = true
+      if (active.length) unit.temporaryBuffs = active
+      else delete unit.temporaryBuffs
+    }
+    if (expired) {
+      refreshAuras(state)
+      state.events.push({ kind: RESOLUTION_STEP.DEATHS })
+    }
+  },
   [TURN_STEP.FORCED]: forcedPlay,
   [TURN_STEP.DRAW]: (state, owner) => drawCards(state, owner, BATTLE_RULES.DRAWS_PER_TURN),
-  [TURN_STEP.RETURN]: returnExiles,
+  [TURN_STEP.RETURN](state, owner) {
+    if (returnExiles(state, owner)) state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS })
+  },
   [TURN_STEP.END](state, owner) {
     for (const side of state.players) {
       for (const unit of side.board) tickStatus(unit?.statuses, STATUS.COOLING)
     }
     beginTurn(state, opponent(owner))
   },
-  [TURN_STEP.START](state, owner) {
+  [TURN_STEP.BOARD_START](state, owner) {
     publishBoardEvent(state, owner, TRIGGER.TURN_START)
   },
   [TURN_STEP.POISON](state, owner) {

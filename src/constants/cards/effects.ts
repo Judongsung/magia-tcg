@@ -15,6 +15,9 @@ export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_
 export const FORMATION_TARGET = { AT_OR_AFTER_SOURCE: 'atOrAfterSource', IN_FORMATION: 'inFormation' } as const
 
 export const EFFECT = {
+  SCHEDULE_TURN_START: 'scheduleTurnStart',
+  CHANGE_MANA: 'changeMana',
+  SHUFFLE_BOARD: 'shuffleBoard',
   REQUEST_VICTORY: 'requestVictory',
   DAMAGE: 'damage',
   ADD_VALUE_MODIFIER: 'addValueModifier',
@@ -24,10 +27,10 @@ export const EFFECT = {
   BUFF: 'buff',
   DRAW: 'draw',
   DRAW_TO_HAND_LIMIT: 'drawToHandLimit',
-  GAIN_MANA: 'gainMana',
   GAIN_EMPTY_MANA_CRYSTAL: 'gainEmptyManaCrystal',
   CHOOSE_ONE: 'chooseOne',
   CREATE_CARD: 'createCard',
+  CREATE_RANDOM_CARD: 'createRandomCard',
   SEARCH_CARD: 'searchCard',
   REVEAL_ENEMY_HAND: 'revealEnemyHand',
   SUMMON: 'summon',

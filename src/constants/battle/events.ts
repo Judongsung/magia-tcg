@@ -20,7 +20,8 @@ export const RESOLUTION_STEP = {
 } as const
 
 export const TURN_STEP = {
-  START: 'start',
+  EXPIRE_BUFFS: 'expire-buffs',
+  BOARD_START: 'start',
   DRAW: 'draw',
   END: 'end',
   POISON: 'poison',
