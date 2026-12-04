@@ -163,6 +163,7 @@
     "turnStart": "내 턴 시작 시",
     "turnEnd": "내 턴 종료 시",
     "onKilledByAttack": "이 하수인이 하수인의 공격으로 사망했을 때",
+    "onCombatDeath": "이 하수인이 다른 하수인과의 전투에서 사망할 때",
     "onAttackTargeted": "이 하수인이 공격 대상이 될 때마다",
     "onAttackResolved": "이 하수인이 공격을 받은 후",
     "onCombatSurvived": "이 하수인이 다른 하수인과의 전투에서 생존할 때마다",

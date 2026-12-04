@@ -87,6 +87,7 @@ export const TRIGGER = {
   TURN_START: 'turnStart',
   TURN_END: 'turnEnd',
   KILLED_BY_ATTACK: 'onKilledByAttack',
+  COMBAT_DEATH: 'onCombatDeath',
   ATTACK_TARGETED: 'onAttackTargeted',
   ATTACK_RESOLVED: 'onAttackResolved',
   COMBAT_SURVIVED: 'onCombatSurvived',

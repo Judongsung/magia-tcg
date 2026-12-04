@@ -135,7 +135,7 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
   if (owner !== side) addStat(state.players[owner], STAT.ENEMY_DAMAGE_DEALT, dealt)
   recordBattleEvent(state, side, { kind: BATTLE_EVENT.UNIT_DAMAGE, instanceId: unit.instanceId, cardId: unit.cardId, amount: dealt, poison: kind === DAMAGE_KIND.POISON },
     { ...details, ...(unit.concealedCost !== undefined && { concealedCost: unit.concealedCost }) })
-  unit.lastDamagedBy = { owner, instanceId: sourceId }
+  unit.lastDamagedBy = { owner, instanceId: sourceId, ...(kind === DAMAGE_KIND.COMBAT && unit.health <= 0 && { lethalCombat: true }) }
   state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner: side, source: unit, trigger: TRIGGER.TAKE_DAMAGE, context: { eventSourceId: sourceId } })
   if (kind === DAMAGE_KIND.POISON && unit.statuses?.[STATUS.LIFESTEAL]) {
     const status = unit.statuses[STATUS.LIFESTEAL]

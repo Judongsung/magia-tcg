@@ -126,7 +126,7 @@ export interface BattleUnit extends BattleCard {
   absorbedHealth?: number
   intrinsicTags?: string[]
   auraTags?: string[]
-  lastDamagedBy?: { owner: PlayerIndex; instanceId: number; lethalAttack?: boolean }
+  lastDamagedBy?: { owner: PlayerIndex; instanceId: number; lethalAttack?: boolean; lethalCombat?: boolean }
   suppressIntrinsicAuras?: boolean
   equipmentBonusUsed?: boolean
   derivedAttack?: number

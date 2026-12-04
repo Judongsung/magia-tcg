@@ -63,12 +63,16 @@ export function collectDeaths(state: BattleState) {
   for (const { owner, unit, destination } of dead) {
     const poison = unit.statuses?.[STATUS.POISON]?.stacks
     const explosive = unit.statuses?.[STATUS.EXPLOSIVE]
+    const damage = unit.lastDamagedBy
 
     if (poison && explosive) state.events.push({ kind: RESOLUTION_STEP.BLAST, owner, amount: poison, applier: explosive.applier,
       damageSource: historySubject(state, explosive.applier, explosive.sourceId) })
     queueTrigger(state, owner, unit, TRIGGER.DEATH)
-    if (unit.lastDamagedBy?.lethalAttack) {
-      queueTrigger(state, owner, unit, TRIGGER.KILLED_BY_ATTACK, { eventSourceId: unit.lastDamagedBy.instanceId })
+    if (damage?.lethalAttack) {
+      queueTrigger(state, owner, unit, TRIGGER.KILLED_BY_ATTACK, { eventSourceId: damage.instanceId })
+    }
+    if (damage?.lethalCombat || damage?.lethalAttack) {
+      queueTrigger(state, owner, unit, TRIGGER.COMBAT_DEATH, { eventSourceId: damage.instanceId })
     }
     if (destination === CARD_ZONE.EXILE) queueTrigger(state, owner, unit, TRIGGER.EXILE)
   }

@@ -14,7 +14,7 @@
   "effects": [
     {
       "id": "retaliate",
-      "trigger": "onAttackSurvived",
+      "trigger": "onCombatSurvived",
       "type": "damage",
       "target": "eventSourceUnit",
       "amount": 2

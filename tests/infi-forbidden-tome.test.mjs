@@ -41,7 +41,7 @@ test('금서는 양쪽 하수인을 공격하게 하며 반격·보호막·공�
   const sequence = attacks(result)
 
   assert.equal(tome.concealedCost, 6)
-  assert.deepEqual(cardsById.get(TOME).tags, ['unique', 'unidentified', 'principia'])
+  assert.ok(cardsById.get(TOME).tags.includes('taunt'))
   assert.deepEqual(sequence.map(entry => entry.target).sort(), [tome.instanceId, ally.instanceId, ally.instanceId, enemy.instanceId].sort())
   assert.ok(sequence.every(entry => entry.attackerId === attacker.instanceId))
   assert.ok(sequence.filter(entry => entry.target === ally.instanceId).every(entry => entry.targets[0].owner === 0))

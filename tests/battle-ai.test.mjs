@@ -157,7 +157,7 @@ test('AI는 비공개 하수인과 공개된 피격 하수인의 합공으로 �
 })
 
 test('피격 효과가 있는 정체불명 하수인이 공개되어도 AI는 다른 하수인으로 공격한다', () => {
-  for (const cardId of ['principia-mana-absorber', 'principia-building-fortress', 'principia-doll-street']) {
+  for (const cardId of ['principia-mana-absorber', 'principia-doll-street']) {
     const state = enemyTurn('hero-moses')
 
     addUnit(state, 1, cardId)

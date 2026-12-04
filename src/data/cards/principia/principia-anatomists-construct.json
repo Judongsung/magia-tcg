@@ -12,7 +12,7 @@
   "effects": [
     {
       "id": "retaliate",
-      "trigger": "onKilledByAttack",
+      "trigger": "onCombatDeath",
       "type": "damage",
       "target": "eventSourceUnit",
       "amount": 3

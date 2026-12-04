@@ -46,12 +46,23 @@ test('요새의 감시자들은 자신의 턴 종료에 공개 여부와 관계�
   assert.ok(afterOwnTurn.players[0].board[0].tags.includes(COMBAT_TAGS.STEALTH))
 })
 
-test('인체술사의 개조체는 공격으로 사망하면 공격자에게 반격과 별도로 피해 3을 준다', () => {
+test('인체술사의 개조체는 하수인 전투에서 사망하면 치명 피해를 준 하수인에게 피해 3을 준다', () => {
   const { state, action } = defense('principia-anatomists-construct', 2)
   const next = applyBattleAction(state, 0, action)
 
   assert.equal(next.players[1].board[0], null)
   assert.equal(next.players[0].board[0].health, 7)
+
+  const attacking = { ...state, active: 1 }
+  const construct = attacking.players[1].board[0]
+
+  construct.summonedTurn = 0
+  const afterRetaliation = applyBattleAction(attacking, 1, {
+    ...action, attackerId: construct.instanceId, target: action.attackerId,
+  })
+
+  assert.equal(afterRetaliation.players[1].board[0], null)
+  assert.equal(afterRetaliation.players[0].board[0].health, 7)
 
   const other = defense('principia-anatomists-construct', 2)
 
@@ -74,13 +85,29 @@ test('마나 흡수기는 전투 피해량을 바꾸지 않고, 사망해도 살
   }
 })
 
-test('자동방호기관은 방어 후 생존해야 공격자에게 추가 피해를 준다', () => {
+test('자동방호기관은 공격과 방어에서 생존하면 상대 하수인에게 추가 피해를 준다', () => {
   for (const damage of [5, 6]) {
     const { state, action } = defense('principia-building-fortress', damage)
     const next = applyBattleAction(state, 0, action)
 
     assert.equal(next.players[0].board[0].health, damage === 5 ? 8 : 10)
   }
+
+  const { state, attacker } = defense('principia-building-fortress', 5)
+  const fortress = state.players[1].board[0]
+
+  state.active = 1
+  fortress.summonedTurn = 0
+  const heroAttack = applyBattleAction(state, 1, {
+    type: BATTLE_ACTION.ATTACK, attackerId: fortress.instanceId, target: HERO_TARGET,
+  })
+  const combat = applyBattleAction(state, 1, {
+    type: BATTLE_ACTION.ATTACK, attackerId: fortress.instanceId, target: attacker.instanceId,
+  })
+
+  assert.equal(heroAttack.players[0].health, state.players[0].health - 2)
+  assert.equal(heroAttack.players[0].board[0].health, attacker.health)
+  assert.equal(combat.players[0].board[0].health, attacker.health - 4)
 })
 
 test('인형의 거리는 공격 후 생존 여부에 관계없이 공격자를 원래 비용으로 돌려보낸다', () => {

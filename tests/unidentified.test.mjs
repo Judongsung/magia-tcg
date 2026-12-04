@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { registerBattleCards } from '../src/data/cards/index.ts'
+import { cardsById, registerBattleCards } from '../src/data/cards/index.ts'
+import { EFFECT, TRIGGER } from '../src/constants/cards/effects.ts'
 import { createCardDraft, draftCardDefinition } from '../src/data/workshop/cardDraft.ts'
 import { validDraftEffects } from '../src/data/workshop/effects/effectValidation.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
+import { revealUnit } from '../src/game/battle/board/concealment.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { planningPosition } from '../src/game/ai/planning.ts'
 import { addUnit, scenario } from './scenario.mjs'
@@ -24,6 +26,17 @@ function place(state, owner, card) {
 
 const UNLEASHED_YOKAI_ID = 'principia-unleashed-yokai'
 
+function assertYokaiStats(before, after, fights, damage) {
+  const growth = cardsById.get(UNLEASHED_YOKAI_ID).effects.find(effect =>
+    effect.trigger === TRIGGER.COMBAT_SURVIVED && effect.type === EFFECT.BUFF)
+
+  assert.deepEqual([after.attack, after.health, after.maxHealth], [
+    before.attack + growth.attack * fights,
+    before.health - damage + growth.health * fights,
+    before.maxHealth + growth.health * fights,
+  ])
+}
+
 test('해방된 요괴는 공개 뒤에만 도발이 적용되고 방어할 때마다 생존 강화를 얻는다', () => {
   let state = scenario('emp-recruit')
   const defender = place(state, 1, { id: UNLEASHED_YOKAI_ID })
@@ -39,15 +52,15 @@ test('해방된 요괴는 공개 뒤에만 도발이 적용되고 방어할 때�
   const revealed = state.players[1].board[0]
 
   assert.equal(revealed.concealedCost, undefined)
-  assert.deepEqual([revealed.attack, revealed.health, revealed.maxHealth], [5, 8, 9])
+  assertYokaiStats(defender, revealed, 1, first.attack)
   assert.deepEqual(targets(state, second), [defender.instanceId])
   state = applyBattleAction(state, 0, { type: 'attack', attackerId: second.instanceId, target: defender.instanceId })
   const grown = state.players[1].board[0]
 
-  assert.deepEqual([grown.attack, grown.health, grown.maxHealth], [8, 10, 12])
+  assertYokaiStats(defender, grown, 2, first.attack + second.attack)
 })
 
-test('해방된 요괴는 직접 공격하면 정체만 공개되고 반격을 받고 생존해도 강화되지 않는다', () => {
+test('해방된 요괴는 직접 공격할 때 하수인 전투에서 생존하면 강화되고 영웅 공격은 정체만 공개한다', () => {
   const state = scenario('emp-recruit')
   const attacker = place(state, 0, { id: UNLEASHED_YOKAI_ID })
   const enemy = addUnit(state, 1, 'emp-recruit')
@@ -58,13 +71,29 @@ test('해방된 요괴는 직접 공격하면 정체만 공개되고 반격을 �
   const afterHeroAttack = heroAttack.players[0].board[0]
 
   assert.equal(afterHeroAttack.concealedCost, undefined)
-  assert.deepEqual([afterHeroAttack.attack, afterHeroAttack.health], [2, 6])
+  assertYokaiStats(attacker, afterHeroAttack, 0, 0)
 
   const combat = { type: 'attack', attackerId: attacker.instanceId, target: enemy.instanceId }
   const afterCombat = applyBattleAction(state, 0, combat).players[0].board[0]
 
   assert.equal(afterCombat.concealedCost, undefined)
-  assert.deepEqual([afterCombat.attack, afterCombat.health, afterCombat.maxHealth], [2, 5, 6])
+  assertYokaiStats(attacker, afterCombat, 1, enemy.attack)
+})
+
+test('마나 흡수기와 인피의 금서는 정체가 공개된 뒤에만 공격을 강제한다', () => {
+  for (const id of ['principia-mana-absorber', 'principia-infi-forbidden-tome']) {
+    const state = scenario('emp-recruit')
+    const defender = place(state, 1, { id })
+    const attacker = addUnit(state, 0, 'emp-recruit')
+    const other = addUnit(state, 1, 'emp-recruit')
+    const targets = () => legalBattleActions(state, 0)
+      .filter(action => action.type === 'attack' && action.attackerId === attacker.instanceId)
+      .map(action => action.target)
+
+    assert.deepEqual(targets(), [defender.instanceId, other.instanceId, 'hero'])
+    revealUnit(state, 1, defender)
+    assert.deepEqual(targets(), [defender.instanceId])
+  }
 })
 
 test('해방된 요괴는 방어 중 치명 피해를 받으면 강화 없이 사망한다', () => {

@@ -31,7 +31,7 @@
 
 소환 위치는 카드 사용이 확정된 뒤 정한다. `pendingSummon`이 있으면 효과의 조종자(`controller`)가 배치할 전장(`boardOwner`)의 빈칸 중 하나를 `place-summon` 행동으로 선택한다. 플레이어 0은 상대 차례에 발생한 자신의 죽음 효과도 직접 선택한다. 부활할 하수인이나 버릴 카드 등 추가 선택은 `pendingChoice`에서 조회하고 `select-effect`로 확정한다. 자유 대전에서는 표준 AI가 플레이어 1의 행동, 효과 대상과 소환 위치를 선택한다. 결정권이 플레이어 0에게 넘어오면 그 선택을 확정할 때까지 AI가 대기한다. 엔진을 단독으로 호출할 때는 기존 시드 기반 자동 선택이 기본이며, 게임 화면은 `deferOpponentChoices` 옵션으로 양측의 선택을 명시적으로 제출한다. 한 효과로 여러 체를 소환하면 한 체씩 빈칸을 고르고, 전장이 차면 그만둔다. 배치가 끝나면 같은 묶음의 등장 효과를 전장 인덱스 순으로 대기열에 등록한다. 효과로 소환된 하수인에게는 출전 효과가 발동하지 않는다. [소환 효과](../src/game/battle/effects/summon.ts) · [효과 처리 순서](../src/game/battle/resolution/runEffects.ts)
 
-**정체불명과 도발.** 비공개 하수인의 도발은 정체가 공개된 시점부터 적용한다. **전투 생존.** 하수인 간 공격에서 피해와 사망 처리가 끝난 뒤, 전장에 남아 있는 공격자와 방어자에게 각각 전투 생존 효과를 한 번씩 발동한다. 공격을 받고 생존할 때의 효과는 방어자에게만 발동한다. 해방된 요괴는 방어자로 생존할 때마다 자신에게 공격력과 생명력 +3을 부여한다. [공개 판정](../src/game/battle/board/concealment.ts) · [공격 판정](../src/game/battle/combat/combat.ts) · [카드 정의](../src/data/cards/principia/principia-unleashed-yokai.json)
+**정체불명과 도발.** 비공개 하수인의 도발은 정체가 공개된 시점부터 적용한다. **하수인 전투.** 피해 처리가 끝나면 공격 피해 또는 반격 피해로 사망한 하수인의 전투 사망 효과를 발동한다. 사망 처리 뒤 전장에 남은 공격자와 방어자는 각각 전투 생존 효과를 한 번씩 발동한다. 공격을 받고 생존할 때의 효과는 방어자에게만 발동한다. [공개 판정](../src/game/battle/board/concealment.ts) · [공격 판정](../src/game/battle/combat/combat.ts) · [사망 처리](../src/game/battle/combat/deaths.ts)
 
 **요새의 감시자들의 조건부 은신.** 아군 전장에 정체불명 하수인이 있는 동안 공개 여부와 관계없이 감시자들에게 은신을 부여한다. 감시자들이 공격해도 조건을 충족하는 동안 은신이 유지되며, 마지막 정체불명 하수인이 전장을 이탈하면 해제된다. 광역 피해와 인피의 금서의 무작위 연속 공격은 은신 중에도 적용된다. [카드 정의](../src/data/cards/principia/principia-bewildering-phantom.json) · [조슈아 대전 테스트](../tests/joshua.test.mjs)
 
