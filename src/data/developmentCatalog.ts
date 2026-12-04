@@ -66,6 +66,11 @@ function validProject(rule: unknown) {
     && (rule.nextProjectId === undefined || typeof rule.nextProjectId === 'string' && CATALOG_ID.test(rule.nextProjectId))
 }
 
+function validModifierLists(source: Record<string, unknown>) {
+  return [source.valueModifiers, source.costModifiers, source.positionBonuses].every(entries =>
+    entries === undefined || (Array.isArray(entries) && entries.every(isRecord)))
+}
+
 function validCardShape(definition: Record<string, unknown>, copy: Record<string, unknown>) {
   return typeof definition.type === 'string' && TYPES.has(definition.type) && isWholeNumber(definition.cost, CARD_DRAFT_LIMITS.MIN_COST)
     && Array.isArray(definition.tags) && definition.tags.every(tag => typeof tag === 'string')
@@ -75,7 +80,7 @@ function validCardShape(definition: Record<string, unknown>, copy: Record<string
     && (definition.type !== CARD_TYPES.EQUIPMENT || (isRecord(definition.equip) && typeof definition.equip.target === 'string'))
     && (definition.type !== CARD_TYPES.PROJECT || (validProject(definition.project) && isRecord(copy.project) && typeof copy.project.name === 'string'))
     && (definition.collectible === undefined || typeof definition.collectible === 'boolean')
-    && validConditionRows(definition.conditions) && validConditionRows(definition.admissionConditions)
+    && validModifierLists(definition) && validConditionRows(definition.conditions) && validConditionRows(definition.admissionConditions)
     && (definition.auras === undefined || Array.isArray(definition.auras)
       && definition.auras.every(aura => isRecord(aura) && validConditionRows(aura.conditions)))
     && validEffects(definition.effects) && typeof copy.text === 'string'
@@ -86,8 +91,8 @@ function validHeroShape(definition: Record<string, unknown>, copy: Record<string
   const powerCopy = copy.power
 
   return typeof definition.faction === 'string' && FACTION_ORDER.includes(definition.faction) && isWholeNumber(definition.maxHealth, 1)
-    && isRecord(power) && isWholeNumber(power.cost, CARD_DRAFT_LIMITS.MIN_COST) && validEffects(power.effects)
-    && (power.passive === undefined || (isRecord(power.passive) && validEffects(power.passive.effects)))
+    && isRecord(power) && isWholeNumber(power.cost, CARD_DRAFT_LIMITS.MIN_COST) && validEffects(power.effects) && validConditionRows(power.conditions)
+    && (power.passive === undefined || (isRecord(power.passive) && validModifierLists(power.passive) && validEffects(power.passive.effects)))
     && (definition.opponentOnly === undefined || typeof definition.opponentOnly === 'boolean')
     && (definition.portraitUrl === undefined || typeof definition.portraitUrl === 'string')
     && isRecord(powerCopy) && typeof powerCopy.name === 'string' && typeof powerCopy.text === 'string'

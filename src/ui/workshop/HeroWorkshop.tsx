@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { FACTION_ORDER } from '../../constants/factions.ts'
+import { HeroBasics } from './EditorBasics.tsx'
 import { ABILITY_KIND } from '../../constants/workshop.ts'
 import { DEVELOPMENT_UPDATE, OFFICIAL_HERO_ID_PREFIX } from '../../constants/development.ts'
 import { officialCatalogId, type HeroSource } from '../../data/developmentCatalog.ts'
@@ -24,7 +24,8 @@ import { CardWorkshopDialog } from './CardWorkshopDialog.tsx'
 import { OfficialIdField } from './OfficialIdField.tsx'
 import { useWorkshopDraft } from './useWorkshopDraft.ts'
 import { useWorkshopSave, workshopSaveError, type WorkshopPublisher } from './useWorkshopSave.ts'
-import { AbilityFields, ConditionFields } from './effects/EffectFields.tsx'
+import { AbilityFields } from './effects/EffectFields.tsx'
+import { ConditionFields } from './effects/ConditionFields.tsx'
 import './card-workshop.css'
 
 const NAME_PLACEHOLDER = '{name}'
@@ -248,13 +249,8 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         </div>
         <div className="card-workshop__fields">
           <CardArtworkField artwork={draft.artwork} frame={frame} name={heading} text={text} onChange={artwork => update({ artwork })} />
-          <label>{labels.heroName}<input value={draft.name} onChange={event => update({ name: event.target.value })} /></label>
-          {publish && <OfficialIdField prefix={OFFICIAL_HERO_ID_PREFIX} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />}
-          <label>{text.catalog.faction}<select value={draft.faction} onChange={event => update({ faction: event.target.value })}>
-            {FACTION_ORDER.map(id => <option key={id} value={id}>{text.catalog.factions[id]}</option>)}</select></label>
-          <label>{labels.powerName}<input value={draft.powerName} onChange={event => update({ powerName: event.target.value })} /></label>
-          <label>{labels.mana}<input type="number" min={0} disabled={!active} value={draft.cost}
-            onChange={event => update({ cost: Math.max(0, Math.trunc(event.target.valueAsNumber) || 0) })} /></label>
+          <HeroBasics draft={draft} active={Boolean(active)} text={text} update={update}
+            idField={publish && <OfficialIdField prefix={OFFICIAL_HERO_ID_PREFIX} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />} />
           {active && <div className="card-workshop__wide"><ConditionFields label={labels.heroCondition} conditions={draft.conditions}
             previews={preview.conditions} text={text} onChange={conditions => update({ conditions })} /></div>}
           <AbilityFields heroPower rows={draft.abilities} previews={preview.rows} cardType={CARD_TYPES.UNIT} text={text}

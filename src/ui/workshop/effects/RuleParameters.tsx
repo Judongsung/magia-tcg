@@ -8,6 +8,7 @@ import { useContext } from 'react'
 import { WorkshopCardReferences } from './cardReferences.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
+import { ConditionFields } from './ConditionFields.tsx'
 import { RuleModifiers } from './RuleModifiers.tsx'
 
 interface RuleProps {
@@ -32,21 +33,25 @@ function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType 
 
   return <div className="workshop-sub-effects">
     {effects.map((effect, index) => {
-      const spec = specs[effect.type]
-      const allowed = availableTargets(spec.targets, trigger, cardType)
+      const spec = specs[effect.type] ?? EFFECT_SPECS[effect.type]
+      const allowed = availableTargets(spec?.targets ?? [], trigger, cardType)
       const targets = branch && allowed.length ? [...allowed, EFFECT_TARGET.BRANCH_TARGET] : allowed
       const patch = (changes: Partial<CardEffect>) => replace(index, { ...effect, ...changes })
 
       return <fieldset key={index}><legend>{index + 1}. {labels.names[effect.type]}</legend>
         <label>{labels.effect}<select value={effect.type} onChange={event => replace(index, nestedRule(event.currentTarget.value))}>
+          {!specs[effect.type] && <option value={effect.type}>{labels.names[effect.type] ?? effect.type}</option>}
           {Object.keys(specs).map(id => <option key={id} value={id}>{labels.names[id]}</option>)}
         </select></label>
         {!!targets.length && <label>{labels.target}<select value={effect.target} onChange={event => {
           const target = event.currentTarget.value
 
           patch({ target, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })
-        }}>{targets.map(id => <option key={id} value={id}>{labels.targets[id]}</option>)}</select></label>}
+        }}>
+          {effect.target && !targets.includes(effect.target) && <option value={effect.target}>{labels.targets[effect.target] ?? effect.target}</option>}
+          {targets.map(id => <option key={id} value={id}>{labels.targets[id]}</option>)}</select></label>}
         <RuleParameters cardType={cardType} trigger={trigger} specs={specs} rule={effect} text={text} onChange={patch} />
+        <ConditionFields label={labels.condition} conditions={effect.conditions} text={text} onChange={conditions => patch({ conditions })} />
         <button type="button" disabled={effects.length === 1} onClick={() => onChange(effects.filter((_, position) => position !== index))}>{labels.remove}</button>
       </fieldset>
     })}
@@ -56,8 +61,8 @@ function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType 
 
 export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, specs = EFFECT_SPECS, onChange }: RuleProps) {
   const labels = text.workshopEffects
-  const spec = specs[rule.type]
-  const params = spec.params ?? []
+  const spec = specs[rule.type] ?? EFFECT_SPECS[rule.type]
+  const params = spec?.params ?? []
   const cards = useContext(WorkshopCardReferences)
   const cardName = (id: string) => text.cards[id]?.name ?? id
   const zoneName = (id: string) => labels.zones[id]
@@ -76,6 +81,8 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
       if (selected.length) update(selected)
     }}>{ids.map(id => <option key={id} value={id}>{name(id)}</option>)}</select></label>
   }
+
+  if (!spec) return null
 
   return <>
     {rule.modifier && <ValueModifierFields modifier={rule.modifier} text={text} onChange={modifier => onChange({ modifier })} />}
@@ -117,6 +124,7 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
         return <fieldset key={option.id}><legend>{label}</legend>
           {rule.type === EFFECT.CHOOSE_ONE && <label>{labels.optionName}<input value={String(option.name ?? label)}
             onChange={event => change({ name: event.currentTarget.value })} /></label>}
+          {rule.type === EFFECT.CHOOSE_ONE && <ConditionFields label={labels.condition} conditions={option.conditions} text={text} onChange={conditions => change({ conditions })} />}
           <SubEffects cardType={cardType} trigger={trigger} specs={specs} effects={option.effects} text={text} branch={false} onChange={effects => change({ effects })} />
           <button type="button" disabled={options.length === 1} onClick={() => onChange({ options: options.filter(item => item !== option) })}>{labels.removeOption}</button>
         </fieldset>

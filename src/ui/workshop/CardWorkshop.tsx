@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { WorkshopCardReferences } from './effects/cardReferences.ts'
 import { workshopBattleLibrary, workshopReferenceText } from '../../data/workshop/includedCards.ts'
 import { officialCards, registerBattleCards } from '../../data/cards/index.ts'
@@ -9,14 +9,13 @@ import type { CardDefinition } from '../../game/cards/definition.ts'
 import { officialCatalogId, type CardSource } from '../../data/developmentCatalog.ts'
 import { DEVELOPMENT_UPDATE, OFFICIAL_CARD_ID_PREFIX } from '../../constants/development.ts'
 import { draftPreview } from '../../data/workshop/effects/effectCopy.ts'
-import { STAT } from '../../constants/battle/stats.ts'
-import { statLabel } from '../../locales/battleText.ts'
-import { WORKSHOP_STATS, availableTriggers } from '../../data/workshop/effects/effectSpecs.ts'
-import { ConditionFields, AbilityFields } from './effects/EffectFields.tsx'
+import { availableTriggers } from '../../data/workshop/effects/effectSpecs.ts'
+import { AbilityFields } from './effects/EffectFields.tsx'
+import { ConditionFields } from './effects/ConditionFields.tsx'
 import { WorkshopBattle } from './WorkshopBattle.tsx'
 import { CARD_TYPES, CARD_TAG } from '../../constants/cards/definition.ts'
-import { ABILITY_KIND, CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
-import { workshopCardReferences, createCardDraft, draftCardDefinition, DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft } from '../../data/workshop/cardDraft.ts'
+import { ABILITY_KIND } from '../../constants/workshop.ts'
+import { workshopCardReferences, createCardDraft, draftCardDefinition, DRAFT_CARD_FACTIONS, type CardDraft } from '../../data/workshop/cardDraft.ts'
 import { readWorkshopCardImage, writeWorkshopCardImage } from '../../data/workshop/images/cardImage.ts'
 import { addWorkshopCard, deleteWorkshopCard, loadWorkshopCards, saveWorkshopCard, setWorkshopCardIncluded } from '../../data/workshop/savedCards.ts'
 import { downloadPreviewPng } from '../../images/downloadImage.ts'
@@ -25,7 +24,7 @@ import { CardFrame } from '../shared/cards/CardFrame.tsx'
 import { CardHoverPreview } from '../shared/cards/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cards/cardHoverTarget.ts'
 import { CardList } from '../shared/cards/CardList.tsx'
-import { CardTagFields } from './CardTagFields.tsx'
+import { CardBasics } from './EditorBasics.tsx'
 import { CardArtworkField } from './CardArtworkField.tsx'
 import { CardWorkshopDialog } from './CardWorkshopDialog.tsx'
 import { OfficialIdField } from './OfficialIdField.tsx'
@@ -105,9 +104,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     clearMessage()
   }
 
-  function changeType(event: ChangeEvent<HTMLSelectElement>) {
-    const type = DRAFT_CARD_TYPES.find(value => value === event.currentTarget.value)
-
+  function changeType(type: CardDefinition['type']) {
     if (!type || !selected) return
 
     const triggers = availableTriggers(type)
@@ -292,55 +289,14 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         <div className="card-workshop__fields">
           <CardArtworkField artwork={selected.artwork} frame={artworkFrame}
             name={draftName(selected)} text={text} onChange={artwork => update({ artwork })} />
-          <label className="workshop-effects__optional card-workshop__generated-only">
-            <input type="checkbox" checked={selected.collectible === false}
-              onChange={event => update({ collectible: event.currentTarget.checked ? false : undefined })} />
-            {labels.generatedOnlyCard}
-          </label>
-          <label>{labels.cardName}
-            <input value={selected.name} onChange={event => update({ name: event.currentTarget.value })} />
-          </label>
-          {prefix && <OfficialIdField prefix={prefix} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />}
-          <label>{labels.mana}
-            <input type="number" min={CARD_DRAFT_LIMITS.MIN_COST} value={selected.cost}
-              onChange={event => update({ cost: readCardNumber(event.currentTarget, CARD_DRAFT_LIMITS.MIN_COST) })} />
-          </label>
-          <label>{text.catalog.faction}
-            <select value={selected.faction} onChange={event => update({ faction: event.currentTarget.value })}>
-              {DRAFT_CARD_FACTIONS.map(faction => <option value={faction} key={faction}>{text.catalog.factions[faction]}</option>)}
-            </select>
-          </label>
-          <label>{labels.cardType}
-            <select value={selected.type} onChange={changeType}>
-              {DRAFT_CARD_TYPES.map(type => <option value={type} key={type}>{text.cardFrame.types[type]}</option>)}
-            </select>
-          </label>
-          <CardTagFields unit={selected.type === CARD_TYPES.UNIT} tags={selected.tags} text={text} onChange={tags => update({ tags })} />
+          <CardBasics selected={selected} text={text} factions={DRAFT_CARD_FACTIONS} update={update} changeType={changeType}
+            idField={prefix && <OfficialIdField prefix={prefix} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />} />
           <div className="card-workshop__wide">
             <ConditionFields label={text.workshopEffects.useCondition} conditions={selected.conditions}
               previews={preview?.conditions ?? []} text={text} onChange={conditions => update({ conditions })} />
           </div>
           <AbilityFields rows={selected.abilities} previews={preview?.rows ?? []} cardType={selected.type}
             text={text} onChange={abilities => update({ abilities })} />
-          {selected.type === CARD_TYPES.PROJECT && <label>{text.workshopEffects.stat}
-            <select value={selected.projectStat ?? STAT.SPELLS} onChange={event => update({ projectStat: event.currentTarget.value })}>
-              {WORKSHOP_STATS.map(stat => <option key={stat} value={stat}>{statLabel(text, stat)}</option>)}
-            </select>
-          </label>}
-          {selected.type === CARD_TYPES.PROJECT && <label>{text.workshopEffects.projectGoal}
-            <input type="number" min={1} value={selected.projectGoal ?? 1}
-              onChange={event => update({ projectGoal: readCardNumber(event.currentTarget, 1) })} />
-          </label>}
-          {selected.type === CARD_TYPES.UNIT && <>
-            <label>{text.cardFrame.attack}
-              <input type="number" min={CARD_DRAFT_LIMITS.MIN_ATTACK} value={selected.attack}
-                onChange={event => update({ attack: readCardNumber(event.currentTarget, CARD_DRAFT_LIMITS.MIN_ATTACK) })} />
-            </label>
-            <label>{text.cardFrame.health}
-              <input type="number" min={CARD_DRAFT_LIMITS.MIN_HEALTH} value={selected.health}
-                onChange={event => update({ health: readCardNumber(event.currentTarget, CARD_DRAFT_LIMITS.MIN_HEALTH) })} />
-            </label>
-          </>}
           {preview && !preview.valid && <p role="alert">{text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">
             <button type="button" className="menu-button card-workshop__wide" disabled={!preview?.valid} onClick={testBattle}>{text.workshopEffects.test}</button>
@@ -368,10 +324,4 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       <button type="button" className="menu-button" onClick={cancelDelete}>{labels.cancel}</button>
     </CardWorkshopDialog>}
   </main></WorkshopCardReferences>
-}
-
-function readCardNumber(input: HTMLInputElement, minimum: number) {
-  const value = input.valueAsNumber
-
-  return Number.isFinite(value) ? Math.max(minimum, Math.trunc(value)) : minimum
 }

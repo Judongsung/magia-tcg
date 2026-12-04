@@ -1,17 +1,16 @@
 import { useContext } from 'react'
-import { STAT } from '../../constants/battle/stats.ts'
-import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { CONDITION, DEFAULT_CONDITION_MINIMUM } from '../../constants/cards/effects.ts'
-import { WORKSHOP_STATUSES } from '../../data/workshop/effects/effectSpecs.ts'
-import type { CardCondition, CardFilter } from '../../game/cards/definition.ts'
-import type { GameText } from '../../locales/types.ts'
-import { WorkshopCardReferences } from '../workshop/effects/cardReferences.ts'
-import { ConditionFields } from '../workshop/effects/EffectFields.tsx'
+import { STAT } from '../../../constants/battle/stats.ts'
+import { CARD_TYPES } from '../../../constants/cards/definition.ts'
+import { CONDITION, DEFAULT_CONDITION_MINIMUM } from '../../../constants/cards/effects.ts'
+import { WORKSHOP_STATUSES } from '../../../data/workshop/effects/effectSpecs.ts'
+import type { CardCondition, CardFilter } from '../../../game/cards/definition.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { WorkshopCardReferences } from './cardReferences.ts'
 
 const UNIT_FLAGS = { DAMAGED: 'damaged', EQUIPPED: 'equipped', CONNECTED: 'connected' } as const
 const FLAG_VALUE = { ANY: '', YES: 'true', NO: 'false' } as const
 
-function ConditionParameters({ condition, text, onChange }: {
+export function ConditionParameters({ condition, text, onChange }: {
   condition: CardCondition; text: GameText; onChange: (condition: CardCondition) => void
 }) {
   const cards = useContext(WorkshopCardReferences)
@@ -64,13 +63,4 @@ function ConditionParameters({ condition, text, onChange }: {
       {WORKSHOP_STATUSES.map(status => <option key={status} value={status}>{text.keywords[status]?.name ?? status}</option>)}
     </select></label>}
   </>
-}
-
-export function CatalogConditionFields({ label, conditions, text, onChange }: {
-  label: string; conditions?: CardCondition[]
-  text: GameText; onChange: (conditions: CardCondition[] | undefined) => void
-}) {
-  return <ConditionFields label={label} conditions={conditions} text={text}
-    renderExtraFields={(condition, update) => <ConditionParameters condition={condition} text={text} onChange={update} />}
-    onChange={next => onChange(next.length ? next : undefined)} />
 }

@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { CENTERED_ART } from '../../constants/artwork.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
-import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
+import { OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
 import type { CardSource, CatalogSource, HeroSource } from '../../data/developmentCatalog.ts'
 import { appendPassiveAbilities, renderRuleText, resolveAbilityText } from '../../locales/abilityTemplate.ts'
@@ -11,37 +11,26 @@ import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { PowerDescription } from '../decks/HeroPowerDetails.tsx'
 import { CardFrame } from '../shared/cards/CardFrame.tsx'
 import { CardArtworkField } from '../workshop/CardArtworkField.tsx'
-import { CardTagFields } from '../workshop/CardTagFields.tsx'
+import { CardBasics, HeroBasics } from '../workshop/EditorBasics.tsx'
+import { ConditionFields } from '../workshop/effects/ConditionFields.tsx'
+import { STAT } from '../../constants/battle/stats.ts'
+import { EFFECT_TARGET } from '../../constants/cards/effects.ts'
+import { editableCatalogAura } from '../../data/workshop/catalogAbilities.ts'
+import { heroEditorText } from '../../data/workshop/heroDraft.ts'
 import { HeroDialogueFields } from '../workshop/HeroDialogueFields.tsx'
-import { CatalogConditionFields } from './CatalogConditionFields.tsx'
-import { EditableEffects } from './CatalogEffectFields.tsx'
+import { CatalogAbilityFields } from './CatalogAbilityFields.tsx'
 
 const ADMISSION_KEYWORD = 'admission'
 
 interface FieldsProps<T extends CatalogSource> {
   source: T
   text: GameText
-  onChange: (source: T) => void
-}
-
-function NumField({ label, value, min, onChange }: { label: string; value: number; min: number; onChange: (value: number) => void }) {
-  return <label>{label}<input type="number" min={min} value={value} onChange={event => {
-    const number = event.currentTarget.valueAsNumber
-
-    if (Number.isSafeInteger(number) && number >= min) onChange(number)
-  }} /></label>
-}
-
-function FactionField({ value, factions, text, onChange }: { value: string; factions: readonly string[]; text: GameText; onChange: (faction: string) => void }) {
-  return <label>{text.catalog.faction}<select value={value} onChange={event => onChange(event.currentTarget.value)}>
-    {factions.map(faction => <option key={faction} value={faction}>{text.catalog.factions[faction]}</option>)}
-  </select></label>
+  onChange: (source: CatalogSource) => void
 }
 
 function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
   const artFrame = useRef<HTMLSpanElement>(null)
   const { definition, copy } = source
-  const labels = text.workshop
   const unit = definition.type === CARD_TYPES.UNIT
   const art = definition.artUrl && { url: definition.artUrl, crop: definition.artCrop ?? CENTERED_ART }
   const update = (changes: Partial<CardSource['definition']>) => onChange({ ...source, definition: { ...definition, ...changes } })
@@ -59,32 +48,34 @@ function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
     <div className="card-workshop__fields">
       <CardArtworkField artwork={art || undefined} frame={artFrame} name={copy.name} text={text}
         onChange={art => update({ artUrl: art.url, artCrop: { ...art.crop, origin: { x: art.crop.x, y: art.crop.y } } })} />
-      <label>{labels.cardName}<input value={copy.name} onChange={event => onChange({ ...source, copy: { ...copy, name: event.currentTarget.value } })} /></label>
-      <FactionField value={definition.faction} factions={OFFICIAL_CARD_FACTIONS} text={text} onChange={faction => update({ faction })} />
-      <NumField label={labels.mana} value={definition.cost} min={CARD_DRAFT_LIMITS.MIN_COST} onChange={cost => update({ cost })} />
-      {unit && <>
-        <NumField label={text.cardFrame.attack} value={definition.attack!} min={CARD_DRAFT_LIMITS.MIN_ATTACK} onChange={attack => update({ attack })} />
-        <NumField label={text.cardFrame.health} value={definition.health!} min={CARD_DRAFT_LIMITS.MIN_HEALTH} onChange={health => update({ health })} />
-      </>}
-      <label className="workshop-effects__optional">
-        <input type="checkbox" checked={definition.collectible === false} onChange={event => update({ collectible: event.currentTarget.checked ? false : undefined })} />
-        {labels.generatedOnlyCard}
-      </label>
-      <CardTagFields unit={unit} tags={definition.tags} text={text} onChange={tags => update({ tags })} />
+      <CardBasics text={text} factions={OFFICIAL_CARD_FACTIONS} selected={{ ...definition, name: copy.name,
+        attack: definition.attack ?? CARD_DRAFT_LIMITS.MIN_ATTACK, health: definition.health ?? CARD_DRAFT_LIMITS.MIN_HEALTH,
+        projectGoal: definition.project?.goal, projectStat: definition.project?.stat }}
+        update={({ name, projectGoal, projectStat, ...fields }) => onChange({ ...source,
+          definition: { ...definition, ...fields, ...(definition.project && { project: { ...definition.project,
+            goal: projectGoal ?? definition.project.goal, stat: projectStat ?? definition.project.stat } }) },
+          copy: { ...copy, name: name ?? copy.name } })}
+        changeType={type => onChange({ ...source, definition: { ...definition, type,
+          attack: type === CARD_TYPES.UNIT ? definition.attack ?? CARD_DRAFT_LIMITS.MIN_ATTACK : undefined,
+          health: type === CARD_TYPES.UNIT ? definition.health ?? CARD_DRAFT_LIMITS.MIN_HEALTH : undefined,
+          project: type === CARD_TYPES.PROJECT ? definition.project ?? { stat: STAT.SPELLS, goal: 1 } : undefined,
+          equip: type === CARD_TYPES.EQUIPMENT ? definition.equip ?? { target: EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT } : undefined },
+          copy: { ...copy, project: type === CARD_TYPES.PROJECT ? copy.project ?? { name: copy.name } : undefined } })} />
+      <label className="card-workshop__wide">{text.workshopEffects.effectDescription}<textarea value={copy.text}
+        onChange={event => onChange({ ...source, copy: { ...copy, text: event.currentTarget.value } })} /></label>
       <div className="card-workshop__wide">
-        <CatalogConditionFields label={text.workshopEffects.useCondition} conditions={definition.conditions} text={text}
+        <ConditionFields label={text.workshopEffects.useCondition} conditions={definition.conditions} text={text}
           onChange={conditions => update({ conditions })} />
       </div>
       {unit && (definition.admissionConditions?.length || definition.tags.includes(ADMISSION_KEYWORD)) ? <div className="card-workshop__wide">
-        <CatalogConditionFields label={text.keywords[ADMISSION_KEYWORD].name} conditions={definition.admissionConditions} text={text}
+        <ConditionFields label={text.keywords[ADMISSION_KEYWORD].name} conditions={definition.admissionConditions} text={text}
           onChange={admissionConditions => update({ admissionConditions })} />
       </div> : null}
-      {definition.auras?.map((aura, index) => <div className="card-workshop__wide" key={index}>
-        <CatalogConditionFields label={`${index + 1}. ${text.development.auraCondition}`} conditions={aura.conditions} text={text}
+      {definition.auras?.map((aura, index) => !editableCatalogAura(aura) && <div className="card-workshop__wide" key={index}>
+        <ConditionFields label={`${index + 1}. ${text.development.auraCondition}`} conditions={aura.conditions} text={text}
           onChange={conditions => update({ auras: definition.auras?.map(item => item === aura ? { ...item, conditions } : item) })} />
       </div>)}
-      {Array.isArray(definition.effects) && <EditableEffects effects={definition.effects} cardType={definition.type} editConditions
-        text={text} onChange={effects => update({ effects })} />}
+      <CatalogAbilityFields source={source} text={text} onChange={onChange} />
     </div>
   </>
 }
@@ -119,23 +110,22 @@ function HeroFields({ source, text, onChange }: FieldsProps<HeroSource>) {
     <div className="card-workshop__fields">
       <CardArtworkField artwork={art || undefined} frame={artFrame} name={copy.name} text={text}
         onChange={art => update({ portraitUrl: art.url, portraitCrop: art.crop })} />
-      <label>{labels.heroName}<input value={copy.name} onChange={event => onChange({ ...source, copy: { ...copy, name: event.currentTarget.value } })} /></label>
-      <FactionField value={definition.faction} factions={FACTION_ORDER} text={text} onChange={faction => update({ faction })} />
-      <label>{labels.powerName}<input value={copy.power.name}
-        onChange={event => onChange({ ...source, copy: { ...copy, power: { ...copy.power, name: event.currentTarget.value } } })} /></label>
-      <NumField label={labels.mana} value={definition.power.cost} min={CARD_DRAFT_LIMITS.MIN_COST}
-        onChange={cost => update({ power: { ...definition.power, cost } })} />
+      <HeroBasics draft={{ name: copy.name, powerName: copy.power.name, cost: definition.power.cost, faction: definition.faction }}
+        active={Boolean(definition.power.effects.length)} text={text} update={({ name, powerName, faction, cost }) => onChange({ ...source,
+          definition: { ...definition, faction: faction ?? definition.faction, power: { ...definition.power, cost: cost ?? definition.power.cost } },
+          copy: { ...copy, name: name ?? copy.name, power: { ...copy.power, name: powerName ?? copy.power.name } } })} />
+      {Boolean(definition.power.effects.length) && <ConditionFields label={labels.heroCondition} conditions={definition.power.conditions}
+        text={text} onChange={conditions => update({ power: { ...definition.power, conditions } })} />}
+      <label>{text.workshopEffects.effectDescription}<textarea value={copy.power.text}
+        onChange={event => onChange({ ...source, copy: { ...copy, power: { ...copy.power, text: event.currentTarget.value } } })} /></label>
+      {(definition.power.passive || copy.power.passiveText) && <label>{text.workshopEffects.kinds.continuous}<textarea value={copy.power.passiveText ?? ''}
+        onChange={event => onChange({ ...source, copy: { ...copy, power: { ...copy.power, passiveText: event.currentTarget.value } } })} /></label>}
       <label className="workshop-effects__optional">
         <input type="checkbox" checked={definition.opponentOnly === true} onChange={event => update({ opponentOnly: event.currentTarget.checked })} />
         {text.development.opponentOnly}
       </label>
       <HeroDialogueFields dialogues={copy.dialogues} text={text} onChange={dialogues => onChange({ ...source, copy: { ...copy, dialogues } })} />
-      <EditableEffects effects={definition.power.effects} cardType={CARD_TYPES.UNIT} text={text}
-        onChange={effects => update({ power: { ...definition.power, effects } })} />
-      {Array.isArray(definition.power.passive?.effects) && <EditableEffects effects={definition.power.passive.effects}
-        cardType={CARD_TYPES.UNIT} text={text} onChange={effects => update({ power: {
-          ...definition.power, passive: { ...definition.power.passive, effects },
-        } })} />}
+      <CatalogAbilityFields source={source} text={heroEditorText(text)} onChange={onChange} />
     </div>
   </>
 }

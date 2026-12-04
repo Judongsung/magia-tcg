@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
+import { catalogAbilities, applyCatalogAbilities } from '../src/data/workshop/catalogAbilities.ts'
 import { developCatalog } from '../scripts/development/catalog.node.ts'
 import { DEVELOPMENT_CATALOG_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_UPDATE, OFFICIAL_CARD_ID_PREFIX } from '../src/constants/development.ts'
 import { officialCatalogId, parseCatalogSource, reidentifyCatalogSource } from '../src/data/developmentCatalog.ts'
@@ -134,4 +135,41 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   const published = fresh.heroes.find(entry => entry.definition.id === hero.definition.id)
 
   assert.equal((await send({ ...published, definition: { ...published.definition, opponentOnly: false } })).status, 200)
+})
+
+test('공용 능력 편집기로 모든 공식 카드와 영웅을 열고 저장해도 정의와 번역이 보존된다', () => {
+  const json = path => JSON.parse(readFileSync(path, 'utf8'))
+  const cards = Object.assign({}, ...readdirSync('src/locales/ko/cards').filter(name => name.endsWith('.json'))
+    .map(name => json(join('src/locales/ko/cards', name))))
+  const heroes = json('src/locales/ko/heroes.json')
+
+  for (const [type, directory, translations] of [
+    [DEVELOPMENT_UPDATE.CARD, 'src/data/cards', cards], [DEVELOPMENT_UPDATE.HERO, 'src/data/heroes', heroes],
+  ]) {
+    for (const file of readdirSync(directory, { recursive: true }).filter(path => path.endsWith('.json'))) {
+      const definition = json(join(directory, file))
+      const source = { type, definition, copy: translations[definition.id] }
+      const result = applyCatalogAbilities(source, catalogAbilities(source), String)
+
+      assert.deepEqual(JSON.parse(JSON.stringify(result)), source, definition.id)
+    }
+  }
+})
+
+test('공식 선택 효과의 수치와 이름을 수정하면 해당 규칙과 선택지 번역만 바뀐다', () => {
+  const definition = JSON.parse(readFileSync('src/data/cards/neutral/neutral-tactical-pivot.json', 'utf8'))
+  const copy = JSON.parse(readFileSync('src/locales/ko/cards/neutral.json', 'utf8'))[definition.id]
+  const source = { type: DEVELOPMENT_UPDATE.CARD, definition, copy }
+  const rows = catalogAbilities(source)
+  const option = rows[0].rule.options[0]
+
+  option.effects[0].amount = 4
+  option.name = '새 전술'
+
+  const result = applyCatalogAbilities(source, rows, String)
+  const expected = structuredClone(source)
+
+  expected.definition.effects[0].options[0].effects[0].amount = 4
+  expected.copy.effects[definition.id].options[option.id].name = '새 전술'
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), expected)
 })
