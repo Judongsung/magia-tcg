@@ -20,6 +20,59 @@ import { addUnit, scenario } from './scenario.mjs'
 const IRON_MOUNTAIN = cardsById.get('sample-iron-mountain')
 const TIME_FREEZE = cardsById.get('sample-time-freeze')
 
+test('철산의 첫 드로우는 해방이고 후속 주문 여섯 종은 사용 후 같은 후보군에서 덱을 보충한다', () => {
+  const pool = ['avalanche', 'fury', 'whiteout', 'mana-frost', 'fault', 'echo'].map(name => 'npc-iron-mountain-' + name)
+  const opening = 'npc-iron-mountain-release'
+  let state = ironMountainPreview.createInitial({ seed: 44, startingPlayer: 1 })
+
+  assert.deepEqual(state.players[1].deck.map(entry => entry.cardId), [opening])
+  assert.equal(state.players[1].hand.length, 0)
+  for (const owner of [0, 1]) state = applyBattleAction(state, owner, { type: 'mulligan', replace: [] })
+  const entry = state.players[1].hand.find(card => card.cardId === opening)
+
+  state = applyBattleAction(state, 1, { type: 'cast', instanceId: entry.instanceId })
+  assert.equal(state.players[1].maxMana, 10)
+  assert.equal(state.players[1].mana, 0)
+  assert.equal(state.players[1].deck.length, 1)
+  assert.ok(pool.includes(state.players[1].deck[0].cardId))
+
+  const ally = addUnit(state, 0, 'emp-bishin-master')
+  const boss = state.players[1].board.find(Boolean)
+
+  for (const cardId of pool) {
+    const battle = structuredClone(state)
+    const enemy = battle.players[1]
+    const instanceId = battle.nextInstanceId++
+
+    enemy.hand = [{ cardId, instanceId }]
+    enemy.deck = []
+    enemy.mana = 10
+    battle.randomState = 1
+    const next = applyBattleAction(battle, 1, { type: 'cast', instanceId })
+    const [player, opponent] = next.players
+    const target = player.board.find(Boolean)
+
+    assert.equal(opponent.mana, 5, cardId)
+    assert.equal(opponent.deck.length, 1, cardId)
+    assert.ok(pool.includes(opponent.deck[0].cardId), cardId)
+    if (cardId.endsWith('-avalanche')) assert.equal(target.health, ally.health - 2)
+    if (cardId.endsWith('-fury')) assert.equal(opponent.board.find(Boolean).attack, boss.attack + 2)
+    if (cardId.endsWith('-whiteout')) assert.equal(target.attack, ally.attack - 2)
+    if (cardId.endsWith('-mana-frost')) {
+      player.maxMana = 4
+      const turn = applyBattleAction(next, 1, { type: 'end-turn' })
+
+      assert.equal(turn.players[0].maxMana, 5)
+      assert.equal(turn.players[0].mana, 3)
+    }
+    if (cardId.endsWith('-fault')) assert.ok(player.board.indexOf(target) > 0)
+    if (cardId.endsWith('-echo')) {
+      assert.equal(opponent.hand.length, 2)
+      assert.ok(opponent.hand.every(card => pool.includes(card.cardId)))
+    }
+  }
+})
+
 test('철산은 빈 전장에 한 기로 출전해 모든 칸을 차지한다', () => {
   const state = scenario(IRON_MOUNTAIN.id)
   const player = state.players[0]

@@ -1,0 +1,27 @@
+{
+  "id": "npc-iron-mountain-release",
+  "faction": "npc",
+  "type": "spell",
+  "cost": 1,
+  "collectible": false,
+  "tags": [],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "gainEmptyManaCrystal",
+      "amount": 9
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createRandomCard",
+      "zone": "deck",
+      "filter": {
+        "faction": "npc",
+        "tag": "ironMountainSpell"
+      },
+      "amount": 1,
+      "shuffle": true
+    }
+  ],
+  "artUrl": "assets/heroes/iron-mountain.png"
+}

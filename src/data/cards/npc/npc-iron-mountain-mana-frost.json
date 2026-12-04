@@ -1,0 +1,35 @@
+{
+  "id": "npc-iron-mountain-mana-frost",
+  "faction": "npc",
+  "type": "spell",
+  "cost": 5,
+  "collectible": false,
+  "tags": [
+    "ironMountainSpell"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "scheduleTurnStart",
+      "side": "enemy",
+      "effects": [
+        {
+          "type": "changeMana",
+          "amount": -2
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createRandomCard",
+      "zone": "deck",
+      "filter": {
+        "faction": "npc",
+        "tag": "ironMountainSpell"
+      },
+      "amount": 1,
+      "shuffle": true
+    }
+  ],
+  "artUrl": "assets/heroes/iron-mountain.png"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "npc-iron-mountain-avalanche",
+  "faction": "npc",
+  "type": "spell",
+  "cost": 5,
+  "collectible": false,
+  "tags": [
+    "ironMountainSpell"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createRandomCard",
+      "zone": "deck",
+      "filter": {
+        "faction": "npc",
+        "tag": "ironMountainSpell"
+      },
+      "amount": 1,
+      "shuffle": true
+    }
+  ],
+  "artUrl": "assets/heroes/iron-mountain.png"
+}

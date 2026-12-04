@@ -1,0 +1,29 @@
+{
+  "id": "npc-iron-mountain-fault",
+  "faction": "npc",
+  "type": "spell",
+  "cost": 5,
+  "collectible": false,
+  "tags": [
+    "ironMountainSpell"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "shuffleBoard",
+      "side": "enemy"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createRandomCard",
+      "zone": "deck",
+      "filter": {
+        "faction": "npc",
+        "tag": "ironMountainSpell"
+      },
+      "amount": 1,
+      "shuffle": true
+    }
+  ],
+  "artUrl": "assets/heroes/iron-mountain.png"
+}

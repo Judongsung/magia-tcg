@@ -1,0 +1,31 @@
+{
+  "id": "npc-iron-mountain-whiteout",
+  "faction": "npc",
+  "type": "spell",
+  "cost": 5,
+  "collectible": false,
+  "tags": [
+    "ironMountainSpell"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allEnemyUnits",
+      "attack": -2,
+      "duration": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createRandomCard",
+      "zone": "deck",
+      "filter": {
+        "faction": "npc",
+        "tag": "ironMountainSpell"
+      },
+      "amount": 1,
+      "shuffle": true
+    }
+  ],
+  "artUrl": "assets/heroes/iron-mountain.png"
+}

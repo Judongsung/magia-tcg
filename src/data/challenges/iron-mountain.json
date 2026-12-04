@@ -1,6 +1,10 @@
 {
   "id": "iron-mountain",
   "opponentDeckId": "npc-principia-automata",
+  "opponentDeckOverride": {
+    "cards": [{ "cardId": "npc-iron-mountain-release", "count": 1 }],
+    "openingHandSize": 0
+  },
   "opponentHeroId": "sample-iron-mountain-hero",
   "hiddenHealthOwner": "OPPONENT",
   "afterMulligan": {
