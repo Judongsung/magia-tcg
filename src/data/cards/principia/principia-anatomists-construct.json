@@ -3,8 +3,8 @@
   "faction": "principia",
   "type": "unit",
   "cost": 2,
-  "attack": 3,
-  "health": 1,
+  "attack": 2,
+  "health": 2,
   "tags": [
     "unidentified",
     "principia"

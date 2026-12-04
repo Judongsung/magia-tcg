@@ -51,14 +51,15 @@ test('인체술사의 개조체는 공격으로 사망하면 공격자에게 반
   const next = applyBattleAction(state, 0, action)
 
   assert.equal(next.players[1].board[0], null)
-  assert.equal(next.players[0].board[0].health, 6)
+  assert.equal(next.players[0].board[0].health, 7)
 
   const other = defense('principia-anatomists-construct', 2)
 
-  dealDamage(other.state, 0, other.attacker.instanceId, other.action.target, 1)
+  dealDamage(other.state, 0, other.attacker.instanceId, other.action.target, 2)
   collectDeaths(other.state)
   runEffects(other.state)
 
+  assert.equal(other.state.players[1].board[0], null)
   assert.equal(other.state.players[0].board[0].health, 12)
 })
 

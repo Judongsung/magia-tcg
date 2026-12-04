@@ -15,7 +15,7 @@
       "trigger": "onPlay",
       "type": "damage",
       "target": "friendlyHero",
-      "amount": 3
+      "amount": 4
     }
   ],
   "artUrl": "assets/cards/bloodline-herald.webp"

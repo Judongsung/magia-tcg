@@ -3,7 +3,7 @@
   "faction": "tower",
   "type": "unit",
   "cost": 3,
-  "attack": 4,
+  "attack": 3,
   "health": 4,
   "tags": [
     "bloodline",

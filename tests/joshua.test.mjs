@@ -88,6 +88,8 @@ test('감시자들의 은신은 일반 공격과 지정 주문을 피하고 마�
   refreshAuras(state)
   assert.ok(watcherUnit.tags.includes(COMBAT_TAGS.STEALTH))
 
+  attacker.attack = hidden.health
+
   const after = applyBattleAction(state, 0, { type: BATTLE_ACTION.ATTACK, attackerId: attacker.instanceId, target: guard.instanceId })
 
   assert.equal(after.players[1].board[1], null)
