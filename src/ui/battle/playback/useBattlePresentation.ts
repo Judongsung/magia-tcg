@@ -9,7 +9,7 @@ import type { BattleResolution } from './battleResolution.ts'
 import { BATTLE_MOTION_MS } from '../../../constants/battle/input.ts'
 import { battleMotion } from './battleMotion.ts'
 
-const OPPONENT_PLAY_HOLD_MS = 1200
+const OPPONENT_PLAY_HOLD_MS = 2000
 const BATTLE_MOTION_PAUSE_MS = 160
 const CUE_SPACING_SECONDS = 0.065
 const ATTACK_CONTACT_SECONDS = BATTLE_MOTION_MS * 0.42 / 1000

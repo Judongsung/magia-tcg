@@ -61,7 +61,12 @@ export function MulliganPanel({ hand, actions, text, headerAction, onConfirm }: 
           </button>
         })}
       </div>
-      <button type="button" className="menu-button" disabled={!action} onClick={() => { if (action) onConfirm(action) }}>
+      <button type="button" className="menu-button" disabled={!action} onClick={() => {
+        if (!action) return
+
+        onConfirm(action)
+        ref.current?.close()
+      }}>
         {selected.length ? battleMessage(text, BATTLE_MESSAGE_KEY.REPLACE_OPENING, { count: selected.length }) : labels.keepOpening}
       </button>
     </div>
