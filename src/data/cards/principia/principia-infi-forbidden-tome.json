@@ -3,12 +3,17 @@
   "faction": "principia",
   "type": "unit",
   "cost": 6,
-  "attack": 0,
+  "attack": 1,
   "health": 4,
-  "tags": ["unique", "unidentified", "taunt", "principia"],
+  "tags": [
+    "unique",
+    "unidentified",
+    "taunt",
+    "principia"
+  ],
   "effects": [
     {
-      "trigger": "onKilledByAttack",
+      "trigger": "onCombatDeath",
       "type": "randomAttackRampage",
       "target": "eventSourceUnit"
     }

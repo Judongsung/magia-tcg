@@ -3,9 +3,13 @@
   "faction": "principia",
   "type": "unit",
   "cost": 4,
-  "attack": 0,
+  "attack": 1,
   "health": 6,
-  "tags": ["unidentified", "taunt", "principia"],
+  "tags": [
+    "unidentified",
+    "taunt",
+    "principia"
+  ],
   "effects": [
     {
       "id": "returnAttacker",

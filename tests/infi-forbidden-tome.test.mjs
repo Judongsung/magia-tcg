@@ -56,7 +56,7 @@ test('금서는 양쪽 하수인을 공격하게 하며 반격·보호막·공�
   assert.deepEqual(new Set(firstTargets), new Set([ally.instanceId, enemy.instanceId]))
   assert.deepEqual(result.players.map(player => player.health), heroes)
   assert.equal(result.players.flatMap(player => player.board).filter(Boolean).length, 1)
-  assert.equal(result.players[0].board[0].health, attacker.health - 3)
+  assert.equal(result.players[0].board[0].health, attacker.health - tome.attack - 3)
   assert.ok(result.history.findIndex(entry => entry.kind === 'reveal') < result.history.indexOf(sequence[0]))
 })
 
@@ -93,7 +93,7 @@ test('금서의 연속 공격은 은신 상태의 감시자들에게도 전투 �
   assert.equal(result.players[1].board[1], null)
 })
 
-test('비치명 공격 뒤 효과 피해로 죽거나 금서가 공격을 걸어 반격으로 죽으면 발동하지 않는다', () => {
+test('비치명 공격 뒤 효과 피해로 죽으면 연속 공격이 발동하지 않는다', () => {
   const { state, attacker, tome } = setup()
 
   attacker.attack = 3
@@ -107,16 +107,21 @@ test('비치명 공격 뒤 효과 피해로 죽거나 금서가 공격을 걸어
   runEffects(result)
   assert.equal(attacks(result).length, 1)
   assert.equal(result.players[1].board[0], null)
+})
+
+test('금서가 먼저 공격해 반격으로 죽으면 방어자가 연속 공격한다', () => {
+  const { state, attacker: defender, tome } = setup()
+  const remaining = addUnit(state, 1, 'emp-recruit')
 
   state.active = 1
   tome.summonedTurn = 0
-  tome.attack = 1
-  attacker.attack = 4
+  const result = attack(state, tome, defender)
 
-  const retaliation = attack(state, tome, attacker)
-
-  assert.equal(retaliation.players[1].board[0], null)
-  assert.equal(attacks(retaliation).length, 1)
+  assert.equal(result.players[1].board[0], null)
+  assert.deepEqual(attacks(result).map(entry => [entry.attackerId, entry.target]), [
+    [tome.instanceId, defender.instanceId],
+    [defender.instanceId, remaining.instanceId],
+  ])
 })
 
 test('두 번째 금서도 같은 공격자를 중복 실행하지 않으며 긴 연속 공격을 끝까지 해결한다', () => {

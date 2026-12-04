@@ -115,7 +115,6 @@ test('인형의 거리는 공격 후 생존 여부에 관계없이 공격자를 
     const { state, attacker, action } = defense('principia-doll-street', damage)
     const defender = state.players[1].board[0]
 
-    assert.equal(defender.attack, 0)
     assert.equal(defender.health, 6)
 
     const next = applyBattleAction(state, 0, action)
