@@ -14,7 +14,7 @@
       "trigger": "onPlay",
       "type": "heal",
       "target": "friendlyHero",
-      "amount": 3
+      "amount": 2
     }
   ],
   "artUrl": "assets/cards/bloodline-physician.webp",
