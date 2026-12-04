@@ -22,7 +22,7 @@
       "filter": {
         "cardId": "sample-iron-mountain"
       },
-      "attack": 2
+      "attack": 1
     }
   ],
   "artUrl": "assets/heroes/iron-mountain.png"

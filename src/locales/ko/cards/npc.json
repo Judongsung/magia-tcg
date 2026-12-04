@@ -3,6 +3,22 @@
     "name": "해방",
     "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다. 빈 마나 수정을 {effects.gainEmptyManaCrystal.amount}개 얻는다. 무작위 철산 전용 주문 {effects.createRandomCard.amount}장을 내 덱에 섞어 넣는다."
   },
+  "npc-iron-mountain-expedition-supply": {
+    "name": "원정대 보급",
+    "text": "빈 마나 수정을 {effects.gainEmptyManaCrystal.amount}개 얻는다. 지원 카드 세 종류를 한 장씩 내 덱에 섞어 넣는다."
+  },
+  "npc-iron-mountain-shield-supply": {
+    "name": "방호 보급",
+    "text": "선택한 아군 하수인에게 {shield}을 부여한다. 카드를 {effects.draw.amount}장 뽑는다."
+  },
+  "npc-iron-mountain-mana-supply": {
+    "name": "마나 보급",
+    "text": "이번 턴에 사용할 수 있는 마나를 {effects.changeMana.amount} 회복한다. 카드를 {effects.draw.amount}장 뽑는다."
+  },
+  "npc-iron-mountain-tactical-retreat": {
+    "name": "전술 후퇴",
+    "text": "선택한 아군 하수인을 내 패로 되돌리고 비용을 {effects.moveCard.costReduction} 감소시킨다. 카드를 {effects.draw.amount}장 뽑는다."
+  },
   "npc-iron-mountain-avalanche": {
     "name": "눈사태",
     "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다. 모든 적 하수인에게 피해를 {effects.damage.amount} 준다. 무작위 철산 전용 주문 {effects.createRandomCard.amount}장을 내 덱에 섞어 넣는다."
@@ -38,6 +54,11 @@
   },
   "npc-iron-mountain-phase-2": {
     "name": "철산 2페이즈",
+    "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: 철산의 공격력이 {effects.buff.attack} 증가한다. 프로젝트를 3페이즈로 교체한다.",
+    "project": { "name": "적에게 입힌 누적 피해" }
+  },
+  "npc-iron-mountain-phase-3": {
+    "name": "철산 3페이즈",
     "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: 철산의 공격력이 {effects.buff.attack} 증가한다.",
     "project": { "name": "적에게 입힌 누적 피해" }
   }

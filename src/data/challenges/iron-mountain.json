@@ -3,13 +3,17 @@
   "opponentDeckId": "npc-principia-automata",
   "opponentDeckOverride": {
     "cards": [{ "cardId": "npc-iron-mountain-release", "count": 1 }],
-    "openingHandSize": 0
+    "openingHandSize": 0,
+    "difficulty": "hard"
   },
   "opponentHeroId": "sample-iron-mountain-hero",
   "startingSide": "OPPONENT",
   "hiddenHealthOwner": "OPPONENT",
   "afterMulligan": {
-    "hand": [{ "owner": "PLAYER", "cardId": "sample-time-freeze" }],
+    "hand": [
+      { "owner": "PLAYER", "cardId": "sample-time-freeze" },
+      { "owner": "PLAYER", "cardId": "npc-iron-mountain-expedition-supply" }
+    ],
     "board": [{ "owner": "OPPONENT", "cardId": "sample-iron-mountain" }],
     "projects": [{ "owner": "OPPONENT", "cardId": "npc-iron-mountain-phase-1" }]
   },

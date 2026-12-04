@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_EVENT } from '../src/constants/battle/events.ts'
-import { BATTLE_END_REASON, BATTLE_RULES, COMBAT_TAGS, HERO_TARGET } from '../src/constants/battle/rules.ts'
+import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_RULES, COMBAT_TAGS, HERO_TARGET, PLAYER_INDEX } from '../src/constants/battle/rules.ts'
 import { STAT } from '../src/constants/battle/stats.ts'
 import { sacrificeUnit } from '../src/game/battle/effects/sacrificeUnit.ts'
 import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
@@ -167,7 +167,7 @@ test('철산은 광역 피해를 칸 수만큼 곱해서 받고 개별 공격은
   assert.equal(emptySlots(enemy).length, 0)
 })
 
-test('철산 프로젝트는 시간 동결과 같은 누적 피해 20·60에서 한 번씩 강화하고 2페이즈에서 완료된다', () => {
+test('철산 프로젝트는 시간 동결과 같은 누적 피해 20·50·100에서 한 번씩 강화한다', () => {
   const state = createIronMountainSample()
   const [player, enemy] = state.players
   const boss = enemy.board.find(Boolean)
@@ -183,22 +183,44 @@ test('철산 프로젝트는 시간 동결과 같은 누적 피해 20·60에서 
   }
 
   dealDamage(state, 1, boss.instanceId, ally.instanceId, 1)
-  check(1, 0, 2, 100)
+  check(1, 0, 2, 150)
   dealAreaDamage(state, 0, ally.instanceId, boss.instanceId, 3)
-  check(1, 18, 2, 82)
+  check(1, 18, 2, 132)
   dealDamage(state, 0, ally.instanceId, HERO_TARGET, 12)
   dealDamage(state, 0, ally.instanceId, boss.instanceId, 1)
-  check(2, 31, 4, 69)
-  dealDamage(state, 0, ally.instanceId, boss.instanceId, 28)
-  check(2, 59, 4, 41)
+  check(2, 31, 3, 119)
+  dealDamage(state, 0, ally.instanceId, boss.instanceId, 18)
+  check(2, 49, 3, 101)
+  dealDamage(state, 0, ally.instanceId, boss.instanceId, 1)
+  check(3, 50, 5, 100)
+  dealDamage(state, 0, ally.instanceId, boss.instanceId, 49)
+  check(3, 99, 5, 51)
   assert.equal(enemy.project.completed, false)
   dealDamage(state, 0, ally.instanceId, boss.instanceId, 1)
-  check(2, 60, 6, 40)
+  check(3, 100, 8, 50)
   assert.equal(enemy.project.completed, true)
-  dealAreaDamage(state, 0, ally.instanceId, boss.instanceId, 8)
-  check(2, 60, 6, 0)
-  assert.equal(cardProgress(cardsById.get(enemy.project.cardId), state, 1)[0].value, 60)
-  assert.equal(state.history.filter(entry => entry.kind === BATTLE_EVENT.PROJECT_COMPLETE).length, 2)
+  dealDamage(state, 0, ally.instanceId, boss.instanceId, 50)
+  check(3, 100, 8, 0)
+  dealDamage(state, 0, ally.instanceId, boss.instanceId, 1)
+  check(3, 100, 8, 0)
+  assert.equal(cardProgress(cardsById.get(enemy.project.cardId), state, 1)[0].value, 100)
+  assert.equal(state.history.filter(entry => entry.kind === BATTLE_EVENT.PROJECT_COMPLETE).length, 3)
+})
+
+test('한 번에 누적 피해가 모든 기준을 넘으면 철산 프로젝트 세 단계가 순서대로 완료된다', () => {
+  const state = createIronMountainSample()
+  const [player, enemy] = state.players
+  const boss = enemy.board.find(Boolean)
+  const attacker = player.board.find(Boolean)
+
+  dealDamage(state, PLAYER_INDEX.PLAYER, attacker.instanceId, boss.instanceId, 101)
+  runEffects(state)
+
+  const completions = state.history.filter(entry => entry.kind === BATTLE_EVENT.PROJECT_COMPLETE)
+
+  assert.deepEqual(completions.map(entry => entry.source.id), [1, 2, 3].map(phase => `npc-iron-mountain-phase-${phase}`))
+  assert.equal(enemy.project.completed, true)
+  assert.equal(boss.attack, 8)
 })
 
 test('철산의 학살은 공격 대상 양옆에 같은 위력으로 적용되고 압도는 반격을 막는다', () => {
@@ -262,18 +284,18 @@ test('시간 동결은 적에게 실제로 준 피해만큼 할인되고 사용�
   const cost = () => effectiveCardCost(spell, TIME_FREEZE, state, 0)
   const cast = () => legalBattleActions(state, 0).find(action => action.instanceId === spell.instanceId)
 
-  assert.equal(cost(), 100)
+  assert.equal(cost(), 150)
   assert.equal(cast(), undefined)
 
   boss.tags.push(COMBAT_TAGS.SHIELD)
   dealAreaDamage(state, 0, attacker.instanceId, boss.instanceId, 3)
   dealDamage(state, 0, attacker.instanceId, ally.instanceId, 1)
   dealDamage(state, 1, boss.instanceId, attacker.instanceId, 1)
-  assert.equal(cost(), 100)
+  assert.equal(cost(), 150)
 
   dealAreaDamage(state, 0, attacker.instanceId, boss.instanceId, 3)
-  assert.equal(cost(), 82)
-  dealDamage(state, 0, attacker.instanceId, HERO_TARGET, 71)
+  assert.equal(cost(), 132)
+  dealDamage(state, 0, attacker.instanceId, HERO_TARGET, 121)
   assert.equal(cost(), 11)
   state.players[0].mana = BATTLE_RULES.MANA_LIMIT
   assert.equal(cast(), undefined)
@@ -299,9 +321,9 @@ test('시간 동결의 전장 할인은 미리암과 무대 뒤의 대역의 비
 
   player.hand = [spell]
   spell.costAdjustment = 1
-  dealDamage(state, 0, player.board.find(Boolean).instanceId, HERO_TARGET, 93)
+  dealDamage(state, 0, player.board.find(Boolean).instanceId, HERO_TARGET, 143)
   assert.equal(cost(), 8)
-  assert.equal(effectiveCardCost(spell, TIME_FREEZE, state, 1), 101)
+  assert.equal(effectiveCardCost(spell, TIME_FREEZE, state, 1), 151)
 
   placeUnit(state, 0, emptySlots(player)[0], miriam)
   placeUnit(state, 0, emptySlots(player)[0], double)
@@ -333,12 +355,12 @@ test('철산 전장에서도 과잉 피해는 실제 체력까지만 계산하�
   const overkill = structuredClone(state)
 
   assert.equal(dealDamage(overkill, 0, source.instanceId, HERO_TARGET, 20), 4)
-  assert.equal(effectiveCardCost(spell, TIME_FREEZE, overkill, 0), 96)
+  assert.equal(effectiveCardCost(spell, TIME_FREEZE, overkill, 0), 146)
   assert.equal(dealDamage(state, 0, source.instanceId, HERO_TARGET, 3), 3)
   enemy.deck = []
   drawCards(state, 1, 1)
 
-  assert.equal(effectiveCardCost(spell, TIME_FREEZE, state, 0), 97)
+  assert.equal(effectiveCardCost(spell, TIME_FREEZE, state, 0), 147)
   assert.equal(enemy.health, 0)
   assert.deepEqual(state.result, { winner: 0, reason: BATTLE_END_REASON.FATIGUE })
 })
@@ -411,9 +433,9 @@ test('철산과 폭풍 그림자는 체력 1,000에서 피해를 받으며 시�
 
   assert.equal(enemy.health, 1_000)
   assert.equal(boss.health, 1_000)
-  assert.equal(dealDamage(state, 0, attacker.instanceId, HERO_TARGET, 100), 100)
+  assert.equal(dealDamage(state, 0, attacker.instanceId, HERO_TARGET, 150), 150)
   assert.equal(dealDamage(state, 0, attacker.instanceId, boss.instanceId, 1), 1)
-  assert.equal(enemy.health, 900)
+  assert.equal(enemy.health, 850)
   assert.equal(boss.health, 999)
   assert.equal(state.result, null)
 
@@ -426,23 +448,39 @@ test('철산과 폭풍 그림자는 체력 1,000에서 피해를 받으며 시�
   assert.deepEqual(next.result, { winner: 0, reason: BATTLE_END_REASON.VICTORY_SPELL })
 })
 
-test('철산 전투는 양쪽 게헨나의 특수 승리를 막고 공격 피해는 처리한다', () => {
-  for (const owner of [0, 1]) {
-    const state = createIronMountainSample()
-    const attacker = state.players[owner].board.find(Boolean)
-    const defender = state.players[1 - owner]
-    const weapon = { cardId: 'neutral-golden-sword-gehenna', instanceId: state.nextInstanceId++, heroAttackCount: 2 }
+test('폭풍 그림자는 전장에 하수인이 없어도 공격 대상이 되지 않는다', () => {
+  const state = createIronMountainSample()
+  const [player, enemy] = state.players
+  const attacker = player.board.find(Boolean)
+  const boss = enemy.board.find(Boolean)
+  const attack = { type: BATTLE_ACTION.ATTACK, attackerId: attacker.instanceId, target: HERO_TARGET }
+  const attacks = () => legalBattleActions(state, PLAYER_INDEX.PLAYER).filter(action => action.type === BATTLE_ACTION.ATTACK)
 
-    state.active = owner
-    attacker.summonedTurn = state.turn - 1
-    attacker.equipment = [weapon]
+  assert.ok(attacks().some(action => action.target === boss.instanceId))
+  assert.ok(!attacks().some(action => action.target === HERO_TARGET))
+  assert.throws(() => applyBattleAction(state, PLAYER_INDEX.PLAYER, attack), /Illegal battle action/)
 
-    const next = applyBattleAction(state, owner, { type: 'attack', attackerId: attacker.instanceId, target: HERO_TARGET })
+  enemy.board.fill(null)
+  assert.deepEqual(attacks(), [])
+  assert.throws(() => applyBattleAction(state, PLAYER_INDEX.PLAYER, attack), /Illegal battle action/)
+})
 
-    assert.equal(next.players[owner].board.find(Boolean).equipment[0].heroAttackCount, 3)
-    assert.equal(next.players[1 - owner].health, defender.health - attacker.attack)
-    assert.equal(next.result, null)
-  }
+test('철산 전투는 상대 게헨나의 특수 승리를 막고 플레이어 영웅에게 공격 피해는 준다', () => {
+  const state = createIronMountainSample()
+  const [player, enemy] = state.players
+  const attacker = enemy.board.find(Boolean)
+  const weapon = { cardId: 'neutral-golden-sword-gehenna', instanceId: state.nextInstanceId++, heroAttackCount: 2 }
+
+  state.active = PLAYER_INDEX.OPPONENT
+  attacker.summonedTurn = state.turn - 1
+  attacker.equipment = [weapon]
+
+  const next = applyBattleAction(state, PLAYER_INDEX.OPPONENT,
+    { type: BATTLE_ACTION.ATTACK, attackerId: attacker.instanceId, target: HERO_TARGET })
+
+  assert.equal(next.players[PLAYER_INDEX.OPPONENT].board.find(Boolean).equipment[0].heroAttackCount, 3)
+  assert.equal(next.players[PLAYER_INDEX.PLAYER].health, player.health - attacker.attack)
+  assert.equal(next.result, null)
 })
 
 test('철산 전투에서 게헨나의 승리 요청이 거절돼도 영웅이 쓰러지면 패배한다', () => {

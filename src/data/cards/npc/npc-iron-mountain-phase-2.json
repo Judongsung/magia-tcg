@@ -11,7 +11,8 @@
     "stat": "enemyDamageDealt",
     "statSide": "enemy",
     "retroactive": true,
-    "goal": 60
+    "goal": 50,
+    "nextProjectId": "npc-iron-mountain-phase-3"
   },
   "effects": [
     {

@@ -1,0 +1,21 @@
+{
+  "id": "npc-iron-mountain-mana-supply",
+  "faction": "npc",
+  "type": "spell",
+  "cost": 0,
+  "collectible": false,
+  "tags": [],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "changeMana",
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/system-second-mana.webp"
+}

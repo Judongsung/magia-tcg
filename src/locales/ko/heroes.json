@@ -1,7 +1,11 @@
 {
   "sample-iron-mountain-hero": {
     "name": "폭풍 그림자",
-    "power": { "name": "영웅 능력 없음", "text": "" },
+    "power": {
+      "name": "폭풍의 장막",
+      "text": "",
+      "passiveText": "공격 대상이 되지 않는다."
+    },
     "dialogues": []
   },
   "hero-arakin": {

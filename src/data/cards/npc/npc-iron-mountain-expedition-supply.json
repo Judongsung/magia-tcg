@@ -1,0 +1,37 @@
+{
+  "id": "npc-iron-mountain-expedition-supply",
+  "faction": "npc",
+  "type": "spell",
+  "cost": 0,
+  "collectible": false,
+  "tags": [],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "gainEmptyManaCrystal",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "npc-iron-mountain-shield-supply",
+      "zone": "deck",
+      "shuffle": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "npc-iron-mountain-mana-supply",
+      "zone": "deck",
+      "shuffle": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "npc-iron-mountain-tactical-retreat",
+      "zone": "deck",
+      "shuffle": true
+    }
+  ],
+  "artUrl": "assets/cards/emp-supply-quartermaster.webp"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "npc-iron-mountain-shield-supply",
+  "faction": "npc",
+  "type": "spell",
+  "cost": 0,
+  "collectible": false,
+  "tags": [],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "grantTag",
+      "target": "chosenFriendlyUnit",
+      "tag": "shield"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "artUrl": "assets/cards/neutral-reinforcement.webp"
+}

@@ -3,7 +3,14 @@
   "faction": "principia",
   "opponentOnly": true,
   "maxHealth": 1000,
-  "power": { "cost": 0, "effects": [] },
+  "power": {
+    "cost": 0,
+    "effects": [],
+    "passive": {
+      "effects": [],
+      "preventHeroAttackWhile": []
+    }
+  },
   "portraitUrl": "assets/heroes/iron-mountain.png",
   "portraitCrop": { "x": 0.62, "y": 0.16, "zoom": 1.55 }
 }
