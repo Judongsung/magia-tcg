@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { developOpponentDecks } from './scripts/development/opponentDecks.node.ts'
 import { developCatalog } from './scripts/development/catalog.node.ts'
+import { developAiSimulation } from './scripts/development/aiSimulation.node.ts'
 
 const BUILD_TIME_ZONE = 'Asia/Seoul'
 const BUILD_DATE = new Intl.DateTimeFormat('en-CA', {
@@ -16,5 +17,5 @@ export default defineConfig({
   base: './',
   build: { sourcemap: true },
   define: { 'import.meta.env.VITE_BUILD_DATE': JSON.stringify(BUILD_DATE) },
-  plugins: [react(), developOpponentDecks(), developCatalog()],
+  plugins: [react(), developOpponentDecks(), developCatalog(), developAiSimulation()],
 })

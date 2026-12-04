@@ -37,6 +37,16 @@ export interface GameText {
     editCards: string; editHeroes: string; editNpc: string; backup: string; backingUp: string; backupSaved: string; backupError: string
     catalogLoadError: string; catalogInvalid: string; definitionJson: string; translationJson: string; editSource: string
     unsaved: string; selectEntry: string; opponentOnly: string; invalidJson: string; searchEntry: string; missingStartingDeck: string
+    simulation: {
+      title: string; target: string; search: string; group: string; groups: Record<string, string>; selectVisible: string; clear: string
+      targetDifficulty: string; incompleteTarget: string
+      opponents: string; noOpponents: string; seeds: string; invalidSeeds: string; quick: string; defaults: string; reuseSeeds: string
+      first: string; starters: Record<string, string>; plan: string; start: string; stop: string; connection: string; requestError: string
+      results: string; noResults: string; statuses: Record<string, string>; progress: string; summary: string; logs: string
+      seed: string; starter: string; turns: string; outcome: string; outcomes: Record<string, string>
+      currentRun: string; history: string; pastRun: string; refreshHistory: string; decksSuffix: string
+      historyLoading: string; emptyHistory: string; historyError: string; pastRunError: string
+    }
     officialId: string; officialIdHint: string; duplicateId: string; missingCatalogNames: string
   }
   workshopEffects: {

@@ -5,35 +5,32 @@ import { createInterface } from 'node:readline'
 import { AI_SETTINGS, MULLIGAN_SCORE } from '../../src/constants/battle/ai.ts'
 import { BEAM_POLICIES, type BeamPolicy } from '../../src/game/ai/strategies/beam/policies.ts'
 import { strategyFor } from '../../src/game/ai/strategy.ts'
+import type { SimulationSchedule } from '../../src/game/ai/simulationRun.ts'
 import type { DeckDefinition } from '../../src/game/decks/definition.ts'
+import { registerSimulationCatalog, type SimulationCatalog } from './catalog.ts'
 import { MAX_ACTIONS, replayMatch, type ActionRecord, type MatchRecord, type ReplayObserver } from './match.ts'
 
-const LOG_ROOT = 'temp/ai-simulations'
+export const SIMULATION_LOG_ROOT = 'temp/ai-simulations'
 const LOG_VERSION = 1
 const FILE = { RUN: 'run.json', MATCHES: 'matches.jsonl', ACTIONS: 'actions.jsonl' } as const
 
-interface Schedule {
-  target: string
-  opponents: string[]
-  seeds: number[]
-  first: string
-}
+type Schedule = Omit<SimulationSchedule, 'first'> & { first: string }
 
 export function readRun(directory: string) {
   const manifest = JSON.parse(readFileSync(join(directory, FILE.RUN), 'utf8'))
 
   if (manifest.version !== LOG_VERSION) throw new Error(`Unsupported run format: ${manifest.version}`)
 
-  return manifest as { version: number; commit: string; decks: DeckDefinition[]; schedule: Schedule }
+  return manifest as { version: number; commit: string; decks: DeckDefinition[]; schedule: Schedule; catalog?: SimulationCatalog }
 }
 
-export function createRunDirectory(parent = LOG_ROOT) {
+export function createRunDirectory(parent = SIMULATION_LOG_ROOT) {
   mkdirSync(parent, { recursive: true })
 
   return mkdtempSync(join(parent, new Date().toISOString().replaceAll(':', '-') + '-'))
 }
 
-export function startLog(selectedDecks: DeckDefinition[], schedule: Schedule, parent?: string) {
+export function startLog(selectedDecks: DeckDefinition[], schedule: Schedule, parent?: string, catalog?: SimulationCatalog) {
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   const changes = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trimEnd()
   const strategies = Object.fromEntries(selectedDecks.map(deck => [deck.id, strategyFor(deck.strategyId ?? deck.id)]))
@@ -41,7 +38,7 @@ export function startLog(selectedDecks: DeckDefinition[], schedule: Schedule, pa
     [id, { groupedFollowups: policy.followups.grouped, diverseSampling: policy.sampler.diverse,
       publicReply: Boolean(policy.reply), handUnlock: Boolean(policy.unlock) }]))
   const manifest = { beamPolicies, version: LOG_VERSION, commit, changes, ai: AI_SETTINGS, mulligan: MULLIGAN_SCORE,
-    strategies, decks: selectedDecks, schedule, maxActions: MAX_ACTIONS }
+    strategies, decks: selectedDecks, schedule, catalog, maxActions: MAX_ACTIONS }
 
   const directory = createRunDirectory(parent)
 
@@ -90,7 +87,13 @@ export async function verifyLog(directory: string, matchId: number, compareAi: b
         if (actions.length === match.actionCount) break
       }
     }
-    replayMatch([left, right], match, actions, compareAi, observe)
+    const removeCatalog = registerSimulationCatalog(manifest.catalog)
+
+    try {
+      replayMatch([left, right], match, actions, compareAi, observe)
+    } finally {
+      removeCatalog?.()
+    }
 
     return match
   }

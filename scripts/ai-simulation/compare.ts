@@ -4,6 +4,7 @@ import { AI_SETTINGS, BEAM_SETTINGS, EVALUATION_WEIGHTS, SEARCH_POLICY, type Eva
 import { isValidSeed, NONZERO_SEED } from '../../src/game/battle/random.ts'
 import { decks as presets } from '../../src/data/decks/index.ts'
 import { createRunDirectory, readRun, saveMatch, startLog } from './logs.ts'
+import { registerSimulationCatalog } from './catalog.ts'
 import { simulateMatch } from './match.ts'
 import { FIRST } from './seating.ts'
 import { SUITE_DECKS, pairedGames } from './fixtures.ts'
@@ -99,13 +100,24 @@ export function pairedResults(baseline: Points[], candidate: Points[]) {
 export function compareWeights(source: string, candidateFile?: string) {
   const candidates = candidateFile ? parseVariants(JSON.parse(readFileSync(candidateFile, 'utf8'))) : DEFAULT_VARIANTS
 
-  compareVariants(readRun(source), BASELINE, candidates, source)
+  compareStoredRun(source, BASELINE, candidates)
 }
 
 export function compareSearch(source: string) {
-  compareVariants(readRun(source), { ...BASELINE, search: SEARCH_POLICY.STANDARD }, [
+  compareStoredRun(source, { ...BASELINE, search: SEARCH_POLICY.STANDARD }, [
     { name: SEARCH_POLICY.BEAM, search: SEARCH_POLICY.BEAM, weights: {} },
-  ], source)
+  ])
+}
+
+function compareStoredRun(source: string, reference: Variant, candidates: Variant[]) {
+  const log = readRun(source)
+  const removeCatalog = registerSimulationCatalog(log.catalog)
+
+  try {
+    compareVariants(log, reference, candidates, source)
+  } finally {
+    removeCatalog?.()
+  }
 }
 
 const SUITE_SEED = 73
@@ -150,9 +162,9 @@ function runSuite(seeds: number[], targets: string[], baseline: SearchPolicy, po
   console.log(`네 덱 비교 결과: ${join(directory, SUITE_FILE)}`)
 }
 
-type Benchmark = Pick<ReturnType<typeof readRun>, 'decks' | 'schedule'> & { commit?: string }
+type Benchmark = Pick<ReturnType<typeof readRun>, 'decks' | 'schedule' | 'catalog'> & { commit?: string }
 
-function compareVariants({ decks, schedule, commit }: Benchmark, reference: Variant, candidates: Variant[], source?: string, suiteDirectory?: string, opponentSearch?: SearchPolicy) {
+function compareVariants({ decks, schedule, commit, catalog }: Benchmark, reference: Variant, candidates: Variant[], source?: string, suiteDirectory?: string, opponentSearch?: SearchPolicy) {
   const selectionSeeds = schedule.seeds
   const holdout = validationSeeds(selectionSeeds)
   const lookup = (id: string) => {
@@ -164,7 +176,7 @@ function compareVariants({ decks, schedule, commit }: Benchmark, reference: Vari
   }
   const target = lookup(schedule.target)
   const opponents = schedule.opponents.map(lookup)
-  const directory = startLog(decks, { ...schedule, first: FIRST.BOTH, seeds: [...selectionSeeds, ...holdout] }, suiteDirectory)
+  const directory = startLog(decks, { ...schedule, first: FIRST.BOTH, seeds: [...selectionSeeds, ...holdout] }, suiteDirectory, catalog)
   let matchId = 0
 
   function measure(phase: string, variant: Variant, seeds: number[]) {

@@ -6,8 +6,8 @@ import './development.css'
 
 const BACKUP_PATH_PLACEHOLDER = '{path}'
 
-export default function DevelopmentMenu({ text, onEdit, onNpc }: {
-  text: GameText; onEdit: (editor: WorkshopEditor) => void; onNpc: () => void
+export default function DevelopmentMenu({ text, onEdit, onNpc, onSimulation }: {
+  text: GameText; onEdit: (editor: WorkshopEditor) => void; onNpc: () => void; onSimulation: () => void
 }) {
   const [backingUp, setBackingUp] = useState(false)
   const [notice, setNotice] = useState('')
@@ -35,6 +35,7 @@ export default function DevelopmentMenu({ text, onEdit, onNpc }: {
       <button type="button" className="menu-button" disabled={backingUp} onClick={() => onEdit(WORKSHOP_EDITOR.CARD)}>{labels.editCards}</button>
       <button type="button" className="menu-button" disabled={backingUp} onClick={() => onEdit(WORKSHOP_EDITOR.HERO)}>{labels.editHeroes}</button>
       <button type="button" className="menu-button" disabled={backingUp} onClick={onNpc}>{labels.editNpc}</button>
+      <button type="button" className="menu-button" disabled={backingUp} onClick={onSimulation}>{labels.simulation.title}</button>
       <button type="button" className="menu-button" disabled={backingUp} onClick={backup}>{backingUp ? labels.backingUp : labels.backup}</button>
       <form method="dialog"><button className="menu-button" disabled={backingUp}>{text.title.back}</button></form>
     </div>

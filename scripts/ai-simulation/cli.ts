@@ -2,18 +2,17 @@ import { SEARCH_POLICY } from '../../src/constants/battle/ai.ts'
 import { decks } from '../../src/data/decks/index.ts'
 import { isValidSeed } from '../../src/game/battle/random.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
-import { FIRST, targetSlot } from './seating.ts'
+import { DEFAULT_SIMULATION_SEEDS, FIRST } from '../../src/constants/aiSimulation.ts'
 import { compareBeamExperiments, compareDeckSuite, compareSearch, compareWeights } from './compare.ts'
 import { runPattern } from './pattern/run.ts'
 import { compareTempo, compareTempoParts } from './tempo.ts'
 import { diagnoseBeam } from './diagnoseBeam.ts'
 import { reportDeckEstimates } from './observe.ts'
 import { saveMatch, startLog, verifyLog } from './logs.ts'
-import { simulateMatch } from './match.ts'
+import { simulateSeries } from './series.ts'
 
 const COMMAND = { LIST: 'list', RUN: 'run', REPLAY: 'replay', REMATCH: 'rematch', COMPARE: 'compare', OBSERVE: 'observe', STRATEGIES: 'strategies', SUITE: 'suite', BEAM_STUDY: 'beam-study', DIAGNOSE: 'diagnose-beam', TEMPO: 'tempo', TEMPO_PARTS: 'tempo-parts', PATTERN: 'pattern' } as const
 const ALL_OPPONENTS = 'all'
-const DEFAULT_SEEDS = Array.from({ length: 10 }, (_, index) => 44 + 9973 * index)
 const USAGE = [
   'npm run ai:simulate -- list',
   'npm run ai:simulate -- run <대상 덱> <상대 덱 ID 목록 또는 all> [시드 목록] [both|target|opponent]',
@@ -61,47 +60,43 @@ function run(args: string[]) {
   const [targetId, opponentIds, seedList, first = FIRST.BOTH] = args
 
   if (!targetId || !opponentIds || args.length > 4) throw new Error(USAGE)
-  if (!Object.values<string>(FIRST).includes(first)) throw new Error(USAGE)
+  const starter = Object.values(FIRST).find(value => value === first)
+
+  if (!starter) throw new Error(USAGE)
 
   const target = findDeck(targetId)
   const opponents = opponentIds === ALL_OPPONENTS ? decks.filter(deck => deck.id !== targetId)
     : [...new Set(opponentIds.split(/,|\s+/))].map(findDeck)
-  const seeds = seedList === undefined ? DEFAULT_SEEDS : [...new Set(seedList.split(/,|\s+/).map(value => {
+  const seeds = seedList === undefined ? DEFAULT_SIMULATION_SEEDS : [...new Set(seedList.split(/,|\s+/).map(value => {
     if (!/^\d+$/.test(value) || !isValidSeed(Number(value))) throw new Error(`Invalid seed: ${value}`)
 
     return Number(value)
   }))]
-  const directory = startLog([...new Set([target, ...opponents])], { target: target.id, opponents: opponents.map(deck => deck.id), seeds, first })
+  const schedule = { target: target.id, opponents: opponents.map(deck => deck.id), seeds, first: starter }
+  const directory = startLog([...new Set([target, ...opponents])], schedule)
   const total = { wins: 0, losses: 0, draws: 0, failures: 0 }
+  const countsByOpponent = new Map(opponents.map(deck => [deck.id, { ...total }]))
   let matchId = 0
 
   console.log(`로그: ${directory}`)
-  for (const opponent of opponents) {
-    const slot = targetSlot(target, opponent)
-    const pair = slot === 0 ? [target, opponent] as const : [opponent, target] as const
-    const otherSlot = slot === 0 ? 1 : 0
-    const starters: PlayerIndex[] = first === FIRST.BOTH ? [slot, otherSlot] : [first === FIRST.TARGET ? slot : otherSlot]
-    const counts = { wins: 0, losses: 0, draws: 0, failures: 0 }
-
-    for (const seed of seeds) {
-      for (const startingPlayer of starters) {
-        const { match, actions } = simulateMatch(pair, { matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], seed, startingPlayer })
-
-        saveMatch(directory, match, actions)
-        if (!match.result) {
-          counts.failures++
-          process.exitCode = 1
-          console.error(`경기 ${matchId} 실패: ${match.error}`)
-        } else if (match.result.winner === null) counts.draws++
-        else if (match.result.winner === slot) counts.wins++
-        else counts.losses++
-      }
-    }
+  for (const { match, actions, opponent, targetSlot } of simulateSeries(target, opponents, schedule)) {
+    const counts = countsByOpponent.get(opponent)!
+    matchId = match.matchId
+    saveMatch(directory, match, actions)
+    if (!match.result) {
+      counts.failures++
+      process.exitCode = 1
+      console.error(`경기 ${matchId} 실패: ${match.error}`)
+    } else if (match.result.winner === null) counts.draws++
+    else if (match.result.winner === targetSlot) counts.wins++
+    else counts.losses++
+  }
+  for (const [opponent, counts] of countsByOpponent) {
     total.wins += counts.wins
     total.losses += counts.losses
     total.draws += counts.draws
     total.failures += counts.failures
-    console.log(`${target.id} vs ${opponent.id} · ${formatResults(counts)}`)
+    console.log(`${target.id} vs ${opponent} · ${formatResults(counts)}`)
   }
   console.log(`전체 ${matchId}경기 · ${formatResults(total)}`)
 }
