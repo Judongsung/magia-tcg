@@ -6,7 +6,8 @@ import { validAbilities, hasContinuousEffect, hasEffectRule, type DraftAbility }
 import { FACTION, FACTION_ORDER } from '../../constants/factions.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, type ContinuousEffect } from '../../constants/workshop.ts'
 import type { CardArtCrop, CardDefinition } from '../../game/cards/definition.ts'
-import { validConditions, type CardReferences, type DraftCondition, type DraftEffect } from './effects/effectRules.ts'
+import { validConditions, type CardReferences } from './effects/effectValidation.ts'
+import type { DraftCondition, DraftEffect } from './effects/effectDraft.ts'
 
 export const DRAFT_CARD_TYPES = Object.values(CARD_TYPES)
 export const DRAFT_CARD_FACTIONS = [...FACTION_ORDER, FACTION.SYSTEM]

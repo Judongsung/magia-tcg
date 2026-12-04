@@ -8,7 +8,7 @@ import { readWorkshopCardImage, writeWorkshopCardImage } from '../src/data/works
 import { createHeroDraft } from '../src/data/workshop/heroDraft.ts'
 import { readWorkshopHeroImage, writeWorkshopHeroImage } from '../src/data/workshop/images/heroImage.ts'
 import { createAbility } from '../src/data/workshop/effects/abilities.ts'
-import { newRule } from '../src/data/workshop/effects/effectRules.ts'
+import { newRule } from '../src/data/workshop/effects/effectDraft.ts'
 import { addPngExifComment, readPngExifComment } from '../src/images/pngExif.ts'
 
 const PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==', 'base64')

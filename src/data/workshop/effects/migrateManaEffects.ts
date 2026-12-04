@@ -1,6 +1,6 @@
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { MAX_EFFECT_CARD_COUNT, WORKSHOP_ABILITY_FIELD } from '../../../constants/workshop.ts'
-import { RULE_PARAM } from './effectRules.ts'
+import { RULE_PARAM } from './effectSpecs.ts'
 
 const LEGACY_MANA = { GAIN: 'gainMana', REDUCE_NEXT: 'reduceNextMana' } as const
 const EFFECT_LIST_FIELDS = ['abilities', 'effectRows', RULE_PARAM.EFFECTS, RULE_PARAM.OPTIONS, RULE_PARAM.BRANCHES] as const

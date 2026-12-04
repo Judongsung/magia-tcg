@@ -3,7 +3,7 @@ import { battleCardView, battlePowerText } from '../src/locales/battleAbility.ts
 import { getGameText } from '../src/locales/index.ts'
 import { createCardDraft } from '../src/data/workshop/cardDraft.ts'
 import { workshopBattleLibrary } from '../src/data/workshop/includedCards.ts'
-import { newRule } from '../src/data/workshop/effects/effectRules.ts'
+import { newRule } from '../src/data/workshop/effects/effectDraft.ts'
 import { heroDefinition, heroPowerPreview } from '../src/data/workshop/heroDraft.ts'
 import { turnStep } from '../src/game/battle/turn/turnEffects.ts'
 import { applyBattleAction, legalBattleActions, previewBattleAction } from '../src/game/battle/index.ts'

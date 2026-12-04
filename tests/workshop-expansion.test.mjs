@@ -6,7 +6,7 @@ import { parseWorkshopCard, saveWorkshopCard, loadWorkshopCards } from '../src/d
 import { loadIncludedWorkshopCards, workshopBattleLibrary } from '../src/data/workshop/includedCards.ts'
 import { createAbility } from '../src/data/workshop/effects/abilities.ts'
 import { draftPreview } from '../src/data/workshop/effects/effectCopy.ts'
-import { newRule } from '../src/data/workshop/effects/effectRules.ts'
+import { newRule } from '../src/data/workshop/effects/effectDraft.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { dealDamage } from '../src/game/battle/combat/damage.ts'

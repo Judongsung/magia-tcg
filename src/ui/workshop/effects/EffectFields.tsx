@@ -11,11 +11,14 @@ import { CONDITION, EFFECT, EFFECT_SIDE, TARGET_PREFIX, TRIGGER } from '../../..
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { WorkshopCardReferences } from './cardReferences.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
-import { availableTargets, WORKSHOP_STATUSES, WORKSHOP_TAGS, WORKSHOP_STATS } from '../../../data/workshop/effects/effectRules.ts'
 import { statLabel } from '../../../locales/battleText.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
-import { availableTriggers, EFFECT_SPECS, HERO_EFFECT_SPECS, newCondition, newRule, WORKSHOP_CONDITIONS, type DraftCondition, type DraftEffect } from '../../../data/workshop/effects/effectRules.ts'
+import {
+  availableTargets, availableTriggers, EFFECT_SPECS, HERO_EFFECT_SPECS,
+  WORKSHOP_CONDITIONS, WORKSHOP_STATUSES, WORKSHOP_TAGS, WORKSHOP_STATS,
+} from '../../../data/workshop/effects/effectSpecs.ts'
+import { newCondition, newRule, type DraftCondition, type DraftEffect } from '../../../data/workshop/effects/effectDraft.ts'
 import { abilityTemplate, conditionTemplate, type DescriptionPreview, type draftPreview } from '../../../data/workshop/effects/effectCopy.ts'
 import { KeywordText } from '../../shared/KeywordText.tsx'
 import { useItemReorder } from '../../shared/useItemReorder.ts'

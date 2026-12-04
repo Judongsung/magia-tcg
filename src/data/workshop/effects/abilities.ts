@@ -4,7 +4,8 @@ import { isBoardEvent } from '../../../constants/battle/hooks.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, PositionBonus } from '../../../game/cards/definition.ts'
-import { validConditions, type CardReferences, type DraftCondition, newRule, validDraftEffects, type DraftEffect } from './effectRules.ts'
+import { validConditions, type CardReferences, validDraftEffects } from './effectValidation.ts'
+import { type DraftCondition, newRule, type DraftEffect } from './effectDraft.ts'
 
 import { ABILITY_KIND, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, WORKSHOP_ABILITY_FIELD, type ContinuousEffect } from '../../../constants/workshop.ts'
 

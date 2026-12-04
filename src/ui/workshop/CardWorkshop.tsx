@@ -11,7 +11,7 @@ import { DEVELOPMENT_UPDATE, OFFICIAL_CARD_ID_PREFIX } from '../../constants/dev
 import { draftPreview } from '../../data/workshop/effects/effectCopy.ts'
 import { STAT } from '../../constants/battle/stats.ts'
 import { statLabel } from '../../locales/battleText.ts'
-import { WORKSHOP_STATS, availableTriggers } from '../../data/workshop/effects/effectRules.ts'
+import { WORKSHOP_STATS, availableTriggers } from '../../data/workshop/effects/effectSpecs.ts'
 import { ConditionFields, AbilityFields } from './effects/EffectFields.tsx'
 import { WorkshopBattle } from './WorkshopBattle.tsx'
 import { CARD_TYPES, CARD_TAG } from '../../constants/cards/definition.ts'

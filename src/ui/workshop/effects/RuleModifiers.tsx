@@ -3,7 +3,7 @@ import { EFFECT } from '../../../constants/cards/effects.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
 import { EFFECT_MODIFIERS } from '../../../data/workshop/effects/modifiers.ts'
-import { WORKSHOP_TAGS as TAGS } from '../../../data/workshop/effects/effectRules.ts'
+import { WORKSHOP_TAGS as TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
 import type { CardEffect, CardFilter } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 
