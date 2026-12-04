@@ -3,9 +3,10 @@ import { BATTLE_VALUE } from '../../../constants/battle/values.ts'
 import { CONTINUOUS_EFFECT } from '../../../constants/workshop.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
+import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
-import type { DraftCondition, DraftEffect } from './effectDraft.ts'
+import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
 import { EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
@@ -19,6 +20,7 @@ import { validCardAbilities, draftCardDefinition, type CardDraft } from '../card
 const CONDITIONS_PLACEHOLDER = '{conditions}'
 const EXTEND_POISON_TEMPLATE = 'extendPoison'
 const TIMED_BUFF_TEMPLATE = 'timedBuff'
+const ALTERNATIVES = new Intl.ListFormat(BASE_LOCALE, { type: 'disjunction' })
 
 function modifierTokens(modifier: ValueModifier, text: GameText) {
   const labels = text.workshopEffects
@@ -208,6 +210,10 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     }
     if (rule.type === EFFECT.SEARCH_CARD) {
       tokens[EFFECT_FIELD.AMOUNT] ??= String(rule.amount ?? 1)
+      const cards = searchCardReferences(rule).map(id => text.cards[id]?.name ?? id)
+
+      tokens.card = cards.length ? ALTERNATIVES.format(cards) : labels.anySearchCard
+      tokens.fromZones = ALTERNATIVES.format((rule.fromZones ?? []).map(zone => labels.zones[zone] ?? zone))
     }
 
     const { expanded, preview } = renderDescription(effectTemplate(row, text), tokens, source => render(source, row.id, ids), text)

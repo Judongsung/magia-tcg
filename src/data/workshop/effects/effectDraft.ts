@@ -18,6 +18,14 @@ export interface DraftEffect {
   template?: string
 }
 
+export function searchCardReferences(rule: Pick<CardEffect, 'cardId' | 'cardIds'>) {
+  return rule.cardId ? [rule.cardId] : rule.cardIds ?? []
+}
+
+export function searchCardSelection(ids: string[]): Pick<CardEffect, 'cardId' | 'cardIds'> {
+  return { cardId: ids.length === 1 ? ids[0] : undefined, cardIds: ids.length > 1 ? ids : undefined }
+}
+
 export function newRule(type: string, trigger: string = TRIGGER.PLAY): CardEffect {
   const spec = EFFECT_SPECS[type]
   const rule: CardEffect = { type, trigger }

@@ -62,6 +62,7 @@ export interface GameText {
     params: Record<string, string>; branches: Record<string, string>; any: string; advanced: string; defaultValue: string
     add: string; remove: string; reorder: string; effect: string; trigger: string; target: string; status: string
     zone: string; card: string; reference: string; optionalTarget: string; independent: string; reuse: string; condition: string
+    searchCards: string; addRuleCard: string; removeRuleCard: string; searchZoneOrder: string; anySearchCard: string
     useCondition: string; addCondition: string; removeCondition: string; side: string; minimum: string
     effectDescription: string; conditionDescription: string; reset: string; invalid: string; test: string; useConditionText: string
     names: Record<string, string>; fields: Record<string, string>; targets: Record<string, string>

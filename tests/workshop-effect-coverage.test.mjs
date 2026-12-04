@@ -5,7 +5,7 @@ import { CARD_TYPES } from '../src/constants/cards/definition.ts'
 import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
 import { createCardDraft, draftCardDefinition } from '../src/data/workshop/cardDraft.ts'
 import { EFFECT_SPECS } from '../src/data/workshop/effects/effectSpecs.ts'
-import { newRule } from '../src/data/workshop/effects/effectDraft.ts'
+import { newRule, searchCardReferences, searchCardSelection } from '../src/data/workshop/effects/effectDraft.ts'
 import { validDraftEffects } from '../src/data/workshop/effects/effectValidation.ts'
 import { draftPreview } from '../src/data/workshop/effects/effectCopy.ts'
 import { getGameText } from '../src/locales/index.ts'
@@ -55,6 +55,26 @@ test('등록된 모든 효과를 개별 제작하고 조건·템플릿·기본 �
       release()
     }
   }
+})
+
+test('카드 찾기 편집은 지정 카드 목록과 탐색 순서를 보존하고 대상 이름을 설명에 표시한다', () => {
+  const official = cardsById.get('association-executive-call').effects[0]
+  const invitation = cardsById.get('bloodline-invitation').effects[0]
+  const selected = searchCardReferences(official)
+  const rule = { ...invitation, ...searchCardSelection(selected), fromZones: [CARD_ZONE.GRAVEYARD, CARD_ZONE.DECK] }
+  const draft = { ...createCardDraft(), type: CARD_TYPES.SPELL, abilities: [{ kind: 'triggered', id: 'search', rule }] }
+  const preview = draftPreview(draft, getGameText())
+
+  assert.deepEqual(selected, ['association-sigmund', 'association-arakin'])
+  assert.deepEqual(searchCardReferences(invitation), ['bloodline-natalia'])
+  assert.deepEqual(searchCardSelection(selected.slice(1)), { cardId: 'association-arakin', cardIds: undefined })
+  assert.deepEqual(searchCardSelection([]), { cardId: undefined, cardIds: undefined })
+  assert.equal(rule.cardId, undefined)
+  assert.deepEqual(draftCardDefinition(draft).effects[0].cardIds, selected)
+  assert.deepEqual(draftCardDefinition(draft).effects[0].fromZones, [CARD_ZONE.GRAVEYARD, CARD_ZONE.DECK])
+  assert.ok(preview.valid)
+  assert.match(preview.copy.text, /무덤 또는 덱.*협회장 지그문트 또는 아라킨 린스테드/)
+  assert.equal(validDraftEffects([{ id: 'missing', rule: { ...rule, cardIds: ['missing-card'] } }], draft.type), false)
 })
 
 test('제작 카드로 무대 뒤의 대역의 사망 유폐와 같은 시드의 손패 할인 결과를 재현한다', () => {

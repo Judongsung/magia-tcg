@@ -3,13 +3,14 @@ import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX } from '../../../constants/cards/effects.ts'
 import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectSpecs.ts'
-import { nestedRule, newOption } from '../../../data/workshop/effects/effectDraft.ts'
+import { nestedRule, newOption, searchCardReferences, searchCardSelection } from '../../../data/workshop/effects/effectDraft.ts'
 import { useContext } from 'react'
 import { WorkshopCardReferences } from './cardReferences.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { ConditionFields } from './ConditionFields.tsx'
 import { RuleModifiers } from './RuleModifiers.tsx'
+import { RuleCardList, RuleZoneFields } from './RuleSelectionFields.tsx'
 
 interface RuleProps {
   cardType?: CardDefinition['type']
@@ -64,6 +65,7 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
   const spec = specs[rule.type] ?? EFFECT_SPECS[rule.type]
   const params = spec?.params ?? []
   const cards = useContext(WorkshopCardReferences)
+  const search = rule.type === EFFECT.SEARCH_CARD
   const cardName = (id: string) => text.cards[id]?.name ?? id
   const zoneName = (id: string) => labels.zones[id]
   const keywordName = (id: string) => text.keywords[id]?.name ?? text.cardFrame.tags[id] ?? id
@@ -74,27 +76,22 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
     </select></label>
   }
 
-  function multiple(label: string, values: string[], ids: string[], name: (id: string) => string, update: (values: string[]) => void) {
-    return <label>{label}<select multiple value={values} onChange={event => {
-      const selected = Array.from(event.currentTarget.selectedOptions, option => option.value)
-
-      if (selected.length) update(selected)
-    }}>{ids.map(id => <option key={id} value={id}>{name(id)}</option>)}</select></label>
-  }
-
   if (!spec) return null
 
   return <>
     {rule.modifier && <ValueModifierFields modifier={rule.modifier} text={text} onChange={modifier => onChange({ modifier })} />}
-    {spec.referencesCard && <label>{labels.card}<select value={rule.cardId ?? ''} onChange={event => onChange({ cardId: event.currentTarget.value || undefined })}>
-      {rule.type === EFFECT.SEARCH_CARD && <option value="">{labels.any}</option>}
+    {spec.referencesCard && !search && <label>{labels.card}<select value={rule.cardId ?? ''} onChange={event => onChange({ cardId: event.currentTarget.value || undefined })}>
       {referenceCards(rule.type, cards).map(card => <option key={card.id} value={card.id}>{cardName(card.id)}</option>)}
     </select></label>}
+    {search && <RuleCardList label={labels.searchCards} ids={searchCardReferences(rule)} availableIds={cards.map(card => card.id)}
+      cardName={cardName} text={text} onChange={ids => onChange(searchCardSelection(ids))} />}
     {params.includes(RULE_PARAM.TO_CARD) && select(labels.params.toCardId, rule.toCardId, cards.map(card => card.id), cardName, toCardId => onChange({ toCardId }))}
-    {params.includes(RULE_PARAM.CARDS) && multiple(labels.params.cardIds, rule.cardIds!, cards.map(card => card.id), cardName, cardIds => onChange({ cardIds }))}
+    {params.includes(RULE_PARAM.CARDS) && <RuleCardList label={labels.params.cardIds} ids={rule.cardIds ?? []} availableIds={cards.map(card => card.id)}
+      cardName={cardName} text={text} onChange={cardIds => onChange({ cardIds })} required />}
     {params.includes(RULE_PARAM.ZONE) && select(labels.zone, rule.zone, WORKSHOP_ZONES, zoneName, zone => onChange({ zone }))}
     {params.includes(RULE_PARAM.TO) && select(labels.params.to, rule.to, Object.values(CARD_ZONE), zoneName, to => onChange({ to }))}
-    {params.includes(RULE_PARAM.FROM_ZONES) && multiple(labels.params.fromZones, rule.fromZones!, sourceZones(rule.type), zoneName, fromZones => onChange({ fromZones }))}
+    {params.includes(RULE_PARAM.FROM_ZONES) && <RuleZoneFields zones={rule.fromZones ?? []} availableZones={sourceZones(rule.type)}
+      text={text} ordered={search && !rule.combineSearchZones} onChange={fromZones => onChange({ fromZones })} />}
     {params.includes(RULE_PARAM.SIDE) && select(labels.side, rule.side ?? EFFECT_SIDE.FRIENDLY, Object.values(EFFECT_SIDE), id => labels.sides[id], side => onChange({ side }))}
     {params.includes(RULE_PARAM.STATUS) && select(labels.status, rule.status, WORKSHOP_STATUSES, keywordName, status => onChange({ status }))}
     {params.includes(RULE_PARAM.TAG) && select(labels.params.tag, rule.tag, Object.values(COMBAT_TAGS), keywordName, tag => onChange({ tag }))}

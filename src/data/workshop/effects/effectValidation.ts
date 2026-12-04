@@ -112,7 +112,8 @@ function validRule(rule: CardEffect, references: CardReferences, cardType: CardD
     && (!params.includes(RULE_PARAM.TO) || Object.values(CARD_ZONE).some(id => id === rule.to))
     && (!params.includes(RULE_PARAM.FROM_ZONES) || (Array.isArray(rule.fromZones) && rule.fromZones.length > 0
       && rule.fromZones.every(zone => sourceZones(rule.type).includes(zone))))
-    && (!params.includes(RULE_PARAM.CARDS) || (Array.isArray(rule.cardIds) && rule.cardIds.length > 0 && rule.cardIds.every(id => known(id))))
+    && (!(params.includes(RULE_PARAM.CARDS) || (rule.type === EFFECT.SEARCH_CARD && rule.cardIds !== undefined))
+      || (Array.isArray(rule.cardIds) && rule.cardIds.length > 0 && rule.cardIds.every(id => known(id))))
     && (!params.includes(RULE_PARAM.TO_CARD) || known(rule.toCardId))
     && (!params.includes(RULE_PARAM.TAG) || Object.values(COMBAT_TAGS).some(tag => tag === rule.tag))
     && validNestedEffects(rule, references, cardType, trigger)

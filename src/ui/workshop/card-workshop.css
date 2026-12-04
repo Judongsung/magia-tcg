@@ -147,9 +147,11 @@
 .workshop-setting__body[hidden] { display: none; }
 .workshop-setting [data-reorder-handle] { padding: .35rem .6rem; touch-action: none; cursor: grab; user-select: none; }
 .workshop-setting__inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; }
+.workshop-setting__zone-options { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
 .workshop-conditions legend { font-size: .9rem; }
 .workshop-sub-effects { display: grid; gap: .5rem; min-width: 0; }
 .workshop-sub-effects fieldset { display: grid; gap: .5rem; min-width: 0; border: 1px solid #564f45; }
+.workshop-sub-effects fieldset.card-workshop__tags { border: 0; }
 .card-workshop__fields .workshop-effects__optional { display: flex; align-items: center; }
 .card-workshop__generated-only { grid-column: 1 / -1; justify-self: end; }
 .workshop-effects__optional input[type="checkbox"] { width: auto; }

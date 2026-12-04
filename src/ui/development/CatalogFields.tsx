@@ -61,8 +61,6 @@ function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
           project: type === CARD_TYPES.PROJECT ? definition.project ?? { stat: STAT.SPELLS, goal: 1 } : undefined,
           equip: type === CARD_TYPES.EQUIPMENT ? definition.equip ?? { target: EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT } : undefined },
           copy: { ...copy, project: type === CARD_TYPES.PROJECT ? copy.project ?? { name: copy.name } : undefined } })} />
-      <label className="card-workshop__wide">{text.workshopEffects.effectDescription}<textarea value={copy.text}
-        onChange={event => onChange({ ...source, copy: { ...copy, text: event.currentTarget.value } })} /></label>
       <div className="card-workshop__wide">
         <ConditionFields label={text.workshopEffects.useCondition} conditions={definition.conditions} text={text}
           onChange={conditions => update({ conditions })} />
@@ -76,6 +74,8 @@ function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
           onChange={conditions => update({ auras: definition.auras?.map(item => item === aura ? { ...item, conditions } : item) })} />
       </div>)}
       <CatalogAbilityFields source={source} text={text} onChange={onChange} />
+      <label className="card-workshop__wide">{text.workshopEffects.effectDescription}<textarea value={copy.text}
+        onChange={event => onChange({ ...source, copy: { ...copy, text: event.currentTarget.value } })} /></label>
     </div>
   </>
 }
