@@ -5,12 +5,12 @@
   },
   "npc-iron-mountain-phase-1": {
     "name": "철산 1페이즈",
-    "text": "플레이어가 적에게 피해를 총 {project.goal} 주면 철산이 공격력을 {effects.buff.attack} 얻고 2페이즈로 넘어갑니다.",
+    "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: 철산의 공격력이 {effects.buff.attack} 증가한다. 프로젝트를 2페이즈로 교체한다.",
     "project": { "name": "적에게 입힌 누적 피해" }
   },
   "npc-iron-mountain-phase-2": {
     "name": "철산 2페이즈",
-    "text": "플레이어가 적에게 입힌 누적 피해가 {project.goal}에 도달하면 철산이 공격력을 {effects.buff.attack} 얻습니다.",
+    "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: 철산의 공격력이 {effects.buff.attack} 증가한다.",
     "project": { "name": "적에게 입힌 누적 피해" }
   }
 }

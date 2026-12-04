@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { officialCards, decks, officialHeroes } from '../src/data/index.ts'
+import { challenges } from '../src/data/challenges/index.ts'
 import { availableLocales, BASE_LOCALE, getGameText } from '../src/locales/index.ts'
 import { checkAbility, checkString } from '../src/locales/validate.node.ts'
 
@@ -35,6 +36,13 @@ for (const language of availableLocales) {
     for (const tag of entry.archetypeTags) checkString(tag, `${path}.archetypeTags`)
     if (deck.heroPresentation) checkString(entry.heroName, `${path}.heroName`)
     checkString(text.deckDifficulties[deck.difficulty], `${language}.deckDifficulties.${deck.difficulty}`)
+  }
+  for (const challenge of challenges) {
+    const path = `${language}.decks.${challenge.id}`
+    const entry = text.decks[challenge.id]
+
+    checkString(entry?.name, `${path}.name`)
+    checkString(entry.playstyle, `${path}.playstyle`)
   }
 }
 console.log(`Checked ${officialCards.length} cards, ${officialHeroes.length} heroes and ${decks.length} decks across ${availableLocales.join(', ')}.`)

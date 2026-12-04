@@ -212,7 +212,9 @@ export function BattleSetup({ text: baseText, heading, challengeOpponents, onBac
       </div>
       <div className="free-battle__rail">
         {current && <DeckSidebar key={`${side}-${current.id}`} deck={current} sideLabel={labels[side]} text={text} definitions={definitions}
-          showPower={screen !== SETUP_VIEW.HERO && !!currentHero} hideCards={current.difficulty === DECK_DIFFICULTY.HELLFIRE} />}
+          showPower={screen !== SETUP_VIEW.HERO && !!currentHero}
+          deckDescription={pickingChallenge ? text.decks[current.id]?.playstyle : undefined}
+          hideCards={pickingChallenge || current.difficulty === DECK_DIFFICULTY.HELLFIRE} />}
         {current && !currentHero && picking && <p className="free-battle__deck-notice" role="status">{labels.unavailableDeckHero}</p>}
         {!matching ? (
           <button type="button" className="menu-button" disabled={!editable}

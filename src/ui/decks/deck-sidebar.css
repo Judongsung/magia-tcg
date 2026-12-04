@@ -14,6 +14,13 @@
 .deck-sidebar h3 { margin: .2rem 0; font-size: 1rem; }
 .deck-sidebar header input { display: block; width: 100%; margin: .3rem 0; padding: .3rem; font: inherit; }
 .deck-sidebar__scroll { overflow-y: auto; overscroll-behavior: contain; padding: .35rem; }
+.deck-sidebar .deck-sidebar__description {
+  margin: 0;
+  padding: var(--deck-panel-padding);
+  color: #d2c5af;
+  font-size: .9rem;
+  line-height: 1.6;
+}
 .deck-sidebar .deck-sidebar__hidden-deck {
   flex: 1;
   display: grid;
