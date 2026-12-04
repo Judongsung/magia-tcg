@@ -53,6 +53,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.REQUEST_VICTORY]: simple,
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: { targets: UNIT_TARGETS, numbers: [] },
   [EFFECT.ADD_VALUE_MODIFIER]: simple,
+  [EFFECT.SET_CARD_COST]: { ...simple, referencesCard: true, numbers: [F.AMOUNT], params: [P.SIDE] },
   [EFFECT.DAMAGE]: { targets: CHARACTERS, numbers: [F.AMOUNT] },
   [EFFECT.HEAL]: { targets: HERO_TARGETS, numbers: [F.AMOUNT] },
   [EFFECT.REPAIR]: { targets: UNIT_TARGETS, numbers: [F.AMOUNT] },
@@ -108,7 +109,7 @@ export const SECONDARY_TARGETS = UNIT_TARGETS
 export function numericMinimum(field: NumericField, type?: string) {
   if (field === F.ATTACK || field === F.HEALTH || type === EFFECT.CHANGE_MANA) return undefined
 
-  return field === F.MINIMUM_COST ? 0 : 1
+  return field === F.MINIMUM_COST || type === EFFECT.SET_CARD_COST ? 0 : 1
 }
 
 export function availableTriggers(type: CardDefinition['type']): string[] {

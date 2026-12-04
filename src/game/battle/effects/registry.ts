@@ -1,4 +1,5 @@
 import { addValueModifier } from './addValueModifier.ts'
+import { setCardCost } from './setCardCost.ts'
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { buff } from './buff.ts'
 import { reactToCardsThisTurn } from './reactToCardsThisTurn.ts'
@@ -59,6 +60,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.SHUFFLE_BOARD]: shuffleBoard,
   [EFFECT.REQUEST_VICTORY]: requestVictory,
   [EFFECT.ADD_VALUE_MODIFIER]: addValueModifier,
+  [EFFECT.SET_CARD_COST]: setCardCost,
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: randomAttackRampage,
   [EFFECT.DAMAGE]: damage,
   [EFFECT.HEAL]: heal,

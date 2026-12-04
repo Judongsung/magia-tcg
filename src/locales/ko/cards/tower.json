@@ -85,7 +85,7 @@
   },
   "bloodline-return": {
     "name": "당주의 귀환",
-    "text": "내 덱 또는 무덤에서 나탈리아 카스투노바를 찾아 전장에 소환한다. 내 전장이 가득 찼다면 가장 약한 다른 아군 하수인을 {sacrificeUnit}한다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
+    "text": "내 덱 또는 무덤에서 나탈리아 카스투노바를 찾아 전장에 소환한다. 내 전장이 가득 찼다면 가장 약한 다른 아군 하수인을 {sacrificeUnit}한다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다. 이번 대전 동안 내 핏빛 재초대장의 비용이 {effects.setCardCost.amount}이 된다."
   },
   "bloodline-rose-familiar": {
     "name": "핏빛 장미의 권속",

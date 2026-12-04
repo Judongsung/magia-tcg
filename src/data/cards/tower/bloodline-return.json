@@ -15,6 +15,12 @@
       "to": "board",
       "fallbackDraw": 1,
       "replaceIfBoardFull": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "setCardCost",
+      "cardId": "bloodline-reinvitation",
+      "amount": 1
     }
   ],
   "tags": [

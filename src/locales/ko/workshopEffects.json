@@ -50,6 +50,7 @@
   "names": {
     "requestVictory": "전투 승리",
     "addValueModifier": "수치 보정",
+    "setCardCost": "카드 비용 설정",
     "randomAttackRampage": "무작위 하수인 연속 공격",
     "damage": "피해",
     "heal": "회복",
@@ -199,6 +200,7 @@
   },
   "templates": {
     "addValueModifier": "{trigger}: {condition}이번 전투 동안 {side}의 {value}에 {amount}을 더한다.",
+    "setCardCost": "{trigger}: {condition}이번 대전 동안 {side}의 ‘{card}’ 비용이 {amount}이 된다.",
     "randomAttackRampage": "{trigger}: {condition}{target}이 다른 무작위 하수인을 공격한다. 더이상 공격할 수 없을 때까지 반복한다.",
     "requestVictory": "{trigger}: {condition}이 대전에서 승리한다.",
     "damage": "{trigger}: {condition}{target}에게 피해를 {amount} 준다.",

@@ -22,6 +22,7 @@ export const EFFECT = {
   REQUEST_VICTORY: 'requestVictory',
   DAMAGE: 'damage',
   ADD_VALUE_MODIFIER: 'addValueModifier',
+  SET_CARD_COST: 'setCardCost',
   RANDOM_ATTACK_RAMPAGE: 'randomAttackRampage',
   HEAL: 'heal',
   REPAIR: 'repair',

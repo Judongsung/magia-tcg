@@ -6,7 +6,7 @@ import { matchesCard, statValue } from './resolution/conditions.ts'
 import type { BattleCard, BattleState, PlayerIndex } from './types.ts'
 
 export function effectiveCardCost(entry: BattleCard, card: CardDefinition, state?: BattleState, owner?: PlayerIndex) {
-  let cost = card.cost
+  let additiveCost = 0
   let override: { amount: number; priority: number } | undefined
 
   if (state && owner !== undefined) {
@@ -16,7 +16,7 @@ export function effectiveCardCost(entry: BattleCard, card: CardDefinition, state
       const amount = typeof modifier.amount === 'number' ? modifier.amount
         : statValue(state.players[sourceOwner], modifier.amount.stat) * modifier.amount.multiplier
 
-      if (modifier.operation === COST_OPERATION.ADD) cost += amount
+      if (modifier.operation === COST_OPERATION.ADD) additiveCost += amount
       if (modifier.operation === COST_OPERATION.SET && (modifier.priority ?? 0) >= (override?.priority ?? -Infinity)) {
         override = { amount, priority: modifier.priority ?? 0 }
       }
@@ -24,7 +24,8 @@ export function effectiveCardCost(entry: BattleCard, card: CardDefinition, state
   }
 
   const minimum = entry.minimumCost ?? 0
-  const permanent = Math.max(minimum, (override?.amount ?? cost) + (entry.costAdjustment ?? 0))
+  const baseCost = override?.amount ?? card.cost
+  const permanent = Math.max(minimum, baseCost + additiveCost + (entry.costAdjustment ?? 0))
   const nextFloor = Math.min(permanent, entry.nextUseMinimumCost ?? 0)
 
   return Math.max(minimum, nextFloor, permanent - (entry.nextUseCostReduction ?? 0))

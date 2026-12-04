@@ -6,6 +6,10 @@ import { supportsCard } from '../src/game/battle/resolution/effectPlan.ts'
 import { usesWholeBoard } from '../src/game/battle/board/board.ts'
 import { getGameText } from '../src/locales/index.ts'
 import { optionText } from '../src/locales/battleText.ts'
+import { cardsById } from '../src/data/cards/index.ts'
+import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
+import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
+import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 
 import { scenario, addUnit } from './scenario.mjs'
 
@@ -15,6 +19,92 @@ function plays(state) {
 
 function place(state, slot) {
   return applyBattleAction(state, state.pendingSummon.controller, { type: 'place-summon', slot })
+}
+
+test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛 재초대장의 비용을 1로 바꾼다', () => {
+  const state = scenario('bloodline-return')
+  const player = state.players[0]
+  const natalia = { cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++ }
+  const existing = { cardId: 'bloodline-reinvitation', instanceId: state.nextInstanceId++ }
+  const anotherSpell = { cardId: 'bloodline-return', instanceId: state.nextInstanceId++ }
+  const [source] = player.hand
+
+  player.graveyard.push(natalia)
+  player.hand.push(existing, anotherSpell)
+  addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline', 'lifesteal'])
+
+  const pending = applyBattleAction(state, 0, plays(state).find(action => action.instanceId === source.instanceId))
+  const result = place(pending, 1)
+  const own = result.players[0]
+  const cost = (entry, owner = 0) => effectiveCardCost(entry, cardsById.get(entry.cardId), result, owner)
+
+  assert.equal(own.board[1].instanceId, natalia.instanceId)
+  assert.equal(cost(existing), 1)
+  assert.equal(cost(existing, 1), 2)
+  assert.equal(cost(anotherSpell), 6)
+
+  own.board[1].health = 0
+  collectDeaths(result)
+  runEffects(result)
+  const created = own.hand.find(entry => entry.cardId === existing.cardId && entry.instanceId !== existing.instanceId)
+
+  assert.ok(created)
+  assert.equal(cost(created), 1)
+
+  own.mana = 1
+  const replay = plays(result).find(action => action.instanceId === created.instanceId)
+
+  assert.ok(replay)
+  assert.equal(applyBattleAction(result, 0, replay).players[0].mana, 0)
+})
+
+test('당주의 귀환은 나탈리아를 찾지 못해도 한 장을 뽑고 재초대장 비용을 바꾼다', () => {
+  const state = scenario('bloodline-return')
+  const entry = { cardId: 'bloodline-reinvitation', instanceId: state.nextInstanceId++ }
+
+  state.players[0].deck = [entry]
+
+  const result = applyBattleAction(state, 0, plays(state)[0])
+  const [drawn] = result.players[0].hand
+
+  assert.deepEqual(drawn, entry)
+  assert.equal(effectiveCardCost(drawn, cardsById.get(drawn.cardId), result, 0), 1)
+})
+
+for (const order of [['bloodline-return', 'tower-miriam'], ['tower-miriam', 'bloodline-return']]) {
+  test(`재초대장은 미리암이 있으면 0마나, 떠나면 1마나를 지불한다 (${order.join(' → ')})`, () => {
+    let state = scenario(order[0])
+    const reinvitation = { cardId: 'bloodline-reinvitation', instanceId: state.nextInstanceId++ }
+
+    state.players[0].hand.push({ cardId: order[1], instanceId: state.nextInstanceId++ }, reinvitation)
+    addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline'])
+    for (const cardId of order) {
+      const player = state.players[0]
+      const entry = player.hand.find(card => card.cardId === cardId)
+
+      player.mana = 10
+      state = applyBattleAction(state, 0, plays(state).find(action => action.instanceId === entry.instanceId))
+    }
+
+    const player = state.players[0]
+    const cost = () => effectiveCardCost(reinvitation, cardsById.get(reinvitation.cardId), state, 0)
+    const cast = () => plays(state).find(action => action.instanceId === reinvitation.instanceId)
+
+    player.graveyard.push({ cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++ })
+    player.mana = 0
+    assert.equal(cost(), 0)
+    assert.equal(applyBattleAction(state, 0, cast()).players[0].mana, 0)
+
+    const miriam = player.board.find(unit => unit?.cardId === 'tower-miriam')
+
+    miriam.health = 0
+    collectDeaths(state)
+    runEffects(state)
+    assert.equal(cost(), 1)
+    assert.equal(cast(), undefined)
+    player.mana = 1
+    assert.equal(applyBattleAction(state, 0, cast()).players[0].mana, 0)
+  })
 }
 
 test('전선 용접기사는 실제 수복량만 기록하고 수복에 성공한 경우에만 드로우한다', () => {
