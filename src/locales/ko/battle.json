@@ -37,6 +37,7 @@
   "progress_eternalFlamesThisTurn": "이번 턴 불씨 사용 횟수",
   "progress_clueRecordsThisTurn": "이번 턴 단서 기록 사용 횟수",
   "leaveBoard": "전장 나가기",
+  "leaveBoardWarning": "진행 중인 전투가 저장되지 않습니다. 정말 나가시겠습니까?",
   "opponent": "상대",
   "player": "나",
   "enemyHand": "상대 손패",

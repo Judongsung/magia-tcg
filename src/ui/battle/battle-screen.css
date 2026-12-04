@@ -226,6 +226,9 @@
 .arena-dialog h2 { font-size: 1.15rem; margin: .2rem 0 0; }
 .arena-dialog small,.arena-dialog h2 span { color: #b5b8a9; }
 .arena-dialog p { font-size: .85rem; }
+.arena-leave { margin: auto; }
+.arena-leave__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.arena-leave__actions .menu-button { color: #111; }
 .arena-dialog.arena-result { margin: auto; padding: clamp(1.25rem, 4vw, 2.25rem); text-align: center; }
 .arena-result h2 { margin: 0 0 1.25rem; font-size: 1.85rem; }
 .arena-result .menu-button { width: min(100%, 14rem); color: #111; }

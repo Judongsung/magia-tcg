@@ -27,6 +27,7 @@ import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
 import { CardHoverPopup, CardHoverPreview } from '../shared/cards/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cards/cardHoverTarget.ts'
 import { BattleHistory } from './panels/BattleHistory.tsx'
+import { BattleLeaveDialog } from './panels/BattleLeaveDialog.tsx'
 import { BattleResultDialog } from './panels/BattleResultDialog.tsx'
 import { MulliganPanel } from './panels/MulliganPanel.tsx'
 import { chooseMulligan } from '../../game/ai/mulligan.ts'
@@ -61,6 +62,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
     if (!next.result) training?.onResolved(next)
   })
   const [zone, setZone] = useState<ZoneSelection | null>(null)
+  const [confirmingLeave, setConfirmingLeave] = useState(false)
   const historyDialog = useRef<HTMLDialogElement>(null)
   const historySaved = useRef(false)
   const [historySaveFailed, setHistorySaveFailed] = useState(false)
@@ -93,7 +95,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
   const labels = text.battle
   const unidentified = { id: CARD_TAG.UNIDENTIFIED, ...text.keywords[CARD_TAG.UNIDENTIFIED] }
 
-  useOpponentTurn(state, decks[1].difficulty, busy || Boolean(training), commit)
+  useOpponentTurn(state, decks[1].difficulty, busy || confirmingLeave || Boolean(training), commit)
 
   const viewCard = useCallback((card: CardDefinition, owner: PlayerIndex) => battleCardView(state, owner, card, text), [state, text])
   const step = state.pendingChoice?.step
@@ -143,6 +145,17 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
     setZone(null)
     cancelSelection()
     dismissHover()
+  }
+
+  function requestLeave() {
+    if (result) {
+      onBack()
+
+      return
+    }
+
+    dismissHover()
+    setConfirmingLeave(true)
   }
 
   const autoWin = import.meta.env.DEV && !training && !state.result && (
@@ -200,7 +213,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
         {continueFromResult && <button type="button" onClick={continueFromResult}>{resultAction}</button>}
         {!(result && onFinish) && <>
           <button type="button" onClick={reset}>↻ <span>{training ? text.tutorial.restart : labels.resetSample}</span></button>
-          <button type="button" onClick={onBack}>{training ? text.tutorial.leave : labels.leaveBoard} ↗</button>
+          <button type="button" onClick={requestLeave}>{training ? text.tutorial.leave : labels.leaveBoard} ↗</button>
         </>}</nav>
     </header>
     {historySaveFailed && <p role="alert">{labels.historySaveError}</p>}
@@ -281,6 +294,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
         : <CardFrame owner={1} card={cardsById.get(opponentPlay.id)!} text={text} />}
     </aside>}
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
+    {confirmingLeave && <BattleLeaveDialog labels={labels} onLeave={onBack} onCancel={() => setConfirmingLeave(false)} />}
     {hover && !busy && !drag.dragging && (hover.concealedCost === undefined
       ? <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />
       : <CardHoverPopup anchor={hover.anchor} onDismiss={dismissHover} keywords={[unidentified]}>
