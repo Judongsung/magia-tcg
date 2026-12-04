@@ -96,6 +96,7 @@ export interface GameText {
   }
   title: {
     name: string
+    updateDate: string
     start: string
     roguelike: string
     adventureContinue: string

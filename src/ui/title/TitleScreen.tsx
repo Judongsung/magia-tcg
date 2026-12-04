@@ -21,6 +21,7 @@ const ChallengeSetup = lazy(() => import('../challenge/ChallengeSetup.tsx'))
 const TutorialScreen = lazy(() => import('../tutorial/TutorialScreen.tsx'))
 const OpponentDeckBrowser = import.meta.env.DEV ? lazy(() => import('../development/OpponentDeckBrowser.tsx')) : null
 const DevelopmentMenu = import.meta.env.DEV ? lazy(() => import('../development/DevelopmentMenu.tsx')) : null
+const BUILD_DATE: string = import.meta.env.VITE_BUILD_DATE
 const MENU_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP,
   ...(import.meta.env.DEV ? [TITLE_MENU.DEVELOPMENT] : []),
@@ -143,6 +144,9 @@ export function TitleScreen({
         <h1 id="game-title">{text.name}</h1>
         <TitleMenu items={MENU_ITEMS} labels={text} onSelect={selectItem} />
       </section>
+      <p className="title-update-date">
+        {text.updateDate} <time dateTime={BUILD_DATE}>{BUILD_DATE.replaceAll('-', '.')}</time>
+      </p>
       <TitlePanel aria-labelledby="heading-start" ref={element => { panels.current.start = element }}>
         <h2 id="heading-start">{text.start}</h2>
         {adventureNotice && <p role="alert">{adventureNotice}</p>}

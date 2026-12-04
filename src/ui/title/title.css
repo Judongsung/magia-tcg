@@ -31,6 +31,17 @@
   text-align: center;
 }
 
+.title-update-date {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(.75rem, env(safe-area-inset-bottom));
+  margin: 0;
+  color: #bbb;
+  font-size: .875rem;
+  letter-spacing: .06em;
+  text-shadow: 0 1px 2px #000;
+}
+
 .card-mark {
   display: inline-block;
   position: relative;
