@@ -15,7 +15,7 @@
       "trigger": "onPlay",
       "type": "damage",
       "target": "friendlyHero",
-      "amount": 2
+      "amount": 3
     }
   ],
   "artUrl": "assets/cards/bloodline-house-servant.webp",
