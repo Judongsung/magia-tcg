@@ -13,8 +13,8 @@ import type { OpponentWorkspace } from '../../src/game/decks/opponentWorkspace.t
 import { allowedHost, isRecord, jsonContents, readRequest, replaceFile, sendJson } from './localApi.node.ts'
 
 const REQUEST_LIMIT = 64 * 1024
-const DECK_DIRECTORY = 'src/data/decks'
 const OPPONENT_PRESET_DIRECTORY = 'src/data/decks/opponents'
+const HELLFIRE_PRESET_DIRECTORY = `${OPPONENT_PRESET_DIRECTORY}/hellfire`
 const ADVENTURE_DIRECTORY = 'src/data/adventure/opponent-decks'
 const ROLES_FILE = 'src/data/decks/roles/opponents.json'
 
@@ -52,12 +52,11 @@ function readWorkspace(root: string) {
 
   if (!roles) throw new Error('Invalid opponent role configuration')
 
-  for (const directory of [ADVENTURE_DIRECTORY, DECK_DIRECTORY, OPPONENT_PRESET_DIRECTORY]) {
+  for (const directory of [ADVENTURE_DIRECTORY, HELLFIRE_PRESET_DIRECTORY, OPPONENT_PRESET_DIRECTORY]) {
     const folder = join(root, directory)
     const files = readJsonFiles<OpponentDeckSource>(folder, '*.json')
 
     for (const [filename, deck] of Object.entries(files)) {
-      if (directory === DECK_DIRECTORY && !deck.systemOpponent) continue
       if (registered.has(deck.id)) throw new Error(`Duplicate managed deck: ${deck.id}`)
 
       registered.set(deck.id, { path: join(folder, filename), deck })
