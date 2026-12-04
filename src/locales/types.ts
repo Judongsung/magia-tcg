@@ -40,7 +40,7 @@ export interface GameText {
     officialId: string; officialIdHint: string; duplicateId: string; missingCatalogNames: string
   }
   workshopEffects: {
-    activationCondition: string; alwaysActive: string
+    activationCondition: string; alwaysActive: string; playedTypeCondition: string
     stat: string; compare: string; atLeast: string; below: string
     addAbility: string; kinds: Record<string, string>; unitOnly: string; amount: string
     values: Record<string, string>

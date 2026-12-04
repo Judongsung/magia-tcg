@@ -33,7 +33,7 @@
   },
   "npc-iron-mountain-mana-frost": {
     "name": "마나 서리",
-    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다. 상대의 다음 턴에 사용할 수 있는 마나가 {effects.scheduleTurnStart.effects.changeMana.amount:abs} 감소한다. 무작위 철산 전용 주문 {effects.createRandomCard.amount}장을 내 덱에 섞어 넣는다."
+    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다. 상대는 다음 턴에 카드를 사용할 때마다 남은 마나를 {effects.scheduleTurnStart.effects.reactToCardsThisTurn.effects.changeMana.amount:abs} 잃는다. 무작위 철산 전용 주문 {effects.createRandomCard.amount}장을 내 덱에 섞어 넣는다."
   },
   "npc-iron-mountain-fault": {
     "name": "단층 전위",

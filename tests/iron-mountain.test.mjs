@@ -108,7 +108,11 @@ test('철산의 후속 주문 여섯 종은 드로우 시 마나 5로 시전되�
       const turn = applyBattleAction(next, 1, { type: 'end-turn' })
 
       assert.equal(turn.players[0].maxMana, 5)
-      assert.equal(turn.players[0].mana, 3)
+      assert.equal(turn.players[0].mana, 5)
+      const supply = turn.players[0].hand.find(card => card.cardId === 'npc-iron-mountain-expedition-supply')
+      const played = applyBattleAction(turn, 0, { type: BATTLE_ACTION.CAST, instanceId: supply.instanceId })
+
+      assert.equal(played.players[0].mana, 4)
     }
     if (cardId.endsWith('-fault')) assert.ok(player.board.indexOf(target) > 0)
     if (cardId.endsWith('-echo')) {

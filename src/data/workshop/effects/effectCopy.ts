@@ -184,7 +184,8 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     const effectConditions = describeConditions(rule.conditions)
     const condition = joinConditions(effectConditions)
     const tokens: Record<string, string> = {
-      trigger: labels.triggers[rule.trigger!], condition: condition ? condition + ' ' : '',
+      trigger: rule.playedCardType ? labels.playedTypeCondition.replace('{type}', text.cardFrame.types[rule.playedCardType]) : labels.triggers[rule.trigger!],
+      condition: condition ? condition + ' ' : '',
       target: labels.targets[rule.target!] ?? '', card: text.cards[rule.cardId!]?.name ?? labels.any,
       zone: labels.zones[rule.zone!] ?? '', status: rule.status ? '{' + rule.status + '}' : '',
       to: labels.zones[rule.to!] ?? '', toCard: text.cards[rule.toCardId!]?.name ?? '',

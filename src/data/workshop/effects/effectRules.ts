@@ -50,6 +50,7 @@ const P = RULE_PARAM
 const simple: EffectSpec = { targets: [], numbers: [] }
 const count = { targets: [], numbers: [F.AMOUNT], maxCount: MAX_EFFECT_CARD_COUNT }
 const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
+  [EFFECT.REACT_TO_CARDS_THIS_TURN]: { ...simple, params: [P.EFFECTS] },
   [EFFECT.SCHEDULE_TURN_START]: { ...simple, params: [P.SIDE, P.EFFECTS] },
   [EFFECT.CHANGE_MANA]: { ...simple, numbers: [F.AMOUNT] },
   [EFFECT.SHUFFLE_BOARD]: { ...simple, params: [P.SIDE] },
@@ -132,7 +133,7 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
 
   return type === CARD_TYPES.UNIT ? [...common, TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END,
     TRIGGER.KILLED_BY_ATTACK, TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED, TRIGGER.COMBAT_SURVIVED, TRIGGER.ATTACK_SURVIVED,
-    TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
+    TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_CARD_PLAYED, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
 }
 
 const SOURCE_EVENTS = new Set<string>([TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED, TRIGGER.ATTACK_SURVIVED,
@@ -235,6 +236,10 @@ export function validDraftEffects(value: unknown, cardType: CardDefinition['type
   })
 }
 
+export function nestedEffectTrigger(type: string) {
+  return type === EFFECT.REACT_TO_CARDS_THIS_TURN ? TRIGGER.FRIENDLY_CARD_PLAYED : TRIGGER.TURN_START
+}
+
 function validRule(rule: CardEffect, references: CardReferences, cardType: CardDefinition['type'], branchTarget = false, trigger = rule?.trigger): boolean {
   if (!rule || !Object.hasOwn(EFFECT_SPECS, rule.type)) return false
 
@@ -248,12 +253,13 @@ function validRule(rule: CardEffect, references: CardReferences, cardType: CardD
 
   return (rule.type === EFFECT.ADD_VALUE_MODIFIER ? validValueModifier(rule.modifier) : rule.modifier === undefined)
     && (rule.type !== EFFECT.BUFF || rule.duration == null || Number.isSafeInteger(rule.duration) && rule.duration > 0)
+    && (rule.playedCardType === undefined || rule.trigger === TRIGGER.FRIENDLY_CARD_PLAYED && Object.values(CARD_TYPES).includes(rule.playedCardType))
     && validConditions(rule.conditions, references)
     && (modifiers?.flags ?? []).every(key => rule[key] === undefined || typeof rule[key] === 'boolean')
     && (modifiers?.numbers ?? []).every(key => rule[key] === undefined || Number.isSafeInteger(rule[key]) && rule[key]! >= 0 && rule[key]! <= MAX_EFFECT_CARD_COUNT)
     && (rule.options === undefined || params.includes(P.OPTIONS))
     && (params.includes(P.EFFECTS) ? Array.isArray(rule.effects) && rule.effects.length > 0
-      && rule.effects.every(child => child && child.trigger === undefined && validRule(child, references, cardType, false, TRIGGER.TURN_START))
+      && rule.effects.every(child => child && child.trigger === undefined && validRule(child, references, cardType, false, nestedEffectTrigger(rule.type)))
       : rule.effects === undefined)
     && (rule.branches === undefined || params.includes(P.BRANCHES))
     && (spec.targets.length ? availableTargets(spec.targets, trigger, cardType).includes(rule.target ?? '') || (branchTarget && rule.target === T.BRANCH_TARGET) : rule.target === undefined)

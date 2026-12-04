@@ -66,6 +66,7 @@ export interface CardEffectOption extends CardRule {
 export interface CardEffect extends CardRule {
   effects?: CardEffect[]
   type: string
+  playedCardType?: CardDefinition['type']
   trigger?: string
   amount?: number
   modifier?: ValueModifier

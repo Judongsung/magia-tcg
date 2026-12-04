@@ -6,7 +6,7 @@ import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
 import { createCardDraft, draftCardDefinition } from '../src/data/workshop/cardDraft.ts'
 import { newRule } from '../src/data/workshop/effects/effectRules.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
-import { publishBoardEvent, deathDestination } from '../src/game/battle/hooks.ts'
+import { publishCardPlayed, deathDestination } from '../src/game/battle/hooks.ts'
 import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
 import { leaveBoard, moveCard, returnExiles } from '../src/game/battle/board/zones.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
@@ -35,7 +35,7 @@ test('임시 유폐와 복귀 시 하수인 규칙을 해제·재등록하고 �
 })
 
 test('확정한 발동은 이탈 후에도 해결되고 다음 주문부터는 남은 구독자만 반응한다', () => {
-  const rule = { ...newRule(EFFECT.DAMAGE, BATTLE_HOOK.SPELL_PLAYED), target: EFFECT_TARGET.ENEMY_HERO }
+  const rule = { ...newRule(EFFECT.DAMAGE, BATTLE_HOOK.CARD_PLAYED), target: EFFECT_TARGET.ENEMY_HERO }
   const card = draftCardDefinition({ ...createCardDraft(), abilities: [{ id: 'reaction', kind: 'continuous', rule }] })
   const unregister = registerBattleTestCard(card)
 
@@ -49,24 +49,56 @@ test('확정한 발동은 이탈 후에도 해결되고 다음 주문부터는 �
       return entry
     })
 
-    publishBoardEvent(state, 0, BATTLE_HOOK.SPELL_PLAYED)
-    assert.deepEqual(state.events.filter(step => step.trigger === BATTLE_HOOK.SPELL_PLAYED).map(step => step.source.instanceId),
+    publishCardPlayed(state, 0, { cardId: 'emp-volley', instanceId: state.nextInstanceId++ })
+    assert.deepEqual(state.events.filter(step => step.trigger === BATTLE_HOOK.CARD_PLAYED).map(step => step.source.instanceId),
       entries.map(entry => entry.instanceId).reverse())
     const clone = structuredClone(state)
 
     moveCard(clone, 0, entries[0].instanceId, { type: EFFECT.MOVE_CARD, to: CARD_ZONE.HAND })
     runEffects(clone)
     assert.equal(clone.players[1].health, health - 2)
-    publishBoardEvent(clone, 0, BATTLE_HOOK.SPELL_PLAYED)
+    publishCardPlayed(clone, 0, { cardId: 'emp-volley', instanceId: clone.nextInstanceId++ })
     runEffects(clone)
     assert.equal(clone.players[1].health, health - 3)
     runEffects(state)
-    publishBoardEvent(state, 0, BATTLE_HOOK.SPELL_PLAYED)
+    publishCardPlayed(state, 0, { cardId: 'emp-volley', instanceId: state.nextInstanceId++ })
     runEffects(state)
     assert.equal(state.players[1].health, health - 4)
   } finally {
     unregister()
   }
+})
+
+test('카드 사용 반응은 네 종류를 한 번씩 세고 지정한 종류·자기 출전·영웅 능력을 구분한다', t => {
+  const watcher = { ...cardsById.get('emp-recruit'), id: 'test-card-play-watcher', cost: 0, effects: [
+    { trigger: BATTLE_HOOK.CARD_PLAYED, type: 'damage', target: 'enemyHero', amount: 1 },
+    { trigger: BATTLE_HOOK.CARD_PLAYED, playedCardType: 'equipment', type: 'damage', target: 'enemyHero', amount: 2 },
+  ] }
+  t.after(registerBattleTestCard(watcher))
+  const setup = createBattleSample(SAMPLE_DECKS)
+
+  function play(state, cardId) {
+    const entry = { cardId, instanceId: state.nextInstanceId++ }
+
+    state.players[0].hand.push(entry)
+    const action = legalBattleActions(state, 0).find(candidate => candidate.instanceId === entry.instanceId)
+
+    return applyBattleAction(state, 0, action)
+  }
+
+  const ready = play(setup, watcher.id)
+  const health = setup.players[1].health
+
+  assert.equal(ready.players[1].health, health)
+  for (const [cardId, damage] of [['emp-recruit', 1], ['npc-iron-mountain-mana-supply', 1],
+    ['npc-iron-mountain-phase-1', 1], ['tower-catalyst-stone', 3]]) {
+    const next = play(structuredClone(ready), cardId)
+
+    assert.equal(next.players[1].health, health - damage, cardId)
+  }
+  const power = legalBattleActions(ready, 0).find(action => action.type === 'hero-power')
+
+  assert.equal(applyBattleAction(ready, 0, power).players[1].health, health)
 })
 
 test('변신은 같은 인스턴스의 이전 사망 대체를 해제하고 새 비용 규칙을 등록한다', () => {

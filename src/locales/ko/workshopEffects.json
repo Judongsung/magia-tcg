@@ -60,6 +60,7 @@
     "repair": "수복",
     "drawToHandLimit": "손패 채우기",
     "gainEmptyManaCrystal": "빈 마나 수정 획득",
+    "reactToCardsThisTurn": "이번 턴 카드 사용에 반응",
     "scheduleTurnStart": "다음 턴 시작에 효과 예약",
     "changeMana": "현재 마나 변경",
     "shuffleBoard": "전장 배치 섞기",
@@ -147,7 +148,9 @@
     "chosenFriendlyEquipment": "선택한 아군 장비",
     "chosenEnemyEquipment": "선택한 적 장비"
   },
+  "playedTypeCondition": "내가 {type} 카드를 사용할 때마다",
   "triggers": {
+    "onFriendlyCardPlayed": "내가 카드를 사용할 때마다",
     "onFriendlySpellPlayed": "이 하수인이 전장에 있는 동안 내가 주문을 사용할 때마다",
     "onPlay": "사용 시",
     "onDraw": "뽑을 때",
@@ -207,6 +210,7 @@
     "repair": "{trigger}: {condition}{target}의 생명력을 {amount} 수복한다.",
     "drawToHandLimit": "{trigger}: {condition}손패가 가득 찰 때까지 카드를 뽑는다.",
     "gainEmptyManaCrystal": "{trigger}: {condition}빈 마나 수정 {amount}개를 얻는다.",
+    "reactToCardsThisTurn": "{trigger}: {condition}이번 턴에 내가 카드를 사용할 때마다 설정한 효과를 발동한다.",
     "scheduleTurnStart": "{trigger}: {condition}{side}의 다음 턴 시작에 예약한 효과를 발동한다.",
     "changeMana": "{trigger}: {condition}현재 마나를 {amount}만큼 변경한다.",
     "shuffleBoard": "{trigger}: {condition}{side} 전장의 하수인과 빈칸의 위치를 무작위로 섞는다.",

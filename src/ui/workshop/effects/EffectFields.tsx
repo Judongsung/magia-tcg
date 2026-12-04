@@ -3,11 +3,11 @@ import { newValueModifier } from '../../../game/cards/valueModifier.ts'
 import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
-import { BOARD_EVENTS, isBoardEvent } from '../../../constants/battle/hooks.ts'
+import { BOARD_EVENTS, boardEventFor, isBoardEvent } from '../../../constants/battle/hooks.ts'
 import { createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility } from '../../../data/workshop/effects/abilities.ts'
 import { DRAFT_CARD_TYPES } from '../../../data/workshop/cardDraft.ts'
 import { RuleParameters } from './RuleParameters.tsx'
-import { CONDITION, EFFECT, EFFECT_SIDE, TARGET_PREFIX } from '../../../constants/cards/effects.ts'
+import { CONDITION, EFFECT, EFFECT_SIDE, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { WorkshopCardReferences } from './cardReferences.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
@@ -229,10 +229,10 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
           onRemove={() => remove(row.id)} removeLabel={labels.remove}
           drag={{ id: row.id, label: labels.reorder, target: row.id === reorder.targetId }}>
           {row.kind === ABILITY_KIND.CONTINUOUS && <SelectField label={labels.activationCondition}
-            value={hasEffectRule(row) ? row.rule.trigger : ALWAYS_ACTIVE}
+            value={hasEffectRule(row) ? boardEventFor(row.rule.trigger) : ALWAYS_ACTIVE}
             options={CONTINUOUS_CONDITIONS} names={{ ...labels.triggers, [ALWAYS_ACTIVE]: heroPower ? text.workshop.heroAlways : labels.alwaysActive }} onChange={trigger => {
               if (trigger === ALWAYS_ACTIVE) update(createAbility.continuous(row.id))
-              else if (hasEffectRule(row)) update({ ...row, rule: { ...row.rule, trigger, targetKey: row.rule.targetKey && crypto.randomUUID() } })
+              else if (hasEffectRule(row)) update({ ...row, rule: { ...row.rule, trigger, playedCardType: undefined, targetKey: row.rule.targetKey && crypto.randomUUID() } })
               else update({ id: row.id, kind: ABILITY_KIND.CONTINUOUS, rule: newRule(EFFECT.DAMAGE, trigger) })
             }} />}
           {hasEffectRule(row) && <TriggeredFields heroPower={heroPower} row={row} rows={rows} index={index} cardType={cardType}
@@ -312,8 +312,12 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
         options={availableTriggers(cardType).filter(trigger => !isBoardEvent(trigger))} names={labels.triggers}
         onChange={trigger => changeRule(availableTargets(spec.targets, trigger, cardType).includes(rule.target ?? spec.targets[0])
           ? { trigger } : { trigger, target: spec.targets[0], targetKey: spec.targets[0]?.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
+      {boardEventFor(rule.trigger) === TRIGGER.FRIENDLY_CARD_PLAYED && <SelectField label={text.workshop.cardType}
+        value={rule.trigger === TRIGGER.FRIENDLY_SPELL_PLAYED ? CARD_TYPES.SPELL : rule.playedCardType ?? ''}
+        options={['', ...DRAFT_CARD_TYPES]} names={{ ...text.cardFrame.types, '': labels.any }}
+        onChange={value => changeRule({ trigger: TRIGGER.FRIENDLY_CARD_PLAYED, playedCardType: DRAFT_CARD_TYPES.find(type => type === value) })} />}
       <SelectField label={labels.effect} value={rule.type} options={Object.keys(specs)} names={labels.names}
-        onChange={type => onChange({ ...newRule(type, rule.trigger), conditions: rule.conditions })} />
+        onChange={type => onChange({ ...newRule(type, rule.trigger), playedCardType: rule.playedCardType, conditions: rule.conditions })} />
       {!!spec.targets.length && <SelectField label={labels.target} value={rule.target} options={availableTargets(spec.targets, rule.trigger, cardType)} names={labels.targets}
         onChange={target => changeRule({ target, optionalTarget: undefined, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
       {rule.targetKey && <label className="workshop-effects__optional">

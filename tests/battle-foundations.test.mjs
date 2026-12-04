@@ -4,7 +4,7 @@ import { cardsById, registerBattleCards } from '../src/data/cards/index.ts'
 import { getChallenge } from '../src/data/challenges/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { prepareChallenge } from '../src/game/challenges/battle.ts'
-import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { applyBattleAction, legalBattleActions, previewBattleAction } from '../src/game/battle/index.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { isBattleDeckReady } from '../src/game/decks/rules.ts'
 import { addUnit, scenario } from './scenario.mjs'
@@ -73,6 +73,33 @@ test('다음 턴 마나 감소는 한 번만 적용되며 최대 마나에 영�
   state = end(end(state))
   assert.equal(state.players[1].mana, 2)
   assert.equal(state.players[1].maxMana, 2)
+})
+
+test('마나 서리는 중첩되고 자동 시전·0코스트 카드에도 본문보다 먼저 적용된 뒤 턴 종료에 만료된다', t => {
+  const frost = 'npc-iron-mountain-mana-frost'
+  const refill = spell('test-frost-refill', [{ type: 'changeMana', amount: 2 }])
+  const auto = { ...refill, id: 'test-frost-auto', effects: [...refill.effects, { type: 'castSourceFromHand', trigger: 'onDraw' }] }
+  t.after(registerBattleCards([refill, auto]))
+  let state = scenario(frost)
+  const enemy = state.players[1]
+
+  state.players[0].hand.push({ cardId: frost, instanceId: state.nextInstanceId++ })
+  enemy.hand = [{ cardId: refill.id, instanceId: state.nextInstanceId++ }]
+  enemy.deck.push({ cardId: auto.id, instanceId: state.nextInstanceId++ })
+  enemy.maxMana = 0
+  state = end(cast(cast(state, frost), frost))
+
+  assert.equal(state.players[1].mana, 2)
+  assert.equal(state.players[1].turnCardReactions.length, 2)
+  state.players[1].mana = 5
+  const action = { type: 'cast', instanceId: state.players[1].hand[0].instanceId }
+  const preview = previewBattleAction(state, 1, state.randomState, action)
+  state = applyBattleAction(state, 1, action)
+
+  assert.equal(state.players[1].mana, 5)
+  assert.deepEqual(preview.players, state.players)
+  state = end(state)
+  assert.equal(state.players[1].turnCardReactions, undefined)
 })
 
 test('턴 시작 선택과 예약을 해결한 후의 마나로 강제 출전하고 드로우 뒤 다시 검사한다', t => {

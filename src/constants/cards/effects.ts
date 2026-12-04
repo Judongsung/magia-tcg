@@ -15,6 +15,7 @@ export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_
 export const FORMATION_TARGET = { AT_OR_AFTER_SOURCE: 'atOrAfterSource', IN_FORMATION: 'inFormation' } as const
 
 export const EFFECT = {
+  REACT_TO_CARDS_THIS_TURN: 'reactToCardsThisTurn',
   SCHEDULE_TURN_START: 'scheduleTurnStart',
   CHANGE_MANA: 'changeMana',
   SHUFFLE_BOARD: 'shuffleBoard',
@@ -90,6 +91,7 @@ export const TRIGGER = {
   COMBAT_SURVIVED: 'onCombatSurvived',
   ATTACK_SURVIVED: 'onAttackSurvived',
   TAKE_DAMAGE: 'onTakeDamage',
+  FRIENDLY_CARD_PLAYED: 'onFriendlyCardPlayed',
   FRIENDLY_SPELL_PLAYED: 'onFriendlySpellPlayed',
 } as const
 

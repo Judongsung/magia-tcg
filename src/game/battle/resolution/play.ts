@@ -1,6 +1,6 @@
 import { heroPowerInstanceId } from '../players.ts'
 import { initialConcealment } from '../board/concealment.ts'
-import { activateAbilities, publishBoardEvent } from '../hooks.ts'
+import { activateAbilities, publishCardPlayed } from '../hooks.ts'
 import { RESOLUTION_STEP, BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { CARD_TYPES, CARD_TAG } from '../../../constants/cards/definition.ts'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
@@ -46,14 +46,11 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
   if (card.type === CARD_TYPES.UNIT && slot !== undefined) {
     placeUnit(state, owner, slot, source)
     addStat(player, STAT.UNITS_PLAYED)
-    queueTrigger(state, owner, source, TRIGGER.ENTER)
   } else if (card.type === CARD_TYPES.SPELL) {
     player.graveyard.push(source)
     addStat(player, STAT.SPELLS)
     addStat(player, STAT.TURN_SPELLS)
     addStat(player, STAT.SPELL_MANA, cost)
-
-    publishBoardEvent(state, owner, TRIGGER.FRIENDLY_SPELL_PLAYED)
   } else if (card.type === CARD_TYPES.PROJECT) {
     startProject(state, owner, source)
   } else if (card.type === CARD_TYPES.EQUIPMENT) {
@@ -70,8 +67,11 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
       applyStatBuff(state, owner, host, attached.attack ?? 0, attached.health ?? 0)
       host.equipmentBonusUsed = true
     }
-    queueTrigger(state, owner, source, TRIGGER.EQUIP, { hostId: host.instanceId })
   } else throw new Error(`Invalid play for '${card.id}'`)
+
+  publishCardPlayed(state, owner, source)
+  if (card.type === CARD_TYPES.UNIT) queueTrigger(state, owner, source, TRIGGER.ENTER)
+  if (card.type === CARD_TYPES.EQUIPMENT) queueTrigger(state, owner, source, TRIGGER.EQUIP, { hostId: Number(hostId) })
 
   if (card.tags.includes(CARD_TAG.ASSOCIATION)) addStat(player, STAT.ASSOCIATION)
   if (card.tags.includes(CARD_TAG.UNIDENTIFIED)) addStat(player, STAT.UNIDENTIFIED_PLAYED)

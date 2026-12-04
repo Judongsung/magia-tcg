@@ -2,9 +2,9 @@ import { findHero } from '../../data/heroes/index.ts'
 import { heroPowerInstanceId } from './players.ts'
 import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { PLAYER_INDICES } from '../../constants/battle/rules.ts'
-import { BATTLE_HOOK, BOARD_EVENTS } from '../../constants/battle/hooks.ts'
+import { BATTLE_HOOK, BOARD_EVENTS, boardEventFor } from '../../constants/battle/hooks.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { CARD_ZONE } from '../../constants/cards/effects.ts'
+import { CARD_ZONE, TRIGGER } from '../../constants/cards/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { conditionsMet } from './resolution/conditions.ts'
 import { queueTrigger } from './resolution/events.ts'
@@ -29,7 +29,7 @@ function register(hooks: BattleHooks, owner: PlayerIndex, slot: number, entry: B
   if (card.type === CARD_TYPES.UNIT) {
     if (card.deathReplacement === CARD_ZONE.EXILE) timings.push(BATTLE_HOOK.DEATH_DESTINATION)
     for (const event of BOARD_EVENTS) {
-      if (card.effects.some(effect => effect.trigger === event)) timings.push(event)
+      if (card.effects.some(effect => boardEventFor(effect.trigger) === event)) timings.push(event)
     }
   }
   subscribe(hooks, owner, slot, entry, timings)
@@ -57,7 +57,7 @@ export function registerHeroPower(hooks: BattleHooks, owner: PlayerIndex, heroId
 
   if (!passive) return
 
-  const timings: Timing[] = BOARD_EVENTS.filter(event => passive.effects.some(effect => effect.trigger === event))
+  const timings: Timing[] = BOARD_EVENTS.filter(event => passive.effects.some(effect => boardEventFor(effect.trigger) === event))
 
   if (passive.valueModifiers?.length) timings.push(BATTLE_HOOK.VALUE)
   if (passive.costModifiers?.length) timings.push(BATTLE_HOOK.COST)
@@ -74,7 +74,7 @@ function sourceCostModifiers(registration: Registration) {
 
 // Older battle snapshots contain the active cards but no subscriptions.
 function hooksFor(state: BattleState): BattleHooks {
-  if (state.hooks) return state.hooks
+  if (state.hooks && !Object.hasOwn(state.hooks, TRIGGER.FRIENDLY_SPELL_PLAYED)) return state.hooks
 
   const hooks: BattleHooks = {}
 
@@ -168,7 +168,35 @@ export function deathDestination(state: BattleState, instanceId: number) {
   return replacements?.some(sub => sub.source.instanceId === instanceId) ? CARD_ZONE.EXILE : CARD_ZONE.GRAVEYARD
 }
 
-export function publishBoardEvent(state: BattleState, owner: PlayerIndex, event: BoardEvent) {
+export function publishCardPlayed(state: BattleState, owner: PlayerIndex, played: BattleCard) {
+  const card = cardsById.get(played.cardId)!
+  const context = { eventSourceId: played.instanceId }
+  const trigger = BATTLE_HOOK.CARD_PLAYED
+
+  for (const reaction of state.players[owner].turnCardReactions ?? []) {
+    state.events.push({ ...reaction, context: { ...reaction.context, ...context } })
+  }
+  for (const { owner: side, source, slot } of hooksFor(state)[trigger] ?? []) {
+    if (side !== owner || source.instanceId === played.instanceId) continue
+
+    const unit = state.players[owner].board[slot]
+
+    if (slot !== HERO_SLOT && (unit?.instanceId !== source.instanceId || unit.health <= 0)) continue
+
+    const rules = slot === HERO_SLOT ? heroPassive(source.cardId)?.effects : cardsById.get(source.cardId)?.effects
+    const effects = rules?.filter(rule => {
+      const type = rule.trigger === TRIGGER.FRIENDLY_SPELL_PLAYED ? CARD_TYPES.SPELL : rule.playedCardType
+
+      return boardEventFor(rule.trigger) === trigger && (!type || type === card.type)
+    }).map(({ trigger: _trigger, ...effect }) => effect)
+
+    if (effects?.some(effect => conditionsMet(state, owner, effect.conditions))) {
+      state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger, context, effects })
+    }
+  }
+}
+
+export function publishBoardEvent(state: BattleState, owner: PlayerIndex, event: Exclude<BoardEvent, typeof BATTLE_HOOK.CARD_PLAYED>) {
   for (const sub of hooksFor(state)[event] ?? []) {
     if (sub.owner !== owner) continue
 

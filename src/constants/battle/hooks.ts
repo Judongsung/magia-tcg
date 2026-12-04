@@ -6,13 +6,18 @@ export const BATTLE_HOOK = {
   HERO_ATTACK_TARGET: 'heroAttackTarget',
   HERO_DAMAGE: 'heroDamage',
   DEATH_DESTINATION: 'deathDestination',
-  SPELL_PLAYED: TRIGGER.FRIENDLY_SPELL_PLAYED,
+  CARD_PLAYED: TRIGGER.FRIENDLY_CARD_PLAYED,
   TURN_START: TRIGGER.TURN_START,
   TURN_END: TRIGGER.TURN_END,
 } as const
 
-export const BOARD_EVENTS = [BATTLE_HOOK.SPELL_PLAYED, BATTLE_HOOK.TURN_START, BATTLE_HOOK.TURN_END] as const
+export const BOARD_EVENTS = [BATTLE_HOOK.CARD_PLAYED, BATTLE_HOOK.TURN_START, BATTLE_HOOK.TURN_END] as const
+
+// Older workshop cards stored the spell filter in the trigger name.
+export function boardEventFor(trigger?: string) {
+  return trigger === TRIGGER.FRIENDLY_SPELL_PLAYED ? BATTLE_HOOK.CARD_PLAYED : trigger
+}
 
 export function isBoardEvent(value?: string): value is typeof BOARD_EVENTS[number] {
-  return BOARD_EVENTS.some(event => event === value)
+  return BOARD_EVENTS.some(event => event === boardEventFor(value))
 }

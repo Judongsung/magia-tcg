@@ -14,8 +14,8 @@
       "side": "enemy",
       "effects": [
         {
-          "type": "changeMana",
-          "amount": -2
+          "type": "reactToCardsThisTurn",
+          "effects": [{ "type": "changeMana", "amount": -1 }]
         }
       ]
     },

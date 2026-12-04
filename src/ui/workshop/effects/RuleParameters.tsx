@@ -1,8 +1,8 @@
 import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
-import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
-import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedRule, newOption, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectRules.ts'
+import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX } from '../../../constants/cards/effects.ts'
+import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, nestedRule, newOption, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectRules.ts'
 import { useContext } from 'react'
 import { WorkshopCardReferences } from './cardReferences.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
@@ -104,7 +104,7 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
         }} /></label>
     })}
     {rule.effects && <div className="card-workshop__wide workshop-sub-effects">
-      <SubEffects cardType={cardType} trigger={TRIGGER.TURN_START} specs={specs} effects={rule.effects}
+      <SubEffects cardType={cardType} trigger={nestedEffectTrigger(rule.type)} specs={specs} effects={rule.effects}
         text={text} branch={false} onChange={effects => onChange({ effects })} />
     </div>}
     {rule.options && <div className="card-workshop__wide workshop-sub-effects">

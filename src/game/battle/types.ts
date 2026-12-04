@@ -143,6 +143,7 @@ export interface BattleProject extends BattleCard {
 }
 
 export interface BattlePlayer {
+  turnCardReactions?: TriggerStep[]
   nextTurnStartEffects?: TriggerStep[]
   deckId: string
   strategyId?: string

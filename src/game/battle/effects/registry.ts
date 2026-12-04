@@ -1,6 +1,7 @@
 import { addValueModifier } from './addValueModifier.ts'
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { buff } from './buff.ts'
+import { reactToCardsThisTurn } from './reactToCardsThisTurn.ts'
 import { scheduleTurnStart } from './scheduleTurnStart.ts'
 import { shuffleBoard } from './shuffleBoard.ts'
 import { chooseOne } from './chooseOne.ts'
@@ -52,6 +53,7 @@ import type { EffectHandler } from './types.ts'
 type EffectKey = (typeof EFFECT)[keyof typeof EFFECT]
 
 const EFFECT_HANDLERS = {
+  [EFFECT.REACT_TO_CARDS_THIS_TURN]: reactToCardsThisTurn,
   [EFFECT.SCHEDULE_TURN_START]: scheduleTurnStart,
   [EFFECT.CHANGE_MANA]: changeMana,
   [EFFECT.SHUFFLE_BOARD]: shuffleBoard,
