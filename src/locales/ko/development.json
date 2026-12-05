@@ -66,7 +66,7 @@
     "starters": { "both": "선공·후공 각 1회", "target": "기준 덱 선공", "opponent": "상대 덱 선공" },
     "plan": "{opponents}덱 × 시드 {seeds}개 × {orders}회 = {total}경기",
     "start": "시뮬레이션 실행",
-    "stop": "현재 경기 후 중지",
+    "stop": "진행 중인 경기 후 중지",
     "connection": "로컬 시뮬레이터에 연결 중…",
     "requestError": "요청을 처리하지 못했습니다. 실행 상태와 개발 서버를 확인하세요.",
     "results": "대전 결과",

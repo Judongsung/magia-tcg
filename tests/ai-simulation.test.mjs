@@ -6,9 +6,31 @@ import { NONZERO_SEED } from '../src/game/battle/random.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { createBattle } from '../src/game/battle/setup.ts'
 import { pairedGames } from '../scripts/ai-simulation/fixtures.ts'
+import { simulateSeries } from '../scripts/ai-simulation/series.ts'
 
 const pair = ['hellfire-hanna', 'hellfire-joshua'].map(id => decks.find(deck => deck.id === id))
 const setup = { matchId: 1, deckIds: pair.map(deck => deck.id), seed: 44, startingPlayer: 1 }
+
+test('병렬 대전은 중지 시 배정된 경기만 순서대로 마치고 단일 스레드의 수순을 재현한다', async () => {
+  const target = { ...decks.find(deck => deck.id === 'deck-empire'), difficulty: 'easy' }
+  const enemy = { ...decks.find(deck => deck.id === 'deck-tower'), difficulty: 'easy' }
+  const schedule = { target: target.id, opponents: [enemy.id], seeds: [44, 71, 99], first: 'both' }
+  const stop = new AbortController()
+  let completed = 0
+
+  for await (const { match, actions, targetSlot } of simulateSeries(target, [enemy], schedule, { signal: stop.signal })) {
+    stop.abort()
+    assert.equal(match.matchId, ++completed)
+    assert.equal(match.seed, schedule.seeds[Math.floor((completed - 1) / 2)])
+    assert.equal(match.startingPlayer, completed % 2 ? targetSlot : 1 - targetSlot)
+    assert.ok(match.result)
+    const ordered = targetSlot === 0 ? [target, enemy] : [enemy, target]
+
+    assert.deepEqual(replayMatch(ordered, match, actions, true), match.result)
+  }
+
+  assert.ok(completed > 0 && completed < 6)
+})
 
 test('비교 대전은 같은 시드와 상대마다 대상 좌석과 선후공을 독립적으로 교차한다', () => {
   const [target, enemy] = pair

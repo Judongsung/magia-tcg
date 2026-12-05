@@ -1,10 +1,9 @@
-import { setImmediate } from 'node:timers/promises'
 import { parentPort, workerData } from 'node:worker_threads'
 import { SIMULATION_COMMAND, SIMULATION_MESSAGE } from '../../src/constants/aiSimulation.ts'
 import { decks } from '../../src/data/decks/index.ts'
 import type { SimulationMessage, SimulationSchedule } from '../../src/game/ai/simulationRun.ts'
 import type { DeckDefinition } from '../../src/game/decks/definition.ts'
-import { registerSimulationCatalog, type SimulationCatalog } from './catalog.ts'
+import type { SimulationCatalog } from './catalog.ts'
 import { saveMatch, startLog } from './logs.ts'
 import { simulateSeries, summarizeMatch } from './series.ts'
 
@@ -20,31 +19,22 @@ const opponents = schedule.opponents.map(id => decks.find(deck => deck.id === id
 
 if (opponents.some(deck => !deck)) throw new Error('Simulation deck no longer exists')
 
-registerSimulationCatalog(catalog)
-
 const selected = opponents.filter(deck => deck !== undefined)
 const directory = startLog([target, ...selected], schedule, undefined, catalog)
 const send = (message: SimulationMessage) => port.postMessage(message)
-let stopped = false
+const stop = new AbortController()
 
 port.on('message', message => {
-  if (message === SIMULATION_COMMAND.STOP) stopped = true
+  if (message === SIMULATION_COMMAND.STOP) stop.abort()
 })
 send({ type: SIMULATION_MESSAGE.LOG, directory })
 
-const matches = simulateSeries(target, selected, schedule)
+const matches = simulateSeries(target, selected, schedule, { catalog, signal: stop.signal })
 
-while (!stopped) {
-  const next = matches.next()
-
-  if (next.done) break
-
-  const { match, actions, targetSlot } = next.value
-
+for await (const { match, actions, targetSlot } of matches) {
   saveMatch(directory, match, actions)
   send({ type: SIMULATION_MESSAGE.MATCH, game: summarizeMatch(match, targetSlot) })
-  await setImmediate()
 }
 
-send({ type: SIMULATION_MESSAGE.DONE, stopped })
+send({ type: SIMULATION_MESSAGE.DONE, stopped: stop.signal.aborted })
 port.close()

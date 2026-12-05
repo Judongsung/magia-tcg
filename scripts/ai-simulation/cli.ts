@@ -56,7 +56,7 @@ function formatResults(results: { wins: number; losses: number; draws: number; f
   return `${wins}승 ${losses}패 ${draws}무 · 승률 ${rate} · 실패 ${failures}`
 }
 
-function run(args: string[]) {
+async function run(args: string[]) {
   const [targetId, opponentIds, seedList, first = FIRST.BOTH] = args
 
   if (!targetId || !opponentIds || args.length > 4) throw new Error(USAGE)
@@ -79,7 +79,7 @@ function run(args: string[]) {
   let matchId = 0
 
   console.log(`로그: ${directory}`)
-  for (const { match, actions, opponent, targetSlot } of simulateSeries(target, opponents, schedule)) {
+  for await (const { match, actions, opponent, targetSlot } of simulateSeries(target, opponents, schedule)) {
     const counts = countsByOpponent.get(opponent)!
     matchId = match.matchId
     saveMatch(directory, match, actions)
