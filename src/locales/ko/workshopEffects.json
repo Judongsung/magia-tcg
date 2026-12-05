@@ -287,6 +287,7 @@
     "nextUseMinimumCost": "다음 사용 최소 비용",
     "duration": "지속 턴",
     "filterType": "대상 카드 종류",
+    "filterMaxCost": "대상 비용 상한",
     "filterTag": "필요한 태그",
     "filterFaction": "대상 세력",
     "to": "이동할 곳",

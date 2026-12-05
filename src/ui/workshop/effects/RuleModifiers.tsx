@@ -1,7 +1,7 @@
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
-import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
+import { CARD_DRAFT_LIMITS, MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
 import { EFFECT_MODIFIERS } from '../../../data/workshop/effects/modifiers.ts'
 import { WORKSHOP_TAGS as TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
 import type { CardEffect, CardFilter } from '../../../game/cards/definition.ts'
@@ -19,7 +19,7 @@ export function RuleModifiers({ rule, text, onChange }: {
     onChange({ filter: { ...rule.filter, ...changes } })
   }
 
-  return <details className="card-workshop__wide"><summary>{labels.advanced}</summary>
+  return <details className="card-workshop__wide workshop-setting__details"><summary>{labels.advanced}</summary>
     <div className="workshop-setting__inputs">
       {rule.type === EFFECT.DAMAGE && <label>{labels.params.damageScale}<select value={rule.amountPerFriendlyUnit?.tag ?? ''}
         onChange={event => onChange({ amountPerFriendlyUnit: event.currentTarget.value ? { tag: event.currentTarget.value } : undefined })}>
@@ -42,6 +42,13 @@ export function RuleModifiers({ rule, text, onChange }: {
           <option value="">{labels.any}</option>
           {Object.values(CARD_TYPES).map(type => <option key={type} value={type}>{text.cardFrame.types[type]}</option>)}
         </select></label>
+        <label>{labels.params.filterMaxCost}<input type="number" min={CARD_DRAFT_LIMITS.MIN_COST} max={Number.MAX_SAFE_INTEGER}
+          value={rule.filter?.maxCost ?? ''} placeholder={labels.any} onChange={event => {
+            const input = event.currentTarget
+            const maxCost = input.value === '' ? undefined : input.valueAsNumber
+
+            if (maxCost === undefined || (Number.isSafeInteger(maxCost) && maxCost >= CARD_DRAFT_LIMITS.MIN_COST)) filter({ maxCost })
+          }} /></label>
         <label>{labels.params.filterTag}<select value={rule.filter?.tag ?? ''} onChange={event => filter({ tag: event.currentTarget.value || undefined })}>
           <option value="">{labels.any}</option>
           {TAGS.map(id => <option key={id} value={id}>{text.keywords[id]?.name ?? text.cardFrame.tags[id] ?? id}</option>)}

@@ -126,7 +126,9 @@
 .card-workshop__art-error { margin: .4rem 0 0; font-size: .9rem; }
 .workshop-effects, .workshop-effects__list, .workshop-conditions, .workshop-setting__body { display: grid; gap: .6rem; min-width: 0; }
 .workshop-effects__list { max-height: 65dvh; overflow-y: auto; }
-.workshop-setting, .workshop-conditions { margin: 0; padding: .65rem; border: 1px solid #564f45; border-radius: .4rem; }
+.workshop-setting, .workshop-conditions, .workshop-setting__details { margin: 0; padding: .65rem; border: 1px solid #564f45; border-radius: .4rem; }
+.workshop-setting__details > summary { cursor: pointer; font-size: .9rem; }
+.workshop-setting__details[open] > summary { margin-bottom: .6rem; }
 .workshop-setting[data-invalid="true"] { border-color: #e17979; }
 .workshop-setting[data-drop-target="true"] { border-color: #f3ead9; }
 .workshop-setting__header { display: flex; align-items: center; gap: .5rem; }

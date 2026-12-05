@@ -90,13 +90,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
   }
 
   return <section className="card-workshop__wide workshop-effects">
-    <button type="button" className="menu-button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>{labels.addAbility}</button>
-    {choosing && <div className="workshop-setting__inputs">
-      {Object.values(ABILITY_KIND).filter(kind => !heroPower || (kind !== ABILITY_KIND.REPLACEMENT && kind !== ABILITY_KIND.AURA && kind !== ABILITY_KIND.POSITION)).map(kind => <button type="button" key={kind} onClick={() => add(kind)}
-        disabled={(kind !== ABILITY_KIND.TRIGGERED && cardType !== CARD_TYPES.UNIT)
-          || (kind === ABILITY_KIND.REPLACEMENT && rows.some(row => row.kind === kind))}>{labels.kinds[kind]}</button>)}
-    </div>}
-    <div className="workshop-effects__list" ref={list} {...reorder.bindings}>
+    {rows.length > 0 && <div className="workshop-effects__list" ref={list} {...reorder.bindings}>
       {rows.map((row, index) => {
         const preview = previews?.[index]
         const name = hasEffectRule(row) ? labels.names[row.rule.type]
@@ -169,7 +163,13 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
             onChange={template => update({ ...row, template })} />}
         </SettingPanel>
       })}
-    </div>
+    </div>}
+    <button type="button" className="menu-button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>{labels.addAbility}</button>
+    {choosing && <div className="workshop-setting__inputs">
+      {Object.values(ABILITY_KIND).filter(kind => !heroPower || (kind !== ABILITY_KIND.REPLACEMENT && kind !== ABILITY_KIND.AURA && kind !== ABILITY_KIND.POSITION)).map(kind => <button type="button" key={kind} onClick={() => add(kind)}
+        disabled={(kind !== ABILITY_KIND.TRIGGERED && cardType !== CARD_TYPES.UNIT)
+          || (kind === ABILITY_KIND.REPLACEMENT && rows.some(row => row.kind === kind))}>{labels.kinds[kind]}</button>)}
+    </div>}
   </section>
 }
 
