@@ -6,16 +6,16 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "heal",
+      "type": "damage",
       "target": "friendlyHero",
-      "amount": 4
+      "amount": 5
     },
     {
       "trigger": "onPlay",
       "type": "buff",
       "target": "allFriendlyUnits",
-      "attack": 1,
-      "health": 0,
+      "attack": 2,
+      "health": 2,
       "filter": {
         "tag": "bloodline"
       }
@@ -24,8 +24,8 @@
   "tags": [
     "bloodline",
     "buff",
-    "healing",
-    "branch-wide"
+    "self-damage",
+    "high-risk"
   ],
   "artUrl": "assets/cards/bloodline-red-procession.webp",
   "artCrop": {

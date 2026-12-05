@@ -21,7 +21,7 @@
   },
   "bloodline-coffin-keeper": {
     "name": "관의 수호자",
-    "text": "{taunt}. {onDeath}: 내 영웅을 {effects.heal.amount} 회복한다."
+    "text": "{taunt}. {onDeath}: 핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다."
   },
   "bloodline-crimson-duelist": {
     "name": "진홍 결투사",
@@ -53,7 +53,7 @@
   },
   "bloodline-kastunova-elder": {
     "name": "카스투노바의 장로",
-    "text": "{taunt}. {onPlay}: 이번 게임에서 내 영웅을 합계 {effects.buff.conditions.gameStat.min} 이상 회복했다면 +{effects.buff.attack}/+{effects.buff.health}."
+    "text": "{onPlay}: 이번 게임에서 내 영웅을 합계 {effects.buff.conditions.gameStat.min} 이상 회복했다면 +{effects.buff.attack}/+{effects.buff.health}."
   },
   "bloodline-natalia": {
     "name": "나탈리아 카스투노바",
@@ -61,7 +61,7 @@
   },
   "bloodline-night-banquet": {
     "name": "밤의 연회",
-    "text": "내 영웅에게 {effects.damage.amount} 피해를 준다. 모든 아군 혈족에게 +{effects.buff.attack}/+{effects.buff.health}를 부여한다."
+    "text": "내 무덤의 핏빛 장미의 권속을 가능한 만큼 {revive}시킨다."
   },
   "bloodline-night-heir": {
     "name": "밤의 후계자",
@@ -77,7 +77,7 @@
   },
   "bloodline-red-procession": {
     "name": "진홍 행렬",
-    "text": "내 영웅을 {effects.heal.amount} 회복하고 모든 아군 혈족에게 공격력 +{effects.buff.attack}을 부여한다."
+    "text": "내 영웅에게 {effects.damage.amount} 피해를 준다. 모든 아군 혈족에게 +{effects.buff.attack}/+{effects.buff.health}를 부여한다."
   },
   "bloodline-reinvitation": {
     "name": "핏빛 재초대장",
@@ -105,9 +105,9 @@
   },
   "bloodline-succession-rite": {
     "name": "붉은 밤의 계승식",
-    "text": "{projectStart} 후 내 영웅을 합계 {project.goal} 회복하면 {onProjectComplete}: 덱 또는 무덤에서 나탈리아 카스투노바를 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다.",
+    "text": "{projectStart} 후 내 영웅이 합계 {project.goal} 피해를 받으면 {onProjectComplete}: 핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다. 카드를 {effects.draw.amount}장 뽑는다.",
     "project": {
-      "name": "영웅 회복량"
+      "name": "영웅이 받은 피해"
     }
   },
   "bloodline-tax-collector": {

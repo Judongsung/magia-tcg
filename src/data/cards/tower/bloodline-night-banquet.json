@@ -6,26 +6,18 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "damage",
-      "target": "friendlyHero",
-      "amount": 5
-    },
-    {
-      "trigger": "onPlay",
-      "type": "buff",
-      "target": "allFriendlyUnits",
-      "attack": 2,
-      "health": 2,
-      "filter": {
-        "tag": "bloodline"
-      }
+      "type": "searchCard",
+      "cardId": "bloodline-rose-familiar",
+      "fromZones": [
+        "graveyard"
+      ],
+      "to": "board",
+      "amount": 6
     }
   ],
   "tags": [
     "bloodline",
-    "buff",
-    "self-damage",
-    "high-risk"
+    "resurrection"
   ],
   "artUrl": "assets/cards/bloodline-night-banquet.webp",
   "artCrop": {

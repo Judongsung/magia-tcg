@@ -4,20 +4,20 @@
   "type": "project",
   "cost": 2,
   "project": {
-    "stat": "heroHealingDone",
+    "stat": "heroDamageTaken",
     "goal": 6
   },
   "effects": [
     {
       "trigger": "onProjectComplete",
-      "type": "searchCard",
-      "cardId": "bloodline-natalia",
-      "fromZones": [
-        "deck",
-        "graveyard"
-      ],
-      "to": "hand",
-      "fallbackDraw": 1
+      "type": "summon",
+      "cardId": "bloodline-rose-familiar",
+      "amount": 2
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "draw",
+      "amount": 1
     }
   ],
   "tags": [
@@ -25,8 +25,8 @@
     "project",
     "engine",
     "bloodline",
-    "healing",
-    "search",
+    "summon",
+    "draw",
     "core"
   ],
   "artUrl": "assets/cards/bloodline-succession-rite.webp",

@@ -4,6 +4,10 @@ import { officialCards as cards } from '../src/data/index.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { supportsCard } from '../src/game/battle/resolution/effectPlan.ts'
 import { usesWholeBoard } from '../src/game/battle/board/board.ts'
+import { damageHero } from '../src/game/battle/combat/damage.ts'
+import { drawCards } from '../src/game/battle/turn/drawCards.ts'
+import { BATTLE_ACTION, BATTLE_RULES } from '../src/constants/battle/rules.ts'
+import { STAT } from '../src/constants/battle/stats.ts'
 import { getGameText } from '../src/locales/index.ts'
 import { optionText } from '../src/locales/battleText.ts'
 import { cardsById } from '../src/data/cards/index.ts'
@@ -21,6 +25,122 @@ function place(state, slot) {
   return applyBattleAction(state, state.pendingSummon.controller, { type: 'place-summon', slot })
 }
 
+test('진홍 행렬은 내 영웅에게 피해 5를 주고 아군 혈족만 +2/+2 강화한다', () => {
+  const state = scenario('bloodline-red-procession')
+  const familiar = addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline'])
+  const recruit = addUnit(state, 0, 'emp-recruit')
+  const opponent = addUnit(state, 1, familiar.cardId, ['bloodline'])
+  const next = applyBattleAction(state, 0, plays(state).find(action => action.type === BATTLE_ACTION.CAST))
+  const [player, enemy] = next.players
+
+  assert.equal(player.health, state.players[0].health - 5)
+  assert.equal(player.board[0].attack, familiar.attack + 2)
+  assert.equal(player.board[0].health, familiar.health + 2)
+  assert.equal(player.board[0].maxHealth, familiar.maxHealth + 2)
+  assert.equal(player.board[1].attack, recruit.attack)
+  assert.equal(player.board[1].maxHealth, recruit.maxHealth)
+  assert.equal(enemy.board[0].attack, opponent.attack)
+  assert.equal(enemy.board[0].maxHealth, opponent.maxHealth)
+})
+
+test('밤의 연회는 내 무덤의 핏빛 장미의 권속을 빈 칸만큼 부활시킨다', () => {
+  const familiar = 'bloodline-rose-familiar'
+  const recruit = 'emp-recruit'
+
+  for (const [available, count] of [[BATTLE_RULES.BOARD_SLOTS, 2], [BATTLE_RULES.BOARD_SLOTS, 8], [2, 4], [0, 4], [2, 0]]) {
+    const state = scenario('bloodline-night-banquet')
+    const [player, enemy] = state.players
+    const card = cardId => ({ cardId, instanceId: state.nextInstanceId++ })
+    const familiars = Array.from({ length: count }, () => card(familiar))
+    const other = card('bloodline-rose-guard')
+    const exiled = card(familiar)
+    const opposing = card(familiar)
+    const expected = Math.min(available, count)
+
+    player.graveyard = [other, ...familiars]
+    player.exile = [exiled]
+    enemy.graveyard = [opposing]
+    for (let slot = available; slot < player.board.length; slot++) addUnit(state, 0, recruit)
+
+    const cast = plays(state).find(action => action.type === BATTLE_ACTION.CAST)
+
+    assert.equal(Boolean(cast), expected > 0)
+    if (!cast) continue
+
+    let next = applyBattleAction(state, 0, cast)
+
+    while (next.pendingSummon) {
+      const slot = next.players[0].board.indexOf(null)
+
+      assert.notEqual(slot, -1)
+      next = place(next, slot)
+    }
+
+    const revived = next.players[0].board.filter(unit => unit?.cardId === familiar)
+    const ids = new Set(revived.map(unit => unit.instanceId))
+
+    assert.equal(revived.length, expected)
+    assert.equal(ids.size, expected)
+    assert.ok(revived.every(unit => familiars.some(entry => entry.instanceId === unit.instanceId)))
+    assert.deepEqual(next.players[0].graveyard, [other, ...familiars.filter(entry => !ids.has(entry.instanceId)), player.hand[0]])
+    assert.deepEqual(next.players[0].exile, [exiled])
+    assert.deepEqual(next.players[1].graveyard, [opposing])
+    assert.equal(next.players[0].health, player.health)
+  }
+})
+
+test('붉은 밤의 계승식은 착수 이후 받은 피해 6에 권속을 모두 소환한 뒤 한 장을 뽑는다', () => {
+  const projectId = 'bloodline-succession-rite'
+  const summonedCount = cardsById.get(projectId).effects.find(effect => effect.type === 'summon').amount
+  const state = scenario(projectId)
+  const servant = { cardId: 'bloodline-house-servant', instanceId: state.nextInstanceId++ }
+  const opponent = addUnit(state, 1, 'emp-recruit')
+
+  damageHero(state, 0, 4)
+  state.players[0].hand.push(servant)
+  opponent.attack = 3
+
+  const project = legalBattleActions(state, 0).find(action => action.type === BATTLE_ACTION.PROJECT)
+  const started = applyBattleAction(state, 0, project)
+
+  assert.equal(started.players[0].project.progress, 0)
+
+  const hurt = applyBattleAction(started, 0, plays(started).find(action => action.instanceId === servant.instanceId))
+
+  assert.equal(hurt.players[0].project.progress, 3)
+  assert.equal(hurt.players[0].project.completed, false)
+
+  hurt.active = 1
+  const pending = applyBattleAction(hurt, 1, { type: 'attack', attackerId: opponent.instanceId, target: 'hero' })
+  const [player] = pending.players
+
+  assert.equal(player.project.completed, true)
+  assert.equal(pending.pendingSummon.remaining, summonedCount)
+  assert.equal(player.hand.length, 0)
+
+  let result = pending
+
+  for (let slot = 1; slot <= summonedCount; slot++) {
+    assert.equal(result.players[0].hand.length, 0)
+    result = place(result, slot)
+  }
+
+  assert.equal(result.players[0].board.filter(unit => unit?.cardId === 'bloodline-rose-familiar').length, summonedCount)
+  assert.equal(result.players[0].hand.length, 1)
+  assert.equal(result.players[0].deck.length, player.deck.length - 1)
+})
+
+test('영웅이 받은 피해 통계에 탈진의 실제 피해가 기록된다', () => {
+  const state = scenario('bloodline-succession-rite')
+  const [player] = state.players
+
+  player.deck = []
+  player.health = 2
+  drawCards(state, 0, 2)
+
+  assert.equal(player.stats[STAT.HERO_DAMAGE_TAKEN], 2)
+})
+
 test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛 재초대장의 비용을 1로 바꾼다', () => {
   const state = scenario('bloodline-return')
   const player = state.players[0]
@@ -28,6 +148,7 @@ test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛
   const existing = { cardId: 'bloodline-reinvitation', instanceId: state.nextInstanceId++ }
   const anotherSpell = { cardId: 'bloodline-return', instanceId: state.nextInstanceId++ }
   const [source] = player.hand
+  const sourceCost = effectiveCardCost(source, cardsById.get(source.cardId), state, 0)
 
   player.graveyard.push(natalia)
   player.hand.push(existing, anotherSpell)
@@ -41,7 +162,7 @@ test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛
   assert.equal(own.board[1].instanceId, natalia.instanceId)
   assert.equal(cost(existing), 1)
   assert.equal(cost(existing, 1), 2)
-  assert.equal(cost(anotherSpell), 6)
+  assert.equal(cost(anotherSpell), sourceCost)
 
   own.board[1].health = 0
   collectDeaths(result)
@@ -354,7 +475,8 @@ test('광역 피해는 은신을 포함하고 보호막·면역을 존중하며 
 
   const after = applyBattleAction(state, 0, plays(state)[0]).players[1]
 
-  assert.equal(after.health, 23)
+  assert.equal(after.health, 20)
+  assert.equal(after.board.filter(unit => unit?.cardId === 'bloodline-rose-familiar').length, 2)
   assert.deepEqual(after.graveyard.at(-1), { cardId: dead.cardId, instanceId: dead.instanceId })
   assert.equal(after.board[1].health, shielded.health)
   assert.ok(!after.board[1].tags.includes('shield'))

@@ -10,7 +10,7 @@ import { addStat } from '../resolution/conditions.ts'
 import { boardUnit } from '../effects/targets.ts'
 import { cardSubject, heroSubject, historySubject, recordBattleEvent } from '../history.ts'
 import { heroCanPreventDamage } from '../hooks.ts'
-import type { BattleLogSubject, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+import type { BattleLogSubject, BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function healHero(state: BattleState, owner: PlayerIndex, amount: number, source?: BattleLogSubject) {
   const player = state.players[owner]
@@ -42,15 +42,26 @@ export function preventHeroDamage(state: BattleState, owner: PlayerIndex, amount
   return true
 }
 
+export function loseHeroHealth(player: BattlePlayer, amount: number) {
+  const actual = Math.min(amount, player.health)
+
+  if (actual <= 0) return actual
+
+  player.health -= actual
+  addStat(player, STAT.HERO_DAMAGE_TAKEN, actual)
+
+  return actual
+}
+
 export function damageHero(state: BattleState, owner: PlayerIndex, amount: number, poison = false,
   source?: BattleLogSubject, applier = source?.owner) {
   const player = state.players[owner]
-  const actual = Math.min(amount, player.health)
 
   if (preventHeroDamage(state, owner, amount)) return 0
 
+  const actual = loseHeroHealth(player, amount)
+
   if (actual > 0) {
-    player.health -= actual
     if (applier !== undefined && applier !== owner) addStat(state.players[applier], STAT.ENEMY_DAMAGE_DEALT, actual)
     recordBattleEvent(state, owner, { kind: BATTLE_EVENT.HERO_DAMAGE, amount: actual, lethal: player.health === 0, poison },
       { source, targets: [heroSubject(state, owner)] })

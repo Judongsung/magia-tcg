@@ -3,10 +3,9 @@
   "faction": "tower",
   "type": "unit",
   "cost": 6,
-  "attack": 4,
+  "attack": 5,
   "health": 7,
   "tags": [
-    "taunt",
     "bloodline",
     "midrange",
     "healing-payoff"
@@ -17,7 +16,7 @@
       "type": "buff",
       "target": "self",
       "attack": 2,
-      "health": 2,
+      "health": 1,
       "conditions": [
         {
           "type": "gameStat",

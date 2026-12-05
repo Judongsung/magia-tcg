@@ -4,7 +4,7 @@
   "type": "unit",
   "cost": 4,
   "attack": 4,
-  "health": 5,
+  "health": 4,
   "tags": [
     "lifesteal",
     "bloodline",

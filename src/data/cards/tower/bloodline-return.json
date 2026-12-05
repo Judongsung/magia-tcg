@@ -2,7 +2,7 @@
   "id": "bloodline-return",
   "faction": "tower",
   "type": "spell",
-  "cost": 6,
+  "cost": 8,
   "effects": [
     {
       "trigger": "onPlay",
