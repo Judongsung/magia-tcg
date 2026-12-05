@@ -6,7 +6,7 @@ import {
   ADVENTURE_STEP,
 } from '../../constants/adventure.ts'
 import { ACT_ONE_ENCOUNTERS } from '../../data/adventure/encounters.ts'
-import { adventureStartingCards } from '../../data/adventure/starting-decks/index.ts'
+import { adventureHeroes, adventureStartingCards } from '../../data/adventure/starting-decks/index.ts'
 import type { AdventureCheckpoint } from '../../data/adventure/save.ts'
 import { encounterDeck } from '../../game/adventure/encounter.ts'
 import { findHero } from '../../data/heroes/index.ts'
@@ -25,13 +25,14 @@ import { BattleScreen } from '../battle/BattleScreen.tsx'
 import { DeckSidebar } from '../decks/DeckSidebar.tsx'
 import { HeroDetails } from '../heroes/HeroDetails.tsx'
 import { HeroPicker } from '../heroes/HeroPicker.tsx'
-import { playableHeroesByFaction } from '../shared/factionOrder.ts'
+import { factionOrder } from '../shared/factionOrder.ts'
 import { AdventureProgress } from './AdventureProgress.tsx'
 import { RewardPicker } from './RewardPicker.tsx'
 import { RestRewardPicker } from './RestRewardPicker.tsx'
 import './adventure.css'
 
 const PLAYER_DECK_PREFIX = 'adventure-'
+const heroOptions = adventureHeroes.toSorted(factionOrder)
 const encounters = ACT_ONE_ENCOUNTERS.map(settings => {
   const deck = encounterDeck(settings)
   const hero = findHero(deck.heroId)
@@ -51,7 +52,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
   const healthTooltipId = useId()
   const run = checkpoint?.run
   const battle = checkpoint?.battle
-  const hero = run ? findHero(run.heroId) : selectedHero ?? playableHeroesByFaction[0]
+  const hero = run ? findHero(run.heroId) : selectedHero ?? heroOptions[0]
   const labels = text.adventure
   const encounter = encounters[run?.battlesWonThisAct ?? 0]
 
@@ -135,7 +136,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
         {step?.kind === ADVENTURE_STEP.BETWEEN_ACTS && <p>{labels.actCompleteNotice}</p>}
         {reward && <span>{labels.rewardLimit.replace('{count}', String(maxPicks))}</span>}
         {!run && <>
-          <HeroPicker text={text} selectedId={selectedHero?.id} onSelect={setSelectedHero} />
+          <HeroPicker options={heroOptions} text={text} selectedId={selectedHero?.id} onSelect={setSelectedHero} />
           <button type="button" className="menu-button adventure-action" disabled={!selectedHero}
             onClick={() => selectedHero && advance(startAdventureRewards(selectedHero.id))}>{labels.start}</button>
         </>}

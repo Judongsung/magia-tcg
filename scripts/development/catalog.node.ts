@@ -16,7 +16,6 @@ import type { CardDefinition } from '../../src/game/cards/definition.ts'
 import type { HeroDefinition } from '../../src/game/heroes/definition.ts'
 import { renderRuleText, resolveAbilityText } from '../../src/locales/abilityTemplate.ts'
 import { checkAbility } from '../../src/locales/validate.node.ts'
-import { ADVENTURE_STARTING_DECK_DIRECTORY } from './deckRequests.node.ts'
 import { allowedHost, isRecord, jsonContents, readRequest, sendJson, writeChanges } from './localApi.node.ts'
 
 const DATA = 'src/data'
@@ -227,11 +226,6 @@ export function developCatalog(): Plugin {
               return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
             }
           }
-          if (source.type === DEVELOPMENT_UPDATE.HERO && !source.definition.opponentOnly
-            && !existsSync(join(root, ADVENTURE_STARTING_DECK_DIRECTORY, `${id}.json`))) {
-            return sendJson(response, 400, { error: DEVELOPMENT_ERROR.STARTING_DECK })
-          }
-
           try {
             validateCopy(root, source)
           } catch (error) {

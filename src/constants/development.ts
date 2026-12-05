@@ -18,7 +18,6 @@ export const DEVELOPMENT_ERROR = {
   CONFLICT: 'conflict',
   DUPLICATE_ID: 'duplicateId',
   FAILED: 'failed',
-  STARTING_DECK: 'startingDeck',
 } as const
 
 export const DEVELOPMENT_UPDATE = { CARD: 'card', HERO: 'hero', BACKUP: 'backup' } as const

@@ -17,7 +17,6 @@ async function requestCatalog<T>(text: GameText, update?: CatalogUpdate | Backup
     const labels = text.development
     const message = payload.error === DEVELOPMENT_ERROR.CONFLICT ? labels.conflict
       : payload.error === DEVELOPMENT_ERROR.DUPLICATE_ID ? labels.duplicateId
-      : payload.error === DEVELOPMENT_ERROR.STARTING_DECK ? labels.missingStartingDeck
       : payload.error === DEVELOPMENT_ERROR.INVALID ? labels.catalogInvalid : update ? labels.saveError : labels.catalogLoadError
 
     throw new Error(payload.detail ? `${message} ${payload.detail}` : message)

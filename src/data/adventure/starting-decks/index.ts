@@ -1,9 +1,18 @@
 import { startingDeckFiles } from '#adventure-starting-decks'
+import { playableOfficialHeroes } from '../../heroes/index.ts'
 
-export function adventureStartingCards(heroId: string) {
+function startingDeckFor(heroId: string) {
   const preset = startingDeckFiles[`./${heroId}.json`]
 
-  if (preset?.heroId !== heroId) throw new Error(`Missing or mismatched adventure starting deck: ${heroId}`)
+  return preset?.heroId === heroId ? preset : undefined
+}
+
+export const adventureHeroes = playableOfficialHeroes.filter(hero => startingDeckFor(hero.id))
+
+export function adventureStartingCards(heroId: string) {
+  const preset = startingDeckFor(heroId)
+
+  if (!preset) throw new Error(`Missing or mismatched adventure starting deck: ${heroId}`)
 
   return structuredClone(preset.cards)
 }

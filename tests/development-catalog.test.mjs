@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -112,7 +112,6 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
 
   assert.equal(parseCatalogSource(hero.type, { ...hero.definition, maxHealth: 0 }, hero.copy), undefined)
   assert.equal((await send({ ...hero, definition: { ...hero.definition, id: 'development-test' } })).status, 400)
-  assert.equal((await send({ ...hero, definition: { ...hero.definition, opponentOnly: false } })).status, 400)
   assert.equal((await send(hero)).status, 200)
 
   const duplicate = await send(hero)
@@ -126,15 +125,14 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   assert.ok(existsSync(join(root, 'public', storedHero.portraitUrl)))
   assert.deepEqual(read(heroLocalePath)[hero.definition.id], hero.copy)
 
-  const starterPath = 'src/data/adventure/starting-decks/hero-development-test.json'
-
-  mkdirSync(join(root, dirname(starterPath)), { recursive: true })
-  writeFileSync(join(root, starterPath), JSON.stringify({ heroId: hero.definition.id, cards: [] }))
-
   const fresh = await (await fetch(url)).json()
   const published = fresh.heroes.find(entry => entry.definition.id === hero.definition.id)
+  const starterPath = join(root, 'src/data/adventure/starting-decks/hero-development-test.json')
 
+  assert.equal(existsSync(starterPath), false)
   assert.equal((await send({ ...published, definition: { ...published.definition, opponentOnly: false } })).status, 200)
+  assert.equal(read('src/data/heroes/hero-development-test.json').opponentOnly, false)
+  assert.equal(existsSync(starterPath), false)
 })
 
 test('공용 능력 편집기로 모든 공식 카드와 영웅을 열고 저장해도 정의와 번역이 보존된다', () => {

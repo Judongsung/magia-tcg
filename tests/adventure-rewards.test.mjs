@@ -5,11 +5,10 @@ import { CARD_TYPES, DECK_CARD_TAGS } from '../src/constants/cards/definition.ts
 import { DECK_LIMITS, DECK_ISSUES } from '../src/constants/decks.ts'
 import { FACTION_ORDER } from '../src/constants/factions.ts'
 import { cardsById } from '../src/data/cards/index.ts'
-import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { createBattle } from '../src/game/battle/index.ts'
 import { resolveMulligan } from '../src/game/battle/setup.ts'
-import { adventureStartingCards } from '../src/data/adventure/starting-decks/index.ts'
+import { adventureHeroes, adventureStartingCards } from '../src/data/adventure/starting-decks/index.ts'
 import { adventureRewardCards, chooseAdventureReward, chooseRestReward, finishAdventureBattle, startAdventureRewards, startNextAdventureAct } from '../src/game/adventure/rewards.ts'
 import { canBuildWith, changeCardCount, deckSize } from '../src/game/decks/rules.ts'
 
@@ -148,7 +147,7 @@ test('시작 손패 보상은 선후공 모두 멀리건 때 적용되고 교체
 })
 
 test('추가 일반·유일·타 세력 보상이 덱에 반영되고 타 세력 카드로 전투를 시작할 수 있다', () => {
-  for (const hero of playableOfficialHeroes) {
+  for (const hero of adventureHeroes) {
     const rest = restWithReward(hero.id, REST_REWARD.CARDS)
     const uniqueRest = restWithReward(hero.id, REST_REWARD.UNIQUE)
     const foreignRest = restWithReward(hero.id, REST_REWARD.FOREIGN)
@@ -242,7 +241,7 @@ test('영웅별 시작 덱으로 매 막 주역 1장, 일반 3장을 받고 보�
   let exhaustedOffers = 0
   let repeatedCommon = false
 
-  for (const hero of playableOfficialHeroes) {
+  for (const hero of adventureHeroes) {
     const initial = adventureStartingCards(hero.id)
     let state = startAdventureRewards(hero.id, 44)
     let size = deckSize(initial)
