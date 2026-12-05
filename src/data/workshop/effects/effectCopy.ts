@@ -24,10 +24,13 @@ const ALTERNATIVES = new Intl.ListFormat(BASE_LOCALE, { type: 'disjunction' })
 
 function modifierTokens(modifier: ValueModifier, text: GameText) {
   const labels = text.workshopEffects
+  const tag = modifier.tag
+  const valueLabel = labels.values[modifier.value]
   const value = modifier.value === BATTLE_VALUE.STATUS_STACKS
-    ? `{${modifier.status}} ${labels.values[modifier.value]}` : labels.values[modifier.value]
+    ? `{${modifier.status}} ${valueLabel}` : valueLabel
+  const tagLabel = tag && (text.keywords[tag] ? `{${tag}}` : text.cardFrame.tags[tag] ?? tag)
 
-  return { side: labels.sides[modifier.side], value, amount: String(modifier.amount) }
+  return { side: labels.sides[modifier.side], value: tagLabel ? `${tagLabel} ${value}` : value, amount: String(modifier.amount) }
 }
 
 export function conditionTemplate(condition: DraftCondition, text: GameText) {

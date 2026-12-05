@@ -1,0 +1,31 @@
+{
+  "id": "principia-alley-pursuer",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 5,
+  "attack": 5,
+  "health": 3,
+  "tags": [
+    "principia",
+    "charge",
+    "machine"
+  ],
+  "effects": [
+    {
+      "trigger": "turnEnd",
+      "type": "grantTag",
+      "target": "self",
+      "tag": "stealth",
+      "conditions": [
+        {
+          "type": "unitCount",
+          "side": "friendly",
+          "min": 1,
+          "filter": {
+            "tag": "unidentified"
+          }
+        }
+      ]
+    }
+  ]
+}

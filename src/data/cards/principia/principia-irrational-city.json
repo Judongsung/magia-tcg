@@ -3,13 +3,17 @@
   "faction": "principia",
   "type": "spell",
   "cost": 8,
-  "tags": ["unique", "principia"],
+  "tags": [
+    "principia"
+  ],
   "effects": [
     {
       "trigger": "onPlay",
       "type": "searchCard",
       "to": "board",
-      "fromZones": ["graveyard"],
+      "fromZones": [
+        "graveyard"
+      ],
       "amount": 3,
       "filter": {
         "type": "unit",

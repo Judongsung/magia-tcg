@@ -40,12 +40,13 @@ export function refreshAuras(state: BattleState) {
 
   for (const owner of PLAYER_INDICES) {
     const player = state.players[owner]
-    const attack = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK)
-    const health = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH)
 
     for (const unit of player.board) {
       if (!unit) continue
 
+      const options = { tags: unit.intrinsicTags ?? cardsById.get(unit.cardId)!.tags }
+      const attack = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, options)
+      const health = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, options)
       const bonus = { attack, health, tags: new Set<string>() }
 
       for (const buff of unit.temporaryBuffs ?? []) {

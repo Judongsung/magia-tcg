@@ -23,6 +23,18 @@ function defense(cardId, attack) {
   return { state, attacker, action: { type: BATTLE_ACTION.ATTACK, attackerId: attacker.instanceId, target: instanceId } }
 }
 
+function fight(cardId, opponentAttack, owner) {
+  const { state, attacker: opponent, action } = defense(cardId, opponentAttack)
+  const unit = state.players[1].board[0]
+
+  state.active = owner
+  unit.summonedTurn = 0
+
+  const attack = owner === 0 ? action : { ...action, attackerId: unit.instanceId, target: opponent.instanceId }
+
+  return { state: applyBattleAction(state, owner, attack), opponent }
+}
+
 test('요새의 감시자들은 자신의 턴 종료에 공개 여부와 관계없이 아군 정체불명 하수인을 센다', () => {
   const phantom = 'principia-bewildering-phantom'
   const unidentified = 'principia-mana-absorber'
@@ -74,14 +86,15 @@ test('인체술사의 개조체는 하수인 전투에서 사망하면 치명 �
   assert.equal(other.state.players[0].board[0].health, 12)
 })
 
-test('마나 흡수기는 전투 피해량을 바꾸지 않고, 사망해도 살아 있는 공격자의 공격력을 깎는다', () => {
-  for (const damage of [3, 4]) {
-    const { state, action } = defense('principia-mana-absorber', damage)
-    const next = applyBattleAction(state, 0, action)
+test('마나 흡수기는 공격과 방어 모두에서 피해 처리 후 상대의 공격력을 깎는다', () => {
+  for (const owner of [0, 1]) {
+    for (const damage of [3, 4]) {
+      const { state } = fight('principia-mana-absorber', damage, owner)
 
-    assert.equal(next.players[1].board[0]?.health ?? 0, 4 - damage)
-    assert.equal(next.players[0].board[0].health, 11)
-    assert.equal(next.players[0].board[0].attack, damage - 2)
+      assert.equal(state.players[1].board[0]?.health ?? 0, 4 - damage)
+      assert.equal(state.players[0].board[0].health, 11)
+      assert.equal(state.players[0].board[0].attack, damage - 2)
+    }
   }
 })
 
@@ -110,25 +123,23 @@ test('자동방호기관은 공격과 방어에서 생존하면 상대 하수인
   assert.equal(combat.players[0].board[0].health, attacker.health - 4)
 })
 
-test('인형의 거리는 공격 후 생존 여부에 관계없이 공격자를 원래 비용으로 돌려보낸다', () => {
-  for (const damage of [5, 6]) {
-    const { state, attacker, action } = defense('principia-doll-street', damage)
-    const defender = state.players[1].board[0]
+test('인형의 거리는 공격과 방어 모두에서 전투 상대를 원래 비용으로 소유자의 패에 돌려보낸다', () => {
+  for (const owner of [0, 1]) {
+    for (const damage of [5, 6]) {
+      const { state, opponent } = fight('principia-doll-street', damage, owner)
+      const [player, enemy] = state.players
+      const returned = player.hand.find(card => card.instanceId === opponent.instanceId)
 
-    assert.equal(defender.health, 6)
+      assert.equal(enemy.board[0]?.health ?? 0, 6 - damage)
+      assert.equal(player.board[0], null)
+      assert.deepEqual(returned, { instanceId: opponent.instanceId, cardId: opponent.cardId })
+      assert.equal(enemy.hand.some(card => card.instanceId === opponent.instanceId), false)
 
-    const next = applyBattleAction(state, 0, action)
-    const player = next.players[0]
-    const returned = player.hand.find(card => card.instanceId === attacker.instanceId)
-
-    assert.equal(next.players[1].board[0]?.health ?? 0, 6 - damage)
-    assert.equal(player.board[0], null)
-    assert.deepEqual(returned, { instanceId: attacker.instanceId, cardId: attacker.cardId })
-    assert.equal(next.players[1].hand.some(card => card.instanceId === attacker.instanceId), false)
-
-    player.mana = 1
-    assert.ok(legalBattleActions(next, 0).some(candidate =>
-      candidate.type === BATTLE_ACTION.SUMMON && candidate.instanceId === attacker.instanceId))
+      state.active = 0
+      player.mana = 1
+      assert.ok(legalBattleActions(state, 0).some(candidate =>
+        candidate.type === BATTLE_ACTION.SUMMON && candidate.instanceId === opponent.instanceId))
+    }
   }
 })
 

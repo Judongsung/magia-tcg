@@ -9,7 +9,7 @@
   },
   "principia-city-labyrinth": {
     "name": "도시 미궁",
-    "text": "{projectStart} 후 {unidentified} 카드를 {project.goal}번 내면 {onProjectComplete}: 빈 마나 수정 {effects.gainEmptyManaCrystal.amount}개를 얻는다.",
+    "text": "{projectStart} 후 {unidentified} 카드를 {project.goal}번 내면 {onProjectComplete}: 빈 마나 수정 {effects.gainEmptyManaCrystal.amount}개를 얻는다. 이번 전투 동안 내 {unidentified} 하수인이 공격력을 {effects.addValueModifier.modifier.amount} 얻는다.",
     "project": {
       "name": "정체불명 카드 사용 수"
     }
@@ -20,7 +20,7 @@
   },
   "principia-mana-absorber": {
     "name": "마나 흡수기",
-    "text": "{unidentified}. {taunt}. 공격을 받은 후 공격한 하수인에게 {effects.weaken.attack}/{effects.weaken.health}을 부여한다."
+    "text": "{unidentified}. {taunt}. 하수인 전투 후 전투 상대에게 {effects.weaken.attack}/{effects.weaken.health}을 부여한다."
   },
   "principia-building-fortress": {
     "name": "자동방호기관",
@@ -40,11 +40,15 @@
   },
   "principia-doll-street": {
     "name": "인형의 거리",
-    "text": "{unidentified}. {taunt}. 공격을 받은 후 공격한 하수인을 소유자의 패로 되돌린다."
+    "text": "{unidentified}. {taunt}. 하수인 전투 후 전투 상대를 소유자의 패로 되돌린다."
   },
   "principia-bewildering-phantom": {
     "name": "요새의 감시자들",
     "text": "내 전장에 {unidentified} 하수인이 존재하는 동안 {stealth}을 얻는다. 내 턴이 끝날 때, 내 전장의 {unidentified} 하수인의 수만큼 상대 영웅에게 피해를 준다."
+  },
+  "principia-alley-pursuer": {
+    "name": "정밀타격 드론",
+    "text": "{charge}. {turnEnd} 시 내 전장에 {unidentified} 하수인이 존재하면 {stealth}을 얻는다."
   },
   "principia-accelerator-cannon": {
     "name": "고속 연산포",

@@ -45,6 +45,7 @@ export type ResolutionStep =
     kind: typeof RESOLUTION_STEP.AFTER_ATTACK
     owner: PlayerIndex
     attackerId: number
+    attackerCardId: string
     killed: boolean
     defender?: { owner: PlayerIndex } & BattleCard
   }

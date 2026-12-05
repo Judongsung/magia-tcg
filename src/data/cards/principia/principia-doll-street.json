@@ -8,12 +8,13 @@
   "tags": [
     "unidentified",
     "taunt",
-    "principia"
+    "principia",
+    "automaton"
   ],
   "effects": [
     {
       "id": "returnAttacker",
-      "trigger": "onAttackResolved",
+      "trigger": "onCombatResolved",
       "type": "moveCard",
       "target": "eventSourceUnit",
       "to": "hand"

@@ -14,7 +14,7 @@
   "effects": [
     {
       "id": "weaken",
-      "trigger": "onAttackResolved",
+      "trigger": "onCombatResolved",
       "type": "buff",
       "target": "eventSourceUnit",
       "attack": -2,

@@ -3,6 +3,7 @@ import test from 'node:test'
 import { decks } from '../src/data/decks/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
+import { holdsPosition } from '../src/game/ai/search.ts'
 import { chooseStandardAction, decisionOwner } from '../src/game/ai/strategies/standard.ts'
 import { planningPosition } from '../src/game/ai/planning.ts'
 import { chooseMulligan } from '../src/game/ai/mulligan.ts'
@@ -40,14 +41,18 @@ test('AI는 첫 1마나로 도시 미궁을 시작하고 마나 결정을 보존
   for (const owner of [0, 1]) state = applyBattleAction(state, owner, chooseStandardAction(state, owner))
   state = applyBattleAction(state, 0, { type: 'end-turn' })
 
-  const hand = state.players[1].hand
-  const project = hand.find(card => card.cardId === 'principia-city-labyrinth')
-  const token = hand.find(card => card.cardId === 'system-second-mana')
+  const player = state.players[1]
+  const token = player.hand.find(card => card.cardId === 'system-second-mana')
+  const project = { cardId: 'principia-city-labyrinth', instanceId: state.nextInstanceId++ }
+  const absorber = { cardId: 'principia-mana-absorber', instanceId: state.nextInstanceId++ }
+
+  assert.ok(token)
+  player.hand = [project, token, absorber]
+
   const playToken = { type: 'mana-token', instanceId: token.instanceId }
   const boosted = applyBattleAction(state, 1, playToken)
-  const absorber = hand.find(card => card.cardId === 'principia-mana-absorber')
 
-  assert.equal(state.players[1].mana, 1)
+  assert.equal(player.mana, 1)
   assert.ok(legalBattleActions(boosted, 1).some(action => action.type === 'summon' && action.instanceId === absorber.instanceId))
   assert.deepEqual(chooseStandardAction(state, 1), { type: 'start-project', instanceId: project.instanceId })
 
@@ -129,14 +134,15 @@ test('AI는 비공개 헤라클레스를 대기시키되 영웅을 처치할 수
   assert.deepEqual(chooseStandardAction(state, 1), attack)
 })
 
-test('AI는 비공개 하수인과 공개된 피격 하수인의 합공으로 영웅을 처치하고 도발이 막으면 대기한다', () => {
+test('AI는 비공개 하수인의 합공으로 영웅을 처치하고 도발이 막으면 대기한다', () => {
   const state = enemyTurn('hero-moses')
   const hidden = addUnit(state, 1, 'principia-guardian-heracles')
-  const defender = addUnit(state, 1, 'principia-mana-absorber')
+  const absorber = addUnit(state, 1, 'principia-mana-absorber')
 
   hidden.concealedCost = 6
+  absorber.concealedCost = 2
   state.players[1].mana = 0
-  state.players[0].health = hidden.attack + defender.attack
+  state.players[0].health = hidden.attack + absorber.attack
 
   const blocked = structuredClone(state)
 
@@ -156,18 +162,12 @@ test('AI는 비공개 하수인과 공개된 피격 하수인의 합공으로 �
   assert.equal(position.result.winner, 1)
 })
 
-test('피격 효과가 있는 정체불명 하수인이 공개되어도 AI는 다른 하수인으로 공격한다', () => {
+test('AI는 공개된 하수인의 전투 후 효과를 공격 보류 이유로 삼지 않는다', () => {
   for (const cardId of ['principia-mana-absorber', 'principia-doll-street']) {
     const state = enemyTurn('hero-moses')
+    const attacker = addUnit(state, 1, cardId)
 
-    addUnit(state, 1, cardId)
-    const attacker = addUnit(state, 1, 'emp-recruit')
-
-    state.players[1].mana = 0
-    state.players[0].health = 1
-
-    assert.deepEqual(chooseStandardAction(state, 1),
-      { type: 'attack', attackerId: attacker.instanceId, target: 'hero' }, cardId)
+    assert.equal(holdsPosition(attacker), false, cardId)
   }
 })
 

@@ -7,6 +7,7 @@ import { STAT } from '../src/constants/battle/stats.ts'
 import { decks } from '../src/data/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
+import { revealUnit } from '../src/game/battle/board/concealment.ts'
 import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { cardsById, registerBattleCards } from '../src/data/cards/index.ts'
 import { refreshProjects } from '../src/game/battle/projects.ts'
@@ -14,6 +15,7 @@ import { addStatus } from '../src/game/battle/board/status.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 import { drawCards } from '../src/game/battle/turn/drawCards.ts'
+import { expectedUnitStats } from '../src/locales/battleAbility.ts'
 import { scenario, addUnit } from './scenario.mjs'
 
 function play(state, instanceId = state.players[0].hand[0].instanceId, slot) {
@@ -311,10 +313,13 @@ test('한 번에 여러 프로젝트 목표를 넘으면 순서대로 한 번씩
     [first.id, second.id, third.id])
 })
 
-test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 빈 마나 수정 하나를 한 번 얻는다', () => {
+test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 완료 시 빈 마나 수정과 전투 중 공격력 보정을 한 번 얻는다', () => {
   const city = 'principia-city-labyrinth'
   const tome = 'principia-infi-forbidden-tome'
   const yokai = 'principia-unleashed-yokai'
+  const recruit = 'emp-recruit'
+  const [recruitAttack, tomeAttack, yokaiAttack] = [recruit, tome, yokai].map(cardId => cardsById.get(cardId).attack)
+  const yokaiDefinition = cardsById.get(yokai)
   let state = play(scenario(tome))
 
   function playFromHand(cardId) {
@@ -328,13 +333,16 @@ test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 �
   assert.equal(state.players[0].project.progress, 0)
 
   placeUnit(state, 0, 1, { cardId: tome, instanceId: state.nextInstanceId++ })
-  playFromHand('emp-recruit')
+  revealUnit(state, 0, state.players[0].board[1])
+  placeUnit(state, 1, 0, { cardId: tome, instanceId: state.nextInstanceId++ })
+  playFromHand(recruit)
   assert.equal(state.players[0].project.progress, 0)
 
   state.players[0].mana = 6
   playFromHand(yokai)
   assert.equal(state.players[0].project.progress, 1)
   assert.equal(state.players[0].project.completed, false)
+  assert.deepEqual(state.players[0].board.filter(Boolean).map(unit => unit.attack), [tomeAttack, tomeAttack, recruitAttack, yokaiAttack])
 
   state.players[0].mana = 7
   const previousMaxMana = state.players[0].maxMana
@@ -344,10 +352,20 @@ test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 �
   assert.equal(state.players[0].project.completed, true)
   assert.equal(state.players[0].maxMana, previousMaxMana + 1)
   assert.equal(state.players[0].mana, 1)
+  assert.deepEqual(state.players[0].board.filter(Boolean).map(unit => unit.attack),
+    [tomeAttack + 1, tomeAttack + 1, recruitAttack, yokaiAttack + 1, tomeAttack + 1])
+  assert.equal(state.players[1].board[0].attack, tomeAttack)
+  assert.equal(expectedUnitStats(state, 0, yokaiDefinition).attack, yokaiAttack + 1)
+  assert.equal(expectedUnitStats(state, 1, yokaiDefinition).attack, yokaiAttack)
+
+  state = pass(pass(state))
+  const maxManaAfterTurnStart = state.players[0].maxMana
 
   state.players[0].mana = 6
   playFromHand(yokai)
-  assert.equal(state.players[0].maxMana, previousMaxMana + 1)
+  assert.deepEqual(state.players[0].board.map(unit => unit.attack),
+    [tomeAttack + 1, tomeAttack + 1, recruitAttack, yokaiAttack + 1, tomeAttack + 1, yokaiAttack + 1])
+  assert.equal(state.players[0].maxMana, maxManaAfterTurnStart)
   assert.equal(state.history.filter(entry => entry.kind === 'projectComplete').length, 1)
 })
 

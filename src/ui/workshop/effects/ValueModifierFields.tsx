@@ -1,12 +1,16 @@
 import { BATTLE_VALUE, MODIFIER_SIDE } from '../../../constants/battle/values.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
-import { newValueModifier, type ValueModifier } from '../../../game/cards/valueModifier.ts'
+import { WORKSHOP_TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
+import { isUnitStatValue, newValueModifier, type ValueModifier } from '../../../game/cards/valueModifier.ts'
 import type { GameText } from '../../../locales/types.ts'
+import { keywordNames } from './settingFields.ts'
+import { SelectField } from './SettingPanel.tsx'
 
 export function ValueModifierFields({ modifier, text, onChange }: {
   modifier: ValueModifier; text: GameText; onChange: (modifier: ValueModifier) => void
 }) {
   const labels = text.workshopEffects
+  const { value, side, amount } = modifier
 
   return <>
     <label>{labels.effect}<select value={modifier.value} onChange={event => {
@@ -23,6 +27,9 @@ export function ValueModifierFields({ modifier, text, onChange }: {
     }}>
       {[STATUS.POISON, STATUS.TECHNOLOGY].map(id => <option key={id} value={id}>{text.keywords[id]?.name ?? id}</option>)}
     </select></label>}
+    {isUnitStatValue(value) && <SelectField label={labels.params.filterTag}
+      value={modifier.tag ?? ''} options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': labels.any }}
+      onChange={tag => onChange({ value, side, amount, tag: tag || undefined })} />}
     <label>{labels.side}<select value={modifier.side} onChange={event => {
       const side = Object.values(MODIFIER_SIDE).find(id => id === event.currentTarget.value)
 

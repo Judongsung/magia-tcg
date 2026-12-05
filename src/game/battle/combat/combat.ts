@@ -152,7 +152,7 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   if (progress) progress.weapon.heroAttackCount = progress.nextCount
   beatAfterAttack(state, owner, attacker)
   state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, {
-    kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, killed: Boolean(killed),
+    kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, attackerCardId: attacker.cardId, killed: Boolean(killed),
     defender: defender ? { owner: defenderOwner, instanceId: defender.instanceId, cardId: defender.cardId } : undefined,
   })
 
@@ -161,7 +161,7 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   }
 }
 
-export function afterAttack(state: BattleState, { owner, attackerId, killed, defender }: AfterAttackStep) {
+export function afterAttack(state: BattleState, { owner, attackerId, attackerCardId, killed, defender }: AfterAttackStep) {
   const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
   const rose = attacker?.equipment?.find(entry => cardsById.get(entry.cardId)?.extraAttackOnCombatKill)
 
@@ -188,4 +188,6 @@ export function afterAttack(state: BattleState, { owner, attackerId, killed, def
     queueTrigger(state, defender.owner, survivingDefender, TRIGGER.COMBAT_SURVIVED, context)
     queueTrigger(state, defender.owner, survivingDefender, TRIGGER.ATTACK_SURVIVED, context)
   }
+  queueTrigger(state, owner, { instanceId: attackerId, cardId: attackerCardId }, TRIGGER.COMBAT_RESOLVED, { eventSourceId: defender.instanceId })
+  queueTrigger(state, defender.owner, defender, TRIGGER.COMBAT_RESOLVED, context)
 }

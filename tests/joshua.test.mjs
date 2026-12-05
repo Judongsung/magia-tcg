@@ -16,6 +16,39 @@ const joshua = findHero('hero-joshua')
 const playerDeck = decks.find(deck => deck.id === 'deck-empire')
 const opposingDeck = decks.find(deck => deck.id === 'hellfire-joshua')
 
+test('골목의 추격자는 돌진하고 아군 정체불명이 있으면 내 턴 종료 시 은신을 얻는다', () => {
+  const start = scenario('principia-alley-pursuer')
+  const absorber = 'principia-mana-absorber'
+  const endTurn = { type: BATTLE_ACTION.END_TURN }
+  const stealth = state => state.players[0].board[0].tags.includes(COMBAT_TAGS.STEALTH)
+
+  placeUnit(start, 1, 0, { cardId: absorber, instanceId: start.nextInstanceId++ })
+
+  const summon = legalBattleActions(start, 0).find(action => action.type === BATTLE_ACTION.SUMMON && action.slot === 0)
+  const state = applyBattleAction(start, 0, summon)
+  const [pursuer] = state.players[0].board
+
+  assert.ok(legalBattleActions(state, 0).some(action => action.type === BATTLE_ACTION.ATTACK
+    && action.attackerId === pursuer.instanceId && action.target === HERO_TARGET))
+  assert.ok(!stealth(applyBattleAction(state, 0, endTurn)))
+
+  placeUnit(state, 0, 1, { cardId: absorber, instanceId: state.nextInstanceId++ })
+
+  assert.ok(!stealth(state))
+  assert.ok(!stealth(applyBattleAction({ ...state, active: 1 }, 1, endTurn)))
+  assert.ok(stealth(applyBattleAction(state, 0, endTurn)))
+
+  revealUnit(state, 0, state.players[0].board[1])
+  const hidden = applyBattleAction(state, 0, endTurn)
+
+  assert.ok(stealth(hidden))
+
+  const nextTurn = applyBattleAction(hidden, 1, endTurn)
+  const attack = { type: BATTLE_ACTION.ATTACK, attackerId: pursuer.instanceId, target: HERO_TARGET }
+
+  assert.ok(!stealth(applyBattleAction(nextTurn, 0, attack)))
+})
+
 test('선교사 조슈아는 상대 편으로만 전투에 들어갈 수 있다', () => {
   assert.equal(joshua.faction, 'principia')
   assert.equal(opposingDeck.difficulty, 'hellfire')

@@ -69,11 +69,14 @@ function describeVariableDamage(copy: AbilityText, effects: CardEffect[], state:
 
 function summonStats(state: BattleState, owner: PlayerIndex, card: CardDefinition, transform?: SummonTransform) {
   const base = baseUnitStats(card, transform)
-  const entering = transform?.suppressIntrinsicAuras ? undefined : card.valueModifiers
+  const options = {
+    tags: transform?.grantTags ? [...card.tags, ...transform.grantTags] : card.tags,
+    entering: transform?.suppressIntrinsicAuras ? undefined : card.valueModifiers,
+  }
 
   return {
-    attack: Math.max(0, base.attack + valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, undefined, entering)),
-    health: Math.max(1, base.health + valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, undefined, entering)),
+    attack: Math.max(0, base.attack + valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, options)),
+    health: Math.max(1, base.health + valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, options)),
   }
 }
 

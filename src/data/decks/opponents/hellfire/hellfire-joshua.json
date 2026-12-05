@@ -21,19 +21,11 @@
       "count": 1
     },
     {
-      "cardId": "principia-siege-colossus",
-      "count": 1
-    },
-    {
       "cardId": "neutral-evidence-locker",
       "count": 2
     },
     {
       "cardId": "principia-bewildering-phantom",
-      "count": 2
-    },
-    {
-      "cardId": "neutral-archivist",
       "count": 2
     },
     {
@@ -43,10 +35,6 @@
     {
       "cardId": "neutral-suppression-wave",
       "count": 2
-    },
-    {
-      "cardId": "neutral-grand-archivist",
-      "count": 1
     },
     {
       "cardId": "principia-mana-absorber",
@@ -73,12 +61,16 @@
       "count": 1
     },
     {
-      "cardId": "neutral-starsteel-colossus",
-      "count": 1
+      "cardId": "principia-irrational-city",
+      "count": 2
     },
     {
-      "cardId": "principia-irrational-city",
-      "count": 1
+      "cardId": "principia-automaton-assembler",
+      "count": 2
+    },
+    {
+      "cardId": "principia-alley-pursuer",
+      "count": 2
     }
   ],
   "official": false,

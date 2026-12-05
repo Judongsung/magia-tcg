@@ -12,6 +12,16 @@
       "trigger": "onProjectComplete",
       "type": "gainEmptyManaCrystal",
       "amount": 1
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "addValueModifier",
+      "modifier": {
+        "value": "unitAttack",
+        "side": "friendly",
+        "tag": "unidentified",
+        "amount": 1
+      }
     }
   ],
   "tags": ["project", "principia"],
