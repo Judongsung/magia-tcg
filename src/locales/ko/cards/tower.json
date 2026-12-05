@@ -1,7 +1,7 @@
 {
   "bloodline-blood-eclipse": {
     "name": "핏빛 월식",
-    "text": "모든 적 하수인에게 {effects.damage.amount} 피해를 준다. 이번 게임에서 내 영웅을 합계 {effects.summon.conditions.gameStat.min} 이상 회복했다면 빈 전장 칸을 핏빛 장미의 권속으로 채운다. {effects.buff.conditions.gameStat.min} 이상 회복했다면 모든 아군 혈족에게 +{effects.buff.attack}/+{effects.buff.health}과 {charge}을 부여한다."
+    "text": "모든 적 하수인에게 {effects.enemyDamage.amount} 피해를 준다. 내 영웅이 피해를 {effects.selfDamage.amount} 받는다. 이번 전투에서 내 영웅을 합계 {effects.summon.conditions.gameStat.min} 이상 회복했다면 빈 전장 칸을 핏빛 장미의 권속으로 채운다."
   },
   "bloodline-blood-levy": {
     "name": "혈세 징수",
@@ -53,7 +53,7 @@
   },
   "bloodline-kastunova-elder": {
     "name": "카스투노바의 장로",
-    "text": "{onPlay}: 이번 게임에서 내 영웅을 합계 {effects.buff.conditions.gameStat.min} 이상 회복했다면 +{effects.buff.attack}/+{effects.buff.health}."
+    "text": "{onPlay}: 이번 전투에서 내 영웅이 합계 {effects.summon.conditions.gameStat.min} 이상 회복했다면 핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다."
   },
   "bloodline-natalia": {
     "name": "나탈리아 카스투노바",

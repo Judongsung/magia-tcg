@@ -5,10 +5,18 @@
   "cost": 9,
   "effects": [
     {
+      "id": "enemyDamage",
       "trigger": "onPlay",
       "type": "damage",
       "target": "allEnemyUnits",
       "amount": 4
+    },
+    {
+      "id": "selfDamage",
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "friendlyHero",
+      "amount": 6
     },
     {
       "trigger": "onPlay",
@@ -24,41 +32,6 @@
           "min": 10
         }
       ]
-    },
-    {
-      "trigger": "onPlay",
-      "type": "buff",
-      "target": "allFriendlyUnits",
-      "attack": 1,
-      "health": 1,
-      "filter": {
-        "tag": "bloodline"
-      },
-      "conditions": [
-        {
-          "type": "gameStat",
-          "side": "friendly",
-          "stat": "heroHealingDone",
-          "min": 15
-        }
-      ]
-    },
-    {
-      "trigger": "onPlay",
-      "type": "grantTag",
-      "target": "allFriendlyUnits",
-      "tag": "charge",
-      "filter": {
-        "tag": "bloodline"
-      },
-      "conditions": [
-        {
-          "type": "gameStat",
-          "side": "friendly",
-          "stat": "heroHealingDone",
-          "min": 15
-        }
-      ]
     }
   ],
   "tags": [
@@ -66,6 +39,7 @@
     "high-value",
     "area-removal",
     "summon",
+    "self-damage",
     "healing-payoff"
   ],
   "artUrl": "assets/cards/bloodline-blood-eclipse.webp",

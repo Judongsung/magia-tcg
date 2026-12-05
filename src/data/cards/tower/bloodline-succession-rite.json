@@ -5,7 +5,7 @@
   "cost": 2,
   "project": {
     "stat": "heroDamageTaken",
-    "goal": 6
+    "goal": 8
   },
   "effects": [
     {

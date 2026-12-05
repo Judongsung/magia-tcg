@@ -13,16 +13,16 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "buff",
-      "target": "self",
-      "attack": 2,
-      "health": 1,
+      "type": "summon",
+      "cardId": "bloodline-rose-familiar",
+      "amount": 2,
+      "optionalTarget": true,
       "conditions": [
         {
           "type": "gameStat",
           "side": "friendly",
           "stat": "heroHealingDone",
-          "min": 5
+          "min": 8
         }
       ]
     }

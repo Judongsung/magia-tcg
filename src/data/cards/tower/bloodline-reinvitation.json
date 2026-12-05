@@ -21,7 +21,8 @@
       "fromZones": [
         "graveyard"
       ],
-      "to": "board"
+      "to": "board",
+      "optionalTarget": true
     }
   ],
   "tags": [
