@@ -16,7 +16,8 @@ import type { CardDefinition } from '../../src/game/cards/definition.ts'
 import type { HeroDefinition } from '../../src/game/heroes/definition.ts'
 import { renderRuleText, resolveAbilityText } from '../../src/locales/abilityTemplate.ts'
 import { checkAbility } from '../../src/locales/validate.node.ts'
-import { allowedHost, isRecord, jsonContents, readRequest, replaceFile, sendJson } from './localApi.node.ts'
+import { ADVENTURE_STARTING_DECK_DIRECTORY } from './deckRequests.node.ts'
+import { allowedHost, isRecord, jsonContents, readRequest, sendJson, writeChanges } from './localApi.node.ts'
 
 const DATA = 'src/data'
 const LOCALES = 'src/locales'
@@ -25,7 +26,6 @@ const CARDS = 'cards'
 const HEROES = 'heroes'
 const CARD_DIRECTORY = `${DATA}/${CARDS}`
 const HERO_DIRECTORY = `${DATA}/${HEROES}`
-const ADVENTURE_STARTING_DECK_DIRECTORY = `${DATA}/adventure/starting-decks`
 const LOCALE_DIRECTORY = `${LOCALES}/${BASE_LOCALE}`
 const BACKUP_DIRECTORY = 'temp/development-backups'
 const ASSET_DIRECTORY = 'assets'
@@ -95,33 +95,6 @@ function artwork(root: string, folder: string, id: string, url?: string) {
   const asset = `${ASSET_DIRECTORY}/${folder}/${id}-${digest(bytes).slice(0, 12)}.webp`
 
   return { url: asset, path: join(root, PUBLIC, asset), bytes }
-}
-
-function writeChanges(changes: Map<string, string | Buffer | undefined>) {
-  const completed: { path: string; before?: Buffer }[] = []
-
-  try {
-    for (const [path, contents] of changes) {
-      const before = existsSync(path) ? readFileSync(path) : undefined
-
-      if (contents === undefined) rmSync(path)
-      else replaceFile(path, contents)
-      completed.push({ path, before })
-    }
-  } catch (error) {
-    const errors = [error]
-
-    for (const { path, before } of completed.reverse()) {
-      try {
-        if (before) replaceFile(path, before)
-        else rmSync(path)
-      } catch (rollbackError) {
-        errors.push(rollbackError)
-      }
-    }
-
-    throw new AggregateError(errors, 'Could not update catalog files')
-  }
 }
 
 function saveSource(root: string, catalog: ReturnType<typeof readCatalog>, source: CatalogSource, previous?: CatalogEntry) {

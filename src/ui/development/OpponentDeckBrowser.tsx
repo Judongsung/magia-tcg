@@ -1,27 +1,31 @@
 import { useEffect, useState } from 'react'
 import { ADVENTURE_FIRST_ACT, ENCOUNTER_STAGE } from '../../constants/adventure.ts'
 import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS, DECK_MODE, type DeckDifficulty } from '../../constants/decks.ts'
-import { OPPONENT_DECK_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, OPPONENT_UPDATE } from '../../constants/development.ts'
+import { OPPONENT_DECK_ENDPOINT, OPPONENT_DECK_ID_PREFIX, DEVELOPMENT_ERROR, DEVELOPMENT_HISTORY, DEVELOPMENT_HTTP, OPPONENT_UPDATE } from '../../constants/development.ts'
 import { ACT_ONE_HEALTH } from '../../data/adventure/encounters.ts'
 import { cardsById } from '../../data/cards/index.ts'
-import { findHero } from '../../data/heroes/index.ts'
+import { findHero, officialHeroes } from '../../data/heroes/index.ts'
 import { battleHeroHealth, type AdventureDeck, type DeckCardEntry, type OpponentDeckSource } from '../../game/decks/definition.ts'
 import { encounterDifficulty, opponentDeckMode, type EncounterStage } from '../../game/decks/opponentRoles.ts'
 import type { OpponentUpdate, OpponentWorkspace } from '../../game/decks/opponentWorkspace.ts'
 import { deckSize, MINIMUM_ADVENTURE_DECK_SIZE } from '../../game/decks/rules.ts'
+import type { HeroDefinition } from '../../game/heroes/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { DeckCardEditor } from '../decks/DeckCardEditor.tsx'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { DeckPicker } from '../decks/DeckPicker.tsx'
 import { DeckSidebar } from '../decks/DeckSidebar.tsx'
+import { HeroPicker } from '../heroes/HeroPicker.tsx'
 import { FilterTabs } from '../shared/FilterTabs.tsx'
+import { factionOrder } from '../shared/factionOrder.ts'
 import { OpponentRoleEditor } from './OpponentRoleEditor.tsx'
 import { OpponentDifficultySelect } from './OpponentDifficultySelect.tsx'
 import './opponent-decks.css'
 
 const GROUP = { ADVENTURE: 'adventure', ALL: 'all' } as const
-const VIEW = { BROWSE: 'browse', CARDS: 'cards', ROLES: 'roles' } as const
+const VIEW = { BROWSE: 'browse', HERO: 'hero', CARDS: 'cards', ROLES: 'roles' } as const
 const NO_WORKSHOP_CARDS = new Set<string>()
+const HERO_OPTIONS = officialHeroes.toSorted(factionOrder)
 type Group = (typeof GROUP)[keyof typeof GROUP] | DeckDifficulty
 type View = (typeof VIEW)[keyof typeof VIEW]
 
@@ -60,9 +64,11 @@ function entriesFor({ decks, roles }: OpponentWorkspace, group: Group): Opponent
 
 export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; onBack: () => void }) {
   const [workspace, setWorkspace] = useState<OpponentWorkspace>()
-  const [group, setGroup] = useState<Group>(GROUP.ADVENTURE)
-  const [selectedKey, setSelectedKey] = useState<string>()
+  const [selectedKey, setSelectedKey] = useState<string | undefined>(() => window.history.state?.[DEVELOPMENT_HISTORY.OPPONENT_DECK])
+  const [group, setGroup] = useState<Group>(selectedKey ? GROUP.ALL : GROUP.ADVENTURE)
   const [view, setView] = useState<View>(VIEW.BROWSE)
+  const [draft, setDraft] = useState<AdventureDeck>()
+  const [name, setName] = useState('')
   const [difficulty, setDifficulty] = useState<DeckDifficulty>(DECK_DIFFICULTY.NORMAL)
   const [notice, setNotice] = useState('')
   const labels = text.development
@@ -88,10 +94,11 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
 
   const entries = workspace ? entriesFor(workspace, group) : []
   const selected = entries.find(entry => entry.key === selectedKey) ?? entries[0]
+  const editing = draft ?? selected?.deck
   const hero = selected && findHero(selected.deck.heroId)
   const sideLabel = selected?.stage ? act + ' · ' + text.adventure[selected.stage]
     : text.freeBattle.opponent
-  const nameOf = (deck: OpponentDeckSource) => text.decks[deck.id]?.name ?? text.heroes[deck.heroId].name
+  const nameOf = (deck: OpponentDeckSource) => workspace?.deckNames?.[deck.id] ?? text.decks[deck.id]?.name ?? text.heroes[deck.heroId].name
   const options = entries.map(({ key, deck, stage }) => {
     const heroName = text.decks[deck.id]?.heroName ?? text.heroes[deck.heroId].name
     const name = stage ? text.adventure[stage] + ' · ' + heroName : nameOf(deck)
@@ -105,23 +112,50 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
   ] : []
 
   function open(next: View) {
-    if (next === VIEW.CARDS) setDifficulty(selected?.deck.difficulty ?? DECK_DIFFICULTY.NORMAL)
+    if (next === VIEW.CARDS && selected) {
+      setName(nameOf(selected.deck))
+      setDifficulty(selected.deck.difficulty ?? DECK_DIFFICULTY.NORMAL)
+    }
+
+    setDraft(undefined)
     setNotice('')
     setView(next)
   }
 
+  function startDraft(hero: HeroDefinition) {
+    setDraft({
+      id: OPPONENT_DECK_ID_PREFIX + crypto.randomUUID(),
+      mode: DECK_MODE.ADVENTURE,
+      heroId: hero.id,
+      faction: hero.faction,
+      cards: [],
+    })
+    setName(text.freeBattle.newDeckName.replace('{hero}', text.heroes[hero.id].name))
+    setDifficulty(DECK_DIFFICULTY.NORMAL)
+    setView(VIEW.CARDS)
+  }
+
   async function save(update: OpponentUpdate) {
+    const creating = update.type === OPPONENT_UPDATE.CREATE
+    const previousHistory = window.history.state
+
     setNotice('')
+    if (creating) window.history.replaceState({ ...previousHistory, [DEVELOPMENT_HISTORY.OPPONENT_DECK]: update.deckId }, '')
 
     try {
       setWorkspace(await fetchWorkspace(update))
-      if (update.type === OPPONENT_UPDATE.CARDS && update.difficulty && group !== GROUP.ALL && group !== GROUP.ADVENTURE) {
+      if (creating) {
+        setGroup(GROUP.ALL)
+        setSelectedKey(update.deckId)
+        setDraft(undefined)
+      } else if (update.type === OPPONENT_UPDATE.CARDS && update.difficulty && group !== GROUP.ALL && group !== GROUP.ADVENTURE) {
         setGroup(update.difficulty)
         setSelectedKey(update.deckId)
       }
       setView(VIEW.BROWSE)
       setNotice(labels.saved)
     } catch (error) {
+      if (creating) window.history.replaceState(previousHistory, '')
       console.error('Could not save opponent deck workspace', error)
       const failure = error instanceof Error ? error.message : undefined
 
@@ -131,12 +165,16 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
   }
 
   function saveCards(cards: DeckCardEntry[]) {
-    if (!workspace || !selected) return
+    if (!workspace || !editing) return
 
-    return save({ type: OPPONENT_UPDATE.CARDS, revision: workspace.revision, deckId: selected.deck.id, cards, difficulty })
+    const shared = { revision: workspace.revision, deckId: editing.id, name, cards, difficulty }
+
+    return draft
+      ? save({ ...shared, type: OPPONENT_UPDATE.CREATE, heroId: draft.heroId })
+      : save({ ...shared, type: OPPONENT_UPDATE.CARDS })
   }
 
-  const mode = selected && workspace ? opponentDeckMode(selected.deck, workspace.roles.freeBattle.includes(selected.deck.id))
+  const mode = editing && workspace ? opponentDeckMode(editing, workspace.roles.freeBattle.includes(editing.id))
     : DECK_MODE.ADVENTURE
   const hasFixedSize = mode === DECK_MODE.OPPONENT
   const requiredSize = hasFixedSize ? DECK_LIMITS[DECK_ISSUES.SIZE] : MINIMUM_ADVENTURE_DECK_SIZE
@@ -159,27 +197,37 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
         </button>}
         <button type="button" className="menu-button menu-button--compact" onClick={() => open(VIEW.ROLES)}>{labels.editRoles}</button>
       </>}
+      {view === VIEW.HERO && <button type="button" className="menu-button menu-button--compact" onClick={() => open(VIEW.BROWSE)}>
+        {text.title.cancel}
+      </button>}
       {(notice || !workspace) && <span role="status">{notice || labels.loading}</span>}
     </div>
     {workspace && view === VIEW.ROLES && <OpponentRoleEditor roles={workspace.roles} decks={workspace.decks} text={text}
       act={act} nameOf={nameOf}
       onSave={roles => save({ type: OPPONENT_UPDATE.ROLES, revision: workspace.revision, roles })}
       onBack={() => open(VIEW.BROWSE)} />}
-    {selected && view === VIEW.CARDS && <DeckCardEditor key={selected.deck.id} deck={selected.deck} text={text}
-      sideLabel={sideLabel} definitions={cardsById} workshopCardIds={NO_WORKSHOP_CARDS} saveLabel={labels.save}
-      mode={mode} onSave={saveCards} onBack={() => open(VIEW.BROWSE)}
+    {view === VIEW.HERO && <div className="opponent-decks__hero-picker">
+      <h3>{text.freeBattle.chooseHero}</h3>
+      <HeroPicker options={HERO_OPTIONS} text={text} previewPower onSelect={startDraft} />
+    </div>}
+    {editing && view === VIEW.CARDS && <DeckCardEditor key={editing.id} deck={editing} text={text}
+      sideLabel={draft ? text.freeBattle.opponent : sideLabel} definitions={cardsById} workshopCardIds={NO_WORKSHOP_CARDS} saveLabel={labels.save}
+      mode={mode} onSave={saveCards} onBack={() => open(draft ? VIEW.HERO : VIEW.BROWSE)}
+      nameField={<input aria-label={text.freeBattle.deckName} value={name} onChange={event => setName(event.currentTarget.value)} />}
       deckDetails={<OpponentDifficultySelect label={labels.presetDifficulty} difficulty={difficulty} text={text} onChange={setDifficulty} />}
       saveConstraint={cards => {
         const count = deckSize(cards)
         const valid = hasFixedSize ? count === requiredSize : count >= requiredSize
 
-        if (selected.deck.id === workspace?.roles.adventure[ENCOUNTER_STAGE.BOSS] && difficulty !== DECK_DIFFICULTY.HELLFIRE) return labels.bossNeedsHellfire
+        if (!name.trim()) return text.freeBattle.deckName
+        if (editing.id === workspace?.roles.adventure[ENCOUNTER_STAGE.BOSS] && difficulty !== DECK_DIFFICULTY.HELLFIRE) return labels.bossNeedsHellfire
 
         return valid ? undefined : (hasFixedSize ? labels.requiredSize : labels.minimumSize).replace('{count}', String(requiredSize))
       }} />}
     {workspace && view === VIEW.BROWSE && <div className="opponent-decks__body">
-      <DeckPicker key={group} options={options} currentId={selected?.key} text={text} />
+      <DeckPicker key={group} options={options} currentId={selected?.key} text={text} onAdd={() => open(VIEW.HERO)} />
       {selected && hero && <DeckSidebar key={selected.key} deck={selected.deck} text={text} showPower sideLabel={sideLabel}
+        nameField={<h3>{nameOf(selected.deck)}</h3>}
         deckDetails={<div className="opponent-decks__details">
           <span>
             {text.adventure.deckCount.replace('{count}', String(deckSize(selected.deck.cards)))}

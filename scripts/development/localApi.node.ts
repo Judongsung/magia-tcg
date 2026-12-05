@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { DEVELOPMENT_HTTP } from '../../src/constants/development.ts'
 
@@ -59,4 +59,31 @@ export function replaceFile(path: string, contents: string | Buffer) {
 
 export function jsonContents(value: unknown) {
   return JSON.stringify(value, null, 2) + '\n'
+}
+
+export function writeChanges(changes: Map<string, string | Buffer | undefined>) {
+  const completed: { path: string; before?: Buffer }[] = []
+
+  try {
+    for (const [path, contents] of changes) {
+      const before = existsSync(path) ? readFileSync(path) : undefined
+
+      if (contents === undefined) rmSync(path)
+      else replaceFile(path, contents)
+      completed.push({ path, before })
+    }
+  } catch (error) {
+    const errors = [error]
+
+    for (const { path, before } of completed.reverse()) {
+      try {
+        if (before) replaceFile(path, before)
+        else rmSync(path)
+      } catch (rollbackError) {
+        errors.push(rollbackError)
+      }
+    }
+
+    throw new AggregateError(errors, 'Could not update development files')
+  }
 }

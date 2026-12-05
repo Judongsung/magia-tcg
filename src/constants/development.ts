@@ -1,13 +1,16 @@
 import { FACTION } from './factions.ts'
 
 export const OPPONENT_DECK_ENDPOINT = '/__dev/opponent-decks'
+export const ADVENTURE_STARTING_DECK_ENDPOINT = '/__dev/adventure-starting-decks'
 export const DEVELOPMENT_CATALOG_ENDPOINT = '/__dev/catalog'
 export const DEVELOPMENT_HTTP = { READ: 'GET', UPDATE: 'PUT', CONTENT_TYPE: 'application/json' } as const
 
 export const OPPONENT_UPDATE = {
+  CREATE: 'create',
   CARDS: 'cards',
   ROLES: 'roles',
 } as const
+export const OPPONENT_DECK_ID_PREFIX = 'npc-'
 
 export const DEVELOPMENT_ERROR = {
   INVALID: 'invalid',
@@ -18,7 +21,10 @@ export const DEVELOPMENT_ERROR = {
 } as const
 
 export const DEVELOPMENT_UPDATE = { CARD: 'card', HERO: 'hero', BACKUP: 'backup' } as const
-export const DEVELOPMENT_HISTORY = { MENU: 'developmentMenu', EDITOR: 'developmentEditor', ENTRY: 'developmentEntry' } as const
+export const DEVELOPMENT_HISTORY = {
+  MENU: 'developmentMenu', EDITOR: 'developmentEditor', ENTRY: 'developmentEntry', OPPONENT_DECK: 'developmentOpponentDeck',
+  STARTING_DECK: 'developmentStartingDeck',
+} as const
 
 export const OFFICIAL_HERO_ID_PREFIX = 'hero-'
 export const OFFICIAL_CARD_ID_PREFIX: Readonly<Record<string, string>> = {

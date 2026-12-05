@@ -31,10 +31,11 @@ export interface GameText {
   cardTemplates?: Record<string, AbilityText>
   powerTemplates?: Record<string, HeroAbilityText>
   development: {
-    allOpponentDecks: string; editRoles: string; save: string; saved: string; loading: string; loadError: string
+    allOpponentDecks: string; opponentDeckPlaystyle: string; editRoles: string; save: string; saved: string; loading: string; loadError: string
     saveError: string; conflict: string; invalid: string; noRoles: string; requiredSize: string; minimumSize: string
     presetDifficulty: string; encounterDifficulty: string; previewLimit: string; bossNeedsHellfire: string
     editCards: string; pickCardFromCatalog: string; editHeroes: string; editNpc: string; backup: string
+    editStartingDecks: string; startingDeckMinimumSize: string
     auraCondition: string; conditionMaximum: string; conditionDamaged: string; conditionEquipped: string
     conditionConnected: string; conditionYes: string; conditionNo: string
     backingUp: string; backupSaved: string; backupError: string

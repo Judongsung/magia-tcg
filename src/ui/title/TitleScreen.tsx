@@ -20,6 +20,7 @@ const BattleSetup = lazy(() => import('../decks/BattleSetup.tsx').then(module =>
 const ChallengeSetup = lazy(() => import('../challenge/ChallengeSetup.tsx'))
 const TutorialScreen = lazy(() => import('../tutorial/TutorialScreen.tsx'))
 const OpponentDeckBrowser = import.meta.env.DEV ? lazy(() => import('../development/OpponentDeckBrowser.tsx')) : null
+const StartingDeckEditor = import.meta.env.DEV ? lazy(() => import('../development/StartingDeckEditor.tsx')) : null
 const DevelopmentMenu = import.meta.env.DEV ? lazy(() => import('../development/DevelopmentMenu.tsx')) : null
 const AiSimulation = import.meta.env.DEV ? lazy(() => import('../development/AiSimulation.tsx')) : null
 const BUILD_DATE: string = import.meta.env.VITE_BUILD_DATE
@@ -34,7 +35,7 @@ const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
 ]
 type BattleSetupMode = typeof TITLE_MENU.FREE_BATTLE | typeof TITLE_MENU.CHALLENGE
 const PUBLIC_PATH_PREFIX = '/public/'
-const DEVELOPMENT_VIEW = { MENU: 'menu', NPC: 'npc', SIMULATION: 'simulation' } as const
+const DEVELOPMENT_VIEW = { MENU: 'menu', NPC: 'npc', STARTING_DECKS: 'startingDecks', SIMULATION: 'simulation' } as const
 type DevelopmentView = (typeof DEVELOPMENT_VIEW)[keyof typeof DEVELOPMENT_VIEW]
 const BACKGROUND_PATHS = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
   .map(path => path.slice(PUBLIC_PATH_PREFIX.length))
@@ -184,17 +185,17 @@ export function TitleScreen({
       </TitlePanel>
       <SettingsPanel text={text} language={language} onLanguageChange={onLanguageChange} ref={element => { panels.current.settings = element }} />
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
-      {DevelopmentMenu && OpponentDeckBrowser && AiSimulation && <TitlePanel
-        className={developmentView === DEVELOPMENT_VIEW.NPC ? 'opponent-decks-panel'
+      {DevelopmentMenu && OpponentDeckBrowser && StartingDeckEditor && AiSimulation && <TitlePanel
+        className={developmentView === DEVELOPMENT_VIEW.NPC || developmentView === DEVELOPMENT_VIEW.STARTING_DECKS ? 'opponent-decks-panel'
           : developmentView === DEVELOPMENT_VIEW.SIMULATION ? 'ai-simulation-panel' : undefined}
         aria-labelledby="heading-development" onClose={() => openDevelopment(null)} ref={element => { panels.current.development = element }}>
         {developmentView && <Suspense fallback={<h2 id="heading-development">{text.development}</h2>}>
-          {developmentView === DEVELOPMENT_VIEW.NPC
-            ? <OpponentDeckBrowser text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />
-            : developmentView === DEVELOPMENT_VIEW.SIMULATION
-              ? <AiSimulation text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />
-              : <DevelopmentMenu text={locale} onEdit={onDevelopment} onNpc={() => openDevelopment(DEVELOPMENT_VIEW.NPC)}
-                onSimulation={() => openDevelopment(DEVELOPMENT_VIEW.SIMULATION)} />}
+          {developmentView === DEVELOPMENT_VIEW.NPC && <OpponentDeckBrowser text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />}
+          {developmentView === DEVELOPMENT_VIEW.STARTING_DECKS && <StartingDeckEditor text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />}
+          {developmentView === DEVELOPMENT_VIEW.SIMULATION && <AiSimulation text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />}
+          {developmentView === DEVELOPMENT_VIEW.MENU && <DevelopmentMenu text={locale} onEdit={onDevelopment}
+            onNpc={() => openDevelopment(DEVELOPMENT_VIEW.NPC)} onStartingDecks={() => openDevelopment(DEVELOPMENT_VIEW.STARTING_DECKS)}
+            onSimulation={() => openDevelopment(DEVELOPMENT_VIEW.SIMULATION)} />}
         </Suspense>}
       </TitlePanel>}
       <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"

@@ -11,6 +11,8 @@
 .opponent-decks__toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
 .opponent-decks__toolbar [role="status"] { font-size: .85rem; color: #f2c48a; }
 .opponent-decks__details { display: grid; gap: .2rem; }
+.opponent-decks__hero-picker { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .55rem; min-height: 0; }
+.opponent-decks__hero-picker h3 { margin: 0; }
 .opponent-decks__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 33%);

@@ -1,5 +1,6 @@
 {
   "allOpponentDecks": "모든 상대 덱",
+  "opponentDeckPlaystyle": "개발자 도구에서 추가한 상대 덱입니다.",
   "editRoles": "사용처 편집",
   "save": "서버 파일에 저장",
   "saved": "서버 파일에 저장했습니다.",
@@ -26,6 +27,8 @@
   "conditionNo": "해당 없음",
   "editHeroes": "영웅 편집",
   "editNpc": "NPC 편집",
+  "editStartingDecks": "모험 시작 덱 편집",
+  "startingDeckMinimumSize": "시작 덱은 최소 {count}장이 필요합니다.",
   "backup": "백업본 저장",
   "backingUp": "백업 중…",
   "backupSaved": "백업본을 {path}에 저장했습니다.",
