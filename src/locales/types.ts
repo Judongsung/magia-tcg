@@ -133,6 +133,10 @@ export interface GameText {
     opponentPlaySpeed: string
     opponentPlaySpeeds: Record<OpponentPlaySpeed, string>
     settingsSaveError: string
+    deleteSavedData: string
+    deleteSavedDataWarning: string
+    deleteSavedDataConfirm: string
+    deleteSavedDataError: string
     back: string
   }
   workshop: {

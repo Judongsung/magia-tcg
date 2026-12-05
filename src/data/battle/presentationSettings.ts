@@ -1,6 +1,7 @@
 import { OPPONENT_PLAY_SPEED, type OpponentPlaySpeed } from '../../constants/battle/presentation.ts'
+import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 
-const OPPONENT_PLAY_SPEED_KEY = 'magia-tcg.settings.opponentPlaySpeed'
+const OPPONENT_PLAY_SPEED_KEY = `${GAME_STORAGE_PREFIX}settings.opponentPlaySpeed`
 
 export function loadOpponentPlaySpeed(): OpponentPlaySpeed {
   try {

@@ -1,4 +1,5 @@
 import { FACTION } from '../../constants/factions.ts'
+import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import { findHero } from '../heroes/index.ts'
 import type { DeckDefinition, UserDeck } from '../../game/decks/definition.ts'
@@ -7,10 +8,10 @@ import { createUserDeck, isUserDeck } from '../../game/decks/userDeck.ts'
 import { orderedUserDecks } from '../../game/decks/userDeckOrder.ts'
 import { decks } from './index.ts'
 
-const STORAGE_PREFIX = 'magia-tcg.free-battle.user-deck.'
+const STORAGE_PREFIX = `${GAME_STORAGE_PREFIX}free-battle.user-deck.`
 const IMPORTED_DECK_PREFIX = 'legacy-'
-const LEGACY_PREFIX = 'magia-tcg.free-battle.deck.'
-const ORDER_KEY = 'magia-tcg.free-battle.user-deck-order'
+const LEGACY_PREFIX = `${GAME_STORAGE_PREFIX}free-battle.deck.`
+const ORDER_KEY = `${GAME_STORAGE_PREFIX}free-battle.user-deck-order`
 const defaults = new Map(decks.map(deck => [deck.id, deck]))
 
 function validateStoredDeck(deck: UserDeck) {

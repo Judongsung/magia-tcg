@@ -1,6 +1,8 @@
+import { GAME_STORAGE_PREFIX } from './storage.ts'
+
 export const DECK_SELECTION_KEY = {
-  FREE_BATTLE: 'magia-tcg.free-battle.deck-selection',
-  CHALLENGE: 'magia-tcg.challenge.deck-selection',
+  FREE_BATTLE: `${GAME_STORAGE_PREFIX}free-battle.deck-selection`,
+  CHALLENGE: `${GAME_STORAGE_PREFIX}challenge.deck-selection`,
 } as const
 
 export const DECK_FIELD = {

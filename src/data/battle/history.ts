@@ -1,9 +1,10 @@
 import type { DECK_MODE } from '../../constants/decks.ts'
 import type { CHALLENGE_MODE } from '../../constants/battle/rules.ts'
+import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 import type { BattleState } from '../../game/battle/types.ts'
 import type { EncounterStage } from '../../game/decks/opponentRoles.ts'
 
-const HISTORY_PREFIX = 'magia-tcg.battle-history.'
+const HISTORY_PREFIX = `${GAME_STORAGE_PREFIX}battle-history.`
 const HISTORY_VERSION = 1
 
 export type BattleHistoryContext =

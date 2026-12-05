@@ -4,6 +4,7 @@ import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
 import { FACTION, FACTION_ORDER } from '../../constants/factions.ts'
+import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 import { ABILITY_KIND, CONTINUOUS_EFFECT } from '../../constants/workshop.ts'
 import type { CardEffect } from '../../game/cards/definition.ts'
 import type { HeroDefinition } from '../../game/heroes/definition.ts'
@@ -17,7 +18,7 @@ import { validConditions } from './effects/effectValidation.ts'
 import type { DraftCondition } from './effects/effectDraft.ts'
 import { isArtwork } from './savedCards.ts'
 
-const STORAGE_KEY = 'magia-tcg.workshop.heroes'
+const STORAGE_KEY = `${GAME_STORAGE_PREFIX}workshop.heroes`
 const DEFAULT_POWER_COST = 2
 
 export interface HeroDraft {

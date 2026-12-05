@@ -1,6 +1,7 @@
+import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 import { availableLocales, BASE_LOCALE } from '../../locales/index.ts'
 
-const LANGUAGE_STORAGE_KEY = 'magia-tcg.settings.language'
+const LANGUAGE_STORAGE_KEY = `${GAME_STORAGE_PREFIX}settings.language`
 
 export function loadLanguage(): string {
   try {

@@ -2,6 +2,7 @@ import {
   ADVENTURE_ACT_COUNT, ADVENTURE_FIRST_ACT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_REWARDS,
 } from '../../constants/adventure.ts'
 import { DECK_MODE, PRESET_DECK_ID, isDeckDifficulty } from '../../constants/decks.ts'
+import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 import type { AdventureRewards } from '../../game/adventure/rewards.ts'
 import { limitRestOffer } from '../../game/adventure/restOffer.ts'
 import { isValidSeed } from '../../game/battle/random.ts'
@@ -11,7 +12,7 @@ import { ACT_ONE_ENCOUNTERS } from './encounters.ts'
 import { cardsById } from '../cards/index.ts'
 import { officialHeroes, playableOfficialHeroes } from '../heroes/index.ts'
 
-const SAVE_KEY = 'magia-tcg.adventure'
+const SAVE_KEY = `${GAME_STORAGE_PREFIX}adventure`
 const SAVE_VERSION = 1
 const LEGACY_ABRAHAM_HERO_ID = 'hero-seria-weaver'
 const ABRAHAM_HERO_ID = 'hero-abraham'

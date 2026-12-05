@@ -8,10 +8,11 @@ import { WORKSHOP_STATS } from './effects/effectSpecs.ts'
 import { validConditions, validDraftEffects } from './effects/effectValidation.ts'
 import type { DraftEffect } from './effects/effectDraft.ts'
 import { INLINE_ART_PREFIX } from '../../constants/assets.ts'
+import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, WORKSHOP_ABILITY_FIELD } from '../../constants/workshop.ts'
 import { validCardAbilities, workshopCardReferences, DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft, type CardDraftArtwork } from './cardDraft.ts'
 
-const STORAGE_KEY = 'magia-tcg.workshop.cards'
+const STORAGE_KEY = `${GAME_STORAGE_PREFIX}workshop.cards`
 const STORED_FIELD = { KIND: 'kind', LEGACY_DELTA: 'delta', ABILITIES: 'abilities' } as const
 
 interface LegacyCard extends Omit<CardDraft, 'abilities'> {
