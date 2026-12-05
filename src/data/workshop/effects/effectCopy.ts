@@ -7,7 +7,7 @@ import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
-import { EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
+import { COST_OPERATION, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -20,6 +20,8 @@ import { validCardAbilities, draftCardDefinition, type CardDraft } from '../card
 const CONDITIONS_PLACEHOLDER = '{conditions}'
 const EXTEND_POISON_TEMPLATE = 'extendPoison'
 const TIMED_BUFF_TEMPLATE = 'timedBuff'
+const CARD_COST_REDUCTION_TEMPLATE = 'cardCostReduction'
+const CARD_COST_INCREASE_TEMPLATE = 'cardCostIncrease'
 const ALTERNATIVES = new Intl.ListFormat(BASE_LOCALE, { type: 'disjunction' })
 
 function modifierTokens(modifier: ValueModifier, text: GameText) {
@@ -40,6 +42,11 @@ export function conditionTemplate(condition: DraftCondition, text: GameText) {
 export function effectTemplate(row: DraftEffect, text: GameText) {
   const { rule } = row
   if (rule.type === EFFECT.BUFF && rule.duration != null) return row.template ?? text.workshopEffects.templates[TIMED_BUFF_TEMPLATE]
+  if (rule.type === EFFECT.SET_CARD_COST && rule.operation === COST_OPERATION.ADD) {
+    const template = (rule.amount ?? 0) < 0 ? CARD_COST_REDUCTION_TEMPLATE : CARD_COST_INCREASE_TEMPLATE
+
+    return row.template ?? text.workshopEffects.templates[template]
+  }
 
   const template = rule.type === EFFECT.EXTEND_STATUS && rule.status === STATUS.POISON
     ? EXTEND_POISON_TEMPLATE : rule.type
@@ -205,6 +212,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     for (const field of Object.values(EFFECT_FIELD)) {
       if (rule[field] !== undefined) tokens[field] = `{${path}.${field}}`
     }
+    if (rule.type === EFFECT.SET_CARD_COST && rule.operation === COST_OPERATION.ADD) tokens.amount = `{${path}.amount:abs}`
 
     if (rule.amountPerFriendlyUnit?.tag) {
       const tag = rule.amountPerFriendlyUnit.tag

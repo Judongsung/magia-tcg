@@ -2,7 +2,7 @@
   "id": "bloodline-night-banquet",
   "faction": "tower",
   "type": "spell",
-  "cost": 4,
+  "cost": 5,
   "effects": [
     {
       "trigger": "onPlay",

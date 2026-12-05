@@ -2,7 +2,7 @@
   "id": "bloodline-succession-rite",
   "faction": "tower",
   "type": "project",
-  "cost": 2,
+  "cost": 1,
   "project": {
     "stat": "heroDamageTaken",
     "goal": 8
@@ -13,11 +13,6 @@
       "type": "summon",
       "cardId": "bloodline-rose-familiar",
       "amount": 2
-    },
-    {
-      "trigger": "onProjectComplete",
-      "type": "draw",
-      "amount": 1
     }
   ],
   "tags": [
@@ -26,7 +21,6 @@
     "engine",
     "bloodline",
     "summon",
-    "draw",
     "core"
   ],
   "artUrl": "assets/cards/bloodline-succession-rite.webp",

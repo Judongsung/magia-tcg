@@ -9,14 +9,15 @@
     "taunt",
     "bloodline",
     "midrange",
-    "draw",
+    "healing",
     "branch-midrange"
   ],
   "effects": [
     {
       "trigger": "onDeath",
-      "type": "draw",
-      "amount": 1
+      "type": "heal",
+      "target": "friendlyHero",
+      "amount": 5
     }
   ],
   "artUrl": "assets/cards/bloodline-coffin-executor.webp",

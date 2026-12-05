@@ -2,31 +2,29 @@
   "id": "bloodline-return",
   "faction": "tower",
   "type": "spell",
-  "cost": 8,
+  "cost": 6,
   "effects": [
     {
       "trigger": "onPlay",
       "type": "searchCard",
       "cardId": "bloodline-natalia",
       "fromZones": [
-        "deck",
         "graveyard"
       ],
       "to": "board",
-      "fallbackDraw": 1,
-      "replaceIfBoardFull": true
+      "optionalTarget": true
     },
     {
       "trigger": "onPlay",
       "type": "setCardCost",
       "cardId": "bloodline-reinvitation",
-      "amount": 1
+      "operation": "add",
+      "amount": -1
     }
   ],
   "tags": [
     "bloodline",
-    "search",
-    "summon",
+    "resurrection",
     "natalia"
   ],
   "artUrl": "assets/cards/bloodline-return.webp",

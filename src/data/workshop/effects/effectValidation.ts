@@ -2,7 +2,7 @@ import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { CARD_ZONE, CONDITION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import { validValueModifier } from '../../../game/cards/valueModifier.ts'
 import { cardsById } from '../../cards/index.ts'
@@ -100,8 +100,9 @@ function validRule(rule: CardEffect, references: CardReferences, cardType: CardD
     && (modifiers?.numbers ?? []).every(key => rule[key] === undefined || Number.isSafeInteger(rule[key]) && rule[key]! >= 0 && rule[key]! <= MAX_EFFECT_CARD_COUNT)
     && validTargets(rule, cardType, trigger, branchTarget)
     && (rule.amountPerFriendlyUnit === undefined || (rule.type === EFFECT.DAMAGE && typeof rule.amountPerFriendlyUnit?.tag === 'string'))
-    && spec.numbers.every(field => Number.isSafeInteger(rule[field]) && rule[field]! >= (numericMinimum(field, rule.type) ?? Number.MIN_SAFE_INTEGER)
+    && spec.numbers.every(field => Number.isSafeInteger(rule[field]) && rule[field]! >= (numericMinimum(field, rule) ?? Number.MIN_SAFE_INTEGER)
       && rule[field]! <= (spec.maxCount ?? Number.MAX_SAFE_INTEGER))
+    && (!params.includes(RULE_PARAM.COST_OPERATION) || rule.operation === undefined || Object.values(COST_OPERATION).some(id => id === rule.operation))
     && (rule.type !== EFFECT.SEARCH_CARD || rule.amount === undefined
       || (Number.isSafeInteger(rule.amount) && rule.amount >= 1 && rule.amount <= MAX_EFFECT_CARD_COUNT))
     && (!spec.referencesCard || known(rule.cardId) || (rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined))

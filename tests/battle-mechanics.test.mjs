@@ -33,7 +33,7 @@ function pass(state) {
 
 test('카스투노바 대공은 자신이 놓일 칸이 있으면 출전하고 조건을 충족한 만큼 부활시킨다', () => {
   for (const [openSlots, healing, candidates, revived] of [
-    [0, 10, 2, 0], [1, 10, 2, 0], [2, 10, 2, 1], [3, 10, 2, 2], [3, 10, 1, 1], [2, 10, 0, 0], [2, 9, 2, 0],
+    [0, 12, 2, 0], [1, 12, 2, 0], [2, 12, 2, 1], [3, 12, 2, 2], [3, 12, 1, 1], [2, 12, 0, 0], [2, 11, 2, 0],
   ]) {
     const state = scenario('bloodline-grand-duke')
     const player = state.players[0]

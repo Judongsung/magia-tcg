@@ -2,7 +2,7 @@
   "id": "bloodline-natalia",
   "faction": "tower",
   "type": "unit",
-  "cost": 7,
+  "cost": 6,
   "attack": 5,
   "health": 3,
   "tags": [
@@ -21,7 +21,18 @@
       "cardId": "bloodline-reinvitation",
       "zone": "hand",
       "side": "friendly",
-      "amount": 1
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "handCard",
+          "side": "friendly",
+          "min": 1,
+          "not": true,
+          "filter": {
+            "cardId": "bloodline-reinvitation"
+          }
+        }
+      ]
     }
   ],
   "exileReplacement": "destroy",

@@ -69,6 +69,7 @@ export interface CardEffect extends CardRule {
   playedCardType?: CardDefinition['type']
   trigger?: string
   amount?: number
+  operation?: CostModifier['operation']
   modifier?: ValueModifier
   amountPerFriendlyUnit?: CardFilter
   amountIfTargetHasStatus?: { status: string; amount: number }

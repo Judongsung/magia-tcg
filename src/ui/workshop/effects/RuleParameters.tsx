@@ -1,7 +1,7 @@
 import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
-import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX } from '../../../constants/cards/effects.ts'
 import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectSpecs.ts'
 import { nestedRule, newOption, searchCardReferences, searchCardSelection } from '../../../data/workshop/effects/effectDraft.ts'
 import { useContext } from 'react'
@@ -93,12 +93,16 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
     {params.includes(RULE_PARAM.FROM_ZONES) && <RuleZoneFields zones={rule.fromZones ?? []} availableZones={sourceZones(rule.type)}
       text={text} ordered={search && !rule.combineSearchZones} onChange={fromZones => onChange({ fromZones })} />}
     {params.includes(RULE_PARAM.SIDE) && select(labels.side, rule.side ?? EFFECT_SIDE.FRIENDLY, Object.values(EFFECT_SIDE), id => labels.sides[id], side => onChange({ side }))}
+    {params.includes(RULE_PARAM.COST_OPERATION) && select(labels.params[RULE_PARAM.COST_OPERATION], rule.operation ?? COST_OPERATION.SET,
+      Object.values(COST_OPERATION), id => labels.params[id], operation => onChange({
+        operation, amount: operation === COST_OPERATION.SET ? Math.max(0, rule.amount ?? 0) : rule.amount,
+      }))}
     {params.includes(RULE_PARAM.STATUS) && select(labels.status, rule.status, WORKSHOP_STATUSES, keywordName, status => onChange({ status }))}
     {params.includes(RULE_PARAM.TAG) && select(labels.params.tag, rule.tag, Object.values(COMBAT_TAGS), keywordName, tag => onChange({ tag }))}
     {params.includes(RULE_PARAM.SECONDARY) && select(labels.params.secondaryTarget, rule.secondaryTarget, availableTargets(SECONDARY_TARGETS, trigger, cardType).filter(id => specs[EFFECT.BUFF].targets.includes(id)), id => labels.targets[id],
       secondaryTarget => onChange({ secondaryTarget, secondaryTargetKey: secondaryTarget.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined }))}
     {spec.numbers.filter(field => !(rule.amountPerFriendlyUnit && field === EFFECT_FIELD.AMOUNT)).map(field => {
-      const minimum = numericMinimum(field, rule.type)
+      const minimum = numericMinimum(field, rule)
 
       return <label key={field}>{labels.fields[field]}<input type="number" min={minimum} max={spec.maxCount} value={rule[field] ?? ''}
         onChange={event => {

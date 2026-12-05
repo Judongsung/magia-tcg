@@ -1,9 +1,9 @@
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { CARD_ZONE, CONDITION, EFFECT, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import type { CardDefinition } from '../../../game/cards/definition.ts'
+import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import { officialCards } from '../../cards/index.ts'
 
 export const EFFECT_FIELD = {
@@ -31,6 +31,7 @@ export const RULE_PARAM = {
   EFFECTS: 'effects',
   TO: 'to', FROM_ZONES: 'fromZones', TO_CARD: 'toCardId', CARDS: 'cardIds', STATUS: 'status', TAG: 'tag',
   SECONDARY: 'secondaryTarget', SIDE: 'side', ZONE: 'zone', OPTIONS: 'options', BRANCHES: 'branches',
+  COST_OPERATION: 'operation',
 } as const
 
 type NumericField = typeof EFFECT_FIELD[keyof typeof EFFECT_FIELD]
@@ -53,7 +54,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.REQUEST_VICTORY]: simple,
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: { targets: UNIT_TARGETS, numbers: [] },
   [EFFECT.ADD_VALUE_MODIFIER]: simple,
-  [EFFECT.SET_CARD_COST]: { ...simple, referencesCard: true, numbers: [F.AMOUNT], params: [P.SIDE] },
+  [EFFECT.SET_CARD_COST]: { ...simple, referencesCard: true, numbers: [F.AMOUNT], params: [P.SIDE, P.COST_OPERATION] },
   [EFFECT.DAMAGE]: { targets: CHARACTERS, numbers: [F.AMOUNT] },
   [EFFECT.HEAL]: { targets: HERO_TARGETS, numbers: [F.AMOUNT] },
   [EFFECT.REPAIR]: { targets: UNIT_TARGETS, numbers: [F.AMOUNT] },
@@ -106,10 +107,11 @@ export const HERO_EFFECT_SPECS: typeof EFFECT_SPECS = Object.fromEntries(Object.
   .map(([id, spec]) => [id, { ...spec, targets: spec.targets.filter(target => !CARD_SOURCE_TARGETS.has(target)) }]))
 export const SECONDARY_TARGETS = UNIT_TARGETS
 
-export function numericMinimum(field: NumericField, type?: string) {
+export function numericMinimum(field: NumericField, { type, operation }: Pick<CardEffect, 'type' | 'operation'>) {
   if (field === F.ATTACK || field === F.HEALTH || type === EFFECT.CHANGE_MANA) return undefined
+  if (type === EFFECT.SET_CARD_COST) return operation === COST_OPERATION.ADD ? undefined : 0
 
-  return field === F.MINIMUM_COST || type === EFFECT.SET_CARD_COST ? 0 : 1
+  return field === F.MINIMUM_COST ? 0 : 1
 }
 
 export function availableTriggers(type: CardDefinition['type']): string[] {

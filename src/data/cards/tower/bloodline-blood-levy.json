@@ -8,7 +8,7 @@
       "trigger": "onPlay",
       "type": "damage",
       "target": "chosenEnemyUnit",
-      "amount": 5
+      "amount": 4
     },
     {
       "trigger": "onPlay",

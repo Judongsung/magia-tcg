@@ -3,15 +3,22 @@
   "faction": "tower",
   "type": "unit",
   "cost": 4,
-  "attack": 4,
-  "health": 4,
+  "attack": 3,
+  "health": 5,
   "tags": [
-    "lifesteal",
     "bloodline",
     "midrange",
+    "healing",
     "branch-lifesteal"
   ],
-  "effects": [],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "heal",
+      "target": "friendlyHero",
+      "amount": 4
+    }
+  ],
   "artUrl": "assets/cards/bloodline-night-heir.webp",
   "artCrop": {
     "x": 0.51,

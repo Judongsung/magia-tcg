@@ -3,8 +3,8 @@
   "faction": "tower",
   "type": "unit",
   "cost": 5,
-  "attack": 4,
-  "health": 4,
+  "attack": 3,
+  "health": 6,
   "tags": [
     "charge",
     "lifesteal",

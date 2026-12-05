@@ -7,7 +7,6 @@
   "health": 7,
   "tags": [
     "taunt",
-    "lifesteal",
     "bloodline",
     "high-value",
     "healing-payoff"
@@ -32,7 +31,7 @@
           "type": "gameStat",
           "side": "friendly",
           "stat": "heroHealingDone",
-          "min": 10
+          "min": 12
         }
       ]
     },
@@ -55,7 +54,7 @@
           "type": "gameStat",
           "side": "friendly",
           "stat": "heroHealingDone",
-          "min": 10
+          "min": 12
         }
       ],
       "allowExileRecovery": false

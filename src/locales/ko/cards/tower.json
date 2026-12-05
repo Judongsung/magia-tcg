@@ -17,7 +17,7 @@
   },
   "bloodline-coffin-executor": {
     "name": "관의 집행관",
-    "text": "{taunt}. {onDeath}: 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "{taunt}. {onDeath}: 내 영웅의 체력을 {effects.heal.amount} 회복한다."
   },
   "bloodline-coffin-keeper": {
     "name": "관의 수호자",
@@ -33,7 +33,7 @@
   },
   "bloodline-grand-duke": {
     "name": "카스투노바 대공",
-    "text": "{taunt}. {lifesteal}. {onPlay}: 이번 게임에서 내 영웅을 합계 {effects.0.conditions.gameStat.min} 이상 회복했다면 내 무덤에서 비용 {effects.0.filter.maxCost} 이하 혈족 하수인을 최대 {effects.length}명 소환한다."
+    "text": "{taunt}. {onPlay}: 이번 게임에서 내 영웅을 합계 {effects.0.conditions.gameStat.min} 이상 회복했다면 내 무덤에서 비용 {effects.0.filter.maxCost} 이하 혈족 하수인을 최대 {effects.length}명 소환한다."
   },
   "bloodline-herald": {
     "name": "카스투노바의 전령",
@@ -57,7 +57,7 @@
   },
   "bloodline-natalia": {
     "name": "나탈리아 카스투노바",
-    "text": "{rush}. {lifesteal}. 상대 효과로 {exile}될 경우, 대신 파괴된다. {onDeath}: 핏빛 재초대장 {effects.createCard.amount}장을 손에 생성한다."
+    "text": "{rush}. {lifesteal}. 상대 효과로 {exile}될 경우, 대신 파괴된다. {onDeath}: 내 패에 핏빛 재초대장이 없다면 핏빛 재초대장 {effects.createCard.amount}장을 손에 생성한다."
   },
   "bloodline-night-banquet": {
     "name": "밤의 연회",
@@ -65,7 +65,7 @@
   },
   "bloodline-night-heir": {
     "name": "밤의 후계자",
-    "text": "{lifesteal}."
+    "text": "{onPlay}: 내 영웅의 체력을 {effects.heal.amount} 회복한다."
   },
   "bloodline-night-stalker": {
     "name": "야행의 추적자",
@@ -85,7 +85,7 @@
   },
   "bloodline-return": {
     "name": "당주의 귀환",
-    "text": "내 덱 또는 무덤에서 나탈리아 카스투노바를 찾아 전장에 소환한다. 내 전장이 가득 찼다면 가장 약한 다른 아군 하수인을 {sacrificeUnit}한다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다. 이번 대전 동안 내 핏빛 재초대장의 비용이 {effects.setCardCost.amount}이 된다."
+    "text": "내 무덤에서 나탈리아 카스투노바를 {revive}시킨다. 이번 대전 동안 내 핏빛 재초대장의 비용이 {effects.setCardCost.amount:abs} 감소한다."
   },
   "bloodline-rose-familiar": {
     "name": "핏빛 장미의 권속",
@@ -105,7 +105,7 @@
   },
   "bloodline-succession-rite": {
     "name": "붉은 밤의 계승식",
-    "text": "{projectStart} 후 내 영웅이 합계 {project.goal} 피해를 받으면 {onProjectComplete}: 핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다. 카드를 {effects.draw.amount}장 뽑는다.",
+    "text": "{projectStart} 후 내 영웅이 합계 {project.goal} 피해를 받으면 {onProjectComplete}: 핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다.",
     "project": {
       "name": "영웅이 받은 피해"
     }

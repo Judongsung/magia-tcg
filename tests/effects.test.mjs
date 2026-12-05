@@ -12,6 +12,7 @@ import { getGameText } from '../src/locales/index.ts'
 import { optionText } from '../src/locales/battleText.ts'
 import { cardsById } from '../src/data/cards/index.ts'
 import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
+import { setCardCost } from '../src/game/battle/effects/setCardCost.ts'
 import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 
@@ -25,8 +26,8 @@ function place(state, slot) {
   return applyBattleAction(state, state.pendingSummon.controller, { type: 'place-summon', slot })
 }
 
-test('카스투노바의 장로는 영웅 누적 회복량이 8 이상일 때 권속을 빈 칸만큼 최대 둘 소환한다', () => {
-  for (const [healing, freeSlots, expected] of [[7, 3, 0], [8, 3, 2], [8, 2, 1], [8, 1, 0]]) {
+test('카스투노바의 장로는 영웅 누적 회복량이 10 이상일 때 권속을 빈 칸만큼 최대 둘 소환한다', () => {
+  for (const [healing, freeSlots, expected] of [[9, 3, 0], [10, 3, 2], [10, 2, 1], [10, 1, 0]]) {
     const state = scenario('bloodline-kastunova-elder')
     const [player] = state.players
 
@@ -135,7 +136,7 @@ test('밤의 연회는 내 무덤의 핏빛 장미의 권속을 빈 칸만큼 �
   }
 })
 
-test('붉은 밤의 계승식은 착수 이후 피해 목표를 채우면 권속을 모두 소환한 뒤 한 장을 뽑는다', () => {
+test('붉은 밤의 계승식은 착수 이후 피해 목표를 채우면 권속을 소환한다', () => {
   const projectId = 'bloodline-succession-rite'
   const definition = cardsById.get(projectId)
   const summonedCount = definition.effects.find(effect => effect.type === 'summon').amount
@@ -168,14 +169,11 @@ test('붉은 밤의 계승식은 착수 이후 피해 목표를 채우면 권속
 
   let result = pending
 
-  for (let slot = 1; slot <= summonedCount; slot++) {
-    assert.equal(result.players[0].hand.length, 0)
-    result = place(result, slot)
-  }
+  for (let slot = 1; slot <= summonedCount; slot++) result = place(result, slot)
 
   assert.equal(result.players[0].board.filter(unit => unit?.cardId === 'bloodline-rose-familiar').length, summonedCount)
-  assert.equal(result.players[0].hand.length, 1)
-  assert.equal(result.players[0].deck.length, player.deck.length - 1)
+  assert.equal(result.players[0].hand.length, 0)
+  assert.equal(result.players[0].deck.length, player.deck.length)
 })
 
 test('영웅이 받은 피해 통계에 탈진의 실제 피해가 기록된다', () => {
@@ -187,6 +185,30 @@ test('영웅이 받은 피해 통계에 탈진의 실제 피해가 기록된다'
   drawCards(state, 0, 2)
 
   assert.equal(player.stats[STAT.HERO_DAMAGE_TAKEN], 2)
+})
+
+test('나탈리아는 죽을 때 내 패에 핏빛 재초대장이 없으면 한 장을 생성한다', () => {
+  const nataliaId = 'bloodline-natalia'
+  const invitationId = 'bloodline-reinvitation'
+
+  for (const alreadyHeld of [false, true]) {
+    const state = scenario(nataliaId)
+    const [player, enemy] = state.players
+    const natalia = addUnit(state, 0, nataliaId)
+    const held = { cardId: invitationId, instanceId: state.nextInstanceId++ }
+
+    if (alreadyHeld) player.hand.push(held)
+    enemy.hand = [{ cardId: invitationId, instanceId: state.nextInstanceId++ }]
+    natalia.health = 0
+
+    collectDeaths(state)
+    runEffects(state)
+
+    const invitations = player.hand.filter(card => card.cardId === invitationId)
+
+    assert.equal(invitations.length, 1)
+    assert.equal(invitations[0].instanceId === held.instanceId, alreadyHeld)
+  }
 })
 
 test('핏빛 재초대장은 전장이 가득 차 있어도 희생한 혈족의 자리에 나탈리아를 부활시킨다', () => {
@@ -215,11 +237,24 @@ test('핏빛 재초대장은 전장이 가득 차 있어도 희생한 혈족의 
   assert.ok(!result.players[0].graveyard.some(card => card.instanceId === natalia.instanceId))
 })
 
-test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛 재초대장의 비용을 1로 바꾼다', () => {
+test('대전 동안 비용을 올리는 보정은 기존 비용 고정 효과와 합산된다', () => {
+  const state = scenario('bloodline-reinvitation')
+  const [entry] = state.players[0].hand
+  const card = cardsById.get(entry.cardId)
+
+  setCardCost.apply({ state, owner: 0, effect: { cardId: card.id, operation: 'add', amount: 2 } })
+  assert.equal(effectiveCardCost(entry, card, state, 0), card.cost + 2)
+
+  setCardCost.apply({ state, owner: 0, effect: { cardId: card.id, amount: 1 } })
+  assert.equal(effectiveCardCost(entry, card, state, 0), 3)
+})
+
+test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛 재초대장의 비용을 1 감소시킨다', () => {
   const state = scenario('bloodline-return')
   const player = state.players[0]
   const natalia = { cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++ }
   const existing = { cardId: 'bloodline-reinvitation', instanceId: state.nextInstanceId++ }
+  const reinvitationCost = cardsById.get(existing.cardId).cost
   const anotherSpell = { cardId: 'bloodline-return', instanceId: state.nextInstanceId++ }
   const [source] = player.hand
   const sourceCost = effectiveCardCost(source, cardsById.get(source.cardId), state, 0)
@@ -234,42 +269,81 @@ test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛
   const cost = (entry, owner = 0) => effectiveCardCost(entry, cardsById.get(entry.cardId), result, owner)
 
   assert.equal(own.board[1].instanceId, natalia.instanceId)
-  assert.equal(cost(existing), 1)
-  assert.equal(cost(existing, 1), 2)
+  assert.equal(cost(existing), reinvitationCost - 1)
+  assert.equal(cost(existing, 1), reinvitationCost)
   assert.equal(cost(anotherSpell), sourceCost)
 
+  const heldIndex = own.hand.findIndex(card => card.instanceId === existing.instanceId)
+  const [discarded] = own.hand.splice(heldIndex, 1)
+
+  own.graveyard.push(discarded)
   own.board[1].health = 0
   collectDeaths(result)
   runEffects(result)
   const created = own.hand.find(entry => entry.cardId === existing.cardId && entry.instanceId !== existing.instanceId)
 
   assert.ok(created)
-  assert.equal(cost(created), 1)
+  assert.equal(cost(created), reinvitationCost - 1)
 
-  own.mana = 1
+  own.mana = reinvitationCost - 1
   const replay = plays(result).find(action => action.instanceId === created.instanceId)
 
   assert.ok(replay)
   assert.equal(applyBattleAction(result, 0, replay).players[0].mana, 0)
 })
 
-test('당주의 귀환은 나탈리아를 찾지 못해도 한 장을 뽑고 재초대장 비용을 바꾼다', () => {
-  const state = scenario('bloodline-return')
+test('당주의 귀환은 덱에 있는 나탈리아를 그대로 두고 재초대장 할인을 누적한다', () => {
+  const cardId = 'bloodline-return'
+  let state = scenario(cardId)
+  const natalia = { cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++ }
   const entry = { cardId: 'bloodline-reinvitation', instanceId: state.nextInstanceId++ }
+  const definition = cardsById.get(entry.cardId)
 
-  state.players[0].deck = [entry]
+  state.players[0].deck = [natalia]
+  state.players[0].hand = [entry]
+  for (let discounts = 1; discounts <= definition.cost + 1; discounts++) {
+    const player = state.players[0]
+    const copy = { cardId, instanceId: state.nextInstanceId++ }
+
+    player.hand.push(copy)
+    player.mana = 10
+
+    const cast = plays(state).find(action => action.instanceId === copy.instanceId)
+
+    state = applyBattleAction(state, 0, cast)
+    assert.deepEqual(state.players[0].deck, [natalia])
+    assert.deepEqual(state.players[0].hand, [entry])
+    assert.equal(effectiveCardCost(entry, definition, state, 0), Math.max(0, definition.cost - discounts))
+  }
+})
+
+test('당주의 귀환은 전장이 가득 차면 무덤의 나탈리아와 전장 하수인을 그대로 두고 할인한다', () => {
+  const state = scenario('bloodline-return')
+  const player = state.players[0]
+  const natalia = { cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++ }
+  const entry = { cardId: 'bloodline-reinvitation', instanceId: state.nextInstanceId++ }
+  const definition = cardsById.get(entry.cardId)
+
+  player.graveyard = [natalia]
+  for (let slot = 0; slot < player.board.length; slot++) addUnit(state, 0, 'emp-recruit')
 
   const result = applyBattleAction(state, 0, plays(state)[0])
-  const [drawn] = result.players[0].hand
+  const own = result.players[0]
 
-  assert.deepEqual(drawn, entry)
-  assert.equal(effectiveCardCost(drawn, cardsById.get(drawn.cardId), result, 0), 1)
+  assert.deepEqual(own.board.map(unit => unit?.instanceId), player.board.map(unit => unit.instanceId))
+  assert.deepEqual(own.graveyard.filter(card => card.cardId === natalia.cardId), [natalia])
+  assert.deepEqual(own.deck, player.deck)
+  assert.equal(effectiveCardCost(entry, definition, result, 0), definition.cost - 1)
 })
 
 for (const order of [['bloodline-return', 'tower-miriam'], ['tower-miriam', 'bloodline-return']]) {
-  test(`재초대장은 미리암이 있으면 0마나, 떠나면 1마나를 지불한다 (${order.join(' → ')})`, () => {
+  test(`재초대장은 미리암이 전장을 떠날 때 미리암의 할인만 잃는다 (${order.join(' → ')})`, () => {
     let state = scenario(order[0])
     const reinvitation = { cardId: 'bloodline-reinvitation', instanceId: state.nextInstanceId++ }
+
+    const definition = cardsById.get(reinvitation.cardId)
+    const costWithoutMiriam = definition.cost - 1
+    const costWithMiriam = Math.max(0, costWithoutMiriam - 1)
 
     state.players[0].hand.push({ cardId: order[1], instanceId: state.nextInstanceId++ }, reinvitation)
     addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline'])
@@ -282,12 +356,12 @@ for (const order of [['bloodline-return', 'tower-miriam'], ['tower-miriam', 'blo
     }
 
     const player = state.players[0]
-    const cost = () => effectiveCardCost(reinvitation, cardsById.get(reinvitation.cardId), state, 0)
+    const cost = () => effectiveCardCost(reinvitation, definition, state, 0)
     const cast = () => plays(state).find(action => action.instanceId === reinvitation.instanceId)
 
     player.graveyard.push({ cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++ })
-    player.mana = 0
-    assert.equal(cost(), 0)
+    player.mana = costWithMiriam
+    assert.equal(cost(), costWithMiriam)
     assert.equal(applyBattleAction(state, 0, cast()).players[0].mana, 0)
 
     const miriam = player.board.find(unit => unit?.cardId === 'tower-miriam')
@@ -295,9 +369,9 @@ for (const order of [['bloodline-return', 'tower-miriam'], ['tower-miriam', 'blo
     miriam.health = 0
     collectDeaths(state)
     runEffects(state)
-    assert.equal(cost(), 1)
+    assert.equal(cost(), costWithoutMiriam)
     assert.equal(cast(), undefined)
-    player.mana = 1
+    player.mana = costWithoutMiriam
     assert.equal(applyBattleAction(state, 0, cast()).players[0].mana, 0)
   })
 }
