@@ -12,6 +12,8 @@
   "noRoles": "지정된 사용처 없음",
   "requiredSize": "자유 대전 상대 덱은 {count}장이어야 합니다.",
   "minimumSize": "모험 모드 상대 덱은 최소 {count}장이 필요합니다.",
+  "requiredChallengeSize": "도전 모드 상대 덱은 {count}장이어야 합니다.",
+  "minimumChallengeSize": "도전 모드 상대 덱은 최소 {count}장이 필요합니다.",
   "presetDifficulty": "자유 대전 난이도",
   "encounterDifficulty": "전투 난이도",
   "previewLimit": "프리뷰 {count}회",

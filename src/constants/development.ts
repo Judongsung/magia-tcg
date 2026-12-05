@@ -8,6 +8,7 @@ export const DEVELOPMENT_HTTP = { READ: 'GET', UPDATE: 'PUT', CONTENT_TYPE: 'app
 export const OPPONENT_UPDATE = {
   CREATE: 'create',
   CARDS: 'cards',
+  CHALLENGE: 'challenge',
   ROLES: 'roles',
 } as const
 export const OPPONENT_DECK_ID_PREFIX = 'npc-'
@@ -23,7 +24,7 @@ export const DEVELOPMENT_ERROR = {
 export const DEVELOPMENT_UPDATE = { CARD: 'card', HERO: 'hero', BACKUP: 'backup' } as const
 export const DEVELOPMENT_HISTORY = {
   MENU: 'developmentMenu', EDITOR: 'developmentEditor', ENTRY: 'developmentEntry', OPPONENT_DECK: 'developmentOpponentDeck',
-  STARTING_DECK: 'developmentStartingDeck',
+  STARTING_DECK: 'developmentStartingDeck', OPPONENT_GROUP: 'developmentOpponentGroup',
 } as const
 
 export const OFFICIAL_HERO_ID_PREFIX = 'hero-'

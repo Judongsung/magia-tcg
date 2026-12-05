@@ -73,7 +73,7 @@ export function DeckCardEditor({ deck, sideLabel, text, definitions, workshopCar
     <div className="free-battle__match">
       <h2 id={headingId}>{text.freeBattle.edit}</h2>
       <CardLibrary cards={pool} text={text} workshopCardIds={workshopCardIds}
-        cardCounts={cardCounts} onPick={card => change(card.id, 1)} />
+        showGeneratedFilter={mode === DECK_MODE.CHALLENGE} cardCounts={cardCounts} onPick={card => change(card.id, 1)} />
     </div>
     <div className="free-battle__rail">
       <DeckSidebar deck={{ ...deck, cards: entries }} sideLabel={sideLabel} text={text} definitions={definitions}

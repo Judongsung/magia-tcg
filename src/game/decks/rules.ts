@@ -9,6 +9,8 @@ type DeckMode = (typeof DECK_MODE)[keyof typeof DECK_MODE]
 export const MINIMUM_ADVENTURE_DECK_SIZE = 2 * Math.max(BATTLE_RULES.FIRST_HAND, BATTLE_RULES.SECOND_HAND)
 
 export function canBuildWith(card: CardDefinition, faction: string, mode: DeckMode = DECK_MODE.STANDARD) {
+  if (mode === DECK_MODE.CHALLENGE) return true
+
   return card.collectible !== false && card.faction !== FACTION.SYSTEM
     && (mode !== DECK_MODE.STANDARD || card.faction === FACTION.NEUTRAL || card.faction === faction)
 }
@@ -35,6 +37,10 @@ export function deckIssue(
     const card = cards.get(row.cardId)
 
     if (!card || !canBuildWith(card, faction, mode)) return DECK_ISSUES.INELIGIBLE
+    if (mode === DECK_MODE.CHALLENGE) {
+      if (!Number.isSafeInteger(row.count)) return DECK_ISSUES.INVALID
+      continue
+    }
     if (card.tags.includes(DECK_CARD_TAGS.UNIQUE) && row.count > DECK_LIMITS[DECK_ISSUES.UNIQUE]) return DECK_ISSUES.UNIQUE
     if (mode !== DECK_MODE.ADVENTURE && row.count > DECK_LIMITS[DECK_ISSUES.COPIES]) return DECK_ISSUES.COPIES
     if (card.tags.includes(DECK_CARD_TAGS.LEAD)) leads += row.count
@@ -59,18 +65,20 @@ export function isAdventureBattleDeck(entries: DeckCardEntry[], faction: string,
     && deckSize(entries) >= MINIMUM_ADVENTURE_DECK_SIZE + 2 * handBonus
 }
 
+export function minimumChallengeDeckSize(openingHandSize: number) {
+  return Math.max(1, openingHandSize * 2)
+}
+
 export function isBattleDeckReady(deck: BattleDeck, cards: ReadonlyMap<string, CardDefinition>, allowOpponentDeck = false) {
   if (DECK_FIELD.MODE in deck) return isAdventureBattleDeck(deck.cards, deck.faction, cards, deck.openingHandBonus)
 
   if (deck.openingHandSize !== undefined) {
     const hand = deck.openingHandSize
-    const size = deckSize(deck.cards)
 
     // A fixed encounter deck may contain generated cards. Reserve enough cards to redraw its opening hand.
     return allowOpponentDeck && deck.systemOpponent === true && Number.isSafeInteger(hand) && hand >= 0 && hand <= BATTLE_RULES.HAND_LIMIT
-      && size >= Math.max(1, hand * 2) && size <= DECK_LIMITS[DECK_ISSUES.SIZE]
-      && deck.cards.every(row => Number.isSafeInteger(row.count) && row.count > 0 && cards.has(row.cardId))
-      && new Set(deck.cards.map(row => row.cardId)).size === deck.cards.length
+      && deckSize(deck.cards) >= minimumChallengeDeckSize(hand)
+      && deckIssue(deck.cards, deck.faction, cards, DECK_MODE.CHALLENGE) === null
   }
 
   return isCompleteDeck(deck.cards, deck.faction, cards, allowOpponentDeck && deck.systemOpponent ? DECK_MODE.OPPONENT : DECK_MODE.STANDARD)

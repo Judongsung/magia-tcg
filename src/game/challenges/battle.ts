@@ -1,8 +1,10 @@
 import { PLAYER_INDEX } from '../../constants/battle/rules.ts'
 import { decks } from '../../data/decks/index.ts'
+import { findHero } from '../../data/heroes/index.ts'
 import type { BattleDeck, BattleDecks } from '../decks/definition.ts'
 import { createBattle, type BattleOptions } from '../battle/setup.ts'
 import type { ChallengeDefinition, ChallengeSide } from './definition.ts'
+import { resolveChallengeOpponentDeck } from './opponentDeck.ts'
 
 function playerIndex(side: ChallengeSide) {
   if (!Object.hasOwn(PLAYER_INDEX, side)) throw new Error(`Invalid challenge side: ${side}`)
@@ -16,11 +18,12 @@ function resolveOwner<T extends { owner: ChallengeSide }>({ owner, ...entry }: T
 
 export function challengeOpponentDeck(challenge: ChallengeDefinition) {
   const preset = decks.find(deck => deck.id === challenge.opponentDeckId)
+  const hero = findHero(challenge.opponentHeroId)
 
   if (!preset) throw new Error(`Unknown opponent deck for ${challenge.id}: ${challenge.opponentDeckId}`)
+  if (!hero) throw new Error(`Unknown opponent hero for ${challenge.id}: ${challenge.opponentHeroId}`)
 
-  return { ...preset, ...challenge.opponentDeckOverride, id: challenge.id, heroId: challenge.opponentHeroId,
-    strategyId: preset.strategyId ?? preset.id }
+  return resolveChallengeOpponentDeck(challenge, preset, hero.faction)
 }
 
 export function prepareChallenge(challenge: ChallengeDefinition, playerDeck: BattleDeck) {

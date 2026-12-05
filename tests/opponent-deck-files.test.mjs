@@ -18,7 +18,7 @@ test('개발 서버는 상대 덱과 사용처를 별도 파일에 저장하고 
     writeFileSync(join(root, 'src/data', path), JSON.stringify(value))
   }
 
-  for (const path of ['adventure/opponent-decks', 'decks/roles', 'decks/official', 'decks/opponents/hellfire', 'cards', 'heroes']) {
+  for (const path of ['adventure/opponent-decks', 'challenges', 'decks/roles', 'decks/official', 'decks/opponents/hellfire', 'cards', 'heroes']) {
     mkdirSync(join(root, 'src/data', path), { recursive: true })
   }
 
@@ -34,6 +34,14 @@ test('개발 서버는 상대 덱과 사용처를 별도 파일에 저장하고 
     adventure: { firstBattle: deck.id, secondBattle: deck.id, elite: deck.id, boss: deck.id },
     freeBattle: [deck.id],
   }
+  const challengeCardId = 'test-generated-spell'
+  const challengeHeroId = 'hero-challenge'
+  const challenge = {
+    id: 'test-challenge', catalogOrder: 1, opponentDeckId: deck.id, opponentHeroId: challengeHeroId, startingSide: 'OPPONENT',
+    opponentDeckOverride: { cards: [{ cardId: challengeCardId, count: 1 }], openingHandSize: 0, difficulty: 'hard' },
+    afterMulligan: { hand: [{ owner: 'PLAYER', cardId: challengeCardId }] },
+  }
+  const challengePath = 'challenges/test-challenge.json'
 
   write(deckPath, deck)
   const playerPreset = { ...deck, id: 'deck-empire', systemOpponent: false, difficulty: 'easy' }
@@ -42,12 +50,15 @@ test('개발 서버는 상대 덱과 사용처를 별도 파일에 저장하고 
   write('decks/official/deck-empire.json', playerPreset)
   write('decks/opponents/npc-empire.json', npcPreset)
   write('heroes/hero-natalia.json', { id: 'hero-natalia', faction: 'tower', opponentOnly: true })
+  write('heroes/' + challengeHeroId + '.json', { id: challengeHeroId, faction: 'neutral', opponentOnly: true })
   write('adventure/opponent-decks/elite.json', { ...deck, id: 'test-elite', cards: cards.slice(0, 5), systemOpponent: false })
+  write(challengePath, challenge)
   write(rolesPath, initialRoles)
   mkdirSync(localeDirectory, { recursive: true })
   writeFileSync(localePath, JSON.stringify(previousCopy))
   writeFileSync(join(localeDirectory, 'development.json'), JSON.stringify({ opponentDeckPlaystyle: playstyle }))
   for (const { cardId } of cards) write('cards/' + cardId + '.json', { id: cardId, faction: 'principia', type: 'unit', tags: [] })
+  write('cards/' + challengeCardId + '.json', { id: challengeCardId, faction: 'npc', type: 'spell', tags: [], collectible: false })
   write('cards/tower-virgil.json', { id: 'tower-virgil', faction: 'tower', type: 'unit', tags: ['unique', 'lead'] })
 
   const plugin = developOpponentDecks()
@@ -145,6 +156,39 @@ test('개발 서버는 상대 덱과 사용처를 별도 파일에 저장하고 
 
   assert.equal((await send({ type: OPPONENT_UPDATE.ROLES, revision: next.revision, roles: assigned })).status, 200)
   assert.deepEqual(read(rolesPath), assigned)
+
+  const challengeWorkspace = await (await fetch(url)).json()
+  const [challengeDeck] = challengeWorkspace.challengeDecks
+
+  assert.equal(challengeDeck.id, challenge.id)
+  assert.equal(challengeDeck.heroId, challengeHeroId)
+  assert.equal(challengeDeck.faction, 'neutral')
+  assert.equal(challengeDeck.openingHandSize, 0)
+  assert.deepEqual(challengeDeck.cards, challenge.opponentDeckOverride.cards)
+  assert.equal(challengeWorkspace.decks.some(entry => entry.id === challenge.id), false)
+
+  const challengeUpdate = {
+    type: OPPONENT_UPDATE.CHALLENGE, revision: challengeWorkspace.revision, deckId: challenge.id,
+    name: '철산 테스트', difficulty: 'easy', cards: [{ cardId: challengeCardId, count: 2 }],
+  }
+
+  assert.equal((await send({ ...challengeUpdate, cards: [] })).status, 400)
+  assert.equal((await send({ ...challengeUpdate, cards: [{ cardId: 'unknown', count: 1 }] })).status, 400)
+  assert.equal((await send({ ...challengeUpdate, type: OPPONENT_UPDATE.CARDS })).status, 400)
+  const savedChallenge = await send(challengeUpdate)
+
+  assert.equal(savedChallenge.status, 200)
+  const afterChallengeSave = await savedChallenge.json()
+
+  assert.equal(afterChallengeSave.deckNames[challenge.id], challengeUpdate.name)
+  assert.equal(afterChallengeSave.challengeDecks[0].difficulty, challengeUpdate.difficulty)
+  assert.deepEqual(afterChallengeSave.challengeDecks[0].cards, challengeUpdate.cards)
+  assert.deepEqual(read(challengePath), {
+    ...challenge, opponentDeckOverride: { ...challenge.opponentDeckOverride, cards: challengeUpdate.cards, difficulty: 'easy' },
+  })
+  assert.deepEqual(read(rolesPath), assigned)
+  assert.deepEqual(read(deckPath), { ...deck, cards: editedCards })
+  assert.equal((await send(challengeUpdate)).status, 409)
 })
 
 test('모험 시작 덱은 NPC 영웅도 추가할 수 있고 영웅별 JSON에 저장된다', async context => {

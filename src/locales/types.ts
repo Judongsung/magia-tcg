@@ -33,6 +33,7 @@ export interface GameText {
   development: {
     allOpponentDecks: string; opponentDeckPlaystyle: string; editRoles: string; save: string; saved: string; loading: string; loadError: string
     saveError: string; conflict: string; invalid: string; noRoles: string; requiredSize: string; minimumSize: string
+    requiredChallengeSize: string; minimumChallengeSize: string
     presetDifficulty: string; encounterDifficulty: string; previewLimit: string; bossNeedsHellfire: string
     editCards: string; pickCardFromCatalog: string; editHeroes: string; editNpc: string; backup: string
     editStartingDecks: string; startingDeckMinimumSize: string

@@ -6,12 +6,17 @@ import { ENCOUNTER_STAGE } from '../../src/constants/adventure.ts'
 import { DECK_DIFFICULTY, isDeckDifficulty } from '../../src/constants/decks.ts'
 import { OPPONENT_DECK_ENDPOINT, OPPONENT_DECK_ID_PREFIX, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, OPPONENT_UPDATE } from '../../src/constants/development.ts'
 import { BASE_LOCALE } from '../../src/constants/locales.ts'
+import type { CatalogFile } from '../../src/data/catalogFile.ts'
 import { officialCatalogId } from '../../src/data/developmentCatalog.ts'
+import { orderedCatalog } from '../../src/data/orderedCatalog.ts'
 import { readJsonFiles } from '../../src/data/readJsonFiles.node.ts'
 import type { CardDefinition } from '../../src/game/cards/definition.ts'
-import type { OpponentDeckSource } from '../../src/game/decks/definition.ts'
+import type { ChallengeDefinition } from '../../src/game/challenges/definition.ts'
+import { resolveChallengeOpponentDeck } from '../../src/game/challenges/opponentDeck.ts'
+import type { DeckDefinition, OpponentDeckSource } from '../../src/game/decks/definition.ts'
 import { validOpponentDeck, validOpponentRoles, type OpponentRoles } from '../../src/game/decks/opponentRoles.ts'
 import type { OpponentWorkspace } from '../../src/game/decks/opponentWorkspace.ts'
+import { isBattleDeckReady } from '../../src/game/decks/rules.ts'
 import type { HeroDefinition } from '../../src/game/heroes/definition.ts'
 import type { GameText } from '../../src/locales/types.ts'
 import { allowedHost, isRecord, jsonContents, readRequest, replaceFile, sendJson, writeChanges } from './localApi.node.ts'
@@ -19,11 +24,15 @@ import { cardEntries, DECK_REQUEST_LIMIT } from './deckRequests.node.ts'
 
 const OPPONENT_PRESET_DIRECTORY = 'src/data/decks/opponents'
 const HELLFIRE_PRESET_DIRECTORY = `${OPPONENT_PRESET_DIRECTORY}/hellfire`
+const OFFICIAL_PRESET_DIRECTORY = 'src/data/decks/official'
 const ADVENTURE_DIRECTORY = 'src/data/adventure/opponent-decks'
+const CHALLENGE_DIRECTORY = 'src/data/challenges'
 const HERO_DIRECTORY = 'src/data/heroes'
 const LOCALE_DIRECTORY = `src/locales/${BASE_LOCALE}`
 const DECK_LOCALE_FILE = `${LOCALE_DIRECTORY}/decks.json`
 const ROLES_FILE = 'src/data/decks/roles/opponents.json'
+
+type Preset = OpponentDeckSource & Pick<DeckDefinition, 'openingHandSize'>
 
 function parseRoles(value: unknown): OpponentRoles | undefined {
   if (!isRecord(value) || !isRecord(value.adventure) || !Array.isArray(value.freeBattle)) return
@@ -44,8 +53,37 @@ function parseRoles(value: unknown): OpponentRoles | undefined {
     ...(difficulties && { adventureDifficulty: difficulties as OpponentRoles['adventureDifficulty'] }) }
 }
 
+function readChallengeDecks(root: string, presets: Preset[], roles: OpponentRoles) {
+  const folder = join(root, CHALLENGE_DIRECTORY)
+  const files = readJsonFiles<CatalogFile<ChallengeDefinition>>(folder, '*.json')
+  const definitions = orderedCatalog(files)
+  const official = Object.values(readJsonFiles<DeckDefinition>(join(root, OFFICIAL_PRESET_DIRECTORY), '*.json'))
+  const byId = new Map([...presets, ...official].map(deck => [deck.id, deck]))
+  const heroes = new Map(Object.values(readJsonFiles<HeroDefinition>(join(root, HERO_DIRECTORY), '*.json')).map(hero => [hero.id, hero]))
+  const entries = new Map<string, { definition: ChallengeDefinition; path: string; deck: DeckDefinition }>()
+
+  for (const definition of definitions) {
+    const preset = byId.get(definition.opponentDeckId)
+    const hero = heroes.get(definition.opponentHeroId)
+
+    if (!preset || !hero) throw new Error(`Invalid opponent preset or hero for challenge ${definition.id}`)
+
+    const deck = {
+      ...resolveChallengeOpponentDeck(definition, preset, hero.faction),
+      official: false, starterRecommended: false, aiOpponent: true,
+      systemOpponent: preset.systemOpponent ?? roles.freeBattle.includes(preset.id),
+    }
+
+    const filename = `./${definition.id}.json`
+
+    entries.set(definition.id, { definition: files[filename], path: join(folder, filename), deck })
+  }
+
+  return entries
+}
+
 function readWorkspace(root: string) {
-  const registered = new Map<string, { path: string; deck: OpponentDeckSource }>()
+  const registered = new Map<string, { path: string; deck: Preset }>()
   const rolesPath = join(root, ROLES_FILE)
   const roles = parseRoles(JSON.parse(readFileSync(rolesPath, 'utf8')))
 
@@ -53,7 +91,7 @@ function readWorkspace(root: string) {
 
   for (const directory of [ADVENTURE_DIRECTORY, HELLFIRE_PRESET_DIRECTORY, OPPONENT_PRESET_DIRECTORY]) {
     const folder = join(root, directory)
-    const files = readJsonFiles<OpponentDeckSource>(folder, '*.json')
+    const files = readJsonFiles<Preset>(folder, '*.json')
 
     for (const [filename, deck] of Object.entries(files)) {
       if (registered.has(deck.id)) throw new Error(`Duplicate managed deck: ${deck.id}`)
@@ -63,13 +101,16 @@ function readWorkspace(root: string) {
   }
 
   const decks = [...registered.values()].map(entry => entry.deck)
+  const challenges = readChallengeDecks(root, decks, roles)
+  const challengeDecks = [...challenges.values()].map(entry => entry.deck)
   const localePath = join(root, DECK_LOCALE_FILE)
   const copies = JSON.parse(readFileSync(localePath, 'utf8')) as GameText['decks']
-  const deckNames = Object.fromEntries(decks.flatMap(({ id }) => copies[id]?.name ? [[id, copies[id].name]] : []))
-  const revision = createHash('sha256').update(JSON.stringify({ decks, deckNames, roles })).digest('hex')
-  const state: OpponentWorkspace = { revision, decks, deckNames, roles }
+  const deckNames = Object.fromEntries([...decks, ...challengeDecks].flatMap(({ id }) => copies[id]?.name ? [[id, copies[id].name]] : []))
+  const challengeDefinitions = [...challenges.values()].map(entry => entry.definition)
+  const revision = createHash('sha256').update(JSON.stringify({ decks, challengeDecks, challengeDefinitions, deckNames, roles })).digest('hex')
+  const state: OpponentWorkspace = { revision, decks, challengeDecks, deckNames, roles }
 
-  return { state, registered, rolesPath, localePath, copies }
+  return { state, registered, challenges, rolesPath, localePath, copies }
 }
 
 function deckCopy(root: string, name: string, previous?: GameText['decks'][string]) {
@@ -89,7 +130,7 @@ function createDeck(root: string, current: ReturnType<typeof readWorkspace>, dat
   if (typeof deckId !== 'string' || !deckId.startsWith(OPPONENT_DECK_ID_PREFIX)
     || deckId !== officialCatalogId(OPPONENT_DECK_ID_PREFIX, deckId.slice(OPPONENT_DECK_ID_PREFIX.length))
     || typeof heroId !== 'string' || typeof name !== 'string' || !name.trim() || !cards || !isDeckDifficulty(difficulty)) return false
-  if (current.registered.has(deckId) || Object.hasOwn(current.copies, deckId)) return false
+  if (current.registered.has(deckId) || current.challenges.has(deckId) || Object.hasOwn(current.copies, deckId)) return false
 
   const heroes = Object.values(readJsonFiles<HeroDefinition>(join(root, HERO_DIRECTORY), '*.json'))
   const hero = heroes.find(hero => hero.id === heroId)
@@ -129,26 +170,45 @@ function updateWorkspace(root: string, current: ReturnType<typeof readWorkspace>
     return true
   }
 
-  if (data.type !== OPPONENT_UPDATE.CARDS || typeof data.deckId !== 'string') return false
+  if ((data.type !== OPPONENT_UPDATE.CARDS && data.type !== OPPONENT_UPDATE.CHALLENGE) || typeof data.deckId !== 'string') return false
 
-  const entry = registered.get(data.deckId)
   const cards = cardEntries(data.cards)
   const name = typeof data.name === 'string' ? data.name.trim() : undefined
+  const difficulty = data.difficulty
+  const changes = new Map<string, string>()
 
-  if (!entry || !cards || (data.difficulty !== undefined && !isDeckDifficulty(data.difficulty))) return false
+  if (!cards || (difficulty !== undefined && !isDeckDifficulty(difficulty))) return false
   if (data.name !== undefined && !name) return false
 
-  const deck = { ...entry.deck, cards, ...(data.difficulty && { difficulty: data.difficulty }) }
+  if (data.type === OPPONENT_UPDATE.CHALLENGE) {
+    const entry = current.challenges.get(data.deckId)
 
-  if (!validOpponentDeck(deck, definitions, state.roles.freeBattle.includes(deck.id))) return false
-  if (state.roles.adventure[ENCOUNTER_STAGE.BOSS] === deck.id && deck.difficulty !== DECK_DIFFICULTY.HELLFIRE) return false
+    if (!entry) return false
 
-  const changes = new Map<string, string>()
-  const previous = current.copies[deck.id]
+    const deck = { ...entry.deck, cards, difficulty: difficulty ?? entry.deck.difficulty }
 
-  if (JSON.stringify(deck) !== JSON.stringify(entry.deck)) changes.set(entry.path, jsonContents(deck))
+    if (!isBattleDeckReady(deck, definitions, true)) return false
+    if (JSON.stringify(deck) !== JSON.stringify(entry.deck)) {
+      changes.set(entry.path, jsonContents({
+        ...entry.definition, opponentDeckOverride: { ...entry.definition.opponentDeckOverride, cards, difficulty: deck.difficulty },
+      }))
+    }
+  } else {
+    const entry = registered.get(data.deckId)
+
+    if (!entry) return false
+
+    const deck = { ...entry.deck, cards, ...(difficulty && { difficulty }) }
+
+    if (!validOpponentDeck(deck, definitions, state.roles.freeBattle.includes(deck.id))) return false
+    if (state.roles.adventure[ENCOUNTER_STAGE.BOSS] === deck.id && deck.difficulty !== DECK_DIFFICULTY.HELLFIRE) return false
+    if (JSON.stringify(deck) !== JSON.stringify(entry.deck)) changes.set(entry.path, jsonContents(deck))
+  }
+
+  const previous = current.copies[data.deckId]
+
   if (name && name !== previous?.name) {
-    changes.set(current.localePath, jsonContents({ ...current.copies, [deck.id]: deckCopy(root, name, previous) }))
+    changes.set(current.localePath, jsonContents({ ...current.copies, [data.deckId]: deckCopy(root, name, previous) }))
   }
   writeChanges(changes)
 

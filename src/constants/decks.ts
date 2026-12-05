@@ -23,7 +23,7 @@ export const DECK_DIFFICULTY = {
   HELLFIRE: 'hellfire',
 } as const
 
-export const DECK_MODE = { STANDARD: 'standard', ADVENTURE: 'adventure', OPPONENT: 'opponent' } as const
+export const DECK_MODE = { STANDARD: 'standard', ADVENTURE: 'adventure', OPPONENT: 'opponent', CHALLENGE: 'challenge' } as const
 
 export type DeckDifficulty = (typeof DECK_DIFFICULTY)[keyof typeof DECK_DIFFICULTY]
 
