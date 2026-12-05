@@ -17,7 +17,7 @@ import { TutorialMenu } from '../tutorial/TutorialMenu.tsx'
 import './title.css'
 
 const BattleSetup = lazy(() => import('../decks/BattleSetup.tsx').then(module => ({ default: module.BattleSetup })))
-const ChallengeSetup = lazy(() => import('../challenge/ChallengeSetup.tsx'))
+const ChallengeSetup = import.meta.env.DEV ? lazy(() => import('../challenge/ChallengeSetup.tsx')) : null
 const TutorialScreen = lazy(() => import('../tutorial/TutorialScreen.tsx'))
 const OpponentDeckBrowser = import.meta.env.DEV ? lazy(() => import('../development/OpponentDeckBrowser.tsx')) : null
 const StartingDeckEditor = import.meta.env.DEV ? lazy(() => import('../development/StartingDeckEditor.tsx')) : null
@@ -29,9 +29,10 @@ const MENU_ITEMS: readonly TitleMenuItem[] = [
   ...(import.meta.env.DEV ? [TITLE_MENU.DEVELOPMENT] : []),
   TITLE_MENU.SETTINGS,
 ]
-const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, TITLE_MENU.CHALLENGE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
+const CHALLENGE_ITEMS = ChallengeSetup ? [TITLE_MENU.CHALLENGE] : []
+const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, ...CHALLENGE_ITEMS, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
 const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
-  TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, TITLE_MENU.CHALLENGE, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
+  TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, ...CHALLENGE_ITEMS, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
 ]
 type BattleSetupMode = typeof TITLE_MENU.FREE_BATTLE | typeof TITLE_MENU.CHALLENGE
 const PUBLIC_PATH_PREFIX = '/public/'
@@ -112,7 +113,7 @@ export function TitleScreen({
     [TITLE_MENU.ADVENTURE_CONTINUE]: onAdventure,
     [TITLE_MENU.TUTORIAL]: () => setTutorial({}),
     [TITLE_MENU.PREVIOUS]: () => panels.current.start?.close(),
-    [TITLE_MENU.CHALLENGE]: () => openBattleSetup(TITLE_MENU.CHALLENGE),
+    ...(ChallengeSetup && { [TITLE_MENU.CHALLENGE]: () => openBattleSetup(TITLE_MENU.CHALLENGE) }),
     [TITLE_MENU.FREE_BATTLE]: () => openBattleSetup(TITLE_MENU.FREE_BATTLE),
     [TITLE_MENU.DEVELOPMENT]: () => openDevelopment(DEVELOPMENT_VIEW.MENU),
   }
@@ -201,7 +202,7 @@ export function TitleScreen({
       <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"
         onClose={() => setBattleMode(null)} ref={element => { panels.current.freeBattle = element }}>
         {battleMode && <Suspense fallback={<h2 id="heading-freeBattle">{text[battleMode]}</h2>}>
-          {battleMode === TITLE_MENU.CHALLENGE
+          {battleMode === TITLE_MENU.CHALLENGE && ChallengeSetup
             ? <ChallengeSetup text={locale} onStart={onChallenge} onBackToTitle={returnToTitle} />
             : <BattleSetup heading={text.freeBattle} text={locale} onStart={onStart} onBackToTitle={returnToTitle} />}
         </Suspense>}
