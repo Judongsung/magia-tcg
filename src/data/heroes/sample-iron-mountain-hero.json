@@ -1,6 +1,6 @@
 {
   "id": "sample-iron-mountain-hero",
-  "faction": "principia",
+  "faction": "neutral",
   "opponentOnly": true,
   "maxHealth": 1000,
   "power": {
@@ -12,5 +12,9 @@
     }
   },
   "portraitUrl": "assets/heroes/iron-mountain.png",
-  "portraitCrop": { "x": 0.62, "y": 0.16, "zoom": 1.55 }
+  "portraitCrop": {
+    "x": 0.62,
+    "y": 0.16,
+    "zoom": 1.55
+  }
 }
