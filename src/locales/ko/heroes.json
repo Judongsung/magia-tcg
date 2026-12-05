@@ -96,6 +96,14 @@
       "숨통을 끊어."
     ]
   },
+  "hero-natalia": {
+    "name": "나탈리아 카스투노바",
+    "power": {
+      "name": "헌신",
+      "text": "핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다."
+    },
+    "dialogues": []
+  },
   "hero-niels-bohr": {
     "name": "탐정 닐스 보어",
     "power": {

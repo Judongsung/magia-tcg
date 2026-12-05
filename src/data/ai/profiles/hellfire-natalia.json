@@ -1,0 +1,14 @@
+{
+  "aggression": 0.62,
+  "control": 0.5,
+  "engine": 1.2,
+  "resource": 0.55,
+  "swarm": 0.75,
+  "preservation": 0.85,
+  "mulligan": {
+    "keepIds": [],
+    "softKeepIds": [],
+    "coreIds": [],
+    "maxKeepCost": 3
+  }
+}

@@ -1,22 +1,31 @@
 {
   "iron-mountain": {
     "name": "철산",
-    "archetypeTags": ["프린키피아"],
+    "archetypeTags": [
+      "프린키피아"
+    ],
     "playstyle": "철산은 전장 전체를 차지하며, 공격 대상과 양옆 하수인에게 피해를 줍니다. 적에게 입힌 누적 피해에 따라 철산의 공격력이 오르고 시간 동결의 비용이 낮아집니다. 시간 동결을 사용해 철산을 봉인하세요."
   },
   "adventure-first-pyeonggang": {
     "name": "황녀 평강: 선봉대",
-    "archetypeTags": ["제국"],
+    "archetypeTags": [
+      "제국"
+    ],
     "playstyle": "제국 하수인을 전개하고 전열을 강화합니다."
   },
   "adventure-second-aurelio": {
     "name": "기술자 아우렐리오: 기계 부대",
-    "archetypeTags": ["프린키피아"],
+    "archetypeTags": [
+      "프린키피아"
+    ],
     "playstyle": "기계를 전개하며 기술 단계를 올립니다."
   },
   "adventure-elite-niels-bohr": {
     "name": "탐정 닐스 보어의 덱",
-    "archetypeTags": ["중립", "단서"],
+    "archetypeTags": [
+      "중립",
+      "단서"
+    ],
     "playstyle": "단서 기록을 생성하고 탐정 카드의 효과를 연계합니다."
   },
   "deck-empire": {
@@ -343,5 +352,10 @@
       "금단마도"
     ],
     "playstyle": "주문을 거듭 사용해 금단마도와 고비용 카드를 준비합니다."
+  },
+  "npc-85b75421-7536-4564-8832-d5e1293fc9fc": {
+    "name": "나탈리아 카스투노바: 홍야의 여왕",
+    "playstyle": "개발자 도구에서 추가한 상대 덱입니다.",
+    "archetypeTags": []
   }
 }

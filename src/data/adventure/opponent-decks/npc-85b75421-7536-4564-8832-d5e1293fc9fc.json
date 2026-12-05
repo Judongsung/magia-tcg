@@ -1,0 +1,73 @@
+{
+  "id": "npc-85b75421-7536-4564-8832-d5e1293fc9fc",
+  "strategyId": "hellfire-natalia",
+  "heroId": "hero-natalia",
+  "faction": "tower",
+  "cards": [
+    {
+      "cardId": "bloodline-succession-rite",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-invitation",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-rose-page",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-blood-oath",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-herald",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-crimson-rite",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-tax-collector",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-red-procession",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-coffin-keeper",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-night-banquet",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-coffin-executor",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-return",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-natalia",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-kastunova-elder",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-grand-duke",
+      "count": 2
+    },
+    {
+      "cardId": "bloodline-bloodmoon-executor",
+      "count": 2
+    }
+  ],
+  "difficulty": "hellfire"
+}

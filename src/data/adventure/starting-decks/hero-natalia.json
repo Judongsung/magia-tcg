@@ -1,0 +1,45 @@
+{
+  "heroId": "hero-natalia",
+  "cards": [
+    {
+      "cardId": "bloodline-rose-page",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-house-servant",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-night-stalker",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-physician",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-coffin-executor",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-blood-levy",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-rose-thorn",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-rose-guard",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-red-procession",
+      "count": 1
+    },
+    {
+      "cardId": "bloodline-night-heir",
+      "count": 1
+    }
+  ]
+}

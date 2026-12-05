@@ -1,0 +1,22 @@
+{
+  "id": "hero-natalia",
+  "faction": "tower",
+  "opponentOnly": true,
+  "maxHealth": 30,
+  "power": {
+    "cost": 2,
+    "effects": [
+      {
+        "type": "summon",
+        "cardId": "bloodline-rose-familiar",
+        "amount": 1
+      }
+    ]
+  },
+  "portraitUrl": "assets/heroes/hero-natalia-f50e43e27f8b.webp",
+  "portraitCrop": {
+    "x": 0.5,
+    "y": 0.17365564129936595,
+    "zoom": 1
+  }
+}
