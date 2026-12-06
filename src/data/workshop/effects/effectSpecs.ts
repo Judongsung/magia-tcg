@@ -32,6 +32,7 @@ export const RULE_PARAM = {
   TO: 'to', FROM_ZONES: 'fromZones', TO_CARD: 'toCardId', CARDS: 'cardIds', STATUS: 'status', TAG: 'tag',
   SECONDARY: 'secondaryTarget', SIDE: 'side', ZONE: 'zone', OPTIONS: 'options', BRANCHES: 'branches',
   COST_OPERATION: 'operation',
+  REACTION_TRIGGER: 'reactionTrigger',
 } as const
 
 type NumericField = typeof EFFECT_FIELD[keyof typeof EFFECT_FIELD]
@@ -47,6 +48,7 @@ const P = RULE_PARAM
 const simple: EffectSpec = { targets: [], numbers: [] }
 const count = { targets: [], numbers: [F.AMOUNT], maxCount: MAX_EFFECT_CARD_COUNT }
 const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
+  [EFFECT.REACT_THIS_TURN]: { ...simple, params: [P.REACTION_TRIGGER, P.EFFECTS] },
   [EFFECT.REACT_TO_CARDS_THIS_TURN]: { ...simple, params: [P.EFFECTS] },
   [EFFECT.SCHEDULE_TURN_START]: { ...simple, params: [P.SIDE, P.EFFECTS] },
   [EFFECT.CHANGE_MANA]: { ...simple, numbers: [F.AMOUNT] },
@@ -62,7 +64,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.CAST_SOURCE_FROM_HAND]: simple,
   [EFFECT.DRAW_TO_HAND_LIMIT]: simple,
   [EFFECT.GAIN_EMPTY_MANA_CRYSTAL]: { ...simple, numbers: [F.AMOUNT] },
-  [EFFECT.BUFF]: { targets: UNIT_TARGETS, numbers: [F.ATTACK, F.HEALTH] },
+  [EFFECT.BUFF]: { targets: [...UNIT_TARGETS, T.HAND_UNITS], numbers: [F.ATTACK, F.HEALTH] },
   [EFFECT.APPLY_STATUS]: { targets: CHARACTERS, numbers: [F.STACKS], params: [P.STATUS] },
   [EFFECT.CREATE_CARD]: { ...count, referencesCard: true, params: [P.ZONE, P.SIDE] },
   [EFFECT.CREATE_RANDOM_CARD]: { ...count, params: [P.ZONE, P.SIDE] },
@@ -123,14 +125,17 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
   return type === CARD_TYPES.UNIT ? [...common, TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END,
     TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH, TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED,
     TRIGGER.COMBAT_RESOLVED, TRIGGER.COMBAT_SURVIVED, TRIGGER.ATTACK_SURVIVED,
-    TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_CARD_PLAYED, TRIGGER.FRIENDLY_SPELL_PLAYED] : common
+    TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_CARD_PLAYED, TRIGGER.FRIENDLY_SPELL_PLAYED, TRIGGER.FRIENDLY_UNIT_DEATH] : common
 }
 
 const SOURCE_EVENTS = new Set<string>([TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED, TRIGGER.ATTACK_SURVIVED,
   TRIGGER.COMBAT_RESOLVED, TRIGGER.COMBAT_SURVIVED, TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH, TRIGGER.TAKE_DAMAGE])
 
-export function availableTargets(targets: readonly string[], trigger?: string, cardType?: CardDefinition['type']) {
-  return targets.filter(target => (target !== T.SELF || !cardType || cardType === CARD_TYPES.UNIT)
+export function availableTargets(targets: readonly string[], trigger?: string, cardType?: CardDefinition['type'], rule?: CardEffect) {
+  const handBuff = rule?.type === EFFECT.BUFF && rule.activeZone === CARD_ZONE.HAND && trigger === TRIGGER.FRIENDLY_UNIT_DEATH
+  const candidates = handBuff ? [...targets.filter(target => target !== T.SELF), T.SELF_CARD] : targets
+
+  return candidates.filter(target => (target !== T.SELF || !cardType || cardType === CARD_TYPES.UNIT)
     && (target !== T.EVENT_SOURCE_UNIT || SOURCE_EVENTS.has(trigger ?? ''))
     && (target !== T.EQUIPPED_HOST || trigger === TRIGGER.EQUIP || trigger === TRIGGER.UNEQUIP))
 }
@@ -139,7 +144,9 @@ export function referenceCards(type: string, catalog: readonly CardDefinition[] 
   return type === EFFECT.SUMMON ? catalog.filter(card => card.type === CARD_TYPES.UNIT) : catalog
 }
 
-export function nestedEffectTrigger(type: string) {
+export function nestedEffectTrigger({ type, reactionTrigger }: CardEffect) {
+  if (type === EFFECT.REACT_THIS_TURN) return reactionTrigger
+
   return type === EFFECT.REACT_TO_CARDS_THIS_TURN ? TRIGGER.FRIENDLY_CARD_PLAYED : TRIGGER.TURN_START
 }
 

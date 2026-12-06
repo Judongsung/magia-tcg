@@ -64,7 +64,7 @@ export function placeSummonedUnit(state: BattleState, slot: number) {
     player[from].splice(player[from].findIndex(card => card.instanceId === entry.instanceId), 1)
   }
 
-  placeUnit(state, owner, slot, { instanceId: entry.instanceId, cardId: entry.cardId }, pending.transform)
+  placeUnit(state, owner, slot, entry, pending.transform)
   pending.placedSlots.push(slot)
   pending.remaining--
 

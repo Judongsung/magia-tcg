@@ -4,7 +4,7 @@ import type { BattleHooks } from './hooks.ts'
 import type { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battle/events.ts'
 import type { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, HERO_TARGET, PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import type { TRIGGER } from '../../constants/cards/effects.ts'
-import type { CardEffect, CostModifier, SummonTransform } from '../cards/definition.ts'
+import type { CardEffect, CostModifier, StatBonus, SummonTransform } from '../cards/definition.ts'
 import type { ChoicePlan } from './resolution/choicePlan.ts'
 
 export type PlayerIndex = (typeof PLAYER_INDICES)[number]
@@ -19,6 +19,7 @@ export interface TriggerContext {
   eventSourceId?: number
   branchTarget?: number | string
   searchedCardIds?: number[]
+  handAtEvent?: number[]
 }
 
 export interface TriggerStep {
@@ -95,6 +96,7 @@ export interface BattleStatus {
 export type StatusStore = Record<string, BattleStatus>
 
 export interface BattleCard {
+  statBonus?: StatBonus
   concealedCost?: number
   statuses?: StatusStore
   nextUseCostReduction?: number
@@ -144,7 +146,7 @@ export interface BattleProject extends BattleCard {
 }
 
 export interface BattlePlayer {
-  turnCardReactions?: TriggerStep[]
+  turnReactions?: TriggerStep[]
   nextTurnStartEffects?: TriggerStep[]
   deckId: string
   strategyId?: string

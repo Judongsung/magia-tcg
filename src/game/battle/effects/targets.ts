@@ -73,6 +73,12 @@ const pileTargets: TargetFinder = ({ player, selector, effect }) => {
 const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.RANDOM_HAND_CARD]: handCards,
   [EFFECT_TARGET.CHOSEN_HAND_CARD]: handCards,
+  [EFFECT_TARGET.HAND_UNITS]: ({ player, context, effect }) => player.hand.filter(entry => {
+    const card = cardsById.get(entry.cardId)!
+
+    return card.type === CARD_TYPES.UNIT && matchesCard(card, effect?.filter)
+      && (context?.handAtEvent?.includes(entry.instanceId) ?? true)
+  }).map(entry => entry.instanceId),
   [EFFECT_TARGET.RANDOM_FRIENDLY_UNIT]: friendlyUnits,
   [EFFECT_TARGET.RANDOM_UNIT]: ({ friendly, enemy }) => ids([...friendly, ...enemy]),
   [EFFECT_TARGET.RANDOM_HERO]: () => [EFFECT_TARGET.FRIENDLY_HERO, HERO_TARGET],

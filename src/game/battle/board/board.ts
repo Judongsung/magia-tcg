@@ -77,7 +77,7 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
   if (!card) throw new Error(`Missing unit stats for ${entry.cardId}`)
 
   const player = state.players[owner]
-  const { attack, health } = baseUnitStats(card, transform)
+  const { attack, health } = baseUnitStats(card, transform, entry.statBonus)
   const tags = [...new Set([...card.tags, ...(transform?.grantTags ?? [])])]
 
   const unit: BattleUnit = {

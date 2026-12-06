@@ -1,6 +1,6 @@
 import { opponent } from '../players.ts'
 import { revealUnit } from '../board/concealment.ts'
-import { deathDestination } from '../hooks.ts'
+import { deathDestination, friendlyDeathReactions } from '../hooks.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
@@ -33,6 +33,10 @@ export function collectDeaths(state: BattleState) {
   const dead = [state.active, opponent(state.active)].flatMap(owner => state.players[owner].board
     .flatMap((unit, slot) => unit && unit.health <= 0 ? [{ owner, slot, unit, destination: deathDestination(state, unit.instanceId) }] : []))
 
+  if (!dead.length) return
+
+  const reactions = friendlyDeathReactions(state, dead)
+
   for (const { owner, slot, unit, destination } of dead) {
     const player = state.players[owner]
     const card = cardsById.get(unit.cardId)!
@@ -58,7 +62,8 @@ export function collectDeaths(state: BattleState) {
     if (unit.lastDamagedBy && unit.lastDamagedBy.owner !== owner) addStat(state.players[unit.lastDamagedBy.owner], STAT.KILLS)
     if (card.heavyMachineArmorReserveOnDeath) addStat(player, STAT.ARMOR_RESERVE, card.heavyMachineArmorReserveOnDeath)
   }
-  if (dead.length) refreshAuras(state)
+  refreshAuras(state)
+  state.events.push(...reactions)
 
   for (const { owner, unit, destination } of dead) {
     const poison = unit.statuses?.[STATUS.POISON]?.stacks
@@ -76,5 +81,5 @@ export function collectDeaths(state: BattleState) {
     }
     if (destination === CARD_ZONE.EXILE) queueTrigger(state, owner, unit, TRIGGER.EXILE)
   }
-  if (dead.length) state.events.push({ kind: RESOLUTION_STEP.DEATHS })
+  state.events.push({ kind: RESOLUTION_STEP.DEATHS })
 }

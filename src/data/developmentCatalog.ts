@@ -1,5 +1,5 @@
 import { CARD_TYPES } from '../constants/cards/definition.ts'
-import { CONDITION, EFFECT, EFFECT_SIDE } from '../constants/cards/effects.ts'
+import { CONDITION, EFFECT, EFFECT_SIDE, TURN_REACTION_TRIGGERS } from '../constants/cards/effects.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
@@ -50,9 +50,11 @@ function validEffects(value: unknown): boolean {
   return Array.isArray(value) && value.every(effect => {
     if (!isRecord(effect) || typeof effect.type !== 'string' || !EFFECTS.has(effect.type) || !validConditionRows(effect.conditions)) return false
 
-    const nested = effect.type === EFFECT.SCHEDULE_TURN_START || effect.type === EFFECT.REACT_TO_CARDS_THIS_TURN
+    const nested = effect.type === EFFECT.SCHEDULE_TURN_START || effect.type === EFFECT.REACT_TO_CARDS_THIS_TURN || effect.type === EFFECT.REACT_THIS_TURN
+    const validReaction = effect.type === EFFECT.REACT_THIS_TURN
+      ? TURN_REACTION_TRIGGERS.some(trigger => trigger === effect.reactionTrigger) : effect.reactionTrigger === undefined
 
-    return (nested ? Array.isArray(effect.effects) && effect.effects.length > 0 && validEffects(effect.effects)
+    return validReaction && (nested ? Array.isArray(effect.effects) && effect.effects.length > 0 && validEffects(effect.effects)
       : effect.effects === undefined) && [effect.options, effect.branches].every(group => group === undefined || (Array.isArray(group)
       && group.every(entry => isRecord(entry) && validConditionRows(entry.conditions) && validEffects(entry.effects))))
   })

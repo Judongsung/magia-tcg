@@ -1,12 +1,38 @@
 import { applyStatBuff } from '../board/auras.ts'
-import { unitTargets } from './targets.ts'
+import { EFFECT_TARGET, isHandBuffTarget } from '../../../constants/cards/effects.ts'
+import { CARD_TYPES } from '../../../constants/cards/definition.ts'
+import { cardsById } from '../../../data/cards/index.ts'
+import { statBuffGain } from '../values.ts'
+import { resolvedIds, unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
 export const buff: EffectHandler = {
   refreshAuras: true,
   apply(context) {
+    const { state, owner, effect, source } = context
+    const { attack = 0, health = 0, duration } = effect
+
+    if (isHandBuffTarget(effect.target)) {
+      if (duration != null) throw new Error('A hand stat buff cannot have a duration')
+
+      const ids = resolvedIds(context)
+      const gain = statBuffGain(state, owner, attack, health)
+
+      for (const card of state.players[owner].hand) {
+        if (!ids.includes(card.instanceId) || cardsById.get(card.cardId)?.type !== CARD_TYPES.UNIT) continue
+        if (effect.target === EFFECT_TARGET.SELF_CARD && card.cardId !== source.cardId) continue
+
+        const bonus = card.statBonus ??= { attack: 0, health: 0 }
+
+        bonus.attack += gain.attack
+        bonus.health += gain.health
+      }
+
+      return
+    }
+
     for (const unit of unitTargets(context)) {
-      applyStatBuff(context.state, context.owner, unit, context.effect.attack ?? 0, context.effect.health ?? 0, context.effect.duration)
+      applyStatBuff(state, owner, unit, attack, health, duration)
     }
   },
 }

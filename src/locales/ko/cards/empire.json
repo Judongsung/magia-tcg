@@ -34,6 +34,10 @@
       "name": "아군 공격"
     }
   },
+  "emp-desperate-resistance": {
+    "name": "결사 항쟁",
+    "text": "이번 턴에 아군 하수인이 사망할 때마다 내 손의 모든 하수인에게 +{effects.reactThisTurn.effects.buff.attack}/+{effects.reactThisTurn.effects.buff.health}을 부여한다."
+  },
   "emp-emperor-arcane": {
     "name": "제국 황제 · 마공",
     "text": "{rush}. {onEnter}: 모든 적 하수인에게 {effects.damage.amount} 피해를 준다."
@@ -120,6 +124,10 @@
   "emp-jiha-general": {
     "name": "지하여장군",
     "text": "{taunt}. 천하대장군과 함께 전장에 있는 동안 공격력 +{auras.stat.attack}, 생명력 +{auras.stat.health}."
+  },
+  "emp-last-guard": {
+    "name": "최후의 친위대",
+    "text": "{taunt}. 이 카드가 패에 있는 동안 내 하수인이 사망할 때마다 +{effects.buff.attack}/+{effects.buff.health}을 얻는다."
   },
   "emp-martial-disciple": {
     "name": "무인회 수련생",

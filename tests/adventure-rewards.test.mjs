@@ -102,7 +102,7 @@ test('유일 보상이 부족하면 정비는 나머지 보상에서 3개를 제
 })
 
 test('정비에서 체력을 고르면 즉시 30, 성장 상한은 35가 되며 막이 바뀌어도 유지된다', () => {
-  const rest = reachRest('hero-pyeonggang', 42)
+  const rest = restWithReward('hero-pyeonggang', REST_REWARD.HEALTH)
   const boosted = chooseRestReward(rest, 'health')
   const elite = createBattle([playerDeck(boosted), decks[0]], { seed: 44 })
 
@@ -170,7 +170,7 @@ test('추가 일반·유일·타 세력 보상이 덱에 반영되고 타 세력
 })
 
 test('근원 - 인망은 시드로 다른 세력 하나를 정하고 그 세력의 카드만 제시한다', () => {
-  const rest = reachRest()
+  const rest = restWithReward('hero-pyeonggang', REST_REWARD.FOREIGN)
   const saved = structuredClone(rest)
   const seen = new Set()
 
@@ -390,7 +390,7 @@ test('제시된 수량과 ID를 검증하고, 같은 시드와 선택으로 재�
 test('주역과 유일 보상을 건너뛸 수 있고 일반 보상은 선택한 장수만 덱에 추가한다', () => {
   const start = startAdventureRewards('hero-sigmund', 7)
   const normal = chooseAdventureReward(start, [])
-  const special = chooseRestReward(reachRest(), 'unique')
+  const special = chooseRestReward(restWithReward('hero-pyeonggang', REST_REWARD.UNIQUE), REST_REWARD.UNIQUE)
   const skipped = chooseAdventureReward(special, [])
 
   assert.equal(normal.step.kind, 'cards')

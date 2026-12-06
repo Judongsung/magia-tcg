@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
+import { parseCatalogSource } from '../src/data/developmentCatalog.ts'
+import { createCardDraft, draftCardDefinition, validCardAbilities } from '../src/data/workshop/cardDraft.ts'
+import { draftPreview } from '../src/data/workshop/effects/effectCopy.ts'
+import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { placeUnit } from '../src/game/battle/board/board.ts'
+import { moveCard } from '../src/game/battle/board/zones.ts'
+import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
+import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
+import { expectedUnitStats } from '../src/locales/battleAbility.ts'
+import { getGameText } from '../src/locales/index.ts'
+import { scenario, addUnit } from './scenario.mjs'
+
+const handRule = { trigger: 'onFriendlyUnitDeath', activeZone: 'hand', type: 'buff', target: 'selfCard', attack: 1, health: 1 }
+const boardRule = { ...handRule, activeZone: 'board', target: 'self', attack: 2 }
+const draft = { ...createCardDraft(), cost: 1, attack: 2, health: 3, abilities: [
+  { id: 'in-hand', kind: 'continuous', rule: handRule }, { id: 'on-board', kind: 'continuous', rule: boardRule },
+] }
+const watcher = draftCardDefinition(draft)
+
+function entry(state, cardId) {
+  return { instanceId: state.nextInstanceId++, cardId }
+}
+
+test('아군 사망 반응은 사본과 영역을 구분하며 같은 사망으로 진화하거나 뽑힌 카드는 소급하지 않는다', t => {
+  t.after(registerBattleTestCard(watcher))
+  const dying = { ...cardsById.get('emp-recruit'), id: 'test-dying-watcher', evolvesOnDeathTo: watcher.id,
+    effects: [{ trigger: 'onDeath', type: 'draw', amount: 1 }] }
+  t.after(registerBattleTestCard(dying))
+  const state = scenario(watcher.id)
+  const [own, enemy] = state.players
+  const first = own.hand[0]
+  const later = entry(state, watcher.id)
+  const drawn = entry(state, watcher.id)
+  const opposing = entry(state, watcher.id)
+
+  own.deck = [drawn]
+  enemy.hand = [opposing]
+  state.active = 1
+  placeUnit(state, 0, 0, entry(state, watcher.id))
+  const boardWatcher = own.board[0]
+
+  addUnit(state, 0, 'emp-recruit').health = 0
+  collectDeaths(state)
+  runEffects(state)
+  own.hand.push(later)
+  placeUnit(state, 0, 1, entry(state, dying.id))
+  own.board[1].health = 0
+  addUnit(state, 0, 'emp-recruit').health = 0
+  addUnit(state, 1, 'emp-recruit').health = 0
+  collectDeaths(state)
+  runEffects(state)
+
+  assert.deepEqual(first.statBonus, { attack: 3, health: 3 })
+  assert.deepEqual(later.statBonus, { attack: 2, health: 2 })
+  assert.deepEqual(opposing.statBonus, { attack: 1, health: 1 })
+  assert.equal(own.hand.length, 4)
+  assert.ok(own.hand.slice(2).every(card => card.cardId === watcher.id && !card.statBonus))
+  assert.equal(boardWatcher.attack, 8)
+  assert.equal(boardWatcher.health, 6)
+
+  addUnit(state, 0, 'emp-recruit').health = 0
+  collectDeaths(state)
+  runEffects(state)
+
+  for (const card of own.hand.slice(2)) assert.deepEqual(card.statBonus, { attack: 1, health: 1 })
+  assert.deepEqual(opposing.statBonus, { attack: 1, health: 1 })
+})
+
+test('손패의 능력치가 일반 출전과 효과 소환에 반영되고 퇴각 후 초기화된다', t => {
+  t.after(registerBattleTestCard(watcher))
+
+  for (const byEffect of [false, true]) {
+    let state = scenario(watcher.id)
+    state.active = 0
+    const card = state.players[0].hand[0]
+    const victim = addUnit(state, 0, 'emp-recruit')
+
+    victim.equipment = [entry(state, 'principia-engineer-heart-jacket')]
+    victim.health = 0
+    collectDeaths(state)
+    runEffects(state)
+    assert.equal(card.statBonus, undefined)
+    assert.ok(moveCard(state, 0, victim.instanceId, { to: 'exile' }))
+    collectDeaths(state)
+    runEffects(state)
+    assert.equal(card.statBonus, undefined)
+
+    const sacrifice = addUnit(state, 0, 'emp-recruit')
+    state.events.push({ kind: 'effect', owner: 0, source: card, trigger: 'onPlay', path: 'test',
+      effect: { type: 'sacrificeUnit' }, targetIds: [sacrifice.instanceId], choices: {} }, { kind: 'deaths' })
+    runEffects(state)
+    const expected = expectedUnitStats(state, 0, watcher, card)
+
+    assert.deepEqual(expected, { attack: 3, health: 4 })
+    if (byEffect) assert.ok(moveCard(state, 0, card.instanceId, { to: 'board' }))
+    const action = legalBattleActions(state, 0).find(option => byEffect ? option.type === 'place-summon' : option.instanceId === card.instanceId)
+    state = applyBattleAction(state, 0, action)
+    const unit = state.players[0].board.find(unit => unit?.instanceId === card.instanceId)
+
+    assert.equal(unit.attack, expected.attack)
+    assert.equal(unit.health, expected.health)
+    assert.equal(unit.maxHealth, expected.health)
+    assert.ok(moveCard(state, 0, unit.instanceId, { to: 'hand' }))
+    assert.equal(state.players[0].hand[0].statBonus, undefined)
+  }
+})
+
+test('공용 카드 편집기가 손패 사망 반응의 위치, 대상 및 설명을 보존한다', () => {
+  assert.ok(validCardAbilities(draft))
+  assert.equal(watcher.effects[0].activeZone, 'hand')
+  assert.equal(watcher.effects[0].target, 'selfCard')
+  assert.match(draftPreview(draft, getGameText()).copy.text, /손에 있는 동안 아군 하수인이 사망할 때/)
+})
+
+test('결사 항쟁은 시전 이후 같은 턴의 아군 사망에만 반응하고 최후의 친위대와 중첩된다', t => {
+  const resistance = 'emp-desperate-resistance'
+  const guard = 'emp-last-guard'
+  const dying = { ...cardsById.get('emp-recruit'), id: 'test-resistance-dying', evolvesOnDeathTo: guard }
+  t.after(registerBattleTestCard(dying))
+  let state = scenario(resistance)
+  const caster = state.players[0].hand[0]
+  const hand = [entry(state, guard), entry(state, 'emp-recruit'), entry(state, 'emp-command')]
+  const [guardId, recruitId, spellId] = hand.map(card => card.instanceId)
+  const bonus = id => state.players[0].hand.find(card => card.instanceId === id)?.statBonus
+
+  for (const id of [resistance, guard]) {
+    assert.ok(parseCatalogSource('card', cardsById.get(id), getGameText().cards[id]))
+  }
+
+  state.players[0].hand.push(...hand)
+  addUnit(state, 0, 'emp-recruit').health = 0
+  collectDeaths(state)
+  runEffects(state)
+  assert.deepEqual(bonus(guardId), { attack: 1, health: 1 })
+  assert.equal(bonus(recruitId), undefined)
+
+  const cast = { type: 'cast', instanceId: caster.instanceId }
+
+  assert.ok(legalBattleActions(state, 0).some(option => option.type === cast.type && option.instanceId === cast.instanceId))
+  state = applyBattleAction(state, 0, cast)
+  assert.equal(state.players[0].mana, 5)
+
+  const evolving = entry(state, dying.id)
+
+  placeUnit(state, 0, 0, evolving)
+  state.players[0].board[0].health = 0
+  addUnit(state, 0, 'emp-recruit').health = 0
+  addUnit(state, 1, 'emp-recruit').health = 0
+  collectDeaths(state)
+  runEffects(state)
+
+  assert.deepEqual(bonus(guardId), { attack: 5, health: 5 })
+  assert.deepEqual(bonus(recruitId), { attack: 2, health: 2 })
+  assert.equal(bonus(spellId), undefined)
+  assert.equal(bonus(evolving.instanceId), undefined)
+  assert.ok(state.players[0].hand.some(card => card.instanceId === evolving.instanceId && card.cardId === guard))
+
+  state = applyBattleAction(state, 0, { type: 'end-turn' })
+  assert.equal(state.active, 1)
+  addUnit(state, 0, 'emp-recruit').health = 0
+  collectDeaths(state)
+  runEffects(state)
+
+  assert.deepEqual(bonus(guardId), { attack: 6, health: 6 })
+  assert.deepEqual(bonus(recruitId), { attack: 2, health: 2 })
+  assert.deepEqual(bonus(evolving.instanceId), { attack: 1, health: 1 })
+  assert.ok(cardsById.get(guard).tags.includes('taunt'))
+})

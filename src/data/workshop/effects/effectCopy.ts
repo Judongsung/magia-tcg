@@ -7,7 +7,7 @@ import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
-import { COST_OPERATION, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -199,6 +199,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     const condition = joinConditions(effectConditions)
     const tokens: Record<string, string> = {
       trigger: rule.playedCardType ? labels.playedTypeCondition.replace('{type}', text.cardFrame.types[rule.playedCardType]) : labels.triggers[rule.trigger!],
+      reaction: labels.triggers[rule.reactionTrigger!] ?? '',
       condition: condition ? condition + ' ' : '',
       target: labels.targets[rule.target!] ?? '', card: text.cards[rule.cardId!]?.name ?? labels.any,
       zone: labels.zones[rule.zone!] ?? '', status: rule.status ? '{' + rule.status + '}' : '',
@@ -207,6 +208,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       tag: rule.tag && Object.hasOwn(text.keywords, rule.tag) ? '{' + rule.tag + '}' : text.cardFrame.tags[rule.tag!] ?? '',
     }
 
+    if (rule.activeZone === CARD_ZONE.HAND) tokens.trigger = labels.whileInHand.replace('{trigger}', tokens.trigger)
     if (rule.modifier) Object.assign(tokens, modifierTokens(rule.modifier, text), { amount: `{${path}.modifier.amount}` })
 
     for (const field of Object.values(EFFECT_FIELD)) {

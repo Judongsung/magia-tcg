@@ -90,7 +90,7 @@ test('마나 서리는 중첩되고 자동 시전·0코스트 카드에도 본�
   state = end(cast(cast(state, frost), frost))
 
   assert.equal(state.players[1].mana, 2)
-  assert.equal(state.players[1].turnCardReactions.length, 2)
+  assert.equal(state.players[1].turnReactions.length, 2)
   state.players[1].mana = 5
   const action = { type: 'cast', instanceId: state.players[1].hand[0].instanceId }
   const preview = previewBattleAction(state, 1, state.randomState, action)
@@ -99,7 +99,7 @@ test('마나 서리는 중첩되고 자동 시전·0코스트 카드에도 본�
   assert.equal(state.players[1].mana, 5)
   assert.deepEqual(preview.players, state.players)
   state = end(state)
-  assert.equal(state.players[1].turnCardReactions, undefined)
+  assert.equal(state.players[1].turnReactions, undefined)
 })
 
 test('턴 시작 선택과 예약을 해결한 후의 마나로 강제 출전하고 드로우 뒤 다시 검사한다', t => {

@@ -15,6 +15,7 @@ export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_
 export const FORMATION_TARGET = { AT_OR_AFTER_SOURCE: 'atOrAfterSource', IN_FORMATION: 'inFormation' } as const
 
 export const EFFECT = {
+  REACT_THIS_TURN: 'reactThisTurn',
   REACT_TO_CARDS_THIS_TURN: 'reactToCardsThisTurn',
   SCHEDULE_TURN_START: 'scheduleTurnStart',
   CHANGE_MANA: 'changeMana',
@@ -95,8 +96,11 @@ export const TRIGGER = {
   ATTACK_SURVIVED: 'onAttackSurvived',
   TAKE_DAMAGE: 'onTakeDamage',
   FRIENDLY_CARD_PLAYED: 'onFriendlyCardPlayed',
+  FRIENDLY_UNIT_DEATH: 'onFriendlyUnitDeath',
   FRIENDLY_SPELL_PLAYED: 'onFriendlySpellPlayed',
 } as const
+
+export const TURN_REACTION_TRIGGERS = [TRIGGER.FRIENDLY_CARD_PLAYED, TRIGGER.FRIENDLY_UNIT_DEATH] as const
 
 export const ROOT_EFFECT_PATH = 'effects'
 export const EQUIPMENT_HOST_KEY = 'host'
@@ -129,6 +133,7 @@ export const EFFECT_TARGET = {
   RANDOM_HERO: 'randomHero',
   RANDOM_HAND_CARD: 'randomFriendlyHandCard',
   CHOSEN_HAND_CARD: 'chosenFriendlyHandCard',
+  HAND_UNITS: 'allFriendlyHandUnits',
   OTHER_FRIENDLY_UNIT: 'chosenOtherFriendlyUnit',
   ENEMY_OR_DAMAGED_HERO: 'chosenEnemyUnitOrDamagedFriendlyHero',
   RECOVERABLE_FRIENDLY: 'chosenRecoverableFriendlyUnit',
@@ -155,4 +160,8 @@ export const EFFECT_TARGET = {
   CHOSEN_ENEMY_UNIT: 'chosenEnemyUnit',
   CHOSEN_ENEMY: 'chosenEnemy',
 } as const
+
+export function isHandBuffTarget(target?: string) {
+  return target === EFFECT_TARGET.SELF_CARD || target === EFFECT_TARGET.HAND_UNITS
+}
 export const COST_OPERATION = { ADD: 'add', SET: 'set' } as const

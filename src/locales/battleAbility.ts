@@ -4,7 +4,7 @@ import { EFFECT } from '../constants/cards/effects.ts'
 import { effectOwner } from '../game/battle/players.ts'
 import { valueSources } from '../game/battle/hooks.ts'
 import { buffAmount, effectDamage, statusStacks, valueAdjustment } from '../game/battle/values.ts'
-import type { BattleState, PlayerIndex } from '../game/battle/types.ts'
+import type { BattleCard, BattleState, PlayerIndex } from '../game/battle/types.ts'
 import { baseUnitStats, type CardDefinition, type CardEffect, type SummonTransform } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
 import { appendPassiveAbilities, renderRuleText, resolveAbilityText, type CombatNumberFormatters } from './abilityTemplate.ts'
@@ -67,8 +67,8 @@ function describeVariableDamage(copy: AbilityText, effects: CardEffect[], state:
   return { ...copy, text: copy.text + note, textParts: [...copy.textParts ?? [copy.text], note] }
 }
 
-function summonStats(state: BattleState, owner: PlayerIndex, card: CardDefinition, transform?: SummonTransform) {
-  const base = baseUnitStats(card, transform)
+function summonStats(state: BattleState, owner: PlayerIndex, card: CardDefinition, transform?: SummonTransform, entry?: BattleCard) {
+  const base = baseUnitStats(card, transform, entry?.statBonus)
   const options = {
     tags: transform?.grantTags ? [...card.tags, ...transform.grantTags] : card.tags,
     entering: transform?.suppressIntrinsicAuras ? undefined : card.valueModifiers,
@@ -80,8 +80,8 @@ function summonStats(state: BattleState, owner: PlayerIndex, card: CardDefinitio
   }
 }
 
-export function expectedUnitStats(state: BattleState, owner: PlayerIndex, card: CardDefinition) {
-  return card.attack === undefined || card.health === undefined ? {} : summonStats(state, owner, card)
+export function expectedUnitStats(state: BattleState, owner: PlayerIndex, card: CardDefinition, entry?: BattleCard) {
+  return card.attack === undefined || card.health === undefined ? {} : summonStats(state, owner, card, undefined, entry)
 }
 
 function battleFormatters(state: BattleState, owner: PlayerIndex): CombatNumberFormatters {

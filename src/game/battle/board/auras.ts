@@ -1,5 +1,5 @@
 import { BATTLE_VALUE } from '../../../constants/battle/values.ts'
-import { buffAmount, valueAdjustment } from '../values.ts'
+import { statBuffGain, valueAdjustment } from '../values.ts'
 import { activePositionBonuses, FORMATION_TARGET_MATCH, inFormation } from './positions.ts'
 import { AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
@@ -21,15 +21,14 @@ export function buffUnit(unit: BattleUnit, attack: number, health: number) {
 }
 
 export function applyStatBuff(state: BattleState, owner: PlayerIndex, unit: BattleUnit, attack: number, health: number, duration?: number | null) {
-  const attackGain = buffAmount(state, owner, BATTLE_VALUE.BUFF_ATTACK, attack)
-  const healthGain = buffAmount(state, owner, BATTLE_VALUE.BUFF_HEALTH, health)
+  const gain = statBuffGain(state, owner, attack, health)
 
   if (duration == null) {
-    buffUnit(unit, attackGain, healthGain)
+    buffUnit(unit, gain.attack, gain.health)
   } else {
     if (!Number.isSafeInteger(duration) || duration <= 0) throw new Error('Invalid stat buff duration')
     unit.temporaryBuffs ??= []
-    unit.temporaryBuffs.push({ attack: attackGain, health: healthGain, remainingTurns: duration })
+    unit.temporaryBuffs.push({ ...gain, remainingTurns: duration })
   }
 }
 

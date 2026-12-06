@@ -139,7 +139,7 @@ export function returnExiles(state: BattleState, owner: PlayerIndex) {
     if (slot === undefined) continue
 
     player.exile.splice(player.exile.indexOf(entry), 1)
-    placeUnit(state, owner, slot, { cardId: entry.cardId, instanceId: entry.instanceId }, undefined, false)
+    placeUnit(state, owner, slot, entry, undefined, false)
     player.board[slot]!.summonedTurn = state.turn - 1
     returned = true
   }

@@ -10,7 +10,7 @@ import { BOARD_EVENTS, boardEventFor, isBoardEvent } from '../../../constants/ba
 import { createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility } from '../../../data/workshop/effects/abilities.ts'
 import { DRAFT_CARD_TYPES } from '../../../data/workshop/cardDraft.ts'
 import { RuleParameters } from './RuleParameters.tsx'
-import { EFFECT, EFFECT_SIDE, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, isHandBuffTarget } from '../../../constants/cards/effects.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
@@ -107,7 +107,9 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
             value={hasEffectRule(row) ? boardEventFor(row.rule.trigger) : ALWAYS_ACTIVE}
             options={CONTINUOUS_CONDITIONS} names={{ ...labels.triggers, [ALWAYS_ACTIVE]: heroPower ? text.workshop.heroAlways : labels.alwaysActive }} onChange={trigger => {
               if (trigger === ALWAYS_ACTIVE) update(createAbility.continuous(row.id))
-              else if (hasEffectRule(row)) update({ ...row, rule: { ...row.rule, trigger, playedCardType: undefined, targetKey: row.rule.targetKey && crypto.randomUUID() } })
+              else if (hasEffectRule(row)) update({ ...row, rule: { ...row.rule, trigger, activeZone: undefined,
+                target: row.rule.type === EFFECT.BUFF && row.rule.target === EFFECT_TARGET.SELF_CARD ? EFFECT_TARGET.SELF : row.rule.target,
+                playedCardType: undefined, targetKey: row.rule.targetKey && crypto.randomUUID() } })
               else update({ id: row.id, kind: ABILITY_KIND.CONTINUOUS, rule: newRule(EFFECT.DAMAGE, trigger) })
             }} />}
           {hasEffectRule(row) && <TriggeredFields heroPower={heroPower} row={row} rows={rows} index={index} cardType={cardType}
@@ -193,14 +195,24 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
         options={availableTriggers(cardType).filter(trigger => !isBoardEvent(trigger))} text={text}
         onChange={trigger => changeRule((!spec || availableTargets(spec.targets, trigger, cardType).includes(rule.target ?? spec.targets[0]))
           ? { trigger } : { trigger, target: spec.targets[0], targetKey: spec.targets[0]?.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
+      {!heroPower && rule.trigger === TRIGGER.FRIENDLY_UNIT_DEATH && <SelectField label={labels.activeZone}
+        value={rule.activeZone ?? CARD_ZONE.BOARD} options={[CARD_ZONE.BOARD, CARD_ZONE.HAND]} names={labels.zones}
+        onChange={value => {
+          const hand = value === CARD_ZONE.HAND
+          const selfBuff = rule.type === EFFECT.BUFF && (rule.target === EFFECT_TARGET.SELF || rule.target === EFFECT_TARGET.SELF_CARD)
+
+          changeRule({ activeZone: hand ? CARD_ZONE.HAND : CARD_ZONE.BOARD,
+            ...(selfBuff && { target: hand ? EFFECT_TARGET.SELF_CARD : EFFECT_TARGET.SELF, duration: undefined }) })
+        }} />}
       {boardEventFor(rule.trigger) === TRIGGER.FRIENDLY_CARD_PLAYED && <SelectField label={text.workshop.cardType}
         value={rule.trigger === TRIGGER.FRIENDLY_SPELL_PLAYED ? CARD_TYPES.SPELL : rule.playedCardType ?? ''}
         options={['', ...DRAFT_CARD_TYPES]} names={{ ...text.cardFrame.types, '': labels.any }}
         onChange={value => changeRule({ trigger: TRIGGER.FRIENDLY_CARD_PLAYED, playedCardType: DRAFT_CARD_TYPES.find(type => type === value) })} />}
       <SelectField label={labels.effect} value={rule.type} options={Object.keys(specs)} names={labels.names}
-        onChange={type => onChange({ ...newRule(type, rule.trigger), playedCardType: rule.playedCardType, conditions: rule.conditions })} />
-      {!!spec?.targets.length && <SelectField label={labels.target} value={rule.target} options={availableTargets(spec.targets, rule.trigger, cardType)} names={labels.targets}
-        onChange={target => changeRule({ target, optionalTarget: undefined, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
+        onChange={type => onChange({ ...newRule(type, rule.trigger), activeZone: rule.activeZone, playedCardType: rule.playedCardType, conditions: rule.conditions })} />
+      {!!spec?.targets.length && <SelectField label={labels.target} value={rule.target} options={availableTargets(spec.targets, rule.trigger, cardType, rule)} names={labels.targets}
+        onChange={target => changeRule({ target, optionalTarget: undefined, ...(rule.type === EFFECT.BUFF && isHandBuffTarget(target) && { duration: undefined }),
+          targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
       {rule.targetKey && <label className="workshop-effects__optional">
         <input type="checkbox" checked={rule.optionalTarget ?? false} onChange={event => changeRule({ optionalTarget: event.currentTarget.checked })} />
         {labels.optionalTarget}

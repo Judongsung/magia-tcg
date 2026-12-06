@@ -1,7 +1,7 @@
 import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
-import { CARD_ZONE, COST_OPERATION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS, isHandBuffTarget } from '../../../constants/cards/effects.ts'
 import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectSpecs.ts'
 import { nestedRule, newOption, searchCardReferences, searchCardSelection } from '../../../data/workshop/effects/effectDraft.ts'
 import { useContext } from 'react'
@@ -47,7 +47,8 @@ function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType 
         {!!targets.length && <label>{labels.target}<select value={effect.target} onChange={event => {
           const target = event.currentTarget.value
 
-          patch({ target, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })
+          patch({ target, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined,
+            ...(effect.type === EFFECT.BUFF && isHandBuffTarget(target) && { duration: undefined }) })
         }}>
           {effect.target && !targets.includes(effect.target) && <option value={effect.target}>{labels.targets[effect.target] ?? effect.target}</option>}
           {targets.map(id => <option key={id} value={id}>{labels.targets[id]}</option>)}</select></label>}
@@ -99,6 +100,8 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
       }))}
     {params.includes(RULE_PARAM.STATUS) && select(labels.status, rule.status, WORKSHOP_STATUSES, keywordName, status => onChange({ status }))}
     {params.includes(RULE_PARAM.TAG) && select(labels.params.tag, rule.tag, Object.values(COMBAT_TAGS), keywordName, tag => onChange({ tag }))}
+    {params.includes(RULE_PARAM.REACTION_TRIGGER) && select(labels.params[RULE_PARAM.REACTION_TRIGGER], rule.reactionTrigger,
+      TURN_REACTION_TRIGGERS, id => labels.triggers[id], id => onChange({ reactionTrigger: TURN_REACTION_TRIGGERS.find(trigger => trigger === id) }))}
     {params.includes(RULE_PARAM.SECONDARY) && select(labels.params.secondaryTarget, rule.secondaryTarget, availableTargets(SECONDARY_TARGETS, trigger, cardType).filter(id => specs[EFFECT.BUFF].targets.includes(id)), id => labels.targets[id],
       secondaryTarget => onChange({ secondaryTarget, secondaryTargetKey: secondaryTarget.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined }))}
     {spec.numbers.filter(field => !(rule.amountPerFriendlyUnit && field === EFFECT_FIELD.AMOUNT)).map(field => {
@@ -113,7 +116,7 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
         }} /></label>
     })}
     {rule.effects && <div className="card-workshop__wide workshop-sub-effects">
-      <SubEffects cardType={cardType} trigger={nestedEffectTrigger(rule.type)} specs={specs} effects={rule.effects}
+      <SubEffects cardType={cardType} trigger={nestedEffectTrigger(rule)} specs={specs} effects={rule.effects}
         text={text} branch={false} onChange={effects => onChange({ effects })} />
     </div>}
     {rule.options && <div className="card-workshop__wide workshop-sub-effects">

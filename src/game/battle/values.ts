@@ -42,3 +42,10 @@ export function statusStacks(state: BattleState, owner: PlayerIndex, status: str
 export function buffAmount(state: BattleState, owner: PlayerIndex, value: typeof BATTLE_VALUE.BUFF_ATTACK | typeof BATTLE_VALUE.BUFF_HEALTH, amount: number) {
   return amount > 0 ? Math.max(0, amount + valueAdjustment(state, owner, value)) : amount
 }
+
+export function statBuffGain(state: BattleState, owner: PlayerIndex, attack: number, health: number) {
+  return {
+    attack: buffAmount(state, owner, BATTLE_VALUE.BUFF_ATTACK, attack),
+    health: buffAmount(state, owner, BATTLE_VALUE.BUFF_HEALTH, health),
+  }
+}

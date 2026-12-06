@@ -1,17 +1,17 @@
 import { findHero } from '../../data/heroes/index.ts'
-import { heroPowerInstanceId } from './players.ts'
+import { heroPowerInstanceId, opponent } from './players.ts'
 import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import { BATTLE_HOOK, BOARD_EVENTS, boardEventFor } from '../../constants/battle/hooks.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { CARD_ZONE, TRIGGER } from '../../constants/cards/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
+import type { CardEffect } from '../cards/definition.ts'
 import { conditionsMet } from './resolution/conditions.ts'
 import { queueTrigger } from './resolution/events.ts'
-import type { BattleCard, BattleState, BattleUnit, PlayerIndex } from './types.ts'
+import type { BattleCard, BattleState, BattleUnit, PlayerIndex, TriggerStep } from './types.ts'
 
 type Timing = typeof BATTLE_HOOK[keyof typeof BATTLE_HOOK]
-type BoardEvent = typeof BOARD_EVENTS[number]
 interface Registration {
   owner: PlayerIndex
   slot: number
@@ -29,7 +29,7 @@ function register(hooks: BattleHooks, owner: PlayerIndex, slot: number, entry: B
   if (card.type === CARD_TYPES.UNIT) {
     if (card.deathReplacement === CARD_ZONE.EXILE) timings.push(BATTLE_HOOK.DEATH_DESTINATION)
     for (const event of BOARD_EVENTS) {
-      if (card.effects.some(effect => boardEventFor(effect.trigger) === event)) timings.push(event)
+      if (card.effects.some(effect => effect.activeZone !== CARD_ZONE.HAND && boardEventFor(effect.trigger) === event)) timings.push(event)
     }
   }
   subscribe(hooks, owner, slot, entry, timings)
@@ -173,9 +173,7 @@ export function publishCardPlayed(state: BattleState, owner: PlayerIndex, played
   const context = { eventSourceId: played.instanceId }
   const trigger = BATTLE_HOOK.CARD_PLAYED
 
-  for (const reaction of state.players[owner].turnCardReactions ?? []) {
-    state.events.push({ ...reaction, context: { ...reaction.context, ...context } })
-  }
+  state.events.push(...turnReactions(state, owner, trigger, context))
   for (const { owner: side, source, slot } of hooksFor(state)[trigger] ?? []) {
     if (side !== owner || source.instanceId === played.instanceId) continue
 
@@ -196,7 +194,51 @@ export function publishCardPlayed(state: BattleState, owner: PlayerIndex, played
   }
 }
 
-export function publishBoardEvent(state: BattleState, owner: PlayerIndex, event: Exclude<BoardEvent, typeof BATTLE_HOOK.CARD_PLAYED>) {
+function turnReactions(state: BattleState, owner: PlayerIndex, trigger: TriggerStep['trigger'], context: TriggerStep['context']) {
+  return (state.players[owner].turnReactions ?? []).filter(reaction => reaction.trigger === trigger)
+    .map(reaction => ({ ...reaction, context: { ...reaction.context, ...context } }))
+}
+
+export function friendlyDeathReactions(state: BattleState, deaths: readonly { owner: PlayerIndex; unit: BattleUnit }[]) {
+  const reactions: TriggerStep[] = []
+  const trigger = TRIGGER.FRIENDLY_UNIT_DEATH
+
+  for (const owner of [state.active, opponent(state.active)]) {
+    const fallen = deaths.filter(death => death.owner === owner)
+
+    if (!fallen.length) continue
+
+    const player = state.players[owner]
+    const subscribers = hooksFor(state)[trigger] ?? []
+
+    function collect(source: BattleCard, rules: readonly CardEffect[], zone: typeof CARD_ZONE.HAND | typeof CARD_ZONE.BOARD) {
+      const effects = rules.filter(rule => rule.trigger === trigger && (rule.activeZone ?? CARD_ZONE.BOARD) === zone)
+        .map(({ trigger: _trigger, ...effect }) => effect)
+
+      if (!effects.length) return
+
+      for (const { unit } of fallen) {
+        reactions.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger, effects, context: { eventSourceId: unit.instanceId } })
+      }
+    }
+
+    for (const entry of player.hand) collect(entry, cardsById.get(entry.cardId)!.effects, CARD_ZONE.HAND)
+    for (const sub of subscribers) {
+      if (sub.owner !== owner) continue
+      if (sub.slot === HERO_SLOT) collect(sub.source, heroPassive(sub.source.cardId)!.effects, CARD_ZONE.BOARD)
+      else if ((player.board[sub.slot]?.health ?? 0) > 0) collect(sub.source, cardsById.get(sub.source.cardId)!.effects, CARD_ZONE.BOARD)
+    }
+    if (player.turnReactions?.some(reaction => reaction.trigger === trigger)) {
+      const handAtEvent = player.hand.map(entry => entry.instanceId)
+
+      for (const { unit } of fallen) reactions.push(...turnReactions(state, owner, trigger, { handAtEvent, eventSourceId: unit.instanceId }))
+    }
+  }
+
+  return reactions
+}
+
+export function publishBoardEvent(state: BattleState, owner: PlayerIndex, event: typeof TRIGGER.TURN_START | typeof TRIGGER.TURN_END) {
   for (const sub of hooksFor(state)[event] ?? []) {
     if (sub.owner !== owner) continue
 

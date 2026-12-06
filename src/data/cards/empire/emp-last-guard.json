@@ -1,0 +1,19 @@
+{
+  "id": "emp-last-guard",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 5,
+  "attack": 2,
+  "health": 4,
+  "tags": ["taunt", "empire"],
+  "effects": [
+    {
+      "trigger": "onFriendlyUnitDeath",
+      "activeZone": "hand",
+      "type": "buff",
+      "target": "selfCard",
+      "attack": 1,
+      "health": 1
+    }
+  ]
+}

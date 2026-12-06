@@ -43,7 +43,7 @@ import { CardFace, UnidentifiedFace, FieldRow, HeroBanner, FieldResources } from
 import { ZoneButtons, ZoneDialog, type ZoneSelection } from './panels/BattleZones.tsx'
 import './battle-screen.css'
 
-type BattleHoverTarget = (CardHoverTarget & { concealedCost?: never }) | { anchor: HTMLElement; concealedCost: number }
+type BattleHoverTarget = (CardHoverTarget & { owner: PlayerIndex; concealedCost?: never; handInstanceId?: number }) | { anchor: HTMLElement; concealedCost: number }
 
 export function BattleScreen({ decks, createInitial, text, onBack, training, heading, subtitle, headerContent, historyContext, resultNotice, onResult, onFinish, hiddenHealthOwner }: {
   decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
@@ -67,6 +67,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
   const historySaved = useRef(false)
   const [historySaveFailed, setHistorySaveFailed] = useState(false)
   const [hover, setHover] = useState<BattleHoverTarget | null>(null)
+  const hoveredHandCard = hover?.concealedCost === undefined && hover?.handInstanceId !== undefined
+    ? state.players[hover.owner].hand.find(entry => entry.instanceId === hover.handInstanceId) : undefined
   const dismissHover = useCallback(() => setHover(null), [])
   const { actions, selection, pendingSummon, isPlacement, choiceAction, decision, directOption, menuOptions, activeCard,
     heroAttack, powers, allyHero, enemyHero, drag, commit, act, selectHand, selectPower, pickSlot, slotActions, pickEffect,
@@ -134,7 +136,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
     const card = cardsById.get(entry.cardId)!
     const unit = state.players[owner].board.find(unit => unit?.instanceId === entry.instanceId)
 
-    setHover({ card, anchor, activeTags, owner, stats: unit ?? undefined, currentCost })
+    setHover({ card, anchor, activeTags, owner, stats: unit ?? undefined, currentCost,
+      handInstanceId: currentCost !== undefined ? entry.instanceId : undefined })
   }
 
   function reset() {
@@ -193,7 +196,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
           aria-disabled={!options.length && !effect} data-selected={selection?.kind === BATTLE_SELECTION.HAND && selection.id === entry.instanceId}
           onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(owner, entry, event.currentTarget, undefined, cost) }}
           onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (options.length) selectHand(entry.instanceId) }}>
-          <CardFace entry={entry} text={text} expected={expectedUnitStats(state, owner, card)} cost={cost}
+          <CardFace entry={entry} text={text} expected={expectedUnitStats(state, owner, card, entry)} cost={cost}
             hideHealth={hiddenHealthOwner === owner} />
         </button>
       })}</div>
@@ -296,7 +299,8 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
     {confirmingLeave && <BattleLeaveDialog labels={labels} onLeave={onBack} onCancel={() => setConfirmingLeave(false)} />}
     {hover && !busy && !drag.dragging && (hover.concealedCost === undefined
-      ? <CardHoverPreview {...hover} text={text} onDismiss={dismissHover} />
+      ? <CardHoverPreview {...hover} text={text} onDismiss={dismissHover}
+        stats={hoveredHandCard ? expectedUnitStats(state, hover.owner, hover.card, hoveredHandCard) : hover.stats} />
       : <CardHoverPopup anchor={hover.anchor} onDismiss={dismissHover} keywords={[unidentified]}>
         <CardFrame concealedCost={hover.concealedCost} text={text} copy={{
           name: unidentified.name,

@@ -100,7 +100,7 @@ const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
   },
   [TURN_STEP.END](state, owner) {
     for (const side of state.players) {
-      delete side.turnCardReactions
+      delete side.turnReactions
       for (const unit of side.board) tickStatus(unit?.statuses, STATUS.COOLING)
     }
     beginTurn(state, opponent(owner))

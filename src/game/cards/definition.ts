@@ -1,7 +1,7 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { STAT } from '../../constants/battle/stats.ts'
 import type { BATTLE_END_REASON } from '../../constants/battle/rules.ts'
-import type { EFFECT_SIDE, FORMATION_TARGET } from '../../constants/cards/effects.ts'
+import type { CARD_ZONE, EFFECT_SIDE, FORMATION_TARGET, TURN_REACTION_TRIGGERS } from '../../constants/cards/effects.ts'
 
 import type { ValueModifier } from './valueModifier.ts'
 
@@ -50,10 +50,18 @@ export interface SummonTransform {
   suppressIntrinsicAuras?: boolean
 }
 
-export function baseUnitStats(card: CardDefinition, transform?: SummonTransform) {
+export interface StatBonus {
+  attack: number
+  health: number
+}
+
+export function baseUnitStats(card: CardDefinition, transform?: SummonTransform, bonus?: StatBonus) {
   if (card.attack === undefined || card.health === undefined) throw new Error(`Missing unit stats for ${card.id}`)
 
-  return { attack: transform?.baseAttack ?? card.attack, health: transform?.baseHealth ?? card.health }
+  return {
+    attack: transform?.baseAttack ?? Math.max(0, card.attack + (bonus?.attack ?? 0)),
+    health: transform?.baseHealth ?? Math.max(1, card.health + (bonus?.health ?? 0)),
+  }
 }
 
 export interface CardEffectOption extends CardRule {
@@ -65,9 +73,11 @@ export interface CardEffectOption extends CardRule {
 
 export interface CardEffect extends CardRule {
   effects?: CardEffect[]
+  reactionTrigger?: (typeof TURN_REACTION_TRIGGERS)[number]
   type: string
   playedCardType?: CardDefinition['type']
   trigger?: string
+  activeZone?: typeof CARD_ZONE.HAND | typeof CARD_ZONE.BOARD
   amount?: number
   operation?: CostModifier['operation']
   modifier?: ValueModifier

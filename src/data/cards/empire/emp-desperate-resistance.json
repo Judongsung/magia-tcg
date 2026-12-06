@@ -1,0 +1,17 @@
+{
+  "id": "emp-desperate-resistance",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 5,
+  "tags": ["empire"],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "reactThisTurn",
+      "reactionTrigger": "onFriendlyUnitDeath",
+      "effects": [
+        { "type": "buff", "target": "allFriendlyHandUnits", "attack": 1, "health": 1 }
+      ]
+    }
+  ]
+}

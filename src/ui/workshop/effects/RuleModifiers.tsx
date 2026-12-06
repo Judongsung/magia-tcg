@@ -1,5 +1,5 @@
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { EFFECT } from '../../../constants/cards/effects.ts'
+import { EFFECT, isHandBuffTarget } from '../../../constants/cards/effects.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { CARD_DRAFT_LIMITS, MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
 import { EFFECT_MODIFIERS } from '../../../data/workshop/effects/modifiers.ts'
@@ -35,7 +35,7 @@ export function RuleModifiers({ rule, text, onChange }: {
         <input type="number" min={1} max={MAX_EFFECT_CARD_COUNT} value={rule.amount ?? 1}
           onChange={event => onChange({ amount: Math.min(MAX_EFFECT_CARD_COUNT, Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1)) })} />
       </label>}
-      {(rule.type === EFFECT.APPLY_STATUS || rule.type === EFFECT.BUFF) && <label>{labels.params.duration}<input type="number" min={1} value={rule.duration ?? ''}
+      {(rule.type === EFFECT.APPLY_STATUS || (rule.type === EFFECT.BUFF && !isHandBuffTarget(rule.target))) && <label>{labels.params.duration}<input type="number" min={1} value={rule.duration ?? ''}
         placeholder={labels.defaultValue} onChange={event => onChange({ duration: event.currentTarget.value ? Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1) : undefined })} /></label>}
       {spec?.filter && <>
         <label>{labels.params.filterType}<select value={rule.filter?.type ?? ''} onChange={event => filter({ type: event.currentTarget.value || undefined })}>

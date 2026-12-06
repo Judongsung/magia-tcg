@@ -2,7 +2,7 @@ import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, TURN_REACTION_TRIGGERS, isHandBuffTarget } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import { validValueModifier } from '../../../game/cards/valueModifier.ts'
 import { cardsById } from '../../cards/index.ts'
@@ -49,7 +49,7 @@ function validTargets(rule: CardEffect, cardType: CardDefinition['type'], trigge
   const usesBranchTarget = branchTarget && rule.target === EFFECT_TARGET.BRANCH_TARGET
 
   if (targets.length) {
-    if (!usesBranchTarget && !availableTargets(targets, trigger, cardType).includes(rule.target ?? '')) return false
+    if (!usesBranchTarget && !availableTargets(targets, trigger, cardType, rule).includes(rule.target ?? '')) return false
   } else if (rule.target !== undefined) return false
 
   if (rule.target?.startsWith(TARGET_PREFIX.CHOSEN) && typeof rule.targetKey !== 'string') return false
@@ -67,7 +67,7 @@ function validNestedEffects(rule: CardEffect, references: CardReferences, cardTy
   }
 
   if (params.includes(RULE_PARAM.EFFECTS)) {
-    if (!validChildren(rule.effects, nestedEffectTrigger(rule.type))) return false
+    if (!validChildren(rule.effects, nestedEffectTrigger(rule))) return false
   } else if (rule.effects !== undefined) return false
 
   if (params.includes(RULE_PARAM.OPTIONS)) {
@@ -93,6 +93,9 @@ function validRule(rule: CardEffect, references: CardReferences, cardType: CardD
   const known = (id?: string) => typeof id === 'string' && Boolean(id) && (!references || references.has(id))
 
   return (rule.type === EFFECT.ADD_VALUE_MODIFIER ? validValueModifier(rule.modifier) : rule.modifier === undefined)
+    && (rule.activeZone === undefined || rule.trigger === TRIGGER.FRIENDLY_UNIT_DEATH && (rule.activeZone === CARD_ZONE.HAND || rule.activeZone === CARD_ZONE.BOARD))
+    && !(rule.type === EFFECT.BUFF && isHandBuffTarget(rule.target) && rule.duration != null)
+    && (rule.type === EFFECT.REACT_THIS_TURN ? TURN_REACTION_TRIGGERS.some(trigger => trigger === rule.reactionTrigger) : rule.reactionTrigger === undefined)
     && (rule.type !== EFFECT.BUFF || rule.duration == null || Number.isSafeInteger(rule.duration) && rule.duration > 0)
     && (rule.playedCardType === undefined || rule.trigger === TRIGGER.FRIENDLY_CARD_PLAYED && Object.values(CARD_TYPES).includes(rule.playedCardType))
     && validConditions(rule.conditions, references)

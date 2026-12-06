@@ -56,6 +56,7 @@ export interface GameText {
   }
   workshopEffects: {
     activationCondition: string; alwaysActive: string; playedTypeCondition: string
+    activeZone: string; whileInHand: string
     stat: string; compare: string; atLeast: string; below: string; withinRange: string; outsideRange: string
     addAbility: string; kinds: Record<string, string>; unitOnly: string; amount: string
     values: Record<string, string>
