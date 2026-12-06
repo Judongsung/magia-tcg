@@ -29,7 +29,8 @@ const CARD_TARGETS = new Set<string>([EFFECT_TARGET.GRAVEYARD_UNIT, EFFECT_TARGE
 export function offeredCardId(option: CardEffectOption) {
   const reward = option.effects[0]
 
-  if (option.effects.length === 1 && reward.type === EFFECT.CREATE_CARD && reward.zone === CARD_ZONE.HAND) return reward.cardId
+  if (option.effects.length === 1 && reward.zone === CARD_ZONE.HAND
+    && (reward.type === EFFECT.CREATE_CARD || reward.type === EFFECT.CREATE_ADJUSTED_CARD)) return reward.cardId
 }
 
 type ChoiceValue = EffectSelections[string]

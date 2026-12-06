@@ -7,7 +7,7 @@ import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
-import { CARD_ZONE, COST_OPERATION, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -22,6 +22,7 @@ const EXTEND_POISON_TEMPLATE = 'extendPoison'
 const TIMED_BUFF_TEMPLATE = 'timedBuff'
 const CARD_COST_REDUCTION_TEMPLATE = 'cardCostReduction'
 const CARD_COST_INCREASE_TEMPLATE = 'cardCostIncrease'
+const ADJUSTED_SOURCE_COPY_TEMPLATE = 'createAdjustedSourceCopy'
 const ALTERNATIVES = new Intl.ListFormat(BASE_LOCALE, { type: 'disjunction' })
 
 function modifierTokens(modifier: ValueModifier, text: GameText) {
@@ -42,6 +43,9 @@ export function conditionTemplate(condition: DraftCondition, text: GameText) {
 export function effectTemplate(row: DraftEffect, text: GameText) {
   const { rule } = row
   if (rule.type === EFFECT.BUFF && rule.duration != null) return row.template ?? text.workshopEffects.templates[TIMED_BUFF_TEMPLATE]
+  if (rule.type === EFFECT.CREATE_ADJUSTED_CARD && rule.cardSource === CREATED_CARD_SOURCE.SELF) {
+    return row.template ?? text.workshopEffects.templates[ADJUSTED_SOURCE_COPY_TEMPLATE]
+  }
   if (rule.type === EFFECT.SET_CARD_COST && rule.operation === COST_OPERATION.ADD) {
     const template = (rule.amount ?? 0) < 0 ? CARD_COST_REDUCTION_TEMPLATE : CARD_COST_INCREASE_TEMPLATE
 
@@ -227,6 +231,16 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
 
       tokens.card = cards.length ? ALTERNATIVES.format(cards) : labels.anySearchCard
       tokens.fromZones = ALTERNATIVES.format((rule.fromZones ?? []).map(zone => labels.zones[zone] ?? zone))
+    }
+    if (rule.type === EFFECT.CREATE_ADJUSTED_CARD) {
+      tokens[EFFECT_FIELD.AMOUNT] ??= String(rule.amount ?? 1)
+      tokens.createdIncrease = rule.costIncrease
+        ? labels.params.createdIncreaseText.replace(OPTION_NUMBER_PLACEHOLDER, `{${path}.costIncrease}`) : ''
+      tokens.createdDiscount = rule.costReduction
+        ? labels.params.createdDiscountText.replace(OPTION_NUMBER_PLACEHOLDER, `{${path}.costReduction}`) : ''
+      tokens.createdFloor = rule.minimumCost
+        ? labels.params.createdFloorText.replace(OPTION_NUMBER_PLACEHOLDER, `{${path}.minimumCost}`) : ''
+      tokens.createdShuffle = rule.zone === CARD_ZONE.DECK && rule.shuffle ? labels.params.createdShuffleText : ''
     }
 
     const { expanded, preview } = renderDescription(effectTemplate(row, text), tokens, source => render(source, row.id, ids), text)

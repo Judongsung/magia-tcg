@@ -1,7 +1,7 @@
 import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
-import { CARD_ZONE, COST_OPERATION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS, isHandBuffTarget } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS, isHandBuffTarget } from '../../../constants/cards/effects.ts'
 import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectSpecs.ts'
 import { nestedRule, newOption, searchCardReferences, searchCardSelection } from '../../../data/workshop/effects/effectDraft.ts'
 import { useContext } from 'react'
@@ -67,6 +67,8 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
   const params = spec?.params ?? []
   const cards = useContext(WorkshopCardReferences)
   const search = rule.type === EFFECT.SEARCH_CARD
+  const cardSource = params.includes(RULE_PARAM.CARD_SOURCE)
+  const copiesSource = cardSource && rule.cardSource === CREATED_CARD_SOURCE.SELF
   const cardName = (id: string) => text.cards[id]?.name ?? id
   const zoneName = (id: string) => labels.zones[id]
   const keywordName = (id: string) => text.keywords[id]?.name ?? text.cardFrame.tags[id] ?? id
@@ -81,7 +83,14 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
 
   return <>
     {rule.modifier && <ValueModifierFields modifier={rule.modifier} text={text} onChange={modifier => onChange({ modifier })} />}
-    {spec.referencesCard && !search && <label>{labels.card}<select value={rule.cardId ?? ''} onChange={event => onChange({ cardId: event.currentTarget.value || undefined })}>
+    {cardSource && cardType !== undefined && select(labels.params.cardSource, rule.cardSource, Object.values(CREATED_CARD_SOURCE),
+      id => labels.params[id], id => {
+        const self = id === CREATED_CARD_SOURCE.SELF
+
+        onChange({ cardSource: self ? CREATED_CARD_SOURCE.SELF : CREATED_CARD_SOURCE.SPECIFIED,
+          cardId: self ? undefined : cards[0]?.id })
+      })}
+    {spec.referencesCard && !search && !copiesSource && <label>{labels.card}<select value={rule.cardId ?? ''} onChange={event => onChange({ cardId: event.currentTarget.value || undefined })}>
       {referenceCards(rule.type, cards).map(card => <option key={card.id} value={card.id}>{cardName(card.id)}</option>)}
     </select></label>}
     {search && <RuleCardList label={labels.searchCards} ids={searchCardReferences(rule)} availableIds={cards.map(card => card.id)}

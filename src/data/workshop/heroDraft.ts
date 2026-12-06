@@ -1,8 +1,8 @@
 import { createDraftLibrary } from './draftLibrary.ts'
-import { migrateManaEffects } from './effects/migrateManaEffects.ts'
+import { migrateWorkshopEffects } from './effects/migrateWorkshopEffects.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { CARD_ZONE, EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
+import { CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
 import { FACTION, FACTION_ORDER } from '../../constants/factions.ts'
 import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 import { ABILITY_KIND, CONTINUOUS_EFFECT } from '../../constants/workshop.ts'
@@ -40,7 +40,8 @@ export function createHeroDraft(): HeroDraft {
 }
 
 function validHeroRule(rule: CardEffect): boolean {
-  if (rule.activeZone === CARD_ZONE.HAND || !Object.hasOwn(HERO_EFFECT_SPECS, rule.type)) return false
+  if (rule.activeZone === CARD_ZONE.HAND || rule.cardSource === CREATED_CARD_SOURCE.SELF
+    || !Object.hasOwn(HERO_EFFECT_SPECS, rule.type)) return false
 
   const spec = HERO_EFFECT_SPECS[rule.type]
 
@@ -68,7 +69,7 @@ export function validHero(value: unknown): value is HeroDraft {
 }
 
 export function parseWorkshopHero(value: unknown): HeroDraft {
-  const hero = migrateManaEffects(value)
+  const hero = migrateWorkshopEffects(value)
 
   if (!validHero(hero)) throw new Error('Invalid workshop hero')
 

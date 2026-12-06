@@ -11,7 +11,8 @@
   "effects": [
     {
       "trigger": "onProjectComplete",
-      "type": "createCard",
+      "type": "createAdjustedCard",
+      "cardSource": "specified",
       "cardId": "association-field-order",
       "zone": "hand",
       "side": "friendly",

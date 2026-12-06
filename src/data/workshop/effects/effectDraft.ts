@@ -2,7 +2,7 @@ import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
-import { CARD_ZONE, CONDITION, DEFAULT_CONDITION_MINIMUM, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, CONDITION, CREATED_CARD_SOURCE, DEFAULT_CONDITION_MINIMUM, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
 import type { CardCondition, CardEffect } from '../../../game/cards/definition.ts'
 import { newValueModifier } from '../../../game/cards/valueModifier.ts'
 import { officialCards } from '../../cards/index.ts'
@@ -37,6 +37,7 @@ export function newRule(type: string, trigger: string = TRIGGER.PLAY): CardEffec
   const params = spec.params ?? []
 
   if (params.includes(RULE_PARAM.ZONE)) rule.zone = CARD_ZONE.HAND
+  if (params.includes(RULE_PARAM.CARD_SOURCE)) rule.cardSource = CREATED_CARD_SOURCE.SPECIFIED
   if (params.includes(RULE_PARAM.SIDE)) rule.side = EFFECT_SIDE.FRIENDLY
   if (params.includes(RULE_PARAM.STATUS)) rule.status = STATUS.POISON
   if (params.includes(RULE_PARAM.TAG)) rule.tag = COMBAT_TAGS.SHIELD

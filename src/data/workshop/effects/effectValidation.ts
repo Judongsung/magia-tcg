@@ -1,7 +1,7 @@
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { CARD_ZONE, CONDITION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, isHandBuffTarget } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, CONDITION, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, isHandBuffTarget } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import { validEffectTree } from '../../../game/cards/validateEffect.ts'
 import { officialCardsById } from '../../cards/index.ts'
@@ -80,7 +80,8 @@ function validDraftFields(rule: CardEffect, references: CardReferences, cardType
       && rule[field]! <= (spec.maxCount ?? Number.MAX_SAFE_INTEGER))
     && (rule.type !== EFFECT.SEARCH_CARD || rule.amount === undefined
       || (Number.isSafeInteger(rule.amount) && rule.amount >= 1 && rule.amount <= MAX_EFFECT_CARD_COUNT))
-    && (!spec.referencesCard || known(rule.cardId) || (rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined))
+    && (!spec.referencesCard || known(rule.cardId) || rule.cardSource === CREATED_CARD_SOURCE.SELF
+      || (rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined))
     && (rule.type !== EFFECT.SUMMON || !references || references.get(rule.cardId!)?.type === CARD_TYPES.UNIT)
     && (!(params.includes(RULE_PARAM.CARDS) || (rule.type === EFFECT.SEARCH_CARD && rule.cardIds !== undefined))
       || (Array.isArray(rule.cardIds) && rule.cardIds.length > 0 && rule.cardIds.every(id => known(id))))

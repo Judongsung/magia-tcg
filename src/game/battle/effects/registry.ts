@@ -7,6 +7,7 @@ import { scheduleTurnStart } from './scheduleTurnStart.ts'
 import { shuffleBoard } from './shuffleBoard.ts'
 import { chooseOne } from './chooseOne.ts'
 import { createCard } from './createCard.ts'
+import { createAdjustedCard } from './createAdjustedCard.ts'
 import { createRandomCard } from './createRandomCard.ts'
 import { damage } from './damage.ts'
 import { draw } from './draw.ts'
@@ -73,6 +74,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.GAIN_EMPTY_MANA_CRYSTAL]: gainEmptyManaCrystal,
   [EFFECT.CHOOSE_ONE]: chooseOne,
   [EFFECT.CREATE_CARD]: createCard,
+  [EFFECT.CREATE_ADJUSTED_CARD]: createAdjustedCard,
   [EFFECT.CREATE_RANDOM_CARD]: createRandomCard,
   [EFFECT.SEARCH_CARD]: searchCard,
   [EFFECT.REVEAL_ENEMY_HAND]: revealEnemyHand,

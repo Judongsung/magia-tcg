@@ -57,7 +57,7 @@
   },
   "association-general-assembly-project": {
     "name": "정회원 총회 준비",
-    "text": "{projectStart} 후 하수인을 {project.goal}장 사용하면 {onProjectComplete}: 비용이 {effects.createCard.minimumCost}인 현장 진압 명령 {effects.createCard.amount}장을 손에 생성한다.",
+    "text": "{projectStart} 후 하수인을 {project.goal}장 사용하면 {onProjectComplete}: 비용이 {effects.createAdjustedCard.minimumCost}인 현장 진압 명령 {effects.createAdjustedCard.amount}장을 손에 생성한다.",
     "project": {
       "name": "사용한 하수인"
     }

@@ -1,6 +1,6 @@
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
-import { COST_OPERATION, CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TURN_REACTION_TRIGGERS } from '../../constants/cards/effects.ts'
+import { COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TURN_REACTION_TRIGGERS } from '../../constants/cards/effects.ts'
 import { BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones } from './effectSpecs.ts'
 import type { CardEffect } from './definition.ts'
 import { validValueModifier } from './valueModifier.ts'
@@ -34,6 +34,8 @@ const PARAMETER_CHECKS: Partial<Record<RuleParam, (rule: CardEffect) => boolean>
   [RULE_PARAM.TAG]: rule => Object.values(COMBAT_TAGS).some(id => id === rule.tag),
   [RULE_PARAM.SECONDARY]: rule => UNIT_TARGETS.some(id => id === rule.secondaryTarget),
   [RULE_PARAM.ZONE]: rule => CREATION_ZONES.some(zone => zone === rule.zone),
+  [RULE_PARAM.CARD_SOURCE]: rule => rule.cardSource === CREATED_CARD_SOURCE.SPECIFIED
+    || (rule.cardSource === CREATED_CARD_SOURCE.SELF && rule.cardId === undefined),
   [RULE_PARAM.TO]: rule => Object.values(CARD_ZONE).some(zone => zone === rule.to),
   [RULE_PARAM.FROM_ZONES]: validSourceZones,
   [RULE_PARAM.SIDE]: rule => rule.side === undefined || Object.values(EFFECT_SIDE).some(id => id === rule.side),
@@ -45,9 +47,11 @@ function validFields(rule: CardEffect) {
   const spec = EFFECT_SPECS[rule.type]
   const params = spec.params ?? []
   const filteredSearch = rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined
+  const copiesSource = params.includes(RULE_PARAM.CARD_SOURCE) && rule.cardSource === CREATED_CARD_SOURCE.SELF
 
   if (!params.every(param => PARAMETER_CHECKS[param]?.(rule) ?? true)) return false
-  if (spec.referencesCard && !filteredSearch && !identifier(rule.cardId)) return false
+  if (spec.referencesCard && !filteredSearch && !copiesSource && !identifier(rule.cardId)) return false
+  if (rule.cardSource !== undefined && !params.includes(RULE_PARAM.CARD_SOURCE)) return false
   if (rule.cardIds !== undefined && !params.includes(RULE_PARAM.CARDS) && !identifiers(rule.cardIds)) return false
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false

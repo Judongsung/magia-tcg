@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { EFFECT, EFFECT_TARGET, TRIGGER, CARD_ZONE } from '../src/constants/cards/effects.ts'
+import { CREATED_CARD_SOURCE, EFFECT, EFFECT_TARGET, TRIGGER, CARD_ZONE } from '../src/constants/cards/effects.ts'
 import { CARD_TYPES } from '../src/constants/cards/definition.ts'
 import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
 import { createCardDraft, draftCardDefinition } from '../src/data/workshop/cardDraft.ts'
@@ -75,6 +75,17 @@ test('카드 찾기 편집은 지정 카드 목록과 탐색 순서를 보존하
   assert.ok(preview.valid)
   assert.match(preview.copy.text, /무덤 또는 덱.*협회장 지그문트 또는 아라킨 린스테드/)
   assert.equal(validDraftEffects([{ id: 'missing', rule: { ...rule, cardIds: ['missing-card'] } }], draft.type), false)
+})
+
+test('보정한 복사본은 대상 카드 지정 없이 편집할 수 있고 설정한 비용과 섞기를 설명한다', () => {
+  const rule = { ...newRule(EFFECT.CREATE_ADJUSTED_CARD, TRIGGER.ENTER), cardSource: CREATED_CARD_SOURCE.SELF, cardId: undefined,
+    zone: CARD_ZONE.DECK, shuffle: true, costReduction: 1, minimumCost: 1 }
+  const draft = { ...createCardDraft(), abilities: [{ kind: 'triggered', id: 'adjusted-copy', rule }] }
+  const preview = draftPreview(draft, getGameText())
+
+  assert.equal(rule.cardId, undefined)
+  assert.ok(preview.valid)
+  assert.match(preview.copy.text, /생성된 카드의 비용이 1 감소한다\. 최소 비용은 1이다\. 덱을 섞는다\./)
 })
 
 test('제작 카드로 무대 뒤의 대역의 사망 유폐와 같은 시드의 손패 할인 결과를 재현한다', () => {

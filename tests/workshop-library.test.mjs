@@ -26,6 +26,20 @@ test('기존 카드와 영웅의 마나 효과를 중첩 선택지까지 변환�
   }
 })
 
+test('기존 공방의 중첩 카드 생성은 보정이 있는 경우에만 지정 카드 방식으로 변환한다', () => {
+  const plain = { type: 'createCard', cardId: 'emp-recruit', zone: 'hand', amount: 1 }
+  const discounted = { ...plain, costReduction: 1, minimumCost: 1 }
+  const legacy = { type: 'chooseOne', trigger: 'onPlay', choiceId: 'pick', options: [{ id: 'cards', effects: [plain, discounted] }] }
+  const abilities = [{ id: 'generate', kind: 'triggered', rule: legacy }]
+  const card = parseWorkshopCard({ ...createCardDraft(), abilities })
+  const hero = parseWorkshopHero({ ...createHeroDraft(), name: '영웅', powerName: '카드 생성', abilities })
+
+  for (const draft of [card, hero]) {
+    assert.deepEqual(draft.abilities[0].rule.options[0].effects, [plain,
+      { ...discounted, type: 'createAdjustedCard', cardSource: 'specified' }])
+  }
+})
+
 test('제작 카드·영웅의 정상 항목을 불러오고 편집해도 판독 불가 항목이 보존된다', context => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   const entries = new Map()

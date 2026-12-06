@@ -21,7 +21,8 @@ const create: Modifiers = { flags: [FLAG.SHUFFLE], numbers: [NUMBER.DISCOUNT, NU
 const move: Modifiers = { flags: [FLAG.RECOVER, FLAG.REPLACE, FLAG.AUTO_PLACE], numbers: [NUMBER.NEXT_DISCOUNT, NUMBER.NEXT_MIN], filter: true }
 export const EFFECT_MODIFIERS: Record<string, Modifiers> = {
   [EFFECT.DAMAGE]: {},
-  [EFFECT.CREATE_CARD]: create,
+  [EFFECT.CREATE_CARD]: { flags: [FLAG.SHUFFLE] },
+  [EFFECT.CREATE_ADJUSTED_CARD]: { ...create, numbers: [NUMBER.INCREASE, NUMBER.DISCOUNT, NUMBER.MIN_COST] },
   [EFFECT.CREATE_RANDOM_CARD]: { ...create, filter: true },
   [EFFECT.CREATE_CARD_IF_TARGET_SURVIVES]: create,
   [EFFECT.SUMMON]: { flags: [FLAG.BYPASS] },

@@ -23,6 +23,7 @@ export const RULE_PARAM = {
   TO: 'to', FROM_ZONES: 'fromZones', TO_CARD: 'toCardId', CARDS: 'cardIds', STATUS: 'status', TAG: 'tag',
   SECONDARY: 'secondaryTarget', SIDE: 'side', ZONE: 'zone', OPTIONS: 'options', BRANCHES: 'branches',
   COST_OPERATION: 'operation',
+  CARD_SOURCE: 'cardSource',
   REACTION_TRIGGER: 'reactionTrigger',
 } as const
 
@@ -59,6 +60,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.BUFF]: { optionalNumbers: true, targets: [...UNIT_TARGETS, T.HAND_UNITS], numbers: [F.ATTACK, F.HEALTH] },
   [EFFECT.APPLY_STATUS]: { optionalNumbers: true, targets: CHARACTERS, numbers: [F.STACKS], params: [P.STATUS] },
   [EFFECT.CREATE_CARD]: { ...count, referencesCard: true, params: [P.ZONE, P.SIDE] },
+  [EFFECT.CREATE_ADJUSTED_CARD]: { ...count, referencesCard: true, params: [P.ZONE, P.SIDE, P.CARD_SOURCE] },
   [EFFECT.CREATE_RANDOM_CARD]: { ...count, params: [P.ZONE, P.SIDE] },
   [EFFECT.SUMMON]: { ...count, referencesCard: true, params: [P.SIDE] },
   [EFFECT.SEARCH_CARD]: { ...simple, referencesCard: true, params: [P.FROM_ZONES, P.TO] },

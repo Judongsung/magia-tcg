@@ -34,6 +34,7 @@ export const EFFECT = {
   GAIN_EMPTY_MANA_CRYSTAL: 'gainEmptyManaCrystal',
   CHOOSE_ONE: 'chooseOne',
   CREATE_CARD: 'createCard',
+  CREATE_ADJUSTED_CARD: 'createAdjustedCard',
   CREATE_RANDOM_CARD: 'createRandomCard',
   SEARCH_CARD: 'searchCard',
   REVEAL_ENEMY_HAND: 'revealEnemyHand',
@@ -75,6 +76,8 @@ export const CARD_ZONE = {
   EXILE: 'exile',
   BOARD: 'board',
 } as const
+
+export const CREATED_CARD_SOURCE = { SPECIFIED: 'specified', SELF: 'self' } as const
 
 export const TRIGGER = {
   PLAY: 'onPlay',
