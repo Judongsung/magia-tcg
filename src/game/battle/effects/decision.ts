@@ -4,7 +4,7 @@ import { automaticSelection, usesAutomaticChoices } from '../resolution/autoChoi
 import type { EffectContext } from './types.ts'
 import { choiceOptions } from '../resolution/choicePlan.ts'
 
-export function effectDecision(context: EffectContext, key: string, candidates: (string | number)[], continuation = context.effect) {
+export function effectDecision(context: EffectContext, key: string, candidates: (string | number)[], resumeContext = context.context) {
   const { state, owner, source, choices, path, targetIds, secondaryIds } = context
 
   if (!candidates.length) return undefined
@@ -14,8 +14,8 @@ export function effectDecision(context: EffectContext, key: string, candidates: 
 
   if (usesAutomaticChoices(state, owner)) return automaticSelection(state, options)[key]
 
-  state.pendingChoice = { owner, options, step: { kind: RESOLUTION_STEP.EFFECT, owner, source, effect: continuation,
-    trigger: TRIGGER.PLAY, path, choices, targetIds, secondaryIds, context: context.context } }
+  state.pendingChoice = { owner, options, step: { kind: RESOLUTION_STEP.EFFECT, owner, source, effect: context.effect,
+    trigger: TRIGGER.PLAY, path, choices, targetIds, secondaryIds, context: resumeContext } }
 
   return undefined
 }

@@ -7,7 +7,7 @@ import type { EffectHandler } from './types.ts'
 
 export const engineerHeartCodeCycle: EffectHandler = {
   apply(context) {
-    const { state, owner, source, effect } = context
+    const { state, owner, source } = context
     const player = state.players[owner]
     const slot = designatedSlot(state, owner, HEART.CODE)
 
@@ -16,10 +16,10 @@ export const engineerHeartCodeCycle: EffectHandler = {
     const formation = player.board.filter((unit, index) => unit && (index === slot || inFormation(state, owner, unit)))
 
     if (formation.length < MECHANICS.CODE_FORMATION) return
-    if (!effect.drawn) drawCards(state, owner, MECHANICS.CODE_DRAW)
+    if (!context.context?.cardsDrawn) drawCards(state, owner, MECHANICS.CODE_DRAW)
     if (state.result) return
 
-    const picked = effectDecision(context, context.path + CHOICE_SUFFIX.DISCARD, player.hand.map(card => card.instanceId), { ...effect, drawn: true })
+    const picked = effectDecision(context, context.path + CHOICE_SUFFIX.DISCARD, player.hand.map(card => card.instanceId), { ...context.context, cardsDrawn: true })
 
     if (picked === undefined) return
 

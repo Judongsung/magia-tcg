@@ -663,6 +663,21 @@ test('임시 유폐는 상대의 다음 복귀 시점까지 기다린 뒤 원래
   assert.ok(legalBattleActions(returned, 1).some(action => action.attackerId === unit.instanceId))
 })
 
+test('코드의 2장 드로우는 버릴 카드 선택 후 재개해도 한 번만 적용된다', () => {
+  const state = scenario('emp-recruit')
+  const player = state.players[0]
+  for (const [slot, name] of [[1, 'spark'], [2, 'anchor'], [4, 'code']]) {
+    placeUnit(state, 0, slot, { cardId: 'principia-engineer-heart-' + name, instanceId: state.nextInstanceId++ })
+  }
+  const before = player.deck.length
+  const pending = applyBattleAction(state, 0, { type: 'end-turn' })
+  assert.equal(pending.players[0].deck.length, before - 2)
+  assert.equal(pending.pendingChoice.step.context.cardsDrawn, true)
+  const next = applyBattleAction(structuredClone(pending), 0, legalBattleActions(pending, 0)[0])
+  assert.equal(next.players[0].deck.length, before - 2)
+  assert.equal(next.players[0].hand.length, player.hand.length + 1)
+})
+
 test('모여라 엔지니어 하트는 서로 다른 지정 칸을 채우고 선택 종료 후 일괄 등장한다', () => {
   const state = scenario('principia-engineer-heart-reunion')
   const player = state.players[0]
@@ -676,6 +691,7 @@ test('모여라 엔지니어 하트는 서로 다른 지정 칸을 채우고 선
   const stop = choices.find(action => Object.values(action.choices).includes('stop'))
 
   assert.ok(stop)
+  assert.deepEqual(first.pendingChoice.step.context.placedSlots, [1])
   assert.equal(first.players[0].board[1].cardId, cards[0])
   assert.equal(first.players[0].board[1].attacked, true)
 
@@ -685,6 +701,27 @@ test('모여라 엔지니어 하트는 서로 다른 지정 칸을 채우고 선
   assert.equal(stopped.players[0].board.filter(Boolean).length, 1)
   assert.equal(completed.players[0].board[2].cardId, cards[1])
   assert.equal(completed.pendingChoice, null)
+})
+
+test('부활 선택 순서와 관계없이 선택을 마친 후 지정 칸 순서로 등장 효과를 처리한다', t => {
+  const state = scenario('principia-engineer-heart-reunion')
+  const definitions = ['anchor', 'spark'].map(name => ({
+    ...cardsById.get('principia-engineer-heart-' + name), id: 'test-reunion-' + name,
+    effects: [{ type: 'draw', trigger: 'onEnter', amount: 1 }],
+  }))
+  t.after(registerBattleCards(definitions))
+  const pile = definitions.map(card => ({ cardId: card.id, instanceId: state.nextInstanceId++ }))
+  state.players[0].graveyard.push(...pile)
+  let current = play(state)
+  const drawCount = current.players[0].deck.length
+
+  for (const entry of pile) {
+    assert.equal(current.players[0].deck.length, drawCount)
+    const pick = legalBattleActions(current, 0).find(action => Object.values(action.choices).includes(entry.instanceId))
+    current = applyBattleAction(structuredClone(current), 0, pick)
+  }
+  assert.deepEqual(current.history.filter(event => event.kind === 'draw').slice(-2).map(event => event.source.id),
+    [...definitions].reverse().map(card => card.id))
 })
 
 test('진화한 요괴는 같은 ID로 손에 돌아오며 비용을 지불할 수 있으면 강제로 출전한다', () => {

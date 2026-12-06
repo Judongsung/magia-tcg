@@ -20,6 +20,8 @@ export interface TriggerContext {
   branchTarget?: number | string
   searchedCardIds?: number[]
   handAtEvent?: number[]
+  cardsDrawn?: true
+  placedSlots?: number[]
 }
 
 export interface TriggerStep {

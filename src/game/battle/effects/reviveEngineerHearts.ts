@@ -11,7 +11,7 @@ export const reviveEngineerHearts: EffectHandler = {
   apply(context) {
     const { state, owner, effect } = context
     const player = state.players[owner]
-    const placed = (effect.placed as number[] | undefined) ?? []
+    const placed = context.context?.placedSlots ?? []
     const slots = emptySlots(player)
     const candidates = player.graveyard.filter(card => slots.includes(designatedSlot(state, owner, card.cardId) ?? -1))
 
@@ -32,7 +32,7 @@ export const reviveEngineerHearts: EffectHandler = {
         placeUnit(state, owner, slot, { instanceId: entry.instanceId, cardId: entry.cardId })
         player.board[slot]!.attacked = true
 
-        return { effects: [{ ...effect, placed: [...placed, slot] }], path: context.path }
+        return { effects: [effect], path: context.path, context: { ...context.context, placedSlots: [...placed, slot] } }
       }
     }
     for (const slot of [...placed].sort((a, b) => a - b)) queueTrigger(state, owner, player.board[slot]!, TRIGGER.ENTER)
