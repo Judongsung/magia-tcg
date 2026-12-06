@@ -133,10 +133,16 @@ export function actionAt(group: BattleActionGroup, index: bigint): BattleAction 
   return withChoices(action, choices)
 }
 
-export function nextBattleChoices(group: BattleActionGroup, action: BattleAction, picked: EffectSelections) {
+export function describedBattleChoices(group: BattleActionGroup, action: BattleAction, picked: EffectSelections) {
   const decision = nextChoices(remainingChoices(group.choices, picked))
 
   return { options: decision.options, complete: decision.complete ? withChoices(action, picked) : undefined }
+}
+
+export function nextBattleChoices(group: BattleActionGroup, action: BattleAction, picked: EffectSelections) {
+  const decision = describedBattleChoices(group, action, picked)
+
+  return { options: decision.options.map(([key, value]) => [key, value] as const), complete: decision.complete }
 }
 
 function matchesActionSource(candidate: BattleAction, action: BattleAction) {

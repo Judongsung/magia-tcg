@@ -1,3 +1,4 @@
+import { CHOICE_KIND } from '../../../constants/battle/input.ts'
 import { designatedSlot, inFormation } from '../board/positions.ts'
 import { CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
 import { HEART, MECHANICS } from '../../../constants/battle/mechanics.ts'
@@ -19,7 +20,7 @@ export const engineerHeartCodeCycle: EffectHandler = {
     if (!context.context?.cardsDrawn) drawCards(state, owner, MECHANICS.CODE_DRAW)
     if (state.result) return
 
-    const picked = effectDecision(context, context.path + CHOICE_SUFFIX.DISCARD, player.hand.map(card => card.instanceId), { ...context.context, cardsDrawn: true })
+    const picked = effectDecision(context, context.path + CHOICE_SUFFIX.DISCARD, player.hand.map(card => card.instanceId), CHOICE_KIND.TARGET, { ...context.context, cardsDrawn: true })
 
     if (picked === undefined) return
 

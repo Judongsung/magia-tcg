@@ -6,3 +6,5 @@ export const BATTLE_SELECTION = {
 
 export const DRAG_THRESHOLD_PX = 6
 export const BATTLE_MOTION_MS = 360
+
+export const CHOICE_KIND = { TARGET: 'target', CARD: 'card', COUNT: 'count', OPTION: 'option' } as const

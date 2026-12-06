@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { cardsById, registerBattleCards } from '../src/data/cards/index.ts'
+import { getGameText } from '../src/locales/index.ts'
 import { battleActionGroups } from '../src/game/battle/actions.ts'
 import { battleMotion } from '../src/ui/battle/playback/battleMotion.ts'
-import { nextEffectChoices } from '../src/ui/battle/input/effectChoices.ts'
+import { nextEffectChoices, optionLabel } from '../src/ui/battle/input/effectChoices.ts'
 import { addUnit, scenario } from './scenario.mjs'
 
 function effectChoices(state, type, picked = {}) {
@@ -99,4 +101,30 @@ test('발견과 칼라딘의 보물 선택은 실제 카드 ID를 표시하고 �
       assert.ok(result.players[0].hand.some(card => card.cardId === option.cardId))
     }
   }
+})
+
+test('같은 숫자를 소모 수량과 하수인 ID로 선택해도 입력 방식과 행동 값이 구분된다', t => {
+  const fuel = 'emp-recruit'
+  const spell = { ...cardsById.get('emp-command'), id: 'test-count-target', effects: [{
+    trigger: 'onPlay', type: 'consumeHandFuelForDamage', cardIds: [fuel], baseAmount: 1, perCard: 1,
+    target: 'chosenEnemyUnit', targetKey: 'custom/' + fuel,
+  }] }
+  t.after(registerBattleCards([spell]))
+  const state = scenario(spell.id)
+  state.players[0].hand.push({ cardId: fuel, instanceId: state.nextInstanceId++ })
+  const enemy = addUnit(state, 1, fuel)
+  // Use 1 for both a live target and a legal count; the target key also ends in a real card ID.
+  enemy.instanceId = 1
+  const count = effectChoices(state, 'cast').options.find(option => option.value === 1)
+  assert.equal(count.direct, false)
+  assert.equal(count.fuelId, fuel)
+  assert.ok(optionLabel(count, getGameText()).text.includes(getGameText().cards[fuel].name))
+  const selection = { [count.key]: 1 }
+  const target = effectChoices(state, 'cast', selection).options[0]
+  assert.equal(target.value, 1)
+  assert.equal(target.direct, true)
+  assert.equal(target.fuelId, undefined)
+  const action = effectChoices(state, 'cast', { ...selection, [target.key]: 1 }).complete
+  assert.ok(legalBattleActions(state, 0).some(candidate => JSON.stringify(candidate) === JSON.stringify(action)))
+  assert.equal(applyBattleAction(state, 0, action).players[1].board[0], null)
 })

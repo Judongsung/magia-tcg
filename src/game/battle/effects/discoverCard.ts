@@ -1,3 +1,4 @@
+import { CHOICE_KIND } from '../../../constants/battle/input.ts'
 import { EFFECT, CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { officialCards } from '../../../data/cards/index.ts'
@@ -29,7 +30,7 @@ export const discoverCard: EffectHandler = {
         offers.push(pool.splice(randomIndex(state, pool.length), 1)[0].id)
       }
 
-      picked = effectDecision(context, path, offers)
+      picked = effectDecision(context, path, offers, CHOICE_KIND.CARD)
       if (picked === undefined) return
     }
 

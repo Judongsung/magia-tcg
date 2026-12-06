@@ -1,3 +1,4 @@
+import { CHOICE_KIND } from '../../../constants/battle/input.ts'
 import { designatedSlot } from '../board/positions.ts'
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { TRIGGER, STOP_SELECTION, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
@@ -21,7 +22,7 @@ export const reviveEngineerHearts: EffectHandler = {
 
       if (placed.length) options.push(STOP_SELECTION)
 
-      const picked = effectDecision(context, key, options)
+      const picked = effectDecision(context, key, options, CHOICE_KIND.CARD)
 
       if (picked === undefined) return
       if (picked !== STOP_SELECTION) {

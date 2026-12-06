@@ -1,7 +1,13 @@
+import { CHOICE_KIND } from '../../../constants/battle/input.ts'
 import type { EffectSelections } from '../types.ts'
 
 type ChoiceValue = EffectSelections[string]
-type Choice = readonly [key: string, value: ChoiceValue]
+export interface ChoiceDisplay {
+  kind: typeof CHOICE_KIND[keyof typeof CHOICE_KIND]
+  cardId?: string
+}
+
+type Choice = readonly [key: string, value: ChoiceValue, display?: ChoiceDisplay]
 type Branch = { choice?: Choice; next: ChoicePlan }
 type ChoiceNode = { count: bigint; branches: { choice?: Choice; next: ChoiceNode }[] }
 
@@ -19,11 +25,11 @@ export function joinChoices(branches: Branch[]): ChoicePlan {
   return { count: reachable.reduce((count, branch) => count + branch.next.count, 0n), branches: reachable }
 }
 
-export function choiceOptions(key: string, values: ChoiceValue[]) {
-  return joinChoices(values.map(value => ({ choice: [key, value], next: COMPLETE_CHOICE })))
+export function choiceOptions(key: string, values: ChoiceValue[], describe?: (value: ChoiceValue) => ChoiceDisplay) {
+  return joinChoices(values.map(value => ({ choice: [key, value, describe?.(value)], next: COMPLETE_CHOICE })))
 }
 
-export function selectionAt(plan: ChoicePlan, index: bigint): EffectSelections | undefined {
+export function selectionAt(plan: ChoicePlan, index: bigint, displays?: Map<string, ChoiceDisplay | undefined>): EffectSelections | undefined {
   if (!plan || index < 0n || index >= plan.count) return
 
   const selections: EffectSelections = {}
@@ -35,7 +41,10 @@ export function selectionAt(plan: ChoicePlan, index: bigint): EffectSelections |
         index -= next.count
         continue
       }
-      if (choice) Object.defineProperty(selections, choice[0], { value: choice[1], enumerable: true, configurable: true, writable: true })
+      if (choice) {
+        Object.defineProperty(selections, choice[0], { value: choice[1], enumerable: true, configurable: true, writable: true })
+        displays?.set(choice[0], choice[2])
+      }
       node = next
       break
     }
@@ -133,8 +142,9 @@ export function normalizeSelections(plan: ChoicePlan) {
 
   // Imported effects may assign a mode key twice. Resolve that overwrite in the original action order.
   for (let index = 0n; index < (plan?.count ?? 0n); index++) {
-    const choices = Object.entries(selectionAt(plan, index)!)
-    const next = choices.reduceRight<ChoicePlan>((child, choice) => joinChoices([{ choice, next: child }]), COMPLETE_CHOICE)
+    const displays = new Map<string, ChoiceDisplay | undefined>()
+    const choices = Object.entries(selectionAt(plan, index, displays)!)
+    const next = choices.reduceRight<ChoicePlan>((child, choice) => joinChoices([{ choice: [choice[0], choice[1], displays.get(choice[0])], next: child }]), COMPLETE_CHOICE)
 
     branches.push({ next })
   }
@@ -148,7 +158,7 @@ function withoutSelections(plan: ChoicePlan, excluded: ChoicePlan): ChoicePlan {
   if (!plan.branches.length) return nextChoices(excluded).complete ? null : plan
 
   return joinChoices(plan.branches.map(({ choice, next }) => ({
-    choice, next: withoutSelections(next, choice ? followChoice(excluded, ...choice) : excluded),
+    choice, next: withoutSelections(next, choice ? followChoice(excluded, choice[0], choice[1]) : excluded),
   })))
 }
 

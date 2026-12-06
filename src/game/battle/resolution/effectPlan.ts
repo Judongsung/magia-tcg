@@ -1,3 +1,4 @@
+import { CHOICE_KIND } from '../../../constants/battle/input.ts'
 import { designatedSlot } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
@@ -9,7 +10,7 @@ import { summonCapacity, unitPlacementSlots, usesWholeBoard } from '../board/boa
 import { getEffectHandler } from '../effects/registry.ts'
 import { boardUnit, effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
 import type { BattleState, EffectSelections, PlayerIndex, TriggerContext } from '../types.ts'
-import { COMPLETE_CHOICE, joinChoices, normalizeSelections, omitChoices, type ChoicePlan } from './choicePlan.ts'
+import { COMPLETE_CHOICE, joinChoices, normalizeSelections, omitChoices, type ChoiceDisplay, type ChoicePlan } from './choicePlan.ts'
 
 export function supportsCard(card: CardDefinition): boolean {
   function supported(effect: CardEffect): boolean {
@@ -68,10 +69,10 @@ function selectionStage(reads: Iterable<string>, build: BuildPlan): SelectionSta
   }
 }
 
-function selectValue(key: string, values: ChoiceValue[], picked: EffectSelections, next: SelectionStage): ChoicePlan {
+function selectValue(key: string, values: ChoiceValue[], picked: EffectSelections, next: SelectionStage, display: ChoiceDisplay): ChoicePlan {
   if (Object.hasOwn(picked, key)) return values.includes(picked[key]) ? next.build(picked) : null
 
-  return joinChoices(values.map(value => ({ choice: [key, value], next: next.build({ ...picked, [key]: value }) })))
+  return joinChoices(values.map(value => ({ choice: [key, value, display], next: next.build({ ...picked, [key]: value }) })))
 }
 
 function boardMoveTargets(query: PlanQuery, values: ChoiceValue[], reserveSlot: boolean) {
@@ -136,7 +137,7 @@ function targetStage(query: PlanQuery, effect: CardEffect, path: string, seconda
 
     if (!candidates.length && (optional || unitPlay)) return next.build(picked)
 
-    return selectValue(key, candidates, picked, next)
+    return selectValue(key, candidates, picked, next, { kind: CARD_TARGETS.has(selector) ? CHOICE_KIND.CARD : CHOICE_KIND.TARGET })
   })
 }
 
@@ -144,7 +145,7 @@ function optionStage(query: PlanQuery, effect: CardEffect, path: string, next: S
   const key = effect.choiceId!
   const options = effect.options!
   const branches = options.filter(option => conditionsMet(query.state, query.owner, option.conditions)).map(option => ({
-    id: option.id, stage: effectStages(query, option.effects, undefined, false, path + '/' + option.id, next),
+    id: option.id, cardId: offeredCardId(option), stage: effectStages(query, option.effects, undefined, false, path + '/' + option.id, next),
   }))
   const reads = new Set(branches.flatMap(({ stage }) => [...stage.reads]))
 
@@ -154,7 +155,7 @@ function optionStage(query: PlanQuery, effect: CardEffect, path: string, next: S
   return selectionStage(reads, picked => {
     if (Object.hasOwn(picked, key)) query.overwritesChoice = true
 
-    return joinChoices(branches.map(({ id, stage }) => ({ choice: [key, id], next: stage.build({ ...picked, [key]: id }) })))
+    return joinChoices(branches.map(({ id, cardId, stage }) => ({ choice: [key, id, cardId ? { kind: CHOICE_KIND.CARD, cardId } : { kind: CHOICE_KIND.OPTION }], next: stage.build({ ...picked, [key]: id }) })))
   })
 }
 
@@ -182,7 +183,7 @@ function effectStages(query: PlanQuery, effects: CardEffect[], trigger: string |
       const copies = state.players[owner].hand.filter(entry => entry.cardId === id).length
       const values = Array.from({ length: copies + 1 }, (_, count) => count)
 
-      return selectionStage([key, ...stage.reads], picked => selectValue(key, values, picked, stage))
+      return selectionStage([key, ...stage.reads], picked => selectValue(key, values, picked, stage, { kind: CHOICE_KIND.COUNT, cardId: id }))
     }, primary)
   }, continuation)
 }
@@ -219,7 +220,7 @@ export function planCardPlay(state: BattleState, owner: PlayerIndex, card: CardD
     const key = card.equip.targetKey ?? EQUIPMENT_HOST_KEY
     const hosts = targetCandidates(state, owner, sourceId, card.equip.target, { filter: card.equip.filter })
 
-    first = selectionStage([key, ...effects.reads], picked => selectValue(key, hosts, picked, effects))
+    first = selectionStage([key, ...effects.reads], picked => selectValue(key, hosts, picked, effects, { kind: CHOICE_KIND.TARGET }))
   }
 
   const plans = buildPlan(query, first)

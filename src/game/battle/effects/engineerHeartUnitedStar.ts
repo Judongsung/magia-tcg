@@ -1,3 +1,4 @@
+import { CHOICE_KIND } from '../../../constants/battle/input.ts'
 import { designatedSlot, boardPosition } from '../board/positions.ts'
 import { opponent } from '../players.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
@@ -38,7 +39,7 @@ const SLOT_EFFECTS: Partial<Record<number, SlotEffect>> = {
     const { state, owner, source } = context
     const enemies = state.players[opponent(owner)].board.filter(unit => unit !== null)
 
-    const id = effectDecision(context, context.path + CHOICE_SUFFIX.ENEMY, enemies.map(unit => unit.instanceId))
+    const id = effectDecision(context, context.path + CHOICE_SUFFIX.ENEMY, enemies.map(unit => unit.instanceId), CHOICE_KIND.TARGET)
 
     if (id !== undefined) dealDamage(state, owner, source.instanceId, id, MECHANICS.STAR_DAMAGE)
   },
