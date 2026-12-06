@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import type { BattlePlayer, PlayerIndex } from '../../../game/battle/types.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { DeckCardList } from '../../decks/DeckCardList.tsx'
+import { useBackdropDismiss } from '../../shared/overlays/useBackdropDismiss.ts'
 
 const VISIBLE_ZONES = [CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE] as const
 export type ZoneSelection = { owner: PlayerIndex; zone: typeof VISIBLE_ZONES[number] }
@@ -26,6 +27,7 @@ export function ZoneDialog({ player, selection, text, close }: {
   player: BattlePlayer; selection: ZoneSelection; text: GameText; close: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const { bindings } = useBackdropDismiss()
   const { owner, zone } = selection
   const hidden = owner === 1 && zone === CARD_ZONE.DECK
   const counts = new Map<string, number>()
@@ -36,7 +38,7 @@ export function ZoneDialog({ player, selection, text, close }: {
 
   useEffect(() => { ref.current?.showModal() }, [])
 
-  return <dialog className="arena-dialog" ref={ref} onClose={close} aria-labelledby="arena-zone-title">
+  return <dialog className="arena-dialog" ref={ref} onClose={close} aria-labelledby="arena-zone-title" {...bindings}>
     <header><div><small>{owner === 0 ? text.battle.player : text.battle.opponent}</small>
       <h2 id="arena-zone-title">{text.battle[zone]} <span>{player[zone].length}</span></h2></div>
       <button type="button" className="arena-icon-button" onClick={() => ref.current?.close()} aria-label={text.battle.close}>×</button></header>
