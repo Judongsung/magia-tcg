@@ -30,6 +30,7 @@ export interface BeamPolicy {
     profile: Strategy, weights: EvaluationWeights) => number
   unlock?: (root: BattleState, owner: PlayerIndex) => (state: BattleState) => number
   preserveCandidateOrder?: boolean
+  tauntReserve?: number
   tauntFinish?: boolean
 }
 

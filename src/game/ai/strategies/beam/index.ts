@@ -2,6 +2,8 @@ import { AI_SETTINGS, BEAM_SETTINGS, type EvaluationWeights } from '../../../../
 import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE } from '../../../../constants/battle/rules.ts'
 import { actionAt, actionGroupSize, actionIndex, battleActionGroups } from '../../../battle/actions.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
+import { hasActiveTaunt } from '../../../battle/board/concealment.ts'
+import { opponent } from '../../../battle/players.ts'
 import { evaluatePosition } from '../../evaluate.ts'
 import { chooseMulligan } from '../../mulligan.ts'
 import { planningPosition } from '../../planning.ts'
@@ -12,11 +14,12 @@ import { LEAF, type Leaf } from './followups.ts'
 import { resolveOpponentChoices } from './opponentChoices.ts'
 import { winningAttackThroughTaunt } from '../../tauntLethal.ts'
 
-type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: Leaf, score: number) => void
+type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: Leaf, score: number, before: BattleState, next: BattleState) => void
 
 export interface BeamStudyMetrics {
   candidatesEvaluated: number
   candidatesClipped: number
+  tauntSkipped: number
 }
 
 interface Branch {
@@ -97,7 +100,11 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
   const finalists: Branch[] = []
   const reserve = policy.reply
     ? Math.min(BEAM_SETTINGS.REPLY_PREVIEWS, Math.floor((budget.limit - budget.used) * BEAM_SETTINGS.REPLY_BUDGET_SHARE)) : 0
-  const ownBudget = reserve ? { limit: budget.limit - reserve, used: budget.used } : budget
+  const canProbeTaunt = Boolean(policy.tauntFinish && attacks.length && (policy.tauntReserve || metrics)
+    && view.players[opponent(owner)].board.some(unit => unit && hasActiveTaunt(unit)
+      && attacks.some(action => action.type === BATTLE_ACTION.ATTACK && action.target === unit.instanceId)))
+  const tauntReserve = canProbeTaunt ? Math.min(policy.tauntReserve ?? 0, Math.max(0, budget.limit - budget.used - reserve - 1)) : 0
+  const ownBudget = reserve || tauntReserve ? { limit: budget.limit - reserve - tauntReserve, used: budget.used } : budget
   let frontier: Branch[] = [{ state: view, depth: 0, score: evaluatePosition(view, owner, profile, weights) }]
   let finished: Branch | undefined
   let partial: Branch | undefined
@@ -140,7 +147,7 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
         const child: Branch = { state: next, first, depth, score: score(next), sampledReply: branch.sampledReply }
         let leaf = followups.leaf(next, action, state.turn, owner)
 
-        visit?.(first, action, depth, leaf, child.score)
+        visit?.(first, action, depth, leaf, child.score, position, next)
         if (!branch.sampledReply && next.result?.winner === owner) return first
         if (leaf === LEAF.INTERRUPTED) {
           const remaining = ownBudget.limit - ownBudget.used
@@ -194,6 +201,7 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
     return finalists[0].first
   }
 
+  if (metrics && canProbeTaunt && budget.used >= budget.limit) metrics.tauntSkipped++
   if (policy.tauntFinish && attacks.length && budget.used < budget.limit) {
     const limit = Math.min(AI_SETTINGS.TAUNT_CLEAR_MAX_PREVIEWS, budget.limit - budget.used)
     const probe = { used: 0, limit }
