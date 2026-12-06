@@ -13,7 +13,7 @@ import { officialCatalogId, parseCatalogSource, reidentifyCatalogSource } from '
 test('공식 카드로 저장할 때 파일용 ID와 카드 참조만 바뀐다', () => {
   const oldId = 'workshop-draft'
   const definition = { id: oldId, faction: 'empire', type: 'spell', cost: 1, tags: [oldId], effects: [{
-    type: 'searchCard', cardIds: [oldId, 'neutral-draw'], filter: { excludeCardId: oldId }, oncePerGameKey: oldId,
+    type: 'searchCard', fromZones: ['deck'], to: 'hand', cardIds: [oldId, 'neutral-draw'], filter: { excludeCardId: oldId }, oncePerGameKey: oldId,
   }] }
   const copy = { name: '공식 카드', text: oldId }
   const prefix = OFFICIAL_CARD_ID_PREFIX[definition.faction]
@@ -100,6 +100,31 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   assert.deepEqual(read(localePath)[city.definition.id], city.copy)
   assert.equal(read(join(backup.path, cityPath)).cost, 8)
 
+  const cardPath = 'src/data/cards/empire/emp-desperate-resistance.json'
+  const empireCopyPath = 'src/locales/ko/cards/empire.json'
+  const resistance = JSON.parse(readFileSync(cardPath, 'utf8'))
+  const copy = JSON.parse(readFileSync(empireCopyPath, 'utf8'))[resistance.id]
+  const proposal = { type: DEVELOPMENT_UPDATE.CARD, definition: resistance, copy, revision: null }
+  const reaction = resistance.effects[0]
+  const malformedRules = [
+    { type: 'summon', trigger: 'onPlay', amount: 1 },
+    { ...reaction, effects: [{ type: 'summon', amount: 1 }] },
+    { ...reaction, effects: [] },
+    { type: 'draw', trigger: 'onPlay', amount: 1, effects: reaction.effects },
+  ]
+
+  mkdirSync(join(root, dirname(cardPath)), { recursive: true })
+  copyFileSync(empireCopyPath, join(root, empireCopyPath))
+  for (const rule of malformedRules) {
+    const invalid = { ...resistance, effects: [rule] }
+
+    assert.equal(parseCatalogSource(proposal.type, invalid, copy), undefined)
+    assert.equal((await send({ ...proposal, definition: invalid })).status, 400)
+    assert.equal(existsSync(join(root, cardPath)), false)
+  }
+  assert.equal((await send(proposal)).status, 200)
+  assert.deepEqual(read(cardPath), resistance)
+
   const newCard = { ...city, definition: { ...city.definition, id: 'principia-development-test' }, revision: null }
 
   assert.equal((await send({ ...newCard, definition: { ...newCard.definition, id: 'tower-development-test' } })).status, 400)
@@ -147,6 +172,7 @@ test('공용 능력 편집기로 모든 공식 카드와 영웅을 열고 저장
     for (const file of readdirSync(directory, { recursive: true }).filter(path => path.endsWith('.json'))) {
       const definition = json(join(directory, file))
       const source = { type, definition, copy: translations[definition.id] }
+      assert.ok(parseCatalogSource(type, definition, source.copy), definition.id)
       const result = applyCatalogAbilities(source, catalogAbilities(source), String)
 
       assert.deepEqual(JSON.parse(JSON.stringify(result)), source, definition.id)

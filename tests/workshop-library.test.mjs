@@ -7,6 +7,7 @@ import { createHeroDraft, heroDefinition, loadHeroDrafts, parseWorkshopHero, sav
 import { createAbility } from '../src/data/workshop/effects/abilities.ts'
 import { findHero, registerTestHero, setWorkshopHeroes, workshopHeroes } from '../src/data/heroes/index.ts'
 import { getGameText } from '../src/locales/index.ts'
+import { cardsById } from '../src/data/cards/index.ts'
 
 test('기존 카드와 영웅의 마나 효과를 중첩 선택지까지 변환한다', () => {
   const effects = [{ type: 'gainMana', amount: 1 }, { type: 'reduceNextMana', side: 'enemy', amount: 2 }]
@@ -61,6 +62,24 @@ test('제작 카드·영웅의 정상 항목을 불러오고 편집해도 판독
   assert.deepEqual(JSON.parse(entries.get(heroKey))[1], damaged)
   assert.equal(loadWorkshopCards().entries[0].name, 'Edited card')
   assert.equal(loadHeroDrafts().entries[0].name, 'Edited hero')
+
+  const resistance = cardsById.get('emp-desperate-resistance')
+  const rule = structuredClone(resistance.effects[0])
+  const spell = { ...createCardDraft(), name: '결사 항쟁', type: resistance.type, cost: resistance.cost,
+    abilities: [{ id: 'reaction', kind: 'triggered', rule }] }
+
+  saveWorkshopCard(spell)
+  const restored = loadWorkshopCards().entries.find(draft => draft.id === spell.id)
+  saveWorkshopCard(restored)
+  for (const invalid of [
+    { trigger: 'onPlay', type: 'summon', amount: 1 },
+    { ...rule, effects: [{ type: 'summon', amount: 1 }] },
+    { ...rule, effects: [] },
+    { trigger: 'onPlay', type: 'draw', amount: 1, effects: rule.effects },
+  ]) {
+    assert.throws(() => saveWorkshopCard({ ...spell, abilities: [{ ...spell.abilities[0], rule: invalid }] }), /Invalid workshop card/)
+  }
+  assert.deepEqual(loadWorkshopCards().entries.find(draft => draft.id === spell.id).abilities[0].rule, rule)
 })
 
 test('제작 영웅 목록을 갱신해도 테스트 영웅은 전투가 끝날 때까지 조회할 수 있다', context => {

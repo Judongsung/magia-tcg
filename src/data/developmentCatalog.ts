@@ -1,8 +1,9 @@
 import { CARD_TYPES } from '../constants/cards/definition.ts'
-import { CONDITION, EFFECT, EFFECT_SIDE, TURN_REACTION_TRIGGERS } from '../constants/cards/effects.ts'
+import { CONDITION, EFFECT_SIDE } from '../constants/cards/effects.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
+import { validEffectTree } from '../game/cards/validateEffect.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
 import type { GameText } from '../locales/types.ts'
@@ -24,7 +25,6 @@ export interface DevelopmentCatalog {
 const CATALOG_ID = /^[a-z0-9][a-z0-9-]{0,95}$/
 const ID_SUFFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const TYPES = new Set<string>(Object.values(CARD_TYPES))
-const EFFECTS = new Set<string>(Object.values(EFFECT))
 const CONDITIONS = new Set<string>(Object.values(CONDITION))
 const CARD_FACTIONS = new Set(OFFICIAL_CARD_FACTIONS)
 const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId', 'nextProjectId'])
@@ -47,17 +47,7 @@ function validConditionRows(value: unknown): boolean {
 }
 
 function validEffects(value: unknown): boolean {
-  return Array.isArray(value) && value.every(effect => {
-    if (!isRecord(effect) || typeof effect.type !== 'string' || !EFFECTS.has(effect.type) || !validConditionRows(effect.conditions)) return false
-
-    const nested = effect.type === EFFECT.SCHEDULE_TURN_START || effect.type === EFFECT.REACT_TO_CARDS_THIS_TURN || effect.type === EFFECT.REACT_THIS_TURN
-    const validReaction = effect.type === EFFECT.REACT_THIS_TURN
-      ? TURN_REACTION_TRIGGERS.some(trigger => trigger === effect.reactionTrigger) : effect.reactionTrigger === undefined
-
-    return validReaction && (nested ? Array.isArray(effect.effects) && effect.effects.length > 0 && validEffects(effect.effects)
-      : effect.effects === undefined) && [effect.options, effect.branches].every(group => group === undefined || (Array.isArray(group)
-      && group.every(entry => isRecord(entry) && validConditionRows(entry.conditions) && validEffects(entry.effects))))
-  })
+  return Array.isArray(value) && value.every(effect => validEffectTree(effect, { conditions: validConditionRows }))
 }
 
 function validProject(rule: unknown) {
