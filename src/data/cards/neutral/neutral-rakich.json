@@ -1,0 +1,34 @@
+{
+  "id": "neutral-rakich",
+  "type": "unit",
+  "faction": "neutral",
+  "cost": 6,
+  "tags": [
+    "unique"
+  ],
+  "effects": [
+    {
+      "type": "createAdjustedCard",
+      "trigger": "onPlay",
+      "amount": 1,
+      "zone": "deck",
+      "cardSource": "self",
+      "side": "friendly",
+      "shuffle": true,
+      "costReduction": 1,
+      "minimumCost": 1
+    }
+  ],
+  "artUrl": "assets/cards/neutral-rakich-66da2cfc7254.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 0
+    }
+  },
+  "attack": 5,
+  "health": 5
+}

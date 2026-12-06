@@ -68,6 +68,7 @@
   font-size: .65rem;
   font-weight: 700;
 }
+.game-card__sigil img { display: block; width: .9rem; height: .9rem; }
 .game-card__crop {
   overflow: hidden;
   border: 1px solid #514336;

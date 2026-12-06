@@ -476,5 +476,10 @@
   "neutral-witness-interview": {
     "name": "증인 면담",
     "text": "{clue} 기록 {effects.createCard.amount}장을 손에 생성한다."
+  },
+  "neutral-rakich": {
+    "name": "대마법사 라키치",
+    "text": "{onPlay}: 이 카드의 복사본 {effects.0.amount}장을 내 덱에 섞어 넣는다.  생성된 카드의 비용이 {effects.0.costReduction} 감소한다. 최소 1.",
+    "effects": {}
   }
 }

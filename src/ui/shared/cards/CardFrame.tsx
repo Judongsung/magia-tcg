@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 import { BattleCardViewContext } from './battleCardViewContext.ts'
 import type { PlayerIndex } from '../../../game/battle/types.ts'
 import type { Ref } from 'react'
@@ -13,10 +13,20 @@ import { AssetImage } from '../artwork/AssetImage.tsx'
 import { artImageStyle } from '../artwork/artImageStyle.ts'
 import './card-frame.css'
 
+const BREASTPLATE_URL = import.meta.env.BASE_URL + 'assets/icons/breastplate.png'
+const EQUIPMENT_SIGIL_FALLBACK = '◆'
+
+function EquipmentSigil() {
+  const [unavailable, setUnavailable] = useState(false)
+
+  return unavailable ? EQUIPMENT_SIGIL_FALLBACK
+    : <img src={BREASTPLATE_URL} alt="" onError={() => setUnavailable(true)} />
+}
+
 const CARD_SIGILS = {
   [CARD_TYPES.UNIT]: '⚔',
   [CARD_TYPES.SPELL]: '✦',
-  [CARD_TYPES.EQUIPMENT]: '◆',
+  [CARD_TYPES.EQUIPMENT]: <EquipmentSigil />,
   [CARD_TYPES.PROJECT]: '▣',
 }
 
