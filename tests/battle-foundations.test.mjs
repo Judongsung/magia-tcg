@@ -24,6 +24,41 @@ function end(state) {
   return applyBattleAction(state, state.active, { type: 'end-turn' })
 }
 
+test('프리뷰마다 기록과 전장을 독립적으로 복사하고 내부의 공유 참조는 보존한다', () => {
+  const state = scenario('system-second-mana')
+  const subject = { type: 'card', id: 'emp-recruit', owner: 0 }
+  state.history.push({ kind: 'sample', turn: 1, owner: 0, source: subject, targets: [subject] })
+  state.players[0].summonedByCard = JSON.parse('{"__proto__":2}')
+
+  const index = state.history.length - 1
+  const action = { type: 'mana-token', instanceId: state.players[0].hand[0].instanceId }
+  const seed = state.randomState + 1
+  const first = previewBattleAction(state, 0, seed, action)
+  const second = previewBattleAction(state, 0, seed, action)
+
+  assert.deepEqual(first, applyBattleAction({ ...state, randomState: seed }, 0, action))
+  assert.equal(first.history[index].source, first.history[index].targets[0])
+  first.history[index].source.id = 'modified'
+  first.players[0].summonedByCard.__proto__++
+  assert.equal(second.history[index].source.id, 'emp-recruit')
+  assert.equal(state.history[index].source.id, 'emp-recruit')
+  assert.equal(state.players[0].summonedByCard.__proto__, 2)
+  assert.equal(second.players[0].summonedByCard.__proto__, 2)
+  assert.equal(state.players[0].hand.length, 1)
+})
+
+test('프리뷰에서 지원하지 않는 값은 필드명과 자료형을 담은 오류를 낸다', () => {
+  const state = scenario('system-second-mana')
+  const action = { type: 'mana-token', instanceId: state.players[0].hand[0].instanceId }
+
+  for (const [value, type] of [[new Set(), 'Set'], [new Map(), 'Map'], [Symbol(), 'symbol'], [() => 1, 'function']]) {
+    state.players[0].stats.example = value
+    assert.throws(() => previewBattleAction(state, 0, state.randomState, action), {
+      name: 'TypeError', message: `Unsupported battle preview field 'example': ${type}`,
+    })
+  }
+})
+
 test('기간제 보정은 대상 소유자의 턴 종료만 세고 영구 보정과 독립적으로 만료된다', t => {
   const card = spell('test-duration', [
     { type: 'buff', target: 'allFriendlyUnits', attack: 2, duration: 1 },

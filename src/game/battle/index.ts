@@ -5,6 +5,7 @@ import { TRIGGER } from '../../constants/cards/effects.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { actionIndex, matchingActionGroup, powerSelections, type BattleActionGroup } from './actions.ts'
 import { resolveAttack } from './combat/combat.ts'
+import { copyPreviewState } from './copyPreviewState.ts'
 import { automaticSelection, usesAutomaticChoices } from './resolution/autoChoice.ts'
 import { remainingChoices } from './resolution/choicePlan.ts'
 import { planCardPlay, type CardPlayPlan } from './resolution/effectPlan.ts'
@@ -24,14 +25,17 @@ export function applyBattleAction(state: BattleState, owner: PlayerIndex, action
 
   if (!group) throw new Error(`Illegal battle action '${action.type}' for player ${owner} in ${state.phase}, turn ${state.turn}`)
 
-  return resolveLegalAction(state, owner, action, capture, group.cardPlan)
+  return resolveLegalAction(structuredClone(state), owner, action, capture, group.cardPlan)
 }
 
 export function previewBattleAction(state: BattleState, owner: PlayerIndex, simulationSeed: number, action: BattleAction,
   group = matchingActionGroup(state, owner, action)) {
   if (!group) return
 
-  return resolveLegalAction({ ...state, randomState: simulationSeed }, owner, action, undefined, group.cardPlan)
+  const next = copyPreviewState(state)
+  next.randomState = simulationSeed
+
+  return resolveLegalAction(next, owner, action, undefined, group.cardPlan)
 }
 
 export function* previewBattleActions(state: BattleState, owner: PlayerIndex, simulationSeed: number, candidates: BattleAction[],
@@ -99,11 +103,9 @@ const ACTION_HANDLERS: ActionHandlers = {
 }
 
 function resolveLegalAction<Kind extends keyof ActionByType>(
-  state: BattleState, owner: PlayerIndex, action: ActionByType[Kind] & { type: Kind },
+  next: BattleState, owner: PlayerIndex, action: ActionByType[Kind] & { type: Kind },
   capture?: CaptureBattleCheckpoint, cardPlan?: CardPlayPlan,
 ): BattleState {
-  const next = structuredClone(state)
-
   ACTION_HANDLERS[action.type](next, owner, action, capture, cardPlan)
 
   if (next.phase === BATTLE_PHASE.PLAYING && !next.pendingChoice && !next.pendingSummon) {
