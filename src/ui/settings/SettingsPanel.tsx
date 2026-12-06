@@ -7,6 +7,7 @@ import type { GameText } from '../../locales/types.ts'
 import { TitlePanel } from '../title/TitlePanel.tsx'
 import './settings-panel.css'
 
+const LARGE_TEXT_CLASS = 'large-text'
 const LANGUAGE_OPTIONS = availableLocales.map(code => ({ code, name: new Intl.DisplayNames(code, { type: 'language' }).of(code) ?? code }))
 
 interface SettingsPanelProps {
@@ -79,8 +80,8 @@ export function SettingsPanel({ text, language, onLanguageChange, ref }: Setting
       </div>
       <div className="settings-row">
         <span id="label-large-text">{text.largeText}</span>
-        <input type="checkbox" aria-labelledby="label-large-text" onChange={event => {
-          document.documentElement.classList.toggle('large-text', event.currentTarget.checked)
+        <input type="checkbox" aria-labelledby="label-large-text" defaultChecked={document.documentElement.classList.contains(LARGE_TEXT_CLASS)} onChange={event => {
+          document.documentElement.classList.toggle(LARGE_TEXT_CLASS, event.currentTarget.checked)
         }} />
       </div>
       <div className="settings-row">
