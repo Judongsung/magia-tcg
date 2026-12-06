@@ -137,6 +137,24 @@ test('프리셋 덱 대전이 합법 행동만으로 종료되고 카드 ID와 �
   }
 })
 
+test('무작위 생성은 전투에 등록된 공방 카드를 포함하고 발견은 공식 카드만 조회한다', t => {
+  const custom = { ...cardsById.get('emp-recruit'), id: 'test-custom-recruit' }
+  const filter = { cardId: custom.id }
+  const generator = { ...cardsById.get('emp-command'), id: 'test-generate', effects: [
+    { type: 'createRandomCard', trigger: 'onPlay', zone: 'hand', filter },
+  ] }
+  const discover = { ...generator, id: 'test-discover', effects: [{ type: 'discoverCard', trigger: 'onPlay', filter }] }
+  t.after(registerBattleCards([generator, discover]))
+  const generate = scenario(generator.id)
+  const find = scenario(discover.id)
+  const casts = state => legalBattleActions(state, 0).filter(action => action.type === 'cast')
+
+  assert.equal(casts(generate).length, 0)
+  t.after(registerBattleCards([custom]))
+  assert.equal(applyBattleAction(generate, 0, casts(generate)[0]).players[0].hand.at(-1).cardId, custom.id)
+  assert.equal(casts(find).length, 0)
+})
+
 test('시드 44의 발견 후보 세 장과 순서는 원본 두 주문과 일치한다', () => {
   const pair = ['deck-empire', 'deck-suwume'].map(id => decks.find(deck => deck.id === id))
   const examples = {

@@ -1,4 +1,4 @@
-import { cardsById } from '../../src/data/cards/index.ts'
+import { officialCardsById } from '../../src/data/cards/index.ts'
 import { findHero } from '../../src/data/heroes/index.ts'
 import { draftCardDefinition, validCardAbilities, workshopCardReferences } from '../../src/data/workshop/cardDraft.ts'
 import { heroDefinition, parseWorkshopHero } from '../../src/data/workshop/heroDraft.ts'
@@ -22,7 +22,7 @@ function parseCatalog(cards: unknown, hero: unknown): SimulationCatalog | undefi
   const references = workshopCardReferences(drafts)
 
   if (new Set(drafts.map(card => card.id)).size !== drafts.length || drafts.some(card =>
-    cardsById.has(card.id) || card.includedInGame === false || card.artwork || !validCardAbilities(card, references))) {
+    officialCardsById.has(card.id) || card.includedInGame === false || card.artwork || !validCardAbilities(card, references))) {
     throw new Error('Invalid workshop card in simulation')
   }
 
@@ -47,7 +47,7 @@ export function parseLocalSimulationTarget(id: string, value: unknown) {
   if (!hero || hero.opponentOnly || (catalog?.hero && catalog.hero !== hero)) return
 
   const deck = createUserDeck(hero, userName, id, null)
-  const definitions = new Map(cardsById)
+  const definitions = new Map(officialCardsById)
 
   deck.cards = cards
   for (const card of catalog?.cards ?? []) definitions.set(card.id, card)

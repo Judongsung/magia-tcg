@@ -4,14 +4,14 @@ import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
 import { CARD_ZONE, CONDITION, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, isHandBuffTarget } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import { validEffectTree } from '../../../game/cards/validateEffect.ts'
-import { cardsById } from '../../cards/index.ts'
+import { officialCardsById } from '../../cards/index.ts'
 import { EFFECT_MODIFIERS } from './modifiers.ts'
 import {
   EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_CONDITIONS, WORKSHOP_STATS,
   WORKSHOP_STATUSES, availableTargets, availableTriggers, numericMinimum,
 } from './effectSpecs.ts'
 
-export function validConditions(value: unknown, references: CardReferences = cardsById): boolean {
+export function validConditions(value: unknown, references: CardReferences = officialCardsById): boolean {
   return value === undefined || (Array.isArray(value) && value.every(c => c && WORKSHOP_CONDITIONS.some(type => type === c.type)
     && Object.values(EFFECT_SIDE).includes(c.side) && Number.isSafeInteger(c.min) && c.min >= 1
     && (c.template === undefined || typeof c.template === 'string')
@@ -25,7 +25,7 @@ export function validConditions(value: unknown, references: CardReferences = car
 
 export type CardReferences = ReadonlyMap<string, Pick<CardDefinition, 'type'>> | null
 
-export function validDraftEffects(value: unknown, cardType: CardDefinition['type'], references: CardReferences = cardsById): boolean {
+export function validDraftEffects(value: unknown, cardType: CardDefinition['type'], references: CardReferences = officialCardsById): boolean {
   if (value === undefined) return true
   if (!Array.isArray(value)) return false
 

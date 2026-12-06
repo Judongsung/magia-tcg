@@ -9,7 +9,7 @@ import { isValidSeed } from '../../game/battle/random.ts'
 import type { AdventureDeck, DeckCardEntry } from '../../game/decks/definition.ts'
 import { isAdventureBattleDeck } from '../../game/decks/rules.ts'
 import { ACT_ONE_ENCOUNTERS } from './encounters.ts'
-import { cardsById } from '../cards/index.ts'
+import { officialCardsById } from '../cards/index.ts'
 import { officialHeroes, playableOfficialHeroes } from '../heroes/index.ts'
 
 const SAVE_KEY = `${GAME_STORAGE_PREFIX}adventure`
@@ -40,7 +40,7 @@ function isInteger(value: unknown, min: number, max = Number.MAX_SAFE_INTEGER): 
 }
 
 function isCardId(value: unknown): value is string {
-  return typeof value === 'string' && cardsById.has(value)
+  return typeof value === 'string' && officialCardsById.has(value)
 }
 
 function validDeck(cards: unknown): cards is DeckCardEntry[] {
@@ -83,7 +83,7 @@ function validBattle(value: unknown): boolean {
     && (deck.strategyId === undefined || typeof deck.strategyId === 'string')
     && (deck.difficulty === undefined || isDeckDifficulty(deck.difficulty))
     && (deck.openingHandBonus === undefined || isInteger(deck.openingHandBonus, 0))
-    && isAdventureBattleDeck(deck.cards, deck.faction, cardsById, deck.openingHandBonus)
+    && isAdventureBattleDeck(deck.cards, deck.faction, officialCardsById, deck.openingHandBonus)
 }
 
 function validCheckpoint(value: unknown): value is AdventureCheckpoint {
@@ -101,7 +101,7 @@ function validCheckpoint(value: unknown): value is AdventureCheckpoint {
     && validDeck(run.cards) && validStep(step)
     && (!(isRecord(step) && step.kind === ADVENTURE_STEP.BATTLE) || run.battlesWonThisAct < ACT_ONE_ENCOUNTERS.length)
     && (battle === undefined || (isRecord(step) && step.kind === ADVENTURE_STEP.BATTLE && validBattle(battle)
-      && typeof run.faction === 'string' && isAdventureBattleDeck(run.cards, run.faction, cardsById, run.openingHandBonus)))
+      && typeof run.faction === 'string' && isAdventureBattleDeck(run.cards, run.faction, officialCardsById, run.openingHandBonus)))
 }
 
 export function loadAdventureSave(): AdventureSave {

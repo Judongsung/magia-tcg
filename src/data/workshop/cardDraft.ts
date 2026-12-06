@@ -1,7 +1,7 @@
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { STAT } from '../../constants/battle/stats.ts'
 import { AURA_TYPE, COST_OPERATION, EFFECT, EFFECT_TARGET } from '../../constants/cards/effects.ts'
-import { cardsById } from '../cards/index.ts'
+import { officialCardsById } from '../cards/index.ts'
 import { validAbilities, hasContinuousEffect, hasEffectRule, type DraftAbility } from './effects/abilities.ts'
 import { FACTION, FACTION_ORDER } from '../../constants/factions.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, type ContinuousEffect } from '../../constants/workshop.ts'
@@ -47,7 +47,7 @@ export function createCardDraft(): CardDraft {
 }
 
 export function workshopCardReferences(drafts: readonly CardDraft[]) {
-  const references = new Map<string, Pick<CardDefinition, 'type'>>(cardsById)
+  const references = new Map<string, Pick<CardDefinition, 'type'>>(officialCardsById)
 
   for (const draft of drafts) references.set(draft.id, draft)
 

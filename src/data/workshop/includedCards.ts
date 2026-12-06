@@ -1,6 +1,6 @@
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { cardsById } from '../cards/index.ts'
+import { officialCardsById } from '../cards/index.ts'
 import { workshopCardReferences, draftCardDefinition, type CardDraft } from './cardDraft.ts'
 import { draftPreview } from './effects/effectCopy.ts'
 import { loadWorkshopCards } from './savedCards.ts'
@@ -18,7 +18,7 @@ export function workshopReferenceText(baseText: GameText, drafts: CardDraft[]): 
 }
 
 export function workshopBattleLibrary(baseText: GameText, entries: CardDraft[]): IncludedWorkshopCards {
-  let drafts = entries.filter(draft => !cardsById.has(draft.id))
+  let drafts = entries.filter(draft => !officialCardsById.has(draft.id))
   const names = workshopReferenceText(baseText, drafts)
   let loadFailed = drafts.length !== entries.length
 

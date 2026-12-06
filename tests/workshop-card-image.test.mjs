@@ -3,7 +3,10 @@ import test from 'node:test'
 import { crc32 } from 'node:zlib'
 import { ABILITY_KIND } from '../src/constants/workshop.ts'
 import { EFFECT } from '../src/constants/cards/effects.ts'
-import { createCardDraft } from '../src/data/workshop/cardDraft.ts'
+import { registerBattleCards } from '../src/data/cards/index.ts'
+import { workshopBattleLibrary } from '../src/data/workshop/includedCards.ts'
+import { getGameText } from '../src/locales/index.ts'
+import { draftCardDefinition, createCardDraft } from '../src/data/workshop/cardDraft.ts'
 import { readWorkshopCardImage, writeWorkshopCardImage } from '../src/data/workshop/images/cardImage.ts'
 import { createHeroDraft } from '../src/data/workshop/heroDraft.ts'
 import { readWorkshopHeroImage, writeWorkshopHeroImage } from '../src/data/workshop/images/heroImage.ts'
@@ -62,4 +65,23 @@ test('손상된 Exif, 카드 정보가 없는 PNG, 유효하지 않은 카드 �
   await assert.rejects(readWorkshopCardImage(new Blob([damaged])), /checksum/i)
   await assert.rejects(readWorkshopCardImage(plain), /no workshop card metadata/i)
   await assert.rejects(readWorkshopCardImage(image), /invalid workshop card/i)
+})
+
+test('전투 등록 여부는 공방 목록·PNG의 공식 ID 충돌 판정에 영향을 주지 않는다', async () => {
+  const draft = createCardDraft()
+  const image = await writeWorkshopCardImage(new Blob([PIXEL_PNG]), draft)
+  const check = async () => {
+    const library = workshopBattleLibrary(getGameText(), [draft])
+
+    assert.equal(library.loadFailed, false)
+    assert.deepEqual(library.customCards.map(card => card.id), [draft.id])
+    assert.equal((await readWorkshopCardImage(image)).id, draft.id)
+  }
+
+  await check()
+  const release = registerBattleCards([draftCardDefinition(draft)])
+  try { await check() } finally { release() }
+  await check()
+  const collision = await writeWorkshopCardImage(new Blob([PIXEL_PNG]), { ...draft, id: 'emp-recruit' })
+  await assert.rejects(readWorkshopCardImage(collision), /built-in card ID/)
 })
