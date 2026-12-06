@@ -29,3 +29,20 @@ temp
 /docs/balance/
 /docs/refactoring/
 kilo.jsonc
+
+# Keep image assets local for builds.
+*.[aA][pP][nN][gG]
+*.[aA][vV][iI][fF]
+*.[bB][mM][pP]
+*.[gG][iI][fF]
+*.[hH][eE][iI][cC]
+*.[hH][eE][iI][fF]
+*.[iI][cC][oO]
+*.[jJ][pP][eE][gG]
+*.[jJ][pP][gG]
+*.[jJ][xX][lL]
+*.[pP][nN][gG]
+*.[sS][vV][gG]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[wW][eE][bB][pP]
