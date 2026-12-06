@@ -14,6 +14,11 @@ import { winningAttackThroughTaunt } from '../../tauntLethal.ts'
 
 type Visit = (first: BattleAction, action: BattleAction, depth: number, leaf: Leaf, score: number) => void
 
+export interface BeamStudyMetrics {
+  candidatesEvaluated: number
+  candidatesClipped: number
+}
+
 interface Branch {
   depth: number
   state: BattleState
@@ -57,12 +62,12 @@ export function createBeamStrategy(policy: BeamPolicy) {
 }
 
 export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights?: EvaluationWeights,
-  budget?: PreviewBudget, policy: BeamPolicy = BASIC_BEAM, visit?: Visit) {
-  return searchBeam(policy, state, owner, weights, budget, visit)
+  budget?: PreviewBudget, policy: BeamPolicy = BASIC_BEAM, visit?: Visit, metrics?: BeamStudyMetrics) {
+  return searchBeam(policy, state, owner, weights, budget, visit, metrics)
 }
 
 function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = AI_SETTINGS,
-  budget: PreviewBudget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }, visit?: Visit): BattleAction | undefined {
+  budget: PreviewBudget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }, visit?: Visit, metrics?: BeamStudyMetrics): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
   if (decisionOwner(state) !== owner) return
@@ -123,7 +128,10 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
 
       const before = ownBudget.used
 
-      for (const { action, next } of searchPreviews(position, owner, candidates, groups, ownBudget)) {
+      let evaluated = 0
+      for (const { action, next } of searchPreviews(position, owner, candidates, groups, ownBudget, policy.preserveCandidateOrder)) {
+        evaluated++
+        if (metrics) metrics.candidatesEvaluated++
         budget.used = ownBudget.used
         if (!branch.first && !root.some(group => actionIndex(group, action) !== undefined)) continue
 
@@ -171,6 +179,7 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
           if (!partial || child.score > partial.score) partial = child
         }
       }
+      if (metrics && ownBudget.used >= ownBudget.limit) metrics.candidatesClipped += candidates.length - evaluated
       spentThisLayer += ownBudget.used - before
     }
     frontier = nextFrontier(branches)

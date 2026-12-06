@@ -15,10 +15,10 @@ export interface PreviewBudget {
   used: number
 }
 
-export function* searchPreviews(state: BattleState, owner: PlayerIndex, actions: BattleAction[], groups: BattleActionGroup[], budget?: PreviewBudget) {
+export function* searchPreviews(state: BattleState, owner: PlayerIndex, actions: BattleAction[], groups: BattleActionGroup[], budget?: PreviewBudget, preserveOrder = false) {
   if (budget && budget.used >= budget.limit) return
 
-  for (const preview of previewBattleActions(state, owner, state.randomState, actions, groups)) {
+  for (const preview of previewBattleActions(state, owner, state.randomState, actions, groups, preserveOrder)) {
     if (budget) budget.used++
 
     yield preview

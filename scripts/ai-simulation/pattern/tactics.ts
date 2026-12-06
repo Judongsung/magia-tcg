@@ -14,7 +14,7 @@ export const TACTICAL_LOG = {
   TRAINING: 'tactical-training.jsonl', KNOWN: 'tactical-known-holdout.jsonl', UNSEEN: 'tactical-unseen-holdout.jsonl',
 } as const
 
-interface TacticalCase {
+export interface TacticalCase {
   firstStep: number
   state: BattleState
   winningLine: BattleAction[]
@@ -47,7 +47,7 @@ export function observeWinningTurn(owner: PlayerIndex, save: (example: TacticalC
   }
 }
 
-function verifyWitness(example: TacticalCase) {
+export function verifyWitness(example: TacticalCase) {
   const { firstStep, winningLine, state } = example
 
   if (!state || !Number.isSafeInteger(firstStep) || firstStep < 1 || !Array.isArray(winningLine) ||

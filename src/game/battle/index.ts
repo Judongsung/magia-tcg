@@ -35,7 +35,7 @@ export function previewBattleAction(state: BattleState, owner: PlayerIndex, simu
 }
 
 export function* previewBattleActions(state: BattleState, owner: PlayerIndex, simulationSeed: number, candidates: BattleAction[],
-  groups: BattleActionGroup[]) {
+  groups: BattleActionGroup[], preserveOrder = false) {
   const ranked = candidates.flatMap(action => {
     for (const [order, group] of groups.entries()) {
       const index = actionIndex(group, action)
@@ -46,7 +46,7 @@ export function* previewBattleActions(state: BattleState, owner: PlayerIndex, si
     return []
   })
 
-  ranked.sort((left, right) => left.order - right.order || Number(left.index - right.index))
+  if (!preserveOrder) ranked.sort((left, right) => left.order - right.order || Number(left.index - right.index))
   for (const { action, group } of ranked) yield { action, next: previewBattleAction(state, owner, simulationSeed, action, group)! }
 }
 
