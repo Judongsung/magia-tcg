@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { EFFECT_TARGET, TARGET_PREFIX } from '../src/constants/cards/effects.ts'
 import { officialCards, decks, officialHeroes } from '../src/data/index.ts'
 import { challenges } from '../src/data/challenges/index.ts'
 import { availableLocales, BASE_LOCALE, getGameText } from '../src/locales/index.ts'
@@ -12,6 +13,9 @@ for (const language of availableLocales) {
   for (const [id, keyword] of Object.entries(text.keywords)) {
     checkString(keyword?.name, `${language}.keywords.${id}.name`)
     checkString(keyword?.text, `${language}.keywords.${id}.text`)
+  }
+  for (const target of Object.values(EFFECT_TARGET)) {
+    if (target.startsWith(TARGET_PREFIX.CHOSEN)) checkString(text.battle[target], `${language}.battle.${target}`)
   }
   for (const card of officialCards) {
     const entry = text.cards[card.id]
