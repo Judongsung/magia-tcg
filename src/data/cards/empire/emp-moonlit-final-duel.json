@@ -75,11 +75,6 @@
       "side": "friendly",
       "min": 1,
       "max": 1
-    },
-    {
-      "type": "unitCount",
-      "side": "enemy",
-      "min": 1
     }
   ],
   "artUrl": "assets/cards/emp-moonlit-final-duel.webp",
