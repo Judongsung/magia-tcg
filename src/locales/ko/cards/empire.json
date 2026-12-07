@@ -95,11 +95,11 @@
   },
   "emp-haran-page": {
     "name": "외길의 수련자",
-    "text": "{onPlay}: 내 전장에 다른 아군 하수인이 없다면 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "{onPlay}: 내 전장이 비어 있다면 카드 {effects.draw.amount}장을 뽑는다."
   },
   "emp-haran-retainer": {
     "name": "비바람의 도전자",
-    "text": "{rush}. {onPlay}: 내 전장에 다른 아군 하수인이 없다면 +{effects.0.attack}/+{effects.0.health}. 적 전장에도 하수인이 정확히 {effects.1.conditions.1.min}마리 있다면 추가로 +{effects.1.attack}/+{effects.1.health}."
+    "text": "{rush}. {onPlay}: 내 전장이 비어 있다면 +{effects.0.attack}/+{effects.0.health}을 얻는다. 이때 적 전장에 하수인이 정확히 {effects.1.conditions.1.min}마리라면 추가로 +{effects.1.attack}/+{effects.1.health}을 얻는다."
   },
   "emp-haran-victory-road": {
     "name": "검객의 승부행",

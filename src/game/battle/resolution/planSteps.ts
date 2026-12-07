@@ -8,10 +8,11 @@ import { conditionsMet } from './conditions.ts'
 import { effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
 import { randomIndex } from '../random.ts'
 import type { BattleState, EffectSelections, ResolutionStep, TriggerStep } from '../types.ts'
+import type { PreparedPlayEffect } from './unitPlay.ts'
 
 export function planSteps(state: BattleState, event: TriggerStep, choices: EffectSelections): ResolutionStep[] {
   const { owner, source, trigger, context } = event
-  const effects = event.effects ?? cardsById.get(source.cardId)!.effects
+  const effects: PreparedPlayEffect[] = event.effects ?? cardsById.get(source.cardId)!.effects
   const steps: ResolutionStep[] = []
 
   for (const [index, effect] of effects.entries()) {
@@ -20,18 +21,18 @@ export function planSteps(state: BattleState, event: TriggerStep, choices: Effec
     if (effect.requiresTargetKey && choices[effect.requiresTargetKey] === undefined) continue
     if ((effect.target || effect.secondaryTarget || effect.type === EFFECT.CHOOSE_ONE) && !conditionsMet(state, owner, effect.conditions)) continue
 
-    const path = (event.path ?? ROOT_EFFECT_PATH) + '/' + index
-    const select = (selector?: string, key?: string) => {
+    const path = (event.path ?? ROOT_EFFECT_PATH) + '/' + (effect.definitionIndex ?? index)
+    const select = (selector?: string, key?: string, candidates?: (number | string)[]) => {
       if (isChosenTarget(selector ?? '')) return key && choices[key] !== undefined ? [choices[key]] : []
 
-      const ids = targetCandidates(state, owner, source.instanceId, selector, effect, context)
+      const ids = candidates ?? targetCandidates(state, owner, source.instanceId, selector, effect, context)
 
       if (selector?.startsWith(TARGET_PREFIX.RANDOM) && ids.length) return [ids[randomIndex(state, ids.length)]]
 
       return ids
     }
-    const targetIds = select(effect.target, effectTargetKey(effect, path))
-    const secondaryIds = select(effect.secondaryTarget, effect.secondaryTargetKey ?? path + CHOICE_SUFFIX.SECONDARY)
+    const targetIds = select(effect.target, effectTargetKey(effect, path), effect.playTargets)
+    const secondaryIds = select(effect.secondaryTarget, effect.secondaryTargetKey ?? path + CHOICE_SUFFIX.SECONDARY, effect.playSecondaryTargets)
 
     if (effect.type === EFFECT.CHOOSE_ONE) {
       const branch = chooseOne.apply({ state, owner, source, effect, choices, path })

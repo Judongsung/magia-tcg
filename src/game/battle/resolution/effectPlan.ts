@@ -6,6 +6,7 @@ import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, CARD_ZONE, EQUIPMENT_
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardDefinition, CardEffect, CardEffectOption } from '../../cards/definition.ts'
 import { conditionsMet } from './conditions.ts'
+import type { PreparedPlayEffect } from './unitPlay.ts'
 import { summonCapacity, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
 import { getEffectHandler } from '../effects/registry.ts'
 import { boardUnit, effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
@@ -160,14 +161,14 @@ function optionStage(query: PlanQuery, effect: CardEffect, path: string, next: S
   })
 }
 
-function effectStages(query: PlanQuery, effects: CardEffect[], trigger: string | undefined, unitPlay: boolean,
+function effectStages(query: PlanQuery, effects: PreparedPlayEffect[], trigger: string | undefined, unitPlay: boolean,
   prefix: string, continuation = COMPLETE_STAGE): SelectionStage {
   const { state, owner } = query
 
   return effects.reduceRight((next, effect, index) => {
     if (effect.trigger !== trigger || !conditionsMet(state, owner, effect.conditions)) return next
 
-    const path = prefix + '/' + index
+    const path = prefix + '/' + (effect.definitionIndex ?? index)
     const handler = getEffectHandler(effect.type)
 
     if (!handler) throw new Error('Missing handler for ' + effect.type)
