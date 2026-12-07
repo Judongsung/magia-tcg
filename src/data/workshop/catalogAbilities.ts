@@ -1,17 +1,17 @@
-import { AURA_TYPE, CARD_ZONE, COST_OPERATION, EFFECT_SIDE, EFFECT_TARGET } from '../../constants/cards/effects.ts'
+import { AURA_TYPE, CARD_ZONE, COST_OPERATION, EFFECT_SIDE } from '../../constants/cards/effects.ts'
 import { isBoardEvent } from '../../constants/battle/hooks.ts'
 import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
-import { ABILITY_KIND, CONTINUOUS_EFFECT } from '../../constants/workshop.ts'
+import { ABILITY_KIND, CONTINUOUS_EFFECT, WORKSHOP_AURA_TARGETS } from '../../constants/workshop.ts'
 import type { CardDefinition, CardEffect, CostModifier } from '../../game/cards/definition.ts'
 import type { AbilityText } from '../../locales/types.ts'
 import type { CatalogSource } from '../developmentCatalog.ts'
-import { DRAFT_CARD_TYPES, draftCostModifiers, draftValueModifiers } from './cardDraft.ts'
+import { DRAFT_CARD_TYPES, draftAuras, draftCostModifiers, draftValueModifiers } from './cardDraft.ts'
 import { hasEffectRule, type DraftAbility } from './effects/abilities.ts'
 
 type Aura = NonNullable<CardDefinition['auras']>[number]
 
 export function editableCatalogAura({ type, target, tag, conditions, ...extra }: Aura) {
-  return type === AURA_TYPE.GRANT_TAG && target === EFFECT_TARGET.SELF && Boolean(tag)
+  return type === AURA_TYPE.GRANT_TAG && WORKSHOP_AURA_TARGETS.includes(target) && Boolean(tag)
     && (!conditions || conditions.length > 0) && !Object.keys(extra).length
 }
 
@@ -59,7 +59,7 @@ export function catalogAbilities(source: CatalogSource) {
   for (const modifier of persistent?.valueModifiers ?? []) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.CONTINUOUS,
     effect: CONTINUOUS_EFFECT.VALUE_MODIFIER, modifier })
   for (const aura of card?.auras ?? []) {
-    if (editableCatalogAura(aura)) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.AURA, tag: aura.tag!, conditions: aura.conditions ?? [] })
+    if (editableCatalogAura(aura)) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.AURA, target: aura.target, tag: aura.tag!, conditions: aura.conditions ?? [] })
   }
   for (const bonus of card?.positionBonuses ?? []) {
     if (bonus.slot !== undefined) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.POSITION, bonus: { ...bonus, slot: bonus.slot } })
@@ -120,8 +120,7 @@ export function applyCatalogAbilities(source: CatalogSource, rows: DraftAbility[
 
   if (source.type === DEVELOPMENT_UPDATE.CARD) {
     const definition = source.definition
-    const auras = rows.flatMap(row => row.kind === ABILITY_KIND.AURA ? [{ type: AURA_TYPE.GRANT_TAG, target: EFFECT_TARGET.SELF,
-      tag: row.tag, ...(row.conditions.length && { conditions: row.conditions }) }] : [])
+    const auras = draftAuras(rows)
     const positions = rows.flatMap(row => row.kind === ABILITY_KIND.POSITION ? [row.bonus] : [])
     const replacement = rows.find(row => row.kind === ABILITY_KIND.REPLACEMENT)
 

@@ -180,6 +180,22 @@ test('공용 능력 편집기로 모든 공식 카드와 영웅을 열고 저장
   }
 })
 
+test('퐁듀 경의 도발 오라는 편집 행으로 열리며 대상을 변경하고 다시 불러올 수 있다', () => {
+  const definition = JSON.parse(readFileSync('src/data/cards/neutral/neutral-lord-fondue.json', 'utf8'))
+  const copy = JSON.parse(readFileSync('src/locales/ko/cards/neutral.json', 'utf8'))[definition.id]
+  const source = { type: DEVELOPMENT_UPDATE.CARD, definition, copy }
+  const rows = catalogAbilities(source)
+
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].kind, 'aura')
+  assert.equal(rows[0].tag, 'taunt')
+  assert.equal(rows[0].target, 'allOtherFriendlyUnits')
+  const edited = applyCatalogAbilities(source, [{ ...rows[0], target: 'self' }], String)
+
+  assert.deepEqual(edited.definition.auras, [{ ...definition.auras[0], target: 'self' }])
+  assert.equal(catalogAbilities(edited)[0].target, 'self')
+})
+
 test('공식 선택 효과의 수치와 이름을 수정하면 해당 규칙과 선택지 번역만 바뀐다', () => {
   const definition = JSON.parse(readFileSync('src/data/cards/neutral/neutral-tactical-pivot.json', 'utf8'))
   const copy = JSON.parse(readFileSync('src/locales/ko/cards/neutral.json', 'utf8'))[definition.id]

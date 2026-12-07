@@ -86,9 +86,7 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
 
   const modifiers = unit ? draftCostModifiers(abilities) : []
 
-  const auras = abilities.flatMap(row => row.kind === ABILITY_KIND.AURA ? [{
-    type: AURA_TYPE.GRANT_TAG, target: EFFECT_TARGET.SELF, tag: row.tag, conditions: battleConditions(row.conditions),
-  }] : [])
+  const auras = draftAuras(abilities)
 
   const positionBonuses = abilities.flatMap(row => row.kind === ABILITY_KIND.POSITION ? [row.bonus] : [])
 
@@ -115,6 +113,13 @@ export function draftCostModifiers(abilities: DraftAbility[]) {
 
 export function draftValueModifiers(abilities: DraftAbility[]) {
   return abilities.filter(hasContinuousEffect).flatMap(row => row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER ? [row.modifier] : [])
+}
+
+export function draftAuras(abilities: DraftAbility[]) {
+  return abilities.flatMap(row => row.kind === ABILITY_KIND.AURA ? [{
+    type: AURA_TYPE.GRANT_TAG, target: row.target ?? EFFECT_TARGET.SELF, tag: row.tag,
+    ...(row.conditions.length && { conditions: battleConditions(row.conditions) }),
+  }] : [])
 }
 
 export function battleConditions(conditions?: DraftCondition[]) {

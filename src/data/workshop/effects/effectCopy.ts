@@ -7,7 +7,7 @@ import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
-import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -71,7 +71,8 @@ export function abilityTemplate(row: DraftAbility, text: GameText) {
 
     return row.template ?? parts.join(' ')
   }
-  if (row.kind === ABILITY_KIND.AURA) return row.template ?? text.workshopEffects.params.auraText
+  if (row.kind === ABILITY_KIND.AURA) return row.template ?? (row.target === EFFECT_TARGET.OTHER_FRIENDLY_UNITS
+    ? text.workshopEffects.params.otherFriendlyAuraText : text.workshopEffects.params.auraText)
   if (row.kind === ABILITY_KIND.REPLACEMENT) return row.template ?? text.workshopEffects.exileText
 
   return row.template ?? text.workshopEffects.continuousEffects[row.effect].text

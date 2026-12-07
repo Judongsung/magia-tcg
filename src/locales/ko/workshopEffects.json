@@ -287,6 +287,7 @@
     "operation": "변경 방식", "add": "증가·감소", "set": "비용 고정",
     "slot": "지정 칸", "attack": "추가 공격력", "adjacentReduction": "양옆 아군 피해 감소", "afterAttackTag": "공격 후 생존 시 얻는 키워드",
     "positionText": "{slot}번 칸에 있는 동안:", "positionAttack": "공격력 +{attack}.", "positionTag": "{tag} 획득.", "positionReduction": "양옆 아군이 받는 피해가 {reduction} 감소한다.", "positionAfterAttack": "공격 후 생존하면 {afterAttackTag}을 얻는다.",
+    "otherFriendlyAuraText": "{condition} 이 하수인이 전장에 있는 동안 다른 모든 아군 하수인이 {tag} 상태가 된다.",
     "auraText": "{condition} 이 하수인은 {tag} 상태가 된다.",
     "damageScale": "피해량 기준", "fixedAmount": "고정 수치",
     "unitCountAmount": "아군 {tag} 하수인 수만큼",

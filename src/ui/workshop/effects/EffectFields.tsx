@@ -5,7 +5,7 @@ import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { newValueModifier } from '../../../game/cards/valueModifier.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { ABILITY_KIND, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
+import { ABILITY_KIND, WORKSHOP_AURA_TARGETS, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { BOARD_EVENTS, boardEventFor, isBoardEvent } from '../../../constants/battle/hooks.ts'
 import { createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility } from '../../../data/workshop/effects/abilities.ts'
 import { DRAFT_CARD_TYPES } from '../../../data/workshop/cardDraft.ts'
@@ -154,6 +154,8 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
               onChange={tag => update({ ...row, bonus: { ...row.bonus, [key]: tag || undefined } })} />)}
           </div>}
           {row.kind === ABILITY_KIND.AURA && <>
+            <SelectField label={labels.target} value={row.target ?? EFFECT_TARGET.SELF} options={WORKSHOP_AURA_TARGETS} names={labels.targets}
+              onChange={target => update({ ...row, target })} />
             <SelectField label={labels.params.tag} value={row.tag} options={Object.values(COMBAT_TAGS)} names={keywordNames(text)}
               onChange={tag => update({ ...row, tag })} />
             <ConditionFields label={labels.condition} conditions={row.conditions} previews={preview?.conditions}
