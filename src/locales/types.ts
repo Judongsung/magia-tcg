@@ -102,6 +102,7 @@ export interface GameText {
     heroGroup: string; baseHeroes: string; npcHeroes: string; noHeroes: string
     search: string; cardTypes: string; equipmentFilter: string; showGenerated: string; noMatches: string
     enlargeArt: string; closeArt: string; zoomIn: string; zoomOut: string; zoomLevel: string
+    saveCardImage: string; saveCardImageError: string
     mana: string; common: string; collectible: string
     generated: string; noEffect: string; keywords: string; recipes: string; noRecipes: string
   }

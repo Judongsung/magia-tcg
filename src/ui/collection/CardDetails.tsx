@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { ArtViewer } from './ArtViewer.tsx'
 import { decks } from '../../data/decks/index.ts'
@@ -5,8 +6,12 @@ import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardFrame } from '../shared/cards/CardFrame.tsx'
 import { cardGroupNames, deckTagIds } from '../shared/cards/cardTagNames.ts'
+import { downloadPreviewPng } from '../../images/downloadImage.ts'
 
 export function CardDetails({ card, text }: { card: CardDefinition; text: GameText }) {
+  const detail = useRef<HTMLElement>(null)
+  const [savingImage, setSavingImage] = useState(false)
+  const [imageSaveFailed, setImageSaveFailed] = useState(false)
   const copy = text.cards[card.id]
   const labels = text.catalog
   const groups = cardGroupNames(card, text)
@@ -17,10 +22,31 @@ export function CardDetails({ card, text }: { card: CardDefinition; text: GameTe
     return row ? [{ id: deck.id, count: row.count }] : []
   })
 
+  async function saveImage() {
+    const frame = detail.current?.firstElementChild
+
+    if (!(frame instanceof HTMLElement) || savingImage) return
+    setSavingImage(true)
+    setImageSaveFailed(false)
+
+    try {
+      await downloadPreviewPng(frame, copy.name)
+    } catch (error) {
+      console.error('Could not export catalog card image', card.id, error)
+      setImageSaveFailed(true)
+    } finally {
+      setSavingImage(false)
+    }
+  }
+
   return (
-    <aside className="catalog-detail" aria-label={copy.name}>
+    <aside ref={detail} className="catalog-detail" aria-label={copy.name}>
       <CardFrame card={card} text={text} />
-      <ArtViewer src={card.artUrl} name={copy.name} labels={labels} />
+      <div className="catalog-detail-actions">
+        <ArtViewer src={card.artUrl} name={copy.name} labels={labels} />
+        <button type="button" className="menu-button" onClick={saveImage} disabled={savingImage}>{labels.saveCardImage}</button>
+      </div>
+      {imageSaveFailed && <p role="alert">{labels.saveCardImageError}</p>}
       <h3>{copy.name}</h3>
       <ul className="catalog-badges">
         <li>{text.cardFrame.types[card.type]}</li>

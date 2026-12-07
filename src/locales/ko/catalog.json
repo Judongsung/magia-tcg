@@ -13,6 +13,8 @@
   "showGenerated": "생성 전용 카드 보기",
   "noMatches": "조건에 맞는 카드가 없습니다.",
   "enlargeArt": "원본 일러스트 확대",
+  "saveCardImage": "카드 이미지 저장",
+  "saveCardImageError": "카드 이미지를 저장할 수 없습니다.",
   "closeArt": "닫기",
   "zoomIn": "확대",
   "zoomOut": "축소",
