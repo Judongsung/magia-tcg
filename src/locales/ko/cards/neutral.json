@@ -122,6 +122,10 @@
     "name": "첫 출근의 사서",
     "text": "{onPlay}: 카드 {effects.draw.amount}장을 뽑는다."
   },
+  "neutral-armored-champion": {
+    "name": "갑옷 용사",
+    "text": "이 하수인은 {taunt}과 {stealth}을 무시한다."
+  },
   "neutral-balanced-blade": {
     "name": "균형의 검",
     "text": "선택한 아군 하수인에게 {onEquip}한다. {onEquip}된 하수인은 +{equip.attack}/+{equip.health}."

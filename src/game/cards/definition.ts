@@ -212,6 +212,8 @@ export interface CardDefinition {
   forcedPlayFromHand?: boolean
   preventLethalOnce?: boolean
   extraAttackOnCombatKill?: boolean
+  ignoresTaunt?: boolean
+  ignoresStealth?: boolean
   positionBonuses?: PositionBonus[]
   formationBonuses?: FormationBonus[]
   engineerHeartSlot?: number

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { BATTLE_RULES, MANA_TOKEN_ID } from '../src/constants/battle/rules.ts'
+import { BATTLE_ACTION, BATTLE_RULES, COMBAT_TAGS, HERO_TARGET, MANA_TOKEN_ID } from '../src/constants/battle/rules.ts'
+import { EFFECT_TARGET } from '../src/constants/cards/effects.ts'
+import { officialCardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { createBattle, applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { targetCandidates } from '../src/game/battle/effects/targets.ts'
 
 const pair = ['deck-empire', 'deck-suwume'].map(id => decks.find(deck => deck.id === id))
 const keep = { type: 'mulligan', replace: [] }
@@ -140,6 +143,70 @@ test('도발·은신, 치명상을 입은 방어자의 반격과 공격자 흡�
   assert.deepEqual(after.players.map(p => p.graveyard.at(-1).instanceId), [100, 101])
   assert.deepEqual([after.players[0].board[2], after.players[1].board[5]], [null, null])
   assert.equal(state.players[0].board[2].health, 2)
+})
+
+test('도발 무시는 해당 하수인의 공격에만 적용되며 은신·연결·속공 판정과 함께 동작한다', t => {
+  const card = { ...officialCardsById.get('emp-recruit'), id: 'test-ignores-taunt', ignoresTaunt: true }
+  const state = start()
+  const attacker = { ...unit(100, 3, 4, []), cardId: card.id }
+  const ally = unit(101, 3, 4, [])
+  const taunt = unit(102, 1, 4, [COMBAT_TAGS.TAUNT])
+  const ordinary = unit(103, 1, 4, [])
+  const hidden = unit(104, 1, 4, [COMBAT_TAGS.STEALTH])
+
+  t.after(registerBattleTestCard(card))
+  state.players[0].board.splice(0, 2, attacker, ally)
+  state.players[1].board.splice(0, 3, taunt, ordinary, hidden)
+
+  const targets = source => legalBattleActions(state, 0).flatMap(action =>
+    action.type === BATTLE_ACTION.ATTACK && action.attackerId === source.instanceId ? [action.target] : [])
+
+  assert.deepEqual(targets(attacker), [taunt.instanceId, ordinary.instanceId, HERO_TARGET])
+  assert.deepEqual(targets(ally), [taunt.instanceId])
+  const attack = { type: BATTLE_ACTION.ATTACK, attackerId: attacker.instanceId, target: HERO_TARGET }
+  const next = applyBattleAction(state, 0, attack)
+
+  assert.equal(next.players[1].health, state.players[1].health - attacker.attack)
+  attacker.links = [ordinary.instanceId]
+  assert.deepEqual(targets(attacker), [ordinary.instanceId])
+  delete attacker.links
+  attacker.summonedTurn = state.turn
+  attacker.tags.push(COMBAT_TAGS.RUSH)
+  assert.deepEqual(targets(attacker), [taunt.instanceId, ordinary.instanceId])
+})
+
+test('은신 무시는 해당 하수인의 공격 대상에만 적용되고 도발 무시와 함께 설정할 수 있다', t => {
+  const recruit = officialCardsById.get('emp-recruit')
+  const card = { ...recruit, id: 'test-ignores-stealth', ignoresStealth: true }
+  const both = { ...card, id: 'test-ignores-stealth-and-taunt', ignoresTaunt: true }
+  const state = start()
+  const attacker = { ...unit(100, 3, 4, []), cardId: card.id }
+  const ally = unit(101, 3, 4, [])
+  const hidden = unit(102, 1, 4, [COMBAT_TAGS.STEALTH])
+  const ordinary = unit(103, 1, 4, [])
+
+  t.after(registerBattleTestCard(card))
+  t.after(registerBattleTestCard(both))
+  state.players[0].board.splice(0, 2, attacker, ally)
+  state.players[1].board.splice(0, 2, hidden, ordinary)
+
+  const targets = source => legalBattleActions(state, 0).flatMap(action =>
+    action.type === BATTLE_ACTION.ATTACK && action.attackerId === source.instanceId ? [action.target] : [])
+
+  assert.deepEqual(targets(attacker), [hidden.instanceId, ordinary.instanceId, HERO_TARGET])
+  assert.deepEqual(targets(ally), [ordinary.instanceId, HERO_TARGET])
+  assert.deepEqual(targetCandidates(state, 0, attacker.instanceId, EFFECT_TARGET.CHOSEN_ENEMY_UNIT), [ordinary.instanceId])
+
+  const next = applyBattleAction(state, 0, { type: BATTLE_ACTION.ATTACK, attackerId: attacker.instanceId, target: hidden.instanceId })
+
+  assert.equal(next.players[1].board[0].health, hidden.health - attacker.attack)
+  assert.ok(next.players[1].board[0].tags.includes(COMBAT_TAGS.STEALTH))
+
+  hidden.tags.push(COMBAT_TAGS.TAUNT)
+  assert.deepEqual(targets(attacker), [hidden.instanceId])
+  assert.deepEqual(targets(ally), [ordinary.instanceId, HERO_TARGET])
+  attacker.cardId = both.id
+  assert.deepEqual(targets(attacker), [hidden.instanceId, ordinary.instanceId, HERO_TARGET])
 })
 
 test('소환 턴의 속공·돌진, 보호막과 영웅 격파', () => {

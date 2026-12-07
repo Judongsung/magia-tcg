@@ -30,7 +30,7 @@ export function attackActions(state: BattleState, owner: PlayerIndex): BattleAct
   const canTargetHero = heroCanBeAttacked(state, defender)
   const enemies = state.players[defender].board.filter((unit): unit is BattleUnit => unit !== null && unit.health > 0)
   const visible = enemies.filter(unit => !unit.tags.includes(COMBAT_TAGS.STEALTH))
-  const taunts = visible.filter(hasActiveTaunt)
+  const visibleTaunts = visible.filter(hasActiveTaunt)
   const actions: BattleAction[] = []
 
   for (const unit of state.players[owner].board) {
@@ -39,10 +39,14 @@ export function attackActions(state: BattleState, owner: PlayerIndex): BattleAct
     const fresh = unit.summonedTurn === state.turn
     const charge = unit.tags.includes(COMBAT_TAGS.CHARGE)
     const linked = enemies.filter(enemy => unit.links?.includes(enemy.instanceId))
-    const defenders = linked.length ? linked : taunts.length ? taunts : visible
+    const card = cardsById.get(unit.cardId)
+    const targetable = card?.ignoresStealth ? enemies : visible
+    const taunts = card?.ignoresStealth ? targetable.filter(hasActiveTaunt) : visibleTaunts
+    const mustAttackTaunt = taunts.length > 0 && !card?.ignoresTaunt
+    const defenders = linked.length ? linked : mustAttackTaunt ? taunts : targetable
 
     for (const defender of defenders) actions.push({ type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: defender.instanceId })
-    if (canTargetHero && !linked.length && !taunts.length && (!fresh || charge || (!unit.tags.includes(COMBAT_TAGS.RUSH) && unit.attackReady))) {
+    if (canTargetHero && !linked.length && !mustAttackTaunt && (!fresh || charge || (!unit.tags.includes(COMBAT_TAGS.RUSH) && unit.attackReady))) {
       actions.push({ type: BATTLE_ACTION.ATTACK, attackerId: unit.instanceId, target: HERO_TARGET })
     }
   }

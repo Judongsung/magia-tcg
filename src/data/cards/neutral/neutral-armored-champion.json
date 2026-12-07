@@ -1,0 +1,26 @@
+{
+  "id": "neutral-armored-champion",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 7,
+  "attack": 7,
+  "health": 7,
+  "tags": [
+    "neutral",
+    "unique",
+    "lead"
+  ],
+  "effects": [],
+  "ignoresTaunt": true,
+  "ignoresStealth": true,
+  "artUrl": "assets/cards/neutral-armored-champion-91599f9f6520.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 0
+    }
+  }
+}
