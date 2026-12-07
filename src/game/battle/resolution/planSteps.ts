@@ -1,6 +1,6 @@
 import { effectOwner } from '../players.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
-import { EFFECT, ROOT_EFFECT_PATH, TRIGGER, TARGET_PREFIX, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
+import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, TARGET_PREFIX, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
 import { chooseOne } from '../effects/chooseOne.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { emptySlots } from '../board/board.ts'
@@ -23,6 +23,8 @@ export function planSteps(state: BattleState, event: TriggerStep, choices: Effec
 
     const path = (event.path ?? ROOT_EFFECT_PATH) + '/' + (effect.definitionIndex ?? index)
     const select = (selector?: string, key?: string, candidates?: (number | string)[]) => {
+      // This comparison needs the source's attack after the preceding effects have resolved.
+      if (selector === EFFECT_TARGET.WEAKER_ENEMY_UNITS) return undefined
       if (isChosenTarget(selector ?? '')) return key && choices[key] !== undefined ? [choices[key]] : []
 
       const ids = candidates ?? targetCandidates(state, owner, source.instanceId, selector, effect, context)

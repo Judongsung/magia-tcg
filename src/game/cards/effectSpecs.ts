@@ -23,7 +23,7 @@ export const RULE_PARAM = {
   TO: 'to', FROM_ZONES: 'fromZones', TO_CARD: 'toCardId', CARDS: 'cardIds', STATUS: 'status', TAG: 'tag',
   SECONDARY: 'secondaryTarget', SIDE: 'side', ZONE: 'zone', OPTIONS: 'options', BRANCHES: 'branches',
   COST_OPERATION: 'operation',
-  CARD_SOURCE: 'cardSource',
+  CARD_SOURCE: 'cardSource', COMPARISON: 'comparison',
   REACTION_TRIGGER: 'reactionTrigger',
 } as const
 
@@ -75,8 +75,8 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.MOVE_CARD]: { targets: MOVABLE, numbers: [], params: [P.TO] },
   [EFFECT.EXILE]: { targets: MOVABLE, numbers: [] },
   [EFFECT.DESTROY_EQUIPMENT]: { targets: [T.ENEMY_EQUIPMENT,T.FRIENDLY_EQUIPMENT], numbers: [] },
-  [EFFECT.DESTROY_WEAKER_ENEMY]: { targets: [T.CHOSEN_WEAKER_ENEMY_UNIT], numbers: [] },
-  [EFFECT.SACRIFICE_UNIT]: { targets: [T.CHOSEN_FRIENDLY_UNIT,T.SELF,T.OTHER_FRIENDLY_UNIT], numbers: [],
+  [EFFECT.DESTROY_WEAKER_ENEMY]: { targets: [T.CHOSEN_WEAKER_ENEMY_UNIT, T.WEAKER_ENEMY_UNITS], numbers: [], params: [P.COMPARISON] },
+  [EFFECT.SACRIFICE_UNIT]: { targets: [T.CHOSEN_FRIENDLY_UNIT,T.SELF,T.OTHER_FRIENDLY_UNIT,T.OTHER_FRIENDLY_UNITS], numbers: [],
     params: [P.EFFECTS], optionalEffects: true },
   [EFFECT.CONSUME_SOURCE_CARD]: simple,
   [EFFECT.CONSUME_HAND_CARD]: { ...count, referencesCard: true },

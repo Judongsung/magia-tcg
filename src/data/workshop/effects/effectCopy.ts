@@ -7,7 +7,7 @@ import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
-import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -224,6 +224,12 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       const tag = rule.amountPerFriendlyUnit.tag
 
       tokens.amount = labels.params.unitCountAmount.replace('{tag}', text.keywords[tag]?.name ?? text.cardFrame.tags[tag] ?? tag)
+    }
+    if (rule.type === EFFECT.DESTROY_WEAKER_ENEMY) {
+      const comparison = rule.comparison ?? DEFAULT_UNIT_STAT_COMPARISON
+
+      tokens.sourceStat = text.cardFrame[comparison.source]
+      tokens.targetStat = text.cardFrame[comparison.target]
     }
     if (rule.type === EFFECT.SEARCH_CARD) {
       tokens[EFFECT_FIELD.AMOUNT] ??= String(rule.amount ?? 1)

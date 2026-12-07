@@ -1,6 +1,6 @@
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
-import { COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TURN_REACTION_TRIGGERS } from '../../constants/cards/effects.ts'
+import { COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
 import { BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones } from './effectSpecs.ts'
 import type { CardEffect } from './definition.ts'
 import { validValueModifier } from './valueModifier.ts'
@@ -55,6 +55,8 @@ function validFields(rule: CardEffect) {
   if (rule.cardIds !== undefined && !params.includes(RULE_PARAM.CARDS) && !identifiers(rule.cardIds)) return false
   if (rule.handStatBonus !== undefined && (rule.type !== EFFECT.SEARCH_CARD || rule.to !== CARD_ZONE.HAND
     || !Number.isSafeInteger(rule.handStatBonus?.attack) || !Number.isSafeInteger(rule.handStatBonus?.health))) return false
+  if (rule.comparison !== undefined && (!params.includes(RULE_PARAM.COMPARISON) || !rule.comparison
+    || !Object.values(UNIT_STAT).includes(rule.comparison.source) || !Object.values(UNIT_STAT).includes(rule.comparison.target))) return false
   if (rule.gainSacrificedStats !== undefined && (rule.type !== EFFECT.SACRIFICE_UNIT || typeof rule.gainSacrificedStats !== 'boolean')) return false
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false

@@ -110,7 +110,7 @@
   "chosenPoisonedFriendlyUnit": "중독된 아군 하수인을 선택하세요.",
   "chosenRecoverableFriendlyUnit": "부정적 상태를 제거하거나 회복할 아군 하수인을 선택하세요.",
   "chosenEnemyUnit": "적 하수인을 선택하세요.",
-  "chosenWeakerEnemyUnit": "이 하수인의 공격력보다 생명력이 낮은 적 하수인을 선택하세요.",
+  "chosenWeakerEnemyUnit": "능력치 비교 조건을 만족하는 적 하수인을 선택하세요.",
   "chosenPoisonedEnemyUnit": "중독된 적 하수인을 선택하세요.",
   "chosenEnemy": "적 대상을 선택하세요.",
   "chosenEnemyUnitOrDamagedFriendlyHero": "피해를 줄 적 하수인 또는 회복할 내 영웅을 선택하세요.",

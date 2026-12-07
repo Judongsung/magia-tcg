@@ -5,8 +5,8 @@ import type { EffectHandler } from './types.ts'
 export const destroyWeakerEnemy: EffectHandler = {
   apply(context) {
     const { owner, source } = context
-    const [enemy] = unitTargets(context)
+    const cause = { owner, instanceId: source.instanceId }
 
-    if (enemy) markUnitForDeath(enemy, { owner, instanceId: source.instanceId })
+    for (const enemy of unitTargets(context)) markUnitForDeath(enemy, cause)
   },
 }

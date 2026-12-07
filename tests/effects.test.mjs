@@ -877,48 +877,64 @@ test('공격력 조회는 갱신 전의 강화와 오라를 반영하고 전투 
   for (const [unit, attack] of first) assert.equal(unit.attack, attack)
 })
 
-test('마귀 문악은 희생으로 강화된 뒤 생명력이 공격력 미만인 적 하나를 골라 파괴한다', () => {
+test('문악은 실제로 희생한 아군의 현재 능력치를 합산하고 강화된 공격력 미만의 적을 모두 파괴한다', () => {
   const state = scenario('emp-munak')
-  const offering = addUnit(state, 0, 'emp-guard')
-  const victim = addUnit(state, 1, 'emp-guard', ['shield'])
-  const other = addUnit(state, 1, 'emp-guard')
+  const first = addUnit(state, 0, 'emp-guard')
+  const second = addUnit(state, 0, 'emp-guard')
+  const protectedAlly = addUnit(state, 0, 'principia-engineer-heart-spark')
+  const shielded = addUnit(state, 1, 'emp-guard', ['shield'])
+  const hidden = addUnit(state, 1, 'emp-guard', ['stealth'])
   const equal = addUnit(state, 1, 'emp-guard')
   const immune = addUnit(state, 1, 'emp-guard', ['immune'])
-  const hidden = addUnit(state, 1, 'emp-guard', ['stealth'])
 
-  offering.attack = 4
-  offering.health = 2
-  victim.health = victim.maxHealth = 6
-  equal.health = equal.maxHealth = 8
+  first.attack = 4
+  first.health = 2
+  second.attack = 2
+  second.health = 1
+  protectedAlly.equipment = [{ cardId: 'principia-engineer-heart-jacket', instanceId: state.nextInstanceId++ }]
+  shielded.attack = 9
+  shielded.health = shielded.maxHealth = 12
+  equal.attack = 10
 
-  const play = plays(state).find(action => action.slot === 1 && action.choices?.offering === offering.instanceId)
-  const pending = applyBattleAction(state, 0, play)
-  const munak = pending.players[0].board[1]
-  const selections = legalBattleActions(pending, 0).filter(action => action.type === BATTLE_ACTION.SELECT_EFFECT)
-
-  assert.deepEqual([munak.attack, munak.health, munak.maxHealth], [8, 6, 6])
-  assert.deepEqual(selections.map(action => action.choices.victim), [victim.instanceId, other.instanceId])
-  assert.equal(pending.players[1].board[0].instanceId, victim.instanceId)
-
-  const result = applyBattleAction(pending, 0, selections[0])
+  const result = applyBattleAction(state, 0, plays(state).find(action => action.slot === 3))
   const [friendly, enemy] = result.players
+  const munak = friendly.board[3]
 
   assert.equal(result.pendingChoice, null)
-  assert.equal(friendly.stats[STAT.KILLS], 1)
-  assert.ok(friendly.graveyard.some(card => card.instanceId === offering.instanceId))
-  assert.ok(enemy.graveyard.some(card => card.instanceId === victim.instanceId))
-  assert.deepEqual(enemy.board.filter(Boolean).map(unit => unit.instanceId), [other.instanceId, equal.instanceId, immune.instanceId, hidden.instanceId])
-
-  victim.health = victim.maxHealth = 8
-  other.health = other.maxHealth = 8
-  const noVictim = applyBattleAction(state, 0, play)
-
-  assert.equal(noVictim.pendingChoice, null)
-  assert.equal(noVictim.players[0].board[1].attack, 8)
-  assert.equal(noVictim.players[1].graveyard.length, 0)
+  assert.deepEqual([munak.attack, munak.health, munak.maxHealth], [10, 7, 7])
+  assert.deepEqual(friendly.board.filter(Boolean).map(unit => unit.instanceId), [protectedAlly.instanceId, munak.instanceId])
+  assert.equal(friendly.board[2].health, 1)
+  assert.ok([first, second].every(unit => friendly.graveyard.some(card => card.instanceId === unit.instanceId)))
+  assert.deepEqual(enemy.board.filter(Boolean).map(unit => unit.instanceId), [equal.instanceId, immune.instanceId])
+  assert.deepEqual(enemy.graveyard.map(card => card.instanceId), [shielded.instanceId, hidden.instanceId])
+  assert.equal(friendly.stats[STAT.KILLS], 2)
 })
 
-test('문악의 파괴 후보는 하란의 최신 최대 생명력과 받은 피해를 함께 반영한다', () => {
+test('파괴 효과는 시전자와 적의 능력치를 독립적으로 비교하며 같은 값은 제외한다', () => {
+  const state = scenario('emp-munak')
+  const source = addUnit(state, 0, 'emp-munak')
+  source.health = 7
+  source.maxHealth = 10
+  const enemies = [[3, 9], [8, 2], [6, 7], [7, 6]].map(([attack, health]) => {
+    const unit = addUnit(state, 1, 'emp-guard')
+    unit.attack = attack
+    unit.health = unit.maxHealth = health
+
+    return unit.instanceId
+  })
+
+  for (const [sourceStat, targetStat, indexes] of [
+    ['attack', 'attack', [0]], ['attack', 'health', [1]],
+    ['health', 'attack', [0, 2]], ['health', 'health', [1, 3]],
+  ]) {
+    const rule = { comparison: { source: sourceStat, target: targetStat } }
+    for (const selector of ['allWeakerEnemyUnits', 'chosenWeakerEnemyUnit']) {
+      assert.deepEqual(targetCandidates(state, 0, source.instanceId, selector, rule), indexes.map(index => enemies[index]))
+    }
+  }
+})
+
+test('기존 능력치 비교 설정은 하란의 최신 최대 생명력과 받은 피해를 함께 반영한다', () => {
   const state = scenario('emp-munak')
   const munak = addUnit(state, 0, 'emp-munak')
   const haran = addUnit(state, 1, 'emp-haran')
@@ -937,12 +953,12 @@ test('문악의 파괴 후보는 하란의 최신 최대 생명력과 받은 피
     const stats = calculateBoardAuras(copy).bonuses.get(unit)
 
     assert.deepEqual([stats.maxHealth, stats.currentHealth], [16, 9])
-    assert.deepEqual(targetCandidates(copy, 0, munak.instanceId, 'chosenWeakerEnemyUnit'), [])
+    assert.deepEqual(targetCandidates(copy, 0, munak.instanceId, 'allWeakerEnemyUnits'), [])
     assert.deepEqual(copy, before)
     refreshAuras(copy)
     assert.deepEqual([unit.maxHealth, unit.health, unit.damageTaken], [16, 9, 7])
     dealDamage(copy, 0, munak.instanceId, unit.instanceId, 2)
-    assert.deepEqual(targetCandidates(copy, 0, munak.instanceId, 'chosenWeakerEnemyUnit'), [unit.instanceId])
+    assert.deepEqual(targetCandidates(copy, 0, munak.instanceId, 'allWeakerEnemyUnits'), [unit.instanceId])
   }
 })
 
@@ -950,23 +966,25 @@ test('희생한 하수인의 죽음 효과가 배치를 기다리는 동안 문�
   const state = scenario('emp-munak')
   const donor = addUnit(state, 0, 'bloodline-coffin-keeper')
   const enemy = addUnit(state, 1, 'emp-guard')
-  const play = plays(state).find(action => action.slot === 1 && action.choices?.offering === donor.instanceId)
+  const play = plays(state).find(action => action.slot === 1)
   let next = applyBattleAction(state, 0, play)
 
   assert.ok(next.pendingSummon)
   assert.equal(next.players[0].board[1].attack, 4 + donor.attack)
   while (next.pendingSummon) next = place(next, next.players[0].board.indexOf(null))
 
-  const selections = legalBattleActions(next, 0).filter(action => action.type === BATTLE_ACTION.SELECT_EFFECT)
-  assert.deepEqual(selections.map(action => action.choices.victim), [enemy.instanceId])
+  assert.equal(next.pendingChoice, null)
+  assert.ok(next.players[1].graveyard.some(card => card.instanceId === enemy.instanceId))
 })
 
-test('마귀 문악은 희생할 하수인이 없거나 대상이 치명 피해를 막으면 후속 효과가 발동하지 않는다', () => {
+test('마귀 문악은 희생한 아군이 없어도 자신의 현재 공격력 미만인 적을 파괴한다', () => {
   for (const protectedOffering of [false, true]) {
     const state = scenario('emp-munak')
     const enemy = addUnit(state, 1, 'emp-guard')
+    const equal = addUnit(state, 1, 'emp-guard')
 
-    enemy.health = 1
+    enemy.attack = 3
+    equal.attack = 4
     if (protectedOffering) {
       const offering = addUnit(state, 0, 'emp-guard')
 
@@ -980,7 +998,8 @@ test('마귀 문악은 희생할 하수인이 없거나 대상이 치명 피해�
 
     assert.deepEqual([munak.attack, munak.health], [4, 4])
     assert.equal(result.pendingChoice, null)
-    assert.equal(opposing.board[0].instanceId, enemy.instanceId)
+    assert.ok(opposing.graveyard.some(card => card.instanceId === enemy.instanceId))
+    assert.deepEqual(opposing.board.filter(Boolean).map(unit => unit.instanceId), [equal.instanceId])
     if (protectedOffering) assert.equal(friendly.board[0].health, 1)
   }
 })

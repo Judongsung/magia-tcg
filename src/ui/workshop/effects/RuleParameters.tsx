@@ -1,7 +1,7 @@
 import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
-import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS, isHandBuffTarget } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, UNIT_STAT, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS, isHandBuffTarget } from '../../../constants/cards/effects.ts'
 import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectSpecs.ts'
 import { nestedRule, newOption, searchCardReferences, searchCardSelection } from '../../../data/workshop/effects/effectDraft.ts'
 import { useContext } from 'react'
@@ -75,8 +75,10 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
   const zoneName = (id: string) => labels.zones[id]
   const keywordName = (id: string) => text.keywords[id]?.name ?? text.cardFrame.tags[id] ?? id
 
-  function select(label: string, value: string | undefined, ids: readonly string[], name: (id: string) => string, update: (id: string) => void) {
-    return <label>{label}<select value={value} onChange={event => update(event.currentTarget.value)}>
+  const comparison = rule.comparison ?? DEFAULT_UNIT_STAT_COMPARISON
+
+  function select<T extends string>(label: string, value: string | undefined, ids: readonly T[], name: (id: T) => string, update: (id: T) => void) {
+    return <label>{label}<select value={value} onChange={event => update(ids[event.currentTarget.selectedIndex])}>
       {ids.map(id => <option key={id} value={id}>{name(id)}</option>)}
     </select></label>
   }
@@ -84,6 +86,12 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
   if (!spec) return null
 
   return <>
+    {params.includes(RULE_PARAM.COMPARISON) && <>
+      {select(labels.params.sourceStat, comparison.source, Object.values(UNIT_STAT), id => text.cardFrame[id],
+        source => onChange({ comparison: { ...comparison, source } }))}
+      {select(labels.params.targetStat, comparison.target, Object.values(UNIT_STAT), id => text.cardFrame[id],
+        target => onChange({ comparison: { ...comparison, target } }))}
+    </>}
     {rule.modifier && <ValueModifierFields modifier={rule.modifier} text={text} onChange={modifier => onChange({ modifier })} />}
     {cardSource && cardType !== undefined && select(labels.params.cardSource, rule.cardSource, Object.values(CREATED_CARD_SOURCE),
       id => labels.params[id], id => {

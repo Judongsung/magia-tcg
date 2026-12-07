@@ -3,7 +3,7 @@ import { calculateBoardAuras } from '../board/calculateBoardAuras.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
-import { EFFECT_TARGET, TARGET_PREFIX, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
+import { DEFAULT_UNIT_STAT_COMPARISON, EFFECT_TARGET, TARGET_PREFIX, CHOICE_SUFFIX, UNIT_STAT, type UnitStat } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { matchesCard, matchesUnit } from '../resolution/conditions.ts'
@@ -28,7 +28,7 @@ export function boardUnit(state: BattleState, id: string | number | undefined) {
 
 function targetQuery(
   state: BattleState, owner: PlayerIndex, sourceId: number, selector: string,
-  effect?: Pick<CardEffect, 'filter'>, context?: TriggerContext,
+  effect?: Pick<CardEffect, 'filter' | 'comparison'>, context?: TriggerContext,
 ) {
   const player = state.players[owner]
   const allies = player.board.filter(unit => unit && unit.health > 0) as BattleUnit[]
@@ -67,6 +67,26 @@ const enemyUnits: TargetFinder = ({ enemy }) => ids(enemy)
 const enemyCharacters: TargetFinder = ({ enemy }) => [...ids(enemy), HERO_TARGET]
 const woundedAllies: TargetFinder = ({ friendly }) => ids(friendly.filter(wounded))
 
+const weakerEnemyUnits: TargetFinder = ({ state, sourceId, enemy, effect }) => {
+  const source = boardUnit(state, sourceId)
+
+  if (!source || source.health <= 0 || !enemy.length) return []
+
+  const { attacks, bonuses } = calculateBoardAuras(state)
+  const comparison = effect?.comparison ?? DEFAULT_UNIT_STAT_COMPARISON
+  const statValue = (unit: BattleUnit, stat: UnitStat) =>
+    stat === UNIT_STAT.ATTACK ? attacks.get(unit)! : bonuses.get(unit)!.currentHealth
+  const threshold = statValue(source, comparison.source)
+
+  if (bonuses.get(source)!.currentHealth <= 0) return []
+
+  return ids(enemy.filter(unit => {
+    const health = bonuses.get(unit)!.currentHealth
+
+    return health > 0 && statValue(unit, comparison.target) < threshold
+  }))
+}
+
 const pileTargets: TargetFinder = ({ player, selector, effect }) => {
   const pile = selector === EFFECT_TARGET.EXILED_CARD ? player.exile : player.graveyard
 
@@ -102,22 +122,8 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.OTHER_FRIENDLY_UNITS]: otherFriendlyUnits,
   [EFFECT_TARGET.ENEMY_UNITS]: enemyUnits,
   [EFFECT_TARGET.CHOSEN_ENEMY_UNIT]: enemyUnits,
-  [EFFECT_TARGET.CHOSEN_WEAKER_ENEMY_UNIT]({ state, sourceId, enemy }) {
-    const source = boardUnit(state, sourceId)
-
-    if (!source || source.health <= 0 || !enemy.length) return []
-
-    const { attacks, bonuses } = calculateBoardAuras(state)
-    const attack = attacks.get(source)!
-
-    if (bonuses.get(source)!.currentHealth <= 0) return []
-
-    return ids(enemy.filter(unit => {
-      const health = bonuses.get(unit)!.currentHealth
-
-      return health > 0 && health < attack
-    }))
-  },
+  [EFFECT_TARGET.CHOSEN_WEAKER_ENEMY_UNIT]: weakerEnemyUnits,
+  [EFFECT_TARGET.WEAKER_ENEMY_UNITS]: weakerEnemyUnits,
   [EFFECT_TARGET.RANDOM_ENEMY_UNIT]: enemyUnits,
   [EFFECT_TARGET.RANDOM_ENEMY]: enemyCharacters,
   [EFFECT_TARGET.CHOSEN_ENEMY]: enemyCharacters,
@@ -146,7 +152,7 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
 
 export function targetCandidates(
   state: BattleState, owner: PlayerIndex, sourceId: number, selector?: string,
-  effect?: Pick<CardEffect, 'filter'>, context?: TriggerContext,
+  effect?: Pick<CardEffect, 'filter' | 'comparison'>, context?: TriggerContext,
 ): (number | string)[] {
   if (!selector) return []
   if (!Object.hasOwn(TARGET_FINDERS, selector)) throw new Error(`Unknown target selector '${selector}'`)

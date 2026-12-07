@@ -1,7 +1,7 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { STAT } from '../../constants/battle/stats.ts'
 import type { BATTLE_END_REASON } from '../../constants/battle/rules.ts'
-import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, FORMATION_TARGET, TURN_REACTION_TRIGGERS } from '../../constants/cards/effects.ts'
+import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, FORMATION_TARGET, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
 
 import type { ValueModifier } from './valueModifier.ts'
 
@@ -97,6 +97,7 @@ export interface CardEffect extends CardRule {
   fromZones?: string[]
   combineSearchZones?: boolean
   handStatBonus?: StatBonus
+  comparison?: { source: UnitStat; target: UnitStat }
   gainSacrificedStats?: boolean
   fallbackDraw?: number
   costIncrease?: number
