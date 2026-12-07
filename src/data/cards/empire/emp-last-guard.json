@@ -2,7 +2,7 @@
   "id": "emp-last-guard",
   "faction": "empire",
   "type": "unit",
-  "cost": 5,
+  "cost": 6,
   "attack": 2,
   "health": 4,
   "tags": [

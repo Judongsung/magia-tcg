@@ -9,12 +9,12 @@
     "principia",
     "engineer-heart",
     "position",
-    "rush",
+    "shield",
     "tempo",
     "set-v085"
   ],
   "effects": [],
-  "positionBonuses": [{ "attack": 1, "tag": "rush", "afterAttackTag": "shield" }],
+  "positionBonuses": [{ "attack": 1, "tag": "rush" }],
   "engineerHeartSlot": 2,
   "artUrl": "assets/cards/principia-engineer-heart-spark.webp",
   "artCrop": {

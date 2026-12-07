@@ -155,7 +155,7 @@
   },
   "principia-engineer-heart-spark": {
     "name": "엔지니어 하트 스파크",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안 공격력 +{positionBonuses.0.attack}과 {rush}을 얻는다. 공격 후 생존했다면 {shield}을 얻는다."
+    "text": "{shield}. {engineerHeartSlot}번 칸에 있는 동안 공격력 {positionBonuses.0.attack}과 {rush}을 얻는다."
   },
   "principia-engineer-heart-stage": {
     "name": "엔지니어 하트 메인 스테이지",
