@@ -1,7 +1,7 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { STAT } from '../../constants/battle/stats.ts'
 import type { BATTLE_END_REASON } from '../../constants/battle/rules.ts'
-import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, FORMATION_TARGET, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
+import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, FORMATION_TARGET, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
 
 import type { ValueModifier } from './valueModifier.ts'
 
@@ -46,6 +46,7 @@ export interface CardCondition {
 export interface SummonTransform {
   baseAttack?: number
   baseHealth?: number
+  statBonus?: StatBonus | typeof SUMMON_STAT_BONUS_FROM_SACRIFICE
   grantTags?: string[]
   suppressIntrinsicAuras?: boolean
 }
@@ -58,9 +59,15 @@ export interface StatBonus {
 export function baseUnitStats(card: CardDefinition, transform?: SummonTransform, bonus?: StatBonus) {
   if (card.attack === undefined || card.health === undefined) throw new Error(`Missing unit stats for ${card.id}`)
 
+  const attack = transform?.baseAttack ?? Math.max(0, card.attack + (bonus?.attack ?? 0))
+  const health = transform?.baseHealth ?? Math.max(1, card.health + (bonus?.health ?? 0))
+  const summonBonus = transform?.statBonus
+
+  if (!summonBonus || typeof summonBonus === 'string') return { attack, health }
+
   return {
-    attack: transform?.baseAttack ?? Math.max(0, card.attack + (bonus?.attack ?? 0)),
-    health: transform?.baseHealth ?? Math.max(1, card.health + (bonus?.health ?? 0)),
+    attack: Math.max(0, attack + summonBonus.attack),
+    health: Math.max(1, health + summonBonus.health),
   }
 }
 

@@ -6,13 +6,26 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "searchCard",
-      "cardId": "bloodline-natalia",
-      "fromZones": [
-        "graveyard"
-      ],
-      "to": "board",
-      "optionalTarget": true
+      "type": "sacrificeUnit",
+      "target": "chosenFriendlyUnit",
+      "targetKey": "offering",
+      "filter": {
+        "tag": "bloodline"
+      },
+      "effects": [
+        {
+          "type": "searchCard",
+          "cardId": "bloodline-natalia",
+          "fromZones": [
+            "graveyard"
+          ],
+          "to": "board",
+          "optionalTarget": true,
+          "summonTransform": {
+            "statBonus": "sacrificedStats"
+          }
+        }
+      ]
     },
     {
       "trigger": "onPlay",

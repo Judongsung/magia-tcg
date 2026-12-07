@@ -14,6 +14,7 @@ export const TARGET_PREFIX = {
 export const UNIT_STAT = { ATTACK: 'attack', HEALTH: 'health' } as const
 export type UnitStat = typeof UNIT_STAT[keyof typeof UNIT_STAT]
 export const DEFAULT_UNIT_STAT_COMPARISON = { source: UNIT_STAT.ATTACK, target: UNIT_STAT.HEALTH } as const
+export const SUMMON_STAT_BONUS_FROM_SACRIFICE = 'sacrificedStats'
 
 export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_SOURCE: 'setAttackFromSource', STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack' } as const
 export const AURA_ATTACK_SOURCE = 'source'

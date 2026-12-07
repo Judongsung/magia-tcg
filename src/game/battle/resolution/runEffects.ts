@@ -17,7 +17,7 @@ import { effectSelections } from './effectPlan.ts'
 import { selectionAt } from './choicePlan.ts'
 import { queueTrigger } from './events.ts'
 import { getEffectHandler } from '../effects/registry.ts'
-import { placeSummonedUnit } from '../effects/summon.ts'
+import { placeSummonedUnit, resolveSummonTransform } from '../effects/summon.ts'
 import { advanceProject, refreshProjects } from '../projects.ts'
 import { randomIndex } from '../random.ts'
 import { checkHeroDefeats } from '../result.ts'
@@ -161,7 +161,11 @@ const STEP_HANDLERS: StepHandlers = {
     const branch = handler.apply({ state, ...step })
 
     for (const entry of state.history.slice(historyStart)) entry.source ??= source
-    if (state.pendingSummon) state.pendingSummon.source = source
+    const pending = state.pendingSummon
+    if (pending) {
+      pending.source = source
+      if (pending.transform) pending.transform = resolveSummonTransform(state, step.owner, pending.transform, step.context)
+    }
 
     if (branch) {
       const trigger = { kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source,

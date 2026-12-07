@@ -19,6 +19,7 @@ export interface TriggerContext {
   eventSourceId?: number
   branchTarget?: number | string
   searchedCardIds?: number[]
+  sacrificedStats?: StatBonus
   handAtEvent?: number[]
   cardsDrawn?: true
   placedSlots?: number[]

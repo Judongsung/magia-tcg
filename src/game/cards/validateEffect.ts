@@ -1,6 +1,6 @@
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
-import { COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
+import { COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
 import { BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones } from './effectSpecs.ts'
 import type { CardEffect } from './definition.ts'
 import { validValueModifier } from './valueModifier.ts'
@@ -48,6 +48,7 @@ function validFields(rule: CardEffect) {
   const params = spec.params ?? []
   const filteredSearch = rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined
   const copiesSource = params.includes(RULE_PARAM.CARD_SOURCE) && rule.cardSource === CREATED_CARD_SOURCE.SELF
+  const summonBonus = rule.summonTransform?.statBonus
 
   if (!params.every(param => PARAMETER_CHECKS[param]?.(rule) ?? true)) return false
   if (spec.referencesCard && !filteredSearch && !copiesSource && !identifier(rule.cardId)) return false
@@ -58,6 +59,13 @@ function validFields(rule: CardEffect) {
   if (rule.comparison !== undefined && (!params.includes(RULE_PARAM.COMPARISON) || !rule.comparison
     || !Object.values(UNIT_STAT).includes(rule.comparison.source) || !Object.values(UNIT_STAT).includes(rule.comparison.target))) return false
   if (rule.gainSacrificedStats !== undefined && (rule.type !== EFFECT.SACRIFICE_UNIT || typeof rule.gainSacrificedStats !== 'boolean')) return false
+  if (summonBonus !== undefined) {
+    const movesToBoard = (rule.type === EFFECT.SEARCH_CARD || rule.type === EFFECT.MOVE_CARD) && rule.to === CARD_ZONE.BOARD
+
+    if (rule.type !== EFFECT.SUMMON && !movesToBoard) return false
+    if (summonBonus !== SUMMON_STAT_BONUS_FROM_SACRIFICE
+      && (!Number.isSafeInteger(summonBonus?.attack) || !Number.isSafeInteger(summonBonus?.health))) return false
+  }
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false
   if (rule.type === EFFECT.ADD_VALUE_MODIFIER && !validValueModifier(rule.modifier)) return false

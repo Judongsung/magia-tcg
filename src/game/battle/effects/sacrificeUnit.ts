@@ -11,7 +11,7 @@ export const sacrificeUnit: EffectHandler = {
     const { state, effect, path } = context
     const targets = unitTargets(context)
     const trackDeaths = Boolean(effect.gainSacrificedStats || effect.effects?.length)
-    const stats = targets.length && effect.gainSacrificedStats ? calculateBoardAuras(state) : undefined
+    const stats = targets.length && trackDeaths ? calculateBoardAuras(state) : undefined
     const offerings: SacrificeRequest['offerings'] = []
 
     for (const unit of targets) {
@@ -31,11 +31,11 @@ export function finishSacrifice(state: BattleState, queue: ResolutionStep[], req
   const sacrificed = offerings.filter(entry => deaths.some(({ unit }) => unit.instanceId === entry.instanceId))
 
   if (!sacrificed.length) return
-  if (next.effects?.length) queue.unshift(next)
-  if (!gainStats || !boardUnit(state, next.source.instanceId)) return
-
   const attack = sacrificed.reduce((sum, unit) => sum + unit.attack, 0)
   const health = sacrificed.reduce((sum, unit) => sum + unit.health, 0)
+
+  if (next.effects?.length) queue.unshift({ ...next, context: { ...next.context, sacrificedStats: { attack, health } } })
+  if (!gainStats || !boardUnit(state, next.source.instanceId)) return
 
   // Grant the stats before death reactions and before selecting the follow-up target.
   state.events.unshift({ kind: RESOLUTION_STEP.EFFECT, owner: next.owner, source: next.source, trigger: next.trigger,

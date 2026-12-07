@@ -283,7 +283,7 @@ test('대전 동안 비용을 올리는 보정은 기존 비용 고정 효과와
   assert.equal(effectiveCardCost(entry, card, state, 0), 3)
 })
 
-test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛 재초대장의 비용을 1 감소시킨다', () => {
+test('당주의 귀환은 희생한 혈족의 능력치를 나탈리아에게 부여하고 재초대장 비용을 1 감소시킨다', () => {
   const state = scenario('bloodline-return')
   const player = state.players[0]
   const natalia = { cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++ }
@@ -295,14 +295,24 @@ test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛
 
   player.graveyard.push(natalia)
   player.hand.push(existing, anotherSpell)
+  const offering = addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline', 'lifesteal'])
   addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline', 'lifesteal'])
+  applyStatBuff(state, 0, offering, 3, 4, 1)
+  refreshAuras(state)
+  dealDamage(state, 1, 0, offering.instanceId, 1)
 
-  const pending = applyBattleAction(state, 0, plays(state).find(action => action.instanceId === source.instanceId))
-  const result = place(pending, 1)
+  const cast = plays(state).find(action => action.instanceId === source.instanceId && action.choices.offering === offering.instanceId)
+  const pending = applyBattleAction(state, 0, cast)
+  const result = place(pending, 0)
   const own = result.players[0]
   const cost = (entry, owner = 0) => effectiveCardCost(entry, cardsById.get(entry.cardId), result, owner)
+  const revived = own.board[0]
+  const printed = cardsById.get(natalia.cardId)
 
-  assert.equal(own.board[1].instanceId, natalia.instanceId)
+  assert.ok(own.graveyard.some(card => card.instanceId === offering.instanceId))
+  assert.equal(revived.instanceId, natalia.instanceId)
+  assert.deepEqual([revived.attack, revived.health, revived.maxHealth],
+    [printed.attack + offering.attack, printed.health + offering.health, printed.health + offering.health])
   assert.equal(cost(existing), reinvitationCost - 1)
   assert.equal(cost(existing, 1), reinvitationCost)
   assert.equal(cost(anotherSpell), sourceCost)
@@ -311,7 +321,7 @@ test('당주의 귀환은 이미 손에 있거나 이후 생성되는 내 핏빛
   const [discarded] = own.hand.splice(heldIndex, 1)
 
   own.graveyard.push(discarded)
-  own.board[1].health = 0
+  revived.health = 0
   collectDeaths(result)
   runEffects(result)
   const created = own.hand.find(entry => entry.cardId === existing.cardId && entry.instanceId !== existing.instanceId)
@@ -341,6 +351,7 @@ test('당주의 귀환은 덱에 있는 나탈리아를 그대로 두고 재초�
 
     player.hand.push(copy)
     player.mana = 10
+    addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline'])
 
     const cast = plays(state).find(action => action.instanceId === copy.instanceId)
 
@@ -351,7 +362,7 @@ test('당주의 귀환은 덱에 있는 나탈리아를 그대로 두고 재초�
   }
 })
 
-test('당주의 귀환은 전장이 가득 차면 무덤의 나탈리아와 전장 하수인을 그대로 두고 할인한다', () => {
+test('당주의 귀환은 아군 혈족이 필요하며 가득 찬 전장에서도 희생한 자리에 부활시킨다', () => {
   const state = scenario('bloodline-return')
   const player = state.players[0]
   const natalia = { cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++ }
@@ -359,15 +370,36 @@ test('당주의 귀환은 전장이 가득 차면 무덤의 나탈리아와 전�
   const definition = cardsById.get(entry.cardId)
 
   player.graveyard = [natalia]
-  for (let slot = 0; slot < player.board.length; slot++) addUnit(state, 0, 'emp-recruit')
+  const offering = addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline'])
+  while (player.board.includes(null)) addUnit(state, 0, 'emp-recruit')
 
-  const result = applyBattleAction(state, 0, plays(state)[0])
+  const [cast, ...alternatives] = plays(state)
+  assert.deepEqual(alternatives, [])
+  assert.equal(cast.choices.offering, offering.instanceId)
+
+  const pending = applyBattleAction(state, 0, cast)
+  assert.deepEqual(legalBattleActions(pending, 0), [{ type: BATTLE_ACTION.PLACE_SUMMON, slot: 0 }])
+  const result = place(pending, 0)
   const own = result.players[0]
 
-  assert.deepEqual(own.board.map(unit => unit?.instanceId), player.board.map(unit => unit.instanceId))
-  assert.deepEqual(own.graveyard.filter(card => card.cardId === natalia.cardId), [natalia])
-  assert.deepEqual(own.deck, player.deck)
+  assert.equal(own.board[0].instanceId, natalia.instanceId)
+  assert.deepEqual(own.board.slice(1), player.board.slice(1))
   assert.equal(effectiveCardCost(entry, definition, result, 0), definition.cost - 1)
+
+  offering.tags = []
+  assert.deepEqual(plays(state), [])
+
+  offering.tags = ['bloodline', 'immune']
+  assert.deepEqual(plays(state), [])
+
+  offering.tags = ['bloodline']
+  offering.equipment = [{ cardId: 'principia-engineer-heart-jacket', instanceId: state.nextInstanceId++ }]
+  const survived = applyBattleAction(state, 0, cast)
+
+  assert.equal(survived.players[0].board[0].instanceId, offering.instanceId)
+  assert.deepEqual(survived.players[0].graveyard.filter(card => card.cardId === natalia.cardId), [natalia])
+  assert.equal(survived.pendingSummon, null)
+  assert.equal(effectiveCardCost(entry, definition, survived, 0), definition.cost - 1)
 })
 
 for (const order of [['bloodline-return', 'tower-miriam'], ['tower-miriam', 'bloodline-return']]) {
@@ -380,6 +412,7 @@ for (const order of [['bloodline-return', 'tower-miriam'], ['tower-miriam', 'blo
     const costWithMiriam = Math.max(0, costWithoutMiriam - 1)
 
     state.players[0].hand.push({ cardId: order[1], instanceId: state.nextInstanceId++ }, reinvitation)
+    addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline'])
     addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline'])
     for (const cardId of order) {
       const player = state.players[0]
@@ -738,7 +771,9 @@ test('모든 카드의 합법 행동을 끝까지 적용하며, 입장 조건과
     player.deck.push(entry('principia-engineer-heart-code'))
     player.hand.push(entry('krapadila-undying-ember'), entry('krapadila-undying-ember'), entry('krapadila-undying-ember'))
 
-    const hostId = card.equip?.filter?.cardId ?? (card.id === 'bloodline-reinvitation' ? 'bloodline-rose-familiar' : 'principia-engineer-heart-code')
+    const needsBloodlineOffering = card.effects.some(effect => effect.type === 'sacrificeUnit'
+      && effect.target === 'chosenFriendlyUnit' && effect.filter?.tag === 'bloodline')
+    const hostId = card.equip?.filter?.cardId ?? (needsBloodlineOffering ? 'bloodline-rose-familiar' : 'principia-engineer-heart-code')
     const host = addUnit(state, 0, hostId, cards.find(c => c.id === hostId).tags)
     const enemy = addUnit(state, 1, 'emp-guard')
 

@@ -85,7 +85,7 @@
   },
   "bloodline-return": {
     "name": "당주의 귀환",
-    "text": "내 무덤에서 나탈리아 카스투노바를 {revive}시킨다. 이번 대전 동안 내 핏빛 재초대장의 비용이 {effects.setCardCost.amount:abs} 감소한다."
+    "text": "아군 혈족 하나를 {sacrificeUnit}한다. 내 무덤에서 나탈리아 카스투노바를 {revive}시키고 희생한 하수인의 공격력과 생명력을 부여한다. 이번 대전 동안 내 핏빛 재초대장의 비용이 {effects.setCardCost.amount:abs} 감소한다."
   },
   "bloodline-rose-familiar": {
     "name": "핏빛 장미의 권속",
