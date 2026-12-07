@@ -276,6 +276,10 @@
     "name": "기록 보관 골렘",
     "text": "{onDeath}: 내 무덤의 비용 {effects.moveCard.filter.maxCost} 이하 주문 하나를 무작위로 손에 가져온다."
   },
+  "neutral-lord-fondue": {
+    "name": "애호가 퐁듀 경",
+    "text": "이 하수인이 전장에 있는 동안 다른 모든 아군 하수인이 {taunt}을 얻는다."
+  },
   "neutral-lupon-storm": {
     "name": "루폰의 폭풍",
     "text": "모든 적 하수인을 {cooling}한다."

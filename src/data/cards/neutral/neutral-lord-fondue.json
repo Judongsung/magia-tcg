@@ -1,0 +1,31 @@
+{
+  "id": "neutral-lord-fondue",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 5,
+  "attack": 3,
+  "health": 5,
+  "tags": [
+    "neutral",
+    "unique",
+    "lead"
+  ],
+  "effects": [],
+  "auras": [
+    {
+      "type": "grantTag",
+      "target": "allOtherFriendlyUnits",
+      "tag": "taunt"
+    }
+  ],
+  "artUrl": "assets/cards/neutral-lord-fondue-baf667df15f8.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 0
+    }
+  }
+}
