@@ -5,6 +5,8 @@ import { AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
 import { COMBAT_TAGS, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { cardsById } from '../../../data/cards/index.ts'
+import { findHero } from '../../../data/heroes/index.ts'
+import type { CardDefinition } from '../../cards/definition.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
@@ -30,6 +32,14 @@ export function applyStatBuff(state: BattleState, owner: PlayerIndex, unit: Batt
     unit.temporaryBuffs ??= []
     unit.temporaryBuffs.push({ ...gain, remainingTurns: duration })
   }
+}
+
+function auraTargets(state: BattleState, owner: PlayerIndex, aura: NonNullable<CardDefinition['auras']>[number],
+  friendly: BattleUnit[], source?: BattleUnit) {
+  if (!conditionsMet(state, owner, aura.conditions)) return []
+  if (aura.target === EFFECT_TARGET.SELF) return source && matchesUnit(source, aura.filter) ? [source] : []
+
+  return friendly.filter(unit => unit !== source && !unit.tags.includes(COMBAT_TAGS.IMMUNE) && matchesUnit(unit, aura.filter))
 }
 
 export function refreshAuras(state: BattleState) {
@@ -71,16 +81,14 @@ export function refreshAuras(state: BattleState) {
     const friendly = player.board.filter(unit => unit !== null)
     const enemies = state.players[opponent(owner)].board.filter(unit => unit !== null)
 
+    for (const aura of findHero(player.heroId)?.power.passive?.auras ?? []) {
+      for (const unit of auraTargets(state, owner, aura, friendly)) bonuses.get(unit)!.tags.add(aura.tag)
+    }
     for (const source of friendly) {
       const card = cardsById.get(source.cardId)!
 
       for (const aura of source.suppressIntrinsicAuras ? [] : card.auras ?? []) {
-        if (!conditionsMet(state, owner, aura.conditions)) continue
-
-        const targets = aura.target === EFFECT_TARGET.SELF ? [source] : friendly.filter(unit =>
-          unit !== source && !unit.tags.includes(COMBAT_TAGS.IMMUNE))
-
-        for (const unit of targets.filter(target => matchesUnit(target, aura.filter))) {
+        for (const unit of auraTargets(state, owner, aura, friendly, source)) {
           const bonus = bonuses.get(unit)!
 
           if (aura.type === AURA_TYPE.STAT) {

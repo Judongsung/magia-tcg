@@ -100,7 +100,8 @@
     "name": "나탈리아 카스투노바",
     "power": {
       "name": "예비 육신",
-      "text": "핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다."
+      "text": "핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다.",
+      "passiveText": "내 핏빛 장미의 권속이 {rush}을 얻는다."
     },
     "dialogues": []
   },

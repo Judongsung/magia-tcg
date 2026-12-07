@@ -1,5 +1,5 @@
 import { CARD_TYPES } from '../constants/cards/definition.ts'
-import { CONDITION, EFFECT_SIDE } from '../constants/cards/effects.ts'
+import { AURA_TYPE, CONDITION, EFFECT_SIDE, EFFECT_TARGET } from '../constants/cards/effects.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
@@ -84,7 +84,11 @@ function validHeroShape(definition: Record<string, unknown>, copy: Record<string
 
   return typeof definition.faction === 'string' && FACTION_ORDER.includes(definition.faction) && isWholeNumber(definition.maxHealth, 1)
     && isRecord(power) && isWholeNumber(power.cost, CARD_DRAFT_LIMITS.MIN_COST) && validEffects(power.effects) && validConditionRows(power.conditions)
-    && (power.passive === undefined || (isRecord(power.passive) && validModifierLists(power.passive) && validEffects(power.passive.effects)))
+    && (power.passive === undefined || (isRecord(power.passive) && validModifierLists(power.passive) && validEffects(power.passive.effects)
+      && (power.passive.auras === undefined || Array.isArray(power.passive.auras) && power.passive.auras.every(aura =>
+        isRecord(aura) && aura.type === AURA_TYPE.GRANT_TAG && aura.target === EFFECT_TARGET.FRIENDLY_UNITS
+        && typeof aura.tag === 'string' && Boolean(aura.tag) && (aura.filter === undefined || isRecord(aura.filter))
+        && validConditionRows(aura.conditions)))))
     && (definition.opponentOnly === undefined || typeof definition.opponentOnly === 'boolean')
     && (definition.portraitUrl === undefined || typeof definition.portraitUrl === 'string')
     && isRecord(powerCopy) && typeof powerCopy.name === 'string' && typeof powerCopy.text === 'string'

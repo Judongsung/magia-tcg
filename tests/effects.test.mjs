@@ -90,6 +90,37 @@ test('진홍 행렬은 내 영웅에게 피해 5를 주고 아군 혈족만 +2/+
   assert.equal(enemy.board[0].maxHealth, opponent.maxHealth)
 })
 
+test('나탈리아의 권속은 영웅 능력·주문·부활로 전장에 들어온 턴에 적 하수인만 공격한다', () => {
+  const familiar = 'bloodline-rose-familiar'
+
+  for (const [actionType, cardId, count] of [
+    [BATTLE_ACTION.POWER, familiar, 1],
+    [BATTLE_ACTION.CAST, 'bloodline-crimson-rite', 3],
+    [BATTLE_ACTION.CAST, 'bloodline-night-banquet', 1],
+  ]) {
+    let state = scenario(cardId)
+    state.players[0].heroId = 'hero-natalia'
+    state.players[0].graveyard.push({ cardId: familiar, instanceId: state.nextInstanceId++ })
+    const ally = addUnit(state, 0, 'emp-recruit')
+    const enemy = addUnit(state, 1, familiar)
+    const action = legalBattleActions(state, 0).find(candidate => candidate.type === actionType)
+
+    state = applyBattleAction(state, 0, action)
+    while (state.pendingSummon) state = place(state, state.players[0].board.indexOf(null))
+
+    const familiars = state.players[0].board.filter(unit => unit?.cardId === familiar)
+    const attacks = legalBattleActions(state, 0).filter(candidate => candidate.type === BATTLE_ACTION.ATTACK)
+
+    assert.equal(familiars.length, count)
+    for (const unit of familiars) {
+      assert.ok(unit.tags.includes('rush') && unit.tags.includes('lifesteal'))
+      assert.deepEqual(attacks.filter(candidate => candidate.attackerId === unit.instanceId).map(candidate => candidate.target), [enemy.instanceId])
+    }
+    assert.ok(!state.players[0].board.find(unit => unit?.instanceId === ally.instanceId).tags.includes('rush'))
+    assert.ok(!state.players[1].board[0].tags.includes('rush'))
+  }
+})
+
 test('밤의 연회는 내 무덤의 핏빛 장미의 권속을 빈 칸만큼 부활시킨다', () => {
   const familiar = 'bloodline-rose-familiar'
   const recruit = 'emp-recruit'

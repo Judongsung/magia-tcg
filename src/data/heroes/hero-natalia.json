@@ -5,6 +5,17 @@
   "maxHealth": 30,
   "power": {
     "cost": 2,
+    "passive": {
+      "effects": [],
+      "auras": [
+        {
+          "type": "grantTag",
+          "target": "allFriendlyUnits",
+          "filter": { "cardId": "bloodline-rose-familiar" },
+          "tag": "rush"
+        }
+      ]
+    },
     "effects": [
       {
         "type": "summon",
