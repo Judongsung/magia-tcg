@@ -1,0 +1,33 @@
+{
+  "id": "emp-munak-left-hand",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 2,
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "emp-munak",
+      "fromZones": [
+        "deck",
+        "graveyard"
+      ],
+      "to": "hand",
+      "fallbackDraw": 1
+    }
+  ],
+  "tags": [
+    "empire",
+    "search"
+  ],
+  "artUrl": "assets/cards/emp-munak-left-hand-45cd79a141c3.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.25301998682187576,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 0.25301998682187576
+    }
+  }
+}

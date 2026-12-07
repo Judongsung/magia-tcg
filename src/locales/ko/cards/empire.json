@@ -153,6 +153,10 @@
     "name": "마귀 문악",
     "text": "{onPlay}: 내 전장의 모든 하수인을 {sacrificeUnit}한다. 희생한 하수인의 공격력과 생명력을 얻는다. 자신의 공격력보다 공격력이 낮은 적 하수인을 모두 파괴한다."
   },
+  "emp-munak-left-hand": {
+    "name": "문악의 왼손",
+    "text": "내 덱 또는 무덤에서 마귀 문악을 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
+  },
   "emp-needle-adept": {
     "name": "침도 수련자",
     "text": "{onPlay}: 선택한 적 하수인에게 {effects.0.amount} 피해를 줄 수 있다. {combo}: 같은 대상에게 {effects.1.amount} 피해를 추가로 준다."
