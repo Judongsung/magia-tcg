@@ -19,14 +19,14 @@
       "minimumCost": 1
     }
   ],
-  "artUrl": "assets/cards/neutral-rakich-66da2cfc7254.webp",
+  "artUrl": "assets/cards/neutral-rakich-a4b578c844be.webp",
   "artCrop": {
-    "x": 0.5,
-    "y": 0,
-    "zoom": 1,
+    "zoom": 1.4918246976412703,
+    "x": 0.7022042699648756,
+    "y": 0.08830613912266072,
     "origin": {
-      "x": 0.5,
-      "y": 0
+      "x": 0.7022042699648756,
+      "y": 0.08830613912266072
     }
   },
   "attack": 5,
