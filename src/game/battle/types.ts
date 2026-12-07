@@ -34,6 +34,16 @@ export interface TriggerStep {
   context?: TriggerContext
 }
 
+export interface SacrificeRequest {
+  offerings: (StatBonus & { instanceId: number })[]
+  gainStats: boolean
+}
+
+export interface PendingSacrifice extends SacrificeRequest {
+  next: TriggerStep & { path: string }
+  logSource: BattleLogSubject
+}
+
 export type ResolutionStep =
   | TriggerStep
   | { kind: typeof RESOLUTION_STEP.TURN; owner: PlayerIndex; phase: (typeof TURN_STEP)[keyof typeof TURN_STEP] }
@@ -56,7 +66,7 @@ export type ResolutionStep =
   | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number; context?: TriggerContext }
   | { kind: typeof RESOLUTION_STEP.REPLACE; pending: PendingSummon; slot: number }
   | { kind: typeof RESOLUTION_STEP.ADVANCE_PROJECT; owner: PlayerIndex; instanceId: number; nextProjectId: string }
-  | { kind: typeof RESOLUTION_STEP.DEATHS }
+  | { kind: typeof RESOLUTION_STEP.DEATHS; sacrifice?: PendingSacrifice }
   | {
     kind: typeof RESOLUTION_STEP.VICTORY_REQUEST
     owner: PlayerIndex
@@ -116,6 +126,7 @@ export interface BattleCard {
 }
 
 export interface BattleUnit extends BattleCard {
+  damageTaken?: number
   temporaryBuffs?: { attack: number; health: number; remainingTurns: number }[]
   attack: number
   health: number

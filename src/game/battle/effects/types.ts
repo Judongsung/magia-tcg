@@ -1,5 +1,5 @@
 import type { CardEffect } from '../../cards/definition.ts'
-import type { BattleCard, BattleState, EffectSelections, PlayerIndex, TriggerContext } from '../types.ts'
+import type { BattleCard, BattleState, EffectSelections, PlayerIndex, SacrificeRequest, TriggerContext } from '../types.ts'
 
 export interface EffectContext {
   state: BattleState
@@ -16,5 +16,5 @@ export interface EffectContext {
 export interface EffectHandler {
   refreshAuras?: boolean
   canPlay?(state: BattleState, owner: PlayerIndex, effect: CardEffect): boolean
-  apply(context: EffectContext): void | { effects: CardEffect[]; path: string; context?: TriggerContext; selectTargets?: boolean }
+  apply(context: EffectContext): void | { effects: CardEffect[]; path: string; context?: TriggerContext; selectTargets?: boolean; sacrifice?: SacrificeRequest }
 }

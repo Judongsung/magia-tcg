@@ -1,3 +1,4 @@
+import { setUnitHealth } from '../board/unitHealth.ts'
 import { opponent } from '../players.ts'
 import { revealUnit } from '../board/concealment.ts'
 import { deathDestination, friendlyDeathReactions } from '../hooks.ts'
@@ -18,7 +19,7 @@ import { canLeaveBoardByEffect } from '../board/board.ts'
 export function markUnitForDeath(unit: BattleUnit, source?: BattleUnit['lastDamagedBy']) {
   if (!canLeaveBoardByEffect(unit)) return false
 
-  unit.health = 0
+  setUnitHealth(unit, 0)
   if (source) unit.lastDamagedBy = source
   else delete unit.lastDamagedBy
 
@@ -36,7 +37,7 @@ export function collectDeaths(state: BattleState) {
 
       detach(state, owner, unit, armor)
       refreshAuras(state)
-      unit.health = MECHANICS.LETHAL_SURVIVAL_HEALTH
+      setUnitHealth(unit, MECHANICS.LETHAL_SURVIVAL_HEALTH)
       delete unit.lastDamagedBy
     }
   }
@@ -44,7 +45,7 @@ export function collectDeaths(state: BattleState) {
   const dead = [state.active, opponent(state.active)].flatMap(owner => state.players[owner].board
     .flatMap((unit, slot) => unit && unit.health <= 0 ? [{ owner, slot, unit, destination: deathDestination(state, unit.instanceId) }] : []))
 
-  if (!dead.length) return
+  if (!dead.length) return dead
 
   const reactions = friendlyDeathReactions(state, dead)
 
@@ -93,4 +94,6 @@ export function collectDeaths(state: BattleState) {
     if (destination === CARD_ZONE.EXILE) queueTrigger(state, owner, unit, TRIGGER.EXILE)
   }
   state.events.push({ kind: RESOLUTION_STEP.DEATHS })
+
+  return dead
 }

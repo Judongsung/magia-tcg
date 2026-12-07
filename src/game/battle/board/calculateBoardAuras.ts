@@ -1,5 +1,6 @@
 import { BATTLE_VALUE } from '../../../constants/battle/values.ts'
 import { valueAdjustment } from '../values.ts'
+import { unitDamageTaken } from './unitHealth.ts'
 import { activePositionBonuses, FORMATION_TARGET_MATCH, inFormation } from './positions.ts'
 import { AURA_ATTACK_SOURCE, AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
@@ -19,7 +20,7 @@ function auraTargets(state: BattleState, owner: PlayerIndex, aura: NonNullable<C
 }
 
 export function calculateBoardAuras(state: BattleState) {
-  const bonuses = new Map<BattleUnit, { attack: number; health: number; tags: Set<string> }>()
+  const bonuses = new Map<BattleUnit, { attack: number; health: number; tags: Set<string>; maxHealth: number; currentHealth: number }>()
   const copies = new Map<BattleUnit, BattleUnit>()
   const attackSources = new Map<BattleUnit, BattleUnit[]>()
   const duels: { target: BattleUnit; enemy: BattleUnit; attack: number; health: number }[] = []
@@ -33,7 +34,7 @@ export function calculateBoardAuras(state: BattleState) {
       const options = { tags: unit.intrinsicTags ?? cardsById.get(unit.cardId)!.tags }
       const attack = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, options)
       const health = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, options)
-      const bonus = { attack, health, tags: new Set<string>() }
+      const bonus = { attack, health, tags: new Set<string>(), maxHealth: unit.maxHealth, currentHealth: unit.maxHealth - unitDamageTaken(unit) }
 
       for (const buff of unit.temporaryBuffs ?? []) {
         bonus.attack += buff.attack
@@ -142,7 +143,15 @@ export function calculateBoardAuras(state: BattleState) {
     attacks.clear()
   }
 
-  for (const unit of bonuses.keys()) attackOf(unit)
+  for (const [unit, bonus] of bonuses) {
+    attackOf(unit)
+    if (bonus.health || unit.derivedHealth) {
+      const baseHealth = unit.maxHealth - (unit.derivedHealth ?? 0)
+
+      bonus.maxHealth = Math.max(1, baseHealth + bonus.health)
+      bonus.currentHealth = Math.max(0, bonus.maxHealth - unitDamageTaken(unit))
+    }
+  }
 
   return { attacks, bonuses }
 }

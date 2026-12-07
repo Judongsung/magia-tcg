@@ -1,4 +1,5 @@
 import { opponent } from '../players.ts'
+import { calculateBoardAuras } from '../board/calculateBoardAuras.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
@@ -104,7 +105,18 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.CHOSEN_WEAKER_ENEMY_UNIT]({ state, sourceId, enemy }) {
     const source = boardUnit(state, sourceId)
 
-    return source && source.health > 0 ? ids(enemy.filter(unit => unit.health < source.attack)) : []
+    if (!source || source.health <= 0 || !enemy.length) return []
+
+    const { attacks, bonuses } = calculateBoardAuras(state)
+    const attack = attacks.get(source)!
+
+    if (bonuses.get(source)!.currentHealth <= 0) return []
+
+    return ids(enemy.filter(unit => {
+      const health = bonuses.get(unit)!.currentHealth
+
+      return health > 0 && health < attack
+    }))
   },
   [EFFECT_TARGET.RANDOM_ENEMY_UNIT]: enemyUnits,
   [EFFECT_TARGET.RANDOM_ENEMY]: enemyCharacters,

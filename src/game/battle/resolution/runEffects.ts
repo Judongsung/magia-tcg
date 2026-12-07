@@ -1,3 +1,4 @@
+import { setUnitHealth } from '../board/unitHealth.ts'
 import { designatedSlot } from '../board/positions.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES } from '../../../constants/battle/rules.ts'
@@ -10,6 +11,7 @@ import { resolveRampageAttack } from '../effects/randomAttackRampage.ts'
 import { afterAttack, resolveCombatDamage } from '../combat/combat.ts'
 import { conditionsMet } from './conditions.ts'
 import { collectDeaths } from '../combat/deaths.ts'
+import { finishSacrifice } from '../effects/sacrificeUnit.ts'
 import { damageHero } from '../combat/damage.ts'
 import { effectSelections } from './effectPlan.ts'
 import { selectionAt } from './choicePlan.ts'
@@ -30,7 +32,7 @@ function finishPlacement(state: BattleState, slot: number) {
   if (pending.replace) {
     const victim = state.players[pending.boardOwner].board[slot]!
 
-    victim.health = 0
+    setUnitHealth(victim, 0)
     delete victim.lastDamagedBy
     state.pendingSummon = null
     state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, { kind: RESOLUTION_STEP.REPLACE, pending: { ...pending, replace: false }, slot })
@@ -113,9 +115,14 @@ const STEP_HANDLERS: StepHandlers = {
       if (slots.includes(step.slot)) finishPlacement(state, step.slot)
     }
   },
-  [RESOLUTION_STEP.DEATHS](state) {
-    collectDeaths(state)
-    if (!state.events.length) checkHeroDefeats(state)
+  [RESOLUTION_STEP.DEATHS](state, step, queue) {
+    const historyStart = state.history.length
+    const deaths = collectDeaths(state)
+
+    if (step.sacrifice) {
+      for (const entry of state.history.slice(historyStart)) entry.source ??= step.sacrifice.logSource
+      finishSacrifice(state, queue, step.sacrifice, deaths)
+    } else if (!state.events.length) checkHeroDefeats(state)
   },
   [RESOLUTION_STEP.ROLL](state, step, queue) {
     if (step.count <= 0) return
@@ -160,7 +167,8 @@ const STEP_HANDLERS: StepHandlers = {
       const trigger = { kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source,
         trigger: step.trigger, effects: branch.effects, path: branch.path, context: branch.context ?? step.context } as const
 
-      if (branch.selectTargets) queue.unshift(trigger)
+      if (branch.sacrifice) queue.unshift({ kind: RESOLUTION_STEP.DEATHS, sacrifice: { ...branch.sacrifice, next: trigger, logSource: source } })
+      else if (branch.selectTargets) queue.unshift(trigger)
       else queue.unshift(...planSteps(state, trigger, step.choices))
     }
     if (handler.refreshAuras) refreshAuras(state)

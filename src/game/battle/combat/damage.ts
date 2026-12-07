@@ -1,3 +1,4 @@
+import { setUnitHealth } from '../board/unitHealth.ts'
 import { effectDamage } from '../values.ts'
 import { activePositionBonuses } from '../board/positions.ts'
 import { heroPowerInstanceId, opponent } from '../players.ts'
@@ -142,7 +143,7 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
 
   if (dealt === 0) return 0
 
-  unit.health -= dealt
+  setUnitHealth(unit, unit.health - dealt)
   if (owner !== side) addStat(state.players[owner], STAT.ENEMY_DAMAGE_DEALT, dealt)
   recordBattleEvent(state, side, { kind: BATTLE_EVENT.UNIT_DAMAGE, instanceId: unit.instanceId, cardId: unit.cardId, amount: dealt, poison: kind === DAMAGE_KIND.POISON },
     { ...details, ...(unit.concealedCost !== undefined && { concealedCost: unit.concealedCost }) })

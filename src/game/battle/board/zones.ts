@@ -1,3 +1,4 @@
+import { setUnitHealth } from './unitHealth.ts'
 import { designatedSlot } from './positions.ts'
 import { RESOLUTION_STEP, BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
@@ -90,7 +91,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     }
     if (!effect.to || !pileName(effect.to)) throw new Error(`Invalid destination '${effect.to}'`)
     if (effect.to === CARD_ZONE.EXILE && unit && card.exileReplacement === DESTROY_ON_EXILE && controller !== owner) {
-      unit.health = 0
+      setUnitHealth(unit, 0)
       unit.lastDamagedBy = { owner: controller, instanceId: 0 }
 
       return true

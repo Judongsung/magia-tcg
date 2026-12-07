@@ -2,6 +2,7 @@ import { cardsById } from '../../../data/cards/index.ts'
 import { statBuffGain } from '../values.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 import { calculateBoardAuras } from './calculateBoardAuras.ts'
+import { setUnitHealth } from './unitHealth.ts'
 
 export function grantTag(unit: BattleUnit, tag: string) {
   unit.permanentTags ??= []
@@ -32,7 +33,6 @@ export function refreshAuras(state: BattleState) {
 
   for (const [unit, bonus] of bonuses) {
     const baseAttack = unit.attack - (unit.derivedAttack ?? 0)
-    const damage = unit.maxHealth - unit.health
     const baseHealth = unit.maxHealth - (unit.derivedHealth ?? 0)
     const totalAttack = attacks.get(unit)!
 
@@ -44,8 +44,8 @@ export function refreshAuras(state: BattleState) {
       for (const tag of bonus.tags) if (!unit.tags.includes(tag)) unit.tags.push(tag)
     }
     if (bonus.health || unit.derivedHealth) {
-      unit.maxHealth = Math.max(1, baseHealth + bonus.health)
-      unit.health = Math.max(0, unit.maxHealth - damage)
+      unit.maxHealth = bonus.maxHealth
+      setUnitHealth(unit, bonus.currentHealth)
       unit.derivedHealth = unit.maxHealth - baseHealth
     }
     if (totalAttack !== unit.attack || unit.derivedAttack) {

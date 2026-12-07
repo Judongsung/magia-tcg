@@ -6,7 +6,8 @@ import { supportsCard } from '../src/game/battle/resolution/effectPlan.ts'
 import { placeUnit, usesWholeBoard } from '../src/game/battle/board/board.ts'
 import { applyStatBuff, refreshAuras } from '../src/game/battle/board/auras.ts'
 import { calculateBoardAuras } from '../src/game/battle/board/calculateBoardAuras.ts'
-import { damageHero, healHero } from '../src/game/battle/combat/damage.ts'
+import { damageHero, dealDamage, healHero } from '../src/game/battle/combat/damage.ts'
+import { targetCandidates } from '../src/game/battle/effects/targets.ts'
 import { drawCards } from '../src/game/battle/turn/drawCards.ts'
 import { BATTLE_ACTION, BATTLE_RULES } from '../src/constants/battle/rules.ts'
 import { STAT } from '../src/constants/battle/stats.ts'
@@ -915,6 +916,49 @@ test('마귀 문악은 희생으로 강화된 뒤 생명력이 공격력 미만�
   assert.equal(noVictim.pendingChoice, null)
   assert.equal(noVictim.players[0].board[1].attack, 8)
   assert.equal(noVictim.players[1].graveyard.length, 0)
+})
+
+test('문악의 파괴 후보는 하란의 최신 최대 생명력과 받은 피해를 함께 반영한다', () => {
+  const state = scenario('emp-munak')
+  const munak = addUnit(state, 0, 'emp-munak')
+  const haran = addUnit(state, 1, 'emp-haran')
+  refreshAuras(state)
+
+  dealDamage(state, 0, munak.instanceId, haran.instanceId, 7)
+  assert.equal(haran.damageTaken, 7)
+  assert.equal(haran.health, 5)
+  applyStatBuff(state, 0, munak, 4, 2)
+
+  for (const legacy of [false, true]) {
+    const copy = structuredClone(state)
+    const unit = copy.players[1].board[0]
+    if (legacy) delete unit.damageTaken
+    const before = structuredClone(copy)
+    const stats = calculateBoardAuras(copy).bonuses.get(unit)
+
+    assert.deepEqual([stats.maxHealth, stats.currentHealth], [16, 9])
+    assert.deepEqual(targetCandidates(copy, 0, munak.instanceId, 'chosenWeakerEnemyUnit'), [])
+    assert.deepEqual(copy, before)
+    refreshAuras(copy)
+    assert.deepEqual([unit.maxHealth, unit.health, unit.damageTaken], [16, 9, 7])
+    dealDamage(copy, 0, munak.instanceId, unit.instanceId, 2)
+    assert.deepEqual(targetCandidates(copy, 0, munak.instanceId, 'chosenWeakerEnemyUnit'), [unit.instanceId])
+  }
+})
+
+test('희생한 하수인의 죽음 효과가 배치를 기다리는 동안 문악의 강화는 이미 적용된다', () => {
+  const state = scenario('emp-munak')
+  const donor = addUnit(state, 0, 'bloodline-coffin-keeper')
+  const enemy = addUnit(state, 1, 'emp-guard')
+  const play = plays(state).find(action => action.slot === 1 && action.choices?.offering === donor.instanceId)
+  let next = applyBattleAction(state, 0, play)
+
+  assert.ok(next.pendingSummon)
+  assert.equal(next.players[0].board[1].attack, 4 + donor.attack)
+  while (next.pendingSummon) next = place(next, next.players[0].board.indexOf(null))
+
+  const selections = legalBattleActions(next, 0).filter(action => action.type === BATTLE_ACTION.SELECT_EFFECT)
+  assert.deepEqual(selections.map(action => action.choices.victim), [enemy.instanceId])
 })
 
 test('마귀 문악은 희생할 하수인이 없거나 대상이 치명 피해를 막으면 후속 효과가 발동하지 않는다', () => {

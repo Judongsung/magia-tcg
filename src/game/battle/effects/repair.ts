@@ -1,3 +1,4 @@
+import { setUnitHealth, unitDamageTaken } from '../board/unitHealth.ts'
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { drawCards } from '../turn/drawCards.ts'
 import { historySubject, recordBattleEvent } from '../history.ts'
@@ -12,9 +13,9 @@ export const repair: EffectHandler = {
     const targets: BattleLogSubject[] = []
 
     for (const unit of unitTargets(context)) {
-      const restored = Math.min(effect.amount!, unit.maxHealth - unit.health)
+      const restored = Math.min(effect.amount!, unitDamageTaken(unit))
 
-      unit.health += restored
+      setUnitHealth(unit, unit.health + restored)
       totalRepaired += restored
       if (restored > 0) targets.push(historySubject(state, owner, unit.instanceId)!)
     }
