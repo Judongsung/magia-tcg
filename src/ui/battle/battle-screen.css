@@ -84,7 +84,12 @@
 .arena-hand__cards button > .arena-face { width: var(--hand-width); pointer-events: none; border: 1px solid #8e8469; border-radius: 4px; }
 .arena-hand__cards button[aria-disabled="true"] > .arena-face { border-color: #4e554f; }
 .arena-hand__cards button[data-drag-source="hand"] > .arena-face { outline: 2px solid var(--friendly); }
+.arena-hand__cards button[data-condition-ready="true"] > .arena-face {
+  outline: 2px solid #e8d475;
+  box-shadow: 0 0 7px #e8d47565;
+}
 .arena-hand__cards button[data-selected="true"] > .arena-face { outline: 2px solid var(--brass); }
+.arena-hand__cards button[data-condition-ready="true"][data-selected="true"] > .arena-face { box-shadow: none; }
 .arena-hand--mine { --hand-lift: translateY(-.25rem) scale(1.08); }
 .arena-hand--mine button[data-selected="true"] { z-index: 1; }
 .arena-hand--mine button[data-selected="true"] > .arena-face { transform: var(--hand-lift); }

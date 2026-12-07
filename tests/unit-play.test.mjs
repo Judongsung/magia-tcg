@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
+import { hasReadyConditionalPlayEffect } from '../src/game/battle/resolution/effectPlan.ts'
 import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
 import { addUnit, scenario } from './scenario.mjs'
 
@@ -8,6 +9,39 @@ function playUnit(state) {
   const action = legalBattleActions(state, 0).find(action => action.type === 'summon')
   return applyBattleAction(state, 0, action)
 }
+
+function conditionalEffectReady(state) {
+  const { cardId, instanceId } = state.players[0].hand[0]
+  return hasReadyConditionalPlayEffect(state, 0, cardsById.get(cardId), instanceId)
+}
+
+test('출전 효과 표시는 배치 전 조건과 현재 선택 가능한 대상을 확인한다', () => {
+  const duelist = scenario('emp-haran-retainer')
+  assert.equal(conditionalEffectReady(duelist), true)
+  addUnit(duelist, 0, 'emp-recruit')
+  assert.equal(conditionalEffectReady(duelist), false)
+
+  const adept = scenario('emp-needle-adept')
+  adept.players[0].stats.attacksThisTurn = 1
+  assert.equal(conditionalEffectReady(adept), false)
+  addUnit(adept, 1, 'emp-recruit', ['stealth'])
+  assert.equal(conditionalEffectReady(adept), false)
+  addUnit(adept, 1, 'emp-recruit')
+  assert.equal(conditionalEffectReady(adept), true)
+
+  assert.equal(conditionalEffectReady(scenario('emp-guard')), false)
+})
+
+test('출전 소환의 조건이 맞아도 출전 뒤 빈칸이 부족하면 효과를 표시하지 않는다', () => {
+  const state = scenario('bloodline-kastunova-elder')
+  state.players[0].stats.heroHealingDone = 10
+  assert.equal(conditionalEffectReady(state), true)
+
+  for (let slot = 1; slot < state.players[0].board.length; slot++) addUnit(state, 0, 'emp-recruit')
+
+  assert.ok(legalBattleActions(state, 0).some(action => action.type === 'summon'))
+  assert.equal(conditionalEffectReady(state), false)
+})
 
 test('비바람의 도전자와 외길의 수련자는 손에서 낼 때 빈 전장이었는지 확인한다', () => {
   for (const [allies, enemies, attack, health] of [[0, 0, 5, 6], [0, 1, 6, 7], [0, 2, 5, 6], [1, 1, 3, 5]]) {

@@ -13,6 +13,7 @@ import { saveCompletedBattle, type BattleHistoryContext } from '../../data/battl
 import { cardsById } from '../../data/cards/index.ts'
 import { createBattle } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
+import { hasReadyConditionalPlayEffect } from '../../game/battle/resolution/effectPlan.ts'
 import type { BattleCard, BattleResult, BattleState, PlayerIndex } from '../../game/battle/types.ts'
 import { battleMessage, battleResultText, progressText } from '../../locales/battleText.ts'
 import { cardProgress } from '../../game/battle/cardProgress.ts'
@@ -189,10 +190,13 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
         const cost = effectiveCardCost(entry, card, state, owner)
         const options = owner === 0 ? actions.filter(a => BATTLE_FIELD.INSTANCE_ID in a && a.instanceId === entry.instanceId) : []
         const effect = directOption(entry.instanceId)
+        const conditionReady = Boolean(options.length && !effect && hasReadyConditionalPlayEffect(state, owner, card, entry.instanceId))
 
         return <button key={entry.instanceId} type="button" aria-label={text.cards[entry.cardId].name}
+          aria-description={conditionReady ? labels.conditionalEffectReady : undefined}
           data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)}
           data-drag-source={options.length && !effect ? BATTLE_SELECTION.HAND : undefined}
+          data-condition-ready={conditionReady || undefined}
           aria-disabled={!options.length && !effect} data-selected={selection?.kind === BATTLE_SELECTION.HAND && selection.id === entry.instanceId}
           onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(owner, entry, event.currentTarget, undefined, cost) }}
           onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (options.length) selectHand(entry.instanceId) }}>

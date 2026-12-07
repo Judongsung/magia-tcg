@@ -12,6 +12,7 @@
   "autoWin": "자동 승리",
   "conditionProgress": "현재 {name} {value}",
   "conditionHeading": "조건 진행도",
+  "conditionalEffectReady": "조건부 효과 발동 가능",
   "enemyConditionProgress": "현재 상대 {name} {value}",
   "progress_heroHealingDone": "영웅 누적 회복량",
   "progress_heroDamageTaken": "영웅이 받은 누적 피해",

@@ -10,6 +10,7 @@ import type { PreparedPlayEffect } from './unitPlay.ts'
 import { summonCapacity, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
 import { getEffectHandler } from '../effects/registry.ts'
 import { boardUnit, effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
+import { effectOwner } from '../players.ts'
 import type { BattleState, EffectSelections, PlayerIndex, TriggerContext } from '../types.ts'
 import { COMPLETE_CHOICE, joinChoices, normalizeSelections, omitChoices, type ChoiceDisplay, type ChoicePlan } from './choicePlan.ts'
 
@@ -77,7 +78,7 @@ function selectValue(key: string, values: ChoiceValue[], picked: EffectSelection
   return joinChoices(values.map(value => ({ choice: [key, value, display], next: next.build({ ...picked, [key]: value }) })))
 }
 
-function boardMoveTargets(query: PlanQuery, values: ChoiceValue[], reserveSlot: boolean) {
+function boardMoveTargets(query: Pick<PlanQuery, 'state' | 'owner' | 'sourceId'>, values: ChoiceValue[], reserveSlot: boolean) {
   const { state, owner, sourceId } = query
   const player = state.players[owner]
   const reserved = reserveSlot && !boardUnit(state, sourceId) ? 1 : 0
@@ -108,6 +109,45 @@ function distinctTargets(state: BattleState, values: ChoiceValue[], primary: Cho
     const other = boardUnit(state, id)?.links ?? []
 
     return links.length < BATTLE_RULES.LINK_LIMIT && other.length < BATTLE_RULES.LINK_LIMIT && !links.includes(Number(id))
+  })
+}
+
+export function hasReadyConditionalPlayEffect(state: BattleState, owner: PlayerIndex, card: CardDefinition, sourceId: number) {
+  const unitPlay = card.type === CARD_TYPES.UNIT
+  const query = { state, owner, sourceId }
+
+  return card.effects.some(effect => {
+    if (effect.trigger !== TRIGGER.PLAY || !effect.conditions?.length || effect.requiresTargetKey) return false
+    if (!conditionsMet(state, owner, effect.conditions)) return false
+
+    const handler = getEffectHandler(effect.type)
+    if (handler?.canPlay && !handler.canPlay(state, owner, { ...effect, optionalTarget: false })) return false
+    if (effect.type === EFFECT.SUMMON || effect.type === EFFECT.SEARCH_CARD && effect.to === CARD_ZONE.BOARD) {
+      const boardOwner = effect.type === EFFECT.SUMMON ? effectOwner(owner, effect.side) : owner
+      const capacity = summonCapacity(state.players[boardOwner])
+      const consumesSlot = unitPlay && boardOwner === owner
+
+      if (!effect.replaceIfBoardFull && capacity <= Number(consumesSlot)) return false
+      if (consumesSlot && (usesWholeBoard(card) ||
+        effect.type === EFFECT.SUMMON && usesWholeBoard(cardsById.get(effect.cardId!)!))) return false
+    }
+
+    const validTargets = (selector: string) => {
+      const ids = targetCandidates(state, owner, sourceId, selector, effect)
+
+      return effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.BOARD && isChosenTarget(selector)
+        ? boardMoveTargets(query, ids, unitPlay) : ids
+    }
+
+    const primary = effect.target && effect.target !== EFFECT_TARGET.FRIENDLY_EMPTY_SLOT ? validTargets(effect.target) : undefined
+    if (primary && !primary.length) return false
+    if (!effect.secondaryTarget || effect.optionalSecondaryTarget && effect.type !== EFFECT.CONNECT) return true
+
+    const secondary = validTargets(effect.secondaryTarget)
+    const linked = effect.type === EFFECT.CONNECT
+    if (!primary || (!linked && !effect.distinctSecondaryTarget)) return secondary.length > 0
+
+    return primary.some(id => distinctTargets(state, secondary, id, linked).length > 0)
   })
 }
 
