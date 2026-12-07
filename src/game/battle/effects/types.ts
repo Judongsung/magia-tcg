@@ -16,5 +16,5 @@ export interface EffectContext {
 export interface EffectHandler {
   refreshAuras?: boolean
   canPlay?(state: BattleState, owner: PlayerIndex, effect: CardEffect): boolean
-  apply(context: EffectContext): void | { effects: CardEffect[]; path: string; context?: TriggerContext }
+  apply(context: EffectContext): void | { effects: CardEffect[]; path: string; context?: TriggerContext; selectTargets?: boolean }
 }

@@ -17,6 +17,6 @@ export const branchByTargetKind: EffectHandler = {
     const side = id === EFFECT_TARGET.FRIENDLY_HERO ? EFFECT_SIDE.FRIENDLY : EFFECT_SIDE.ENEMY
     const branch = context.effect.branches?.find(branch => branch.kind === kind && branch.side === side)
 
-    if (branch) return { effects: branch.effects, path: context.path + '/' + kind, context: { branchTarget: id } }
+    if (branch) return { effects: branch.effects, path: context.path + '/' + kind, context: { branchTarget: id }, selectTargets: true }
   },
 }

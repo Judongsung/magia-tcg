@@ -32,6 +32,7 @@ import { consumeSourceCard } from './consumeSourceCard.ts'
 import { createCardIfTargetSurvives } from './createCardIfTargetSurvives.ts'
 import { damageFromStatus } from './damageFromStatus.ts'
 import { destroyEquipment } from './destroyEquipment.ts'
+import { destroyWeakerEnemy } from './destroyWeakerEnemy.ts'
 import { directionalBlessing } from './directionalBlessing.ts'
 import { discoverCard } from './discoverCard.ts'
 import { engineerHeartCodeCycle } from './engineerHeartCodeCycle.ts'
@@ -89,6 +90,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.MOVE_CARD]: moveCard,
   [EFFECT.EXILE]: exile,
   [EFFECT.DESTROY_EQUIPMENT]: destroyEquipment,
+  [EFFECT.DESTROY_WEAKER_ENEMY]: destroyWeakerEnemy,
   [EFFECT.SACRIFICE_UNIT]: sacrificeUnit,
   [EFFECT.CONSUME_SOURCE_CARD]: consumeSourceCard,
   [EFFECT.CONSUME_HAND_CARD]: consumeHandCard,

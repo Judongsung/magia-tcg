@@ -11,8 +11,19 @@ import { refreshAuras } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { cardSubject, historySubject, recordBattleEvent } from '../history.ts'
-import type { BattleState } from '../types.ts'
+import type { BattleState, BattleUnit } from '../types.ts'
 import { detach, leaveBoard } from '../board/zones.ts'
+import { canLeaveBoardByEffect } from '../board/board.ts'
+
+export function markUnitForDeath(unit: BattleUnit, source?: BattleUnit['lastDamagedBy']) {
+  if (!canLeaveBoardByEffect(unit)) return false
+
+  unit.health = 0
+  if (source) unit.lastDamagedBy = source
+  else delete unit.lastDamagedBy
+
+  return true
+}
 
 export function collectDeaths(state: BattleState) {
   for (const owner of [state.active, opponent(state.active)]) {

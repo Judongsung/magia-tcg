@@ -55,6 +55,7 @@ function validFields(rule: CardEffect) {
   if (rule.cardIds !== undefined && !params.includes(RULE_PARAM.CARDS) && !identifiers(rule.cardIds)) return false
   if (rule.handStatBonus !== undefined && (rule.type !== EFFECT.SEARCH_CARD || rule.to !== CARD_ZONE.HAND
     || !Number.isSafeInteger(rule.handStatBonus?.attack) || !Number.isSafeInteger(rule.handStatBonus?.health))) return false
+  if (rule.gainSacrificedStats !== undefined && (rule.type !== EFFECT.SACRIFICE_UNIT || typeof rule.gainSacrificedStats !== 'boolean')) return false
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false
   if (rule.type === EFFECT.ADD_VALUE_MODIFIER && !validValueModifier(rule.modifier)) return false
@@ -85,7 +86,10 @@ export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: 
       child && child.trigger === undefined && validEffectTree(child, checks, event, branch))
   }
 
-  if (params.includes(RULE_PARAM.EFFECTS) ? !children(rule.effects, nestedEffectTrigger(rule)) : rule.effects !== undefined) return false
+  if (params.includes(RULE_PARAM.EFFECTS)) {
+    if ((!EFFECT_SPECS[rule.type].optionalEffects || rule.effects !== undefined)
+      && !children(rule.effects, nestedEffectTrigger(rule, timing))) return false
+  } else if (rule.effects !== undefined) return false
   if (params.includes(RULE_PARAM.OPTIONS)) {
     if (!Array.isArray(rule.options) || !rule.options.length || !rule.options.every(option => option && identifier(option.id)
       && checks.conditions(option.conditions) && children(option.effects, timing))) return false

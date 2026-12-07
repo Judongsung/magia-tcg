@@ -4,6 +4,7 @@ const FLAG = {
   SHUFFLE: 'shuffle', RECOVER: 'allowExileRecovery', REPLACE: 'replaceIfBoardFull',
   BYPASS: 'bypassAdmission', EQUIPPED: 'onlyIfEquipped', TEMPORARY: 'temporaryExile',
   COMBINE_SEARCH_ZONES: 'combineSearchZones', AUTO_PLACE: 'autoPlace',
+  GAIN_SACRIFICED_STATS: 'gainSacrificedStats',
 } as const
 const NUMBER = {
   INCREASE: 'costIncrease',
@@ -33,6 +34,6 @@ export const EFFECT_MODIFIERS: Record<string, Modifiers> = {
   [EFFECT.EXILE]: { flags: [FLAG.TEMPORARY], filter: true },
   [EFFECT.DISCOVER_CARD]: { filter: true },
   [EFFECT.TRANSFORM_ZONE_CARDS]: { filter: true },
-  [EFFECT.SACRIFICE_UNIT]: { filter: true },
+  [EFFECT.SACRIFICE_UNIT]: { flags: [FLAG.GAIN_SACRIFICED_STATS], filter: true },
   [EFFECT.BUFF]: { filter: true },
 }

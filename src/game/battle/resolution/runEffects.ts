@@ -1,7 +1,7 @@
 import { designatedSlot } from '../board/positions.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES } from '../../../constants/battle/rules.ts'
-import { EFFECT, TRIGGER } from '../../../constants/cards/effects.ts'
+import { TRIGGER } from '../../../constants/cards/effects.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
@@ -160,7 +160,7 @@ const STEP_HANDLERS: StepHandlers = {
       const trigger = { kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source,
         trigger: step.trigger, effects: branch.effects, path: branch.path, context: branch.context ?? step.context } as const
 
-      if (step.effect.type === EFFECT.BRANCH_BY_TARGET_KIND) queue.unshift(trigger)
+      if (branch.selectTargets) queue.unshift(trigger)
       else queue.unshift(...planSteps(state, trigger, step.choices))
     }
     if (handler.refreshAuras) refreshAuras(state)

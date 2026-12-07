@@ -33,6 +33,7 @@ interface EffectSpec {
   numbers: NumericField[]
   optionalNumbers?: boolean
   referencesCard?: boolean
+  optionalEffects?: boolean
   maxCount?: number
   params?: (typeof RULE_PARAM[keyof typeof RULE_PARAM])[]
 }
@@ -74,7 +75,9 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.MOVE_CARD]: { targets: MOVABLE, numbers: [], params: [P.TO] },
   [EFFECT.EXILE]: { targets: MOVABLE, numbers: [] },
   [EFFECT.DESTROY_EQUIPMENT]: { targets: [T.ENEMY_EQUIPMENT,T.FRIENDLY_EQUIPMENT], numbers: [] },
-  [EFFECT.SACRIFICE_UNIT]: { targets: [T.CHOSEN_FRIENDLY_UNIT,T.SELF,T.OTHER_FRIENDLY_UNIT], numbers: [] },
+  [EFFECT.DESTROY_WEAKER_ENEMY]: { targets: [T.CHOSEN_WEAKER_ENEMY_UNIT], numbers: [] },
+  [EFFECT.SACRIFICE_UNIT]: { targets: [T.CHOSEN_FRIENDLY_UNIT,T.SELF,T.OTHER_FRIENDLY_UNIT], numbers: [],
+    params: [P.EFFECTS], optionalEffects: true },
   [EFFECT.CONSUME_SOURCE_CARD]: simple,
   [EFFECT.CONSUME_HAND_CARD]: { ...count, referencesCard: true },
   [EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE]: { targets: CHARACTERS, numbers: [F.BASE_AMOUNT,F.PER_CARD], params: [P.CARDS] },
@@ -96,8 +99,9 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
 }
 export const EFFECT_SPECS: Record<string, EffectSpec> = definitions
 
-export function nestedEffectTrigger({ type, reactionTrigger }: CardEffect) {
+export function nestedEffectTrigger({ type, reactionTrigger }: CardEffect, trigger?: string) {
   if (type === EFFECT.REACT_THIS_TURN) return reactionTrigger
+  if (type === EFFECT.SACRIFICE_UNIT) return trigger
 
   return type === EFFECT.REACT_TO_CARDS_THIS_TURN ? TRIGGER.FRIENDLY_CARD_PLAYED : TRIGGER.TURN_START
 }

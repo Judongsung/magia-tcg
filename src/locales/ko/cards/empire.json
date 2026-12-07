@@ -149,6 +149,10 @@
     "name": "월하의 결전",
     "text": "이번 게임에서 지옥도에 {projectStart}했어야 사용할 수 있다. 내 전장에 아군 하수인이 정확히 {effects.0.conditions.unitCount.min}마리 있다면 그 하수인에게 +{effects.0.attack}/+{effects.0.health}을 부여하고 모든 적 하수인에게 {effects.damage.amount} 피해를 준다. 적 전장에도 하수인이 정확히 {effects.2.conditions.1.min}마리 있다면 내 하수인에게 공격력 +{effects.2.attack}을 추가로 부여한다."
   },
+  "emp-munak": {
+    "name": "마귀 문악",
+    "text": "{onPlay}: 다른 아군 하수인 하나를 {sacrificeUnit}한다. 희생한 하수인의 공격력과 생명력을 얻고, 자신의 공격력보다 생명력이 낮은 적 하수인 하나를 선택해 파괴한다."
+  },
   "emp-needle-adept": {
     "name": "침도 수련자",
     "text": "{onPlay}: 선택한 적 하수인에게 {effects.0.amount} 피해를 줄 수 있다. {combo}: 같은 대상에게 {effects.1.amount} 피해를 추가로 준다."

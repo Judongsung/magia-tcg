@@ -101,6 +101,11 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.OTHER_FRIENDLY_UNITS]: otherFriendlyUnits,
   [EFFECT_TARGET.ENEMY_UNITS]: enemyUnits,
   [EFFECT_TARGET.CHOSEN_ENEMY_UNIT]: enemyUnits,
+  [EFFECT_TARGET.CHOSEN_WEAKER_ENEMY_UNIT]({ state, sourceId, enemy }) {
+    const source = boardUnit(state, sourceId)
+
+    return source && source.health > 0 ? ids(enemy.filter(unit => unit.health < source.attack)) : []
+  },
   [EFFECT_TARGET.RANDOM_ENEMY_UNIT]: enemyUnits,
   [EFFECT_TARGET.RANDOM_ENEMY]: enemyCharacters,
   [EFFECT_TARGET.CHOSEN_ENEMY]: enemyCharacters,

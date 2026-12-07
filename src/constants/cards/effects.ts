@@ -50,6 +50,7 @@ export const EFFECT = {
   MOVE_CARD: 'moveCard',
   EXILE: 'exile',
   DESTROY_EQUIPMENT: 'destroyEquipment',
+  DESTROY_WEAKER_ENEMY: 'destroyWeakerEnemy',
   SACRIFICE_UNIT: 'sacrificeUnit',
   CONSUME_SOURCE_CARD: 'consumeSourceCard',
   CONSUME_HAND_CARD: 'consumeHandCard',
@@ -163,6 +164,7 @@ export const EFFECT_TARGET = {
   CHOSEN_FRIENDLY_UNIT: 'chosenFriendlyUnit',
   CHOSEN_DAMAGED_FRIENDLY_UNIT: 'chosenDamagedFriendlyUnit',
   CHOSEN_ENEMY_UNIT: 'chosenEnemyUnit',
+  CHOSEN_WEAKER_ENEMY_UNIT: 'chosenWeakerEnemyUnit',
   CHOSEN_ENEMY: 'chosenEnemy',
 } as const
 

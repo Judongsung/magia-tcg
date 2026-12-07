@@ -47,7 +47,7 @@ export function newRule(type: string, trigger: string = TRIGGER.PLAY): CardEffec
   if (params.includes(RULE_PARAM.CARDS)) rule.cardIds = [officialCards[0].id]
   if (params.includes(RULE_PARAM.SECONDARY)) rule.secondaryTarget = EFFECT_TARGET.OTHER_FRIENDLY_UNITS
   if (params.includes(RULE_PARAM.OPTIONS)) rule.options = [newOption(), newOption()]
-  if (params.includes(RULE_PARAM.EFFECTS)) rule.effects = [nestedRule(EFFECT.DRAW)]
+  if (params.includes(RULE_PARAM.EFFECTS) && !spec.optionalEffects) rule.effects = [nestedRule(EFFECT.DRAW)]
   if (params.includes(RULE_PARAM.REACTION_TRIGGER)) rule.reactionTrigger = TRIGGER.FRIENDLY_CARD_PLAYED
   if (params.includes(RULE_PARAM.BRANCHES)) rule.branches = [
     { kind: BRANCH_KIND.UNIT, side: EFFECT_SIDE.ENEMY, effects: [nestedRule(EFFECT.DAMAGE, EFFECT_TARGET.BRANCH_TARGET)] },

@@ -21,9 +21,10 @@ interface RuleProps {
   onChange: (changes: Partial<CardEffect>) => void
 }
 
-function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType }: {
+function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType, optional = false }: {
   cardType?: CardDefinition['type']
   trigger?: string
+  optional?: boolean
   specs: typeof EFFECT_SPECS; effects: CardEffect[]; text: GameText; branch: boolean; onChange: (effects: CardEffect[]) => void
 }) {
   const labels = text.workshopEffects
@@ -54,7 +55,8 @@ function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType 
           {targets.map(id => <option key={id} value={id}>{labels.targets[id]}</option>)}</select></label>}
         <RuleParameters cardType={cardType} trigger={trigger} specs={specs} rule={effect} text={text} onChange={patch} />
         <ConditionFields label={labels.condition} conditions={effect.conditions} text={text} onChange={conditions => patch({ conditions })} />
-        <button type="button" disabled={effects.length === 1} onClick={() => onChange(effects.filter((_, position) => position !== index))}>{labels.remove}</button>
+        <button type="button" disabled={!optional && effects.length === 1}
+          onClick={() => onChange(effects.filter((_, position) => position !== index))}>{labels.remove}</button>
       </fieldset>
     })}
     <button type="button" onClick={() => onChange([...effects, nestedRule(EFFECT.DRAW)])}>{labels.add}</button>
@@ -124,9 +126,9 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
           onChange({ [field]: Math.min(maximum, Math.max(minimum ?? Number.MIN_SAFE_INTEGER, value)) })
         }} /></label>
     })}
-    {rule.effects && <div className="card-workshop__wide workshop-sub-effects">
-      <SubEffects cardType={cardType} trigger={nestedEffectTrigger(rule)} specs={specs} effects={rule.effects}
-        text={text} branch={false} onChange={effects => onChange({ effects })} />
+    {(rule.effects || spec.optionalEffects) && <div className="card-workshop__wide workshop-sub-effects">
+      <SubEffects cardType={cardType} trigger={nestedEffectTrigger(rule, trigger)} specs={specs} effects={rule.effects ?? []}
+        text={text} branch={false} optional={spec.optionalEffects} onChange={effects => onChange({ effects: effects.length ? effects : undefined })} />
     </div>}
     {rule.options && <div className="card-workshop__wide workshop-sub-effects">
       {rule.options.map((option, index) => {

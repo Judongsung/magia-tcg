@@ -851,6 +851,71 @@ test('황녀 평강은 현재 공격력을 아군 친위대에 더하고 전장�
   assertGuardAttacks(0, 1)
 })
 
+test('마귀 문악은 희생으로 강화된 뒤 생명력이 공격력 미만인 적 하나를 골라 파괴한다', () => {
+  const state = scenario('emp-munak')
+  const offering = addUnit(state, 0, 'emp-guard')
+  const victim = addUnit(state, 1, 'emp-guard', ['shield'])
+  const other = addUnit(state, 1, 'emp-guard')
+  const equal = addUnit(state, 1, 'emp-guard')
+  const immune = addUnit(state, 1, 'emp-guard', ['immune'])
+  const hidden = addUnit(state, 1, 'emp-guard', ['stealth'])
+
+  offering.attack = 4
+  offering.health = 2
+  victim.health = victim.maxHealth = 6
+  equal.health = equal.maxHealth = 8
+
+  const play = plays(state).find(action => action.slot === 1 && action.choices?.offering === offering.instanceId)
+  const pending = applyBattleAction(state, 0, play)
+  const munak = pending.players[0].board[1]
+  const selections = legalBattleActions(pending, 0).filter(action => action.type === BATTLE_ACTION.SELECT_EFFECT)
+
+  assert.deepEqual([munak.attack, munak.health, munak.maxHealth], [8, 6, 6])
+  assert.deepEqual(selections.map(action => action.choices.victim), [victim.instanceId, other.instanceId])
+  assert.equal(pending.players[1].board[0].instanceId, victim.instanceId)
+
+  const result = applyBattleAction(pending, 0, selections[0])
+  const [friendly, enemy] = result.players
+
+  assert.equal(result.pendingChoice, null)
+  assert.equal(friendly.stats[STAT.KILLS], 1)
+  assert.ok(friendly.graveyard.some(card => card.instanceId === offering.instanceId))
+  assert.ok(enemy.graveyard.some(card => card.instanceId === victim.instanceId))
+  assert.deepEqual(enemy.board.filter(Boolean).map(unit => unit.instanceId), [other.instanceId, equal.instanceId, immune.instanceId, hidden.instanceId])
+
+  victim.health = victim.maxHealth = 8
+  other.health = other.maxHealth = 8
+  const noVictim = applyBattleAction(state, 0, play)
+
+  assert.equal(noVictim.pendingChoice, null)
+  assert.equal(noVictim.players[0].board[1].attack, 8)
+  assert.equal(noVictim.players[1].graveyard.length, 0)
+})
+
+test('마귀 문악은 희생할 하수인이 없거나 대상이 치명 피해를 막으면 후속 효과가 발동하지 않는다', () => {
+  for (const protectedOffering of [false, true]) {
+    const state = scenario('emp-munak')
+    const enemy = addUnit(state, 1, 'emp-guard')
+
+    enemy.health = 1
+    if (protectedOffering) {
+      const offering = addUnit(state, 0, 'emp-guard')
+
+      offering.equipment = [{ cardId: 'principia-engineer-heart-jacket', instanceId: state.nextInstanceId++ }]
+    }
+
+    const play = plays(state).find(action => action.slot === 1)
+    const result = applyBattleAction(state, 0, play)
+    const [friendly, opposing] = result.players
+    const munak = friendly.board[1]
+
+    assert.deepEqual([munak.attack, munak.health], [4, 4])
+    assert.equal(result.pendingChoice, null)
+    assert.equal(opposing.board[0].instanceId, enemy.instanceId)
+    if (protectedOffering) assert.equal(friendly.board[0].health, 1)
+  }
+})
+
 test('황실 소집령은 덱을 우선해 기존 사본을 가져오고 실패하면 일반 드로우를 처리한다', () => {
   const state = scenario('emp-royal-summons')
   const player = state.players[0]

@@ -97,6 +97,7 @@ export interface CardEffect extends CardRule {
   fromZones?: string[]
   combineSearchZones?: boolean
   handStatBonus?: StatBonus
+  gainSacrificedStats?: boolean
   fallbackDraw?: number
   costIncrease?: number
   costReduction?: number

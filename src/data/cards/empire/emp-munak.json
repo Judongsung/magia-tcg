@@ -1,0 +1,39 @@
+{
+  "id": "emp-munak",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 9,
+  "attack": 4,
+  "health": 4,
+  "tags": [
+    "empire",
+    "unique",
+    "lead"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "sacrificeUnit",
+      "target": "chosenOtherFriendlyUnit",
+      "targetKey": "offering",
+      "gainSacrificedStats": true,
+      "effects": [
+        {
+          "type": "destroyWeakerEnemy",
+          "target": "chosenWeakerEnemyUnit",
+          "targetKey": "victim"
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/emp-munak-87e8ca441906.webp",
+  "artCrop": {
+    "zoom": 1,
+    "x": 0.5,
+    "y": 0,
+    "origin": {
+      "x": 0.5,
+      "y": 0
+    }
+  }
+}
