@@ -5,6 +5,7 @@ import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.
 import { supportsCard } from '../src/game/battle/resolution/effectPlan.ts'
 import { placeUnit, usesWholeBoard } from '../src/game/battle/board/board.ts'
 import { applyStatBuff, refreshAuras } from '../src/game/battle/board/auras.ts'
+import { calculateBoardAuras } from '../src/game/battle/board/calculateBoardAuras.ts'
 import { damageHero, healHero } from '../src/game/battle/combat/damage.ts'
 import { drawCards } from '../src/game/battle/turn/drawCards.ts'
 import { BATTLE_ACTION, BATTLE_RULES } from '../src/constants/battle/rules.ts'
@@ -849,6 +850,30 @@ test('황녀 평강은 현재 공격력을 아군 친위대에 더하고 전장�
   princess.health = 0
   collectDeaths(next)
   assertGuardAttacks(0, 1)
+})
+
+test('공격력 조회는 갱신 전의 강화와 오라를 반영하고 전투 상태를 변경하지 않는다', () => {
+  const state = scenario('emp-pyeonggang')
+  const princess = addUnit(state, 0, 'emp-pyeonggang')
+  const guard = addUnit(state, 0, 'emp-guard', ['royal-guard'])
+  const munak = addUnit(state, 1, 'emp-munak')
+  const haran = addUnit(state, 0, 'emp-haran')
+  refreshAuras(state)
+
+  const guardAttack = guard.attack
+  const haranAttack = haran.attack
+  applyStatBuff(state, 0, princess, 2, 0, 1)
+  applyStatBuff(state, 1, munak, 4, 2)
+  const before = structuredClone(state)
+
+  const first = calculateBoardAuras(state).attacks
+  assert.equal(first.get(guard), guardAttack + 2)
+  assert.equal(first.get(haran), haranAttack + 4)
+  assert.deepEqual(calculateBoardAuras(state).attacks, first)
+  assert.deepEqual(state, before)
+
+  refreshAuras(state)
+  for (const [unit, attack] of first) assert.equal(unit.attack, attack)
 })
 
 test('마귀 문악은 희생으로 강화된 뒤 생명력이 공격력 미만인 적 하나를 골라 파괴한다', () => {
