@@ -309,7 +309,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         </div>
       </section> : <p className="card-workshop__empty">{labels.selectCard}</p>}
     </div>
-    {hovered && <CardHoverPreview {...hovered} onDismiss={dismissCardPreview} />}
+    {hovered && <CardHoverPreview findCard={id => catalog.find(card => card.id === id)} {...hovered} onDismiss={dismissCardPreview} />}
     {selected && pendingNavigation && <CardWorkshopDialog
       title={labels.confirmSave.replace(CARD_NAME_PLACEHOLDER, () => draftName(selected))}
       message={!preview?.valid ? text.workshopEffects.invalid : storage.message} onCancel={() => { if (!publishing) cancelNavigation() }}>

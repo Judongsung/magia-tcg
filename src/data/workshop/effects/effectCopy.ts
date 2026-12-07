@@ -13,7 +13,7 @@ import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/work
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
 import { statLabel } from '../../../locales/battleText.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
-import { appendPassiveAbilities, renderRuleText } from '../../../locales/abilityTemplate.ts'
+import { CARD_FORMAT, appendPassiveAbilities, renderRuleText } from '../../../locales/abilityTemplate.ts'
 import type { AbilityText, GameText, RuleTextPart } from '../../../locales/types.ts'
 import { validCardAbilities, draftCardDefinition, type CardDraft } from '../cardDraft.ts'
 
@@ -81,14 +81,14 @@ export function abilityTemplate(row: DraftAbility, text: GameText) {
 export type DescriptionPreview = { text: string; textParts?: RuleTextPart[]; error?: string }
 
 function sourceText(parts: RuleTextPart[]) {
-  return parts.map(part => typeof part === 'string' ? part : `{${part.keywordId}}`).join('')
+  return parts.map(part => typeof part === 'string' ? part : 'keywordId' in part ? `{${part.keywordId}}` : `{cards.${part.cardId}:${CARD_FORMAT}}`).join('')
 }
 
 function renderDescription(source: string, tokens: Record<string, string>, render: (source: string) => DescriptionPreview, text: GameText) {
   try {
     const expanded = source.replace(/\{([^{}]+)\}/g, (original, token: string) => {
       if (Object.hasOwn(tokens, token)) return tokens[token]
-      if (Object.hasOwn(text.keywords, token)) return original
+      if (Object.hasOwn(text.keywords, token) || token.endsWith(':' + CARD_FORMAT)) return original
 
       throw new Error(`Unknown description token: ${original}`)
     })
@@ -129,7 +129,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
   let activeIndex = 0
   let passiveIndex = 0
   const render = (source: string, location: string, usedKeywords?: Set<string>) =>
-    renderRuleText(source, rules, text.keywords, location, usedKeywords)
+    renderRuleText(source, rules, text, location, usedKeywords)
   const describeConditions = (conditions: DraftCondition[] = []) => conditions.map((condition, index) =>
     renderDescription(conditionTemplate(condition, text), {
       side: labels.sides[condition.side!],
@@ -206,9 +206,9 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       trigger: rule.playedCardType ? labels.playedTypeCondition.replace('{type}', text.cardFrame.types[rule.playedCardType]) : labels.triggers[rule.trigger!],
       reaction: labels.triggers[rule.reactionTrigger!] ?? '',
       condition: condition ? condition + ' ' : '',
-      target: labels.targets[rule.target!] ?? '', card: text.cards[rule.cardId!]?.name ?? labels.any,
+      target: labels.targets[rule.target!] ?? '', card: rule.cardId ? `{${path}.cardId:${CARD_FORMAT}}` : labels.any,
       zone: labels.zones[rule.zone!] ?? '', status: rule.status ? '{' + rule.status + '}' : '',
-      to: labels.zones[rule.to!] ?? '', toCard: text.cards[rule.toCardId!]?.name ?? '',
+      to: labels.zones[rule.to!] ?? '', toCard: rule.toCardId ? `{${path}.toCardId:${CARD_FORMAT}}` : '',
       side: labels.sides[rule.side ?? EFFECT_SIDE.FRIENDLY], secondaryTarget: labels.targets[rule.secondaryTarget!] ?? '',
       tag: rule.tag && Object.hasOwn(text.keywords, rule.tag) ? '{' + rule.tag + '}' : text.cardFrame.tags[rule.tag!] ?? '',
     }
@@ -234,7 +234,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     }
     if (rule.type === EFFECT.SEARCH_CARD) {
       tokens[EFFECT_FIELD.AMOUNT] ??= String(rule.amount ?? 1)
-      const cards = searchCardReferences(rule).map(id => text.cards[id]?.name ?? id)
+      const cards = searchCardReferences(rule).map((_, index) => rule.cardId ? tokens.card : `{${path}.cardIds.${index}:${CARD_FORMAT}}`)
 
       tokens.card = cards.length ? ALTERNATIVES.format(cards) : labels.anySearchCard
       tokens.fromZones = ALTERNATIVES.format((rule.fromZones ?? []).map(zone => labels.zones[zone] ?? zone))

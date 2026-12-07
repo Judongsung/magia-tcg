@@ -38,7 +38,7 @@ function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
   let preview = template
 
   try {
-    preview = resolveAbilityText(template, definition, text.keywords, definition.id)
+    preview = resolveAbilityText(template, definition, text, definition.id)
   } catch {
     // Show the source template while fields are being edited. Save validation reports unresolved references.
   }
@@ -90,8 +90,8 @@ function HeroFields({ source, text, onChange }: FieldsProps<HeroSource>) {
   let power = template
 
   try {
-    const active = resolveAbilityText(template, definition.power, text.keywords, definition.id)
-    const passive = copy.power.passiveText && renderRuleText(copy.power.passiveText, definition.power, text.keywords, definition.id)
+    const active = resolveAbilityText(template, definition.power, text, definition.id)
+    const passive = copy.power.passiveText && renderRuleText(copy.power.passiveText, definition.power, text, definition.id)
 
     power = passive ? appendPassiveAbilities(active, [passive.textParts ?? [passive.text]], text.keywords) : active
   } catch {

@@ -1,3 +1,5 @@
+import { cardsById } from '../../../data/cards/index.ts'
+import type { CardDefinition } from '../../../game/cards/definition.ts'
 import { KeywordText } from '../KeywordText.tsx'
 import { KeywordMark } from '../KeywordMark.tsx'
 import { useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
@@ -13,49 +15,63 @@ import './card-hover-preview.css'
 interface CardHoverPreviewProps extends CardHoverTarget {
   text: GameText
   onDismiss: () => void
+  findCard?: (id: string) => CardDefinition | undefined
   notesOnly?: boolean
 }
 
-export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, stats, currentCost, owner = 0, notesOnly }: CardHoverPreviewProps) {
+export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, stats, currentCost, owner = 0, notesOnly, findCard }: CardHoverPreviewProps) {
   const keywords = useMemo(() => cardKeywords(card, text, activeTags), [card, text, activeTags])
   const progress = useContext(CardProgressContext)?.(card, owner) ?? []
 
-  return <CardHoverPopup anchor={anchor} onDismiss={onDismiss} keywords={keywords} progress={{ heading: text.battle.conditionHeading, lines: progress }}>
+  const ids = new Set(text.cards[card.id].textParts?.flatMap(part =>
+    typeof part !== 'string' && 'cardId' in part && part.cardId !== card.id ? [part.cardId] : []))
+  const related = [...ids].flatMap(id => {
+    const definition = findCard?.(id) ?? cardsById.get(id)
+
+    return definition && text.cards[id] ? [<CardFrame key={id} card={definition} text={text} />] : []
+  })
+
+  return <CardHoverPopup related={related} anchor={anchor} onDismiss={onDismiss} keywords={keywords} progress={{ heading: text.battle.conditionHeading, lines: progress }}>
     {!notesOnly && <CardFrame card={card} owner={owner} stats={stats} currentCost={currentCost} activeTags={activeTags} text={text} />}
   </CardHoverPopup>
 }
 
-export function CardHoverPopup({ anchor, onDismiss, keywords, progress, children }: {
+export function CardHoverPopup({ anchor, onDismiss, keywords, progress, children, related }: {
   anchor: HTMLElement
   onDismiss: () => void
   keywords: (GameText['keywords'][string] & { id: string })[]
   progress?: { heading: string; lines: string[] }
+  related?: ReactNode[]
   children?: ReactNode
 }) {
   const hasNotes = keywords.length > 0 || Boolean(progress?.lines.length)
-  const list = useRef<HTMLDListElement>(null)
+  const layout = useRef<HTMLDivElement>(null)
+  const notes = useRef<HTMLDListElement>(null)
+  const references = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const notes = list.current
+    const unbind = [layout.current, notes.current, references.current].flatMap(column =>
+      column ? [bindHoverScroll(anchor, column)] : [])
 
-    if (notes) return bindHoverScroll(anchor, notes)
-  }, [anchor, keywords])
+    return () => unbind.forEach(dispose => dispose())
+  }, [anchor, keywords, related?.length])
 
-  if (!children && !hasNotes) return null
+  if (!children && !hasNotes && !related?.length) return null
 
-  const className = hasNotes && children ? 'card-hover-preview card-hover-preview--keywords' : 'card-hover-preview'
-
-  return <HoverPopup anchor={anchor} className={className} onDismiss={onDismiss}>
-    {children}
-    {hasNotes && <dl ref={list} className="card-hover-keywords">
-      {!!progress?.lines.length && <div>
-        <dt>{progress.heading}</dt>
-        {progress.lines.map(line => <dd key={line}>{line}</dd>)}
-      </div>}
-      {keywords.map(keyword => <div key={keyword.id}>
-        <dt>{keyword.name}<KeywordMark id={keyword.id} /></dt>
-        <dd><KeywordText {...keyword} /></dd>
-      </div>)}
-    </dl>}
+  return <HoverPopup anchor={anchor} className="card-hover-preview" columnsRef={layout} onDismiss={onDismiss}>
+    <div className="card-hover-layout" ref={layout}>
+      {children}
+      {hasNotes && <dl className="card-hover-keywords" ref={notes}>
+        {!!progress?.lines.length && <div>
+          <dt>{progress.heading}</dt>
+          {progress.lines.map(line => <dd key={line}>{line}</dd>)}
+        </div>}
+        {keywords.map(keyword => <div key={keyword.id}>
+          <dt>{keyword.name}<KeywordMark id={keyword.id} /></dt>
+          <dd><KeywordText {...keyword} /></dd>
+        </div>)}
+      </dl>}
+      {!!related?.length && <div className="card-hover-related" ref={references}>{related}</div>}
+    </div>
   </HoverPopup>
 }

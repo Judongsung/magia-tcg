@@ -214,7 +214,7 @@
     "name": "버질 니히트",
     "power": {
       "name": "관측 기록",
-      "text": "내 손에 {tower-research-note} {effects.createCard.amount}장을 생성한다. 이번 턴에 이미 다른 주문을 사용했다면 마나 {effects.changeMana.amount}을 회복한다."
+      "text": "내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다. 이번 턴에 이미 다른 주문을 사용했다면 마나 {effects.changeMana.amount}을 회복한다."
     },
     "dialogues": [
       "모르겠으면, 져야죠.",

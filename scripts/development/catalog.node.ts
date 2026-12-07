@@ -62,19 +62,23 @@ function readCatalog(root: string) {
   return { cards, heroes, copies, localizedHeroes }
 }
 
-function validateCopy(root: string, source: CatalogSource) {
+function validateCopy(root: string, source: CatalogSource, copies: ReturnType<typeof readCatalog>['copies']) {
   const keywords = JSON.parse(readFileSync(join(root, LOCALE_DIRECTORY, 'keywords.json'), 'utf8'))
+
+  const cards = Object.assign({}, ...Object.values(copies))
+  if (source.type === DEVELOPMENT_UPDATE.CARD) cards[source.definition.id] = source.copy
+  const lookup = { cards, keywords }
 
   if (source.type === DEVELOPMENT_UPDATE.CARD) {
     checkAbility(source.copy, source.definition.effects, source.definition.id)
-    resolveAbilityText(source.copy, source.definition, keywords, source.definition.id)
+    resolveAbilityText(source.copy, source.definition, lookup, source.definition.id)
   } else {
     const { power } = source.definition
     const { passiveText } = source.copy.power
 
     checkAbility(source.copy.power, power.effects, source.definition.id)
-    resolveAbilityText(source.copy.power, power, keywords, source.definition.id)
-    if (passiveText) renderRuleText(passiveText, power, keywords, source.definition.id)
+    resolveAbilityText(source.copy.power, power, lookup, source.definition.id)
+    if (passiveText) renderRuleText(passiveText, power, lookup, source.definition.id)
   }
 }
 
@@ -227,7 +231,7 @@ export function developCatalog(): Plugin {
             }
           }
           try {
-            validateCopy(root, source)
+            validateCopy(root, source, catalog.copies)
           } catch (error) {
             return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID, detail: String(error) })
           }

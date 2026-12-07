@@ -1,7 +1,7 @@
 {
   "npc-iron-mountain-release": {
     "name": "해방",
-    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n빈 마나 수정 {effects.gainEmptyManaCrystal.amount}개를 얻는다. 내 덱에 무작위 ‘철산’ 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
+    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n빈 마나 수정 {effects.gainEmptyManaCrystal.amount}개를 얻는다. 내 덱에 무작위 {cards.sample-iron-mountain:card} 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
   },
   "npc-iron-mountain-expedition-supply": {
     "name": "원정대 보급",
@@ -21,27 +21,27 @@
   },
   "npc-iron-mountain-avalanche": {
     "name": "눈사태",
-    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n모든 적 하수인에게 {effects.damage.amount} 피해를 준다. 내 덱에 무작위 ‘철산’ 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
+    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n모든 적 하수인에게 {effects.damage.amount} 피해를 준다. 내 덱에 무작위 {cards.sample-iron-mountain:card} 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
   },
   "npc-iron-mountain-fury": {
     "name": "능선의 분노",
-    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n이번 턴 동안 ‘철산’에게 공격력 +{effects.buff.attack} 부여한다. 내 덱에 무작위 ‘철산’ 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
+    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n이번 턴 동안 {effects.buff.filter.cardId:card}에게 공격력 +{effects.buff.attack} 부여한다. 내 덱에 무작위 {cards.sample-iron-mountain:card} 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
   },
   "npc-iron-mountain-whiteout": {
     "name": "백색 장막",
-    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n상대의 {effects.buff.duration}턴 동안 모든 적 하수인의 공격력이 {effects.buff.attack:abs} 감소한다. 내 덱에 무작위 ‘철산’ 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
+    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n상대의 {effects.buff.duration}턴 동안 모든 적 하수인의 공격력이 {effects.buff.attack:abs} 감소한다. 내 덱에 무작위 {cards.sample-iron-mountain:card} 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
   },
   "npc-iron-mountain-mana-frost": {
     "name": "마나 서리",
-    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n상대는 다음 턴에 카드를 사용할 때마다 남은 마나를 {effects.scheduleTurnStart.effects.reactToCardsThisTurn.effects.changeMana.amount:abs} 잃는다. 내 덱에 무작위 ‘철산’ 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
+    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n상대는 다음 턴에 카드를 사용할 때마다 남은 마나를 {effects.scheduleTurnStart.effects.reactToCardsThisTurn.effects.changeMana.amount:abs} 잃는다. 내 덱에 무작위 {cards.sample-iron-mountain:card} 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
   },
   "npc-iron-mountain-fault": {
     "name": "단층 전위",
-    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n적 하수인의 전장 위치를 무작위로 섞는다. 내 덱에 무작위 ‘철산’ 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
+    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n적 하수인의 전장 위치를 무작위로 섞는다. 내 덱에 무작위 {cards.sample-iron-mountain:card} 전용 주문 {effects.createRandomCard.amount}장을 섞어 넣는다."
   },
   "npc-iron-mountain-echo": {
     "name": "설산의 메아리",
-    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n내 손에 무작위 ‘철산’ 전용 주문 {effects.0.amount}장을 생성한다. 내 덱에 무작위 ‘철산’ 전용 주문 {effects.1.amount}장을 섞어 넣는다."
+    "text": "내 턴에 이 카드를 뽑을 때 비용을 지불할 수 있으면 자동으로 사용한다.\n내 손에 무작위 {cards.sample-iron-mountain:card} 전용 주문 {effects.0.amount}장을 생성한다. 내 덱에 무작위 {cards.sample-iron-mountain:card} 전용 주문 {effects.1.amount}장을 섞어 넣는다."
   },
   "sample-iron-mountain": {
     "name": "철산",
@@ -49,17 +49,17 @@
   },
   "npc-iron-mountain-phase-1": {
     "name": "철산 1페이즈",
-    "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: ‘철산’에게 공격력 +{effects.buff.attack} 부여한다. 프로젝트를 ‘철산 2페이즈’로 교체한다.",
+    "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: {effects.buff.filter.cardId:card}에게 공격력 +{effects.buff.attack} 부여한다. 프로젝트를 {project.nextProjectId:card}로 교체한다.",
     "project": { "name": "적에게 입힌 누적 피해" }
   },
   "npc-iron-mountain-phase-2": {
     "name": "철산 2페이즈",
-    "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: ‘철산’에게 공격력 +{effects.buff.attack} 부여한다. 프로젝트를 ‘철산 3페이즈’로 교체한다.",
+    "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: {effects.buff.filter.cardId:card}에게 공격력 +{effects.buff.attack} 부여한다. 프로젝트를 {project.nextProjectId:card}로 교체한다.",
     "project": { "name": "적에게 입힌 누적 피해" }
   },
   "npc-iron-mountain-phase-3": {
     "name": "철산 3페이즈",
-    "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: ‘철산’에게 공격력 +{effects.buff.attack} 부여한다.",
+    "text": "누적 피해를 합계 {project.goal} 기록하면 {onProjectComplete}: {effects.buff.filter.cardId:card}에게 공격력 +{effects.buff.attack} 부여한다.",
     "project": { "name": "적에게 입힌 누적 피해" }
   }
 }

@@ -8,10 +8,28 @@ import { cardKeywords } from '../src/ui/shared/cards/cardKeywords.ts'
 
 const text = getGameText('ko')
 
+test('연관 카드 이름은 현재 번역과 효과 데이터를 읽고 잘못된 참조는 거부한다', () => {
+  const card = structuredClone(cardsById.get('association-executive-call'))
+  const template = text.cardTemplates[card.id]
+  const [first, second] = card.effects[0].cardIds
+  const lookup = { ...text, cards: { ...text.cards, [first]: { name: '바뀐 이름' } } }
+  card.effects[0].cardIds.reverse()
+
+  const copy = resolveAbilityText(template, card, lookup, card.id)
+  assert.deepEqual(copy.textParts.filter(part => part.cardId), [
+    { cardId: second, name: '‘아라킨 린스테드’' }, { cardId: first, name: '‘바뀐 이름’' },
+  ])
+  const fixed = resolveAbilityText({ name: '', text: '{cards.emp-haran:card}' }, card, text, card.id)
+  assert.equal(fixed.text, '‘검객 하란’')
+  for (const value of ['{cards.missing:card}', '{effects.searchCard.cardIds:card}', '{cost:card}']) {
+    assert.throws(() => resolveAbilityText({ name: '', text: value }, card, text, card.id), /association-executive-call.text/)
+  }
+})
+
 function render(card, keywords = text.keywords) {
   const template = localeFiles[`./ko/cards/${card.faction}.json`][card.id]
 
-  return resolveAbilityText(template, card, keywords, card.id)
+  return resolveAbilityText(template, card, { keywords, cards: text.cards }, card.id)
 }
 
 test('피해·드로우 수치를 독립적으로 조정하고 효과 순서를 바꿔도 올바른 값을 표시한다', () => {
@@ -38,12 +56,12 @@ test('독가시 번데기는 번역된 이름 대신 명시된 키워드 ID로 �
     ' ', '1', '중첩을 부여한다.',
   ])
   assert.deepEqual(cardKeywords(card, text, ['taunt', 'shield']).map(keyword => keyword.id), ['taunt', 'poison', 'shield'])
-  assert.deepEqual(resolveAbilityText({ name: '', text: '중독' }, card, keywords, card.id).keywordIds, [])
+  assert.deepEqual(resolveAbilityText({ name: '', text: '중독' }, card, { keywords, cards: text.cards }, card.id).keywordIds, [])
 })
 
 test('같은 단어가 반복돼도 참조한 위치만 강조하며 수치와 조사는 일반 텍스트로 남는다', () => {
   const card = cardsById.get('suwume-venom-bramble')
-  const copy = resolveAbilityText({ name: '', text: '도발 {taunt}{taunt}에 {cost}' }, card, text.keywords, card.id)
+  const copy = resolveAbilityText({ name: '', text: '도발 {taunt}{taunt}에 {cost}' }, card, text, card.id)
 
   assert.deepEqual(copy.textParts, [
     '도발 ', { keywordId: 'taunt', name: '도발' }, { keywordId: 'taunt', name: '도발' }, '에 ', String(card.cost),
@@ -61,7 +79,7 @@ test('분기 선택지와 본문이 같은 규칙을 참조하며 미등록 키�
   assert.match(copy.text, /7 피해/)
   assert.match(copy.effects['neutral-sever-link'].options.pressure.text, /7 피해/)
   for (const value of ['{typo}', '{effects.chooseOne.type}', '{poison']) {
-    assert.throws(() => resolveAbilityText({ name: '', text: value }, card, text.keywords, card.id), /neutral-sever-link.text/)
+    assert.throws(() => resolveAbilityText({ name: '', text: value }, card, text, card.id), /neutral-sever-link.text/)
   }
 })
 

@@ -3,7 +3,8 @@
   position: fixed;
   z-index: 1;
   pointer-events: none;
-  width: min(var(--hover-card-width), calc(100vw - 1rem));
+  width: max-content;
+  max-width: calc(100vw - 1rem);
   filter: drop-shadow(0 .3rem .65rem #000b);
 }
 .card-hover-preview .game-card {
@@ -13,23 +14,35 @@
   grid-template-rows: 2.45rem minmax(0, auto) auto 1.6rem;
 }
 .card-hover-preview .game-card__crop { aspect-ratio: 1.5; max-height: 26dvh; }
-.card-hover-preview--keywords {
-  display: grid;
-  grid-template-columns: minmax(0, 15fr) minmax(0, 18fr);
+.card-hover-layout {
+  display: flex;
+  align-items: flex-start;
   gap: .4rem;
-  align-items: start;
-  width: min(33.4rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-.card-hover-preview--keywords[data-opens-left] {
-  grid-template-columns: minmax(0, 18fr) minmax(0, 15fr);
+.card-hover-preview[data-opens-left] .card-hover-layout { flex-direction: row-reverse; }
+.card-hover-layout > .game-card { width: var(--hover-card-width); min-width: 0; }
+.card-hover-related { display: grid; gap: .4rem; width: 11.25rem; min-width: 0; }
+.card-hover-related .game-card { zoom: .75; max-height: none; }
+@media (min-width: 42.01rem) {
+  .card-hover-layout { overflow: visible; }
+  .card-hover-layout > * {
+    translate: 0 min(var(--hover-column-offset), calc(var(--hover-height) - 100%));
+  }
+  .card-hover-keywords, .card-hover-related {
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
-.card-hover-preview--keywords[data-opens-left] .card-hover-keywords { order: -1; }
 .card-hover-keywords {
   display: grid;
   gap: .3rem;
   margin: 0;
-  max-height: calc(100dvh - 1rem);
-  overflow-y: auto;
+  width: 18rem;
+  min-width: 0;
   font: .82rem/1.45 var(--font-ui);
   text-align: left;
   overflow-wrap: anywhere;
@@ -38,3 +51,8 @@
 .card-hover-keywords dt { display: flex; align-items: center; gap: .28em; color: #efce91; font-weight: 700; }
 .card-hover-keywords dt svg { width: 1em; height: 1em; flex: none; }
 .card-hover-keywords dd { margin: .12rem 0 0; color: #eee6d9; white-space: pre-line; }
+
+@media (max-width: 42rem) {
+  .card-hover-layout { flex-wrap: wrap; }
+  .card-hover-layout > .game-card, .card-hover-keywords { max-width: 100%; }
+}

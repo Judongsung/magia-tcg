@@ -19,12 +19,15 @@ export type CombatNumberFormatters = Record<CombatFormat, (base: number) => numb
   summonStats: (card: CardDefinition, effect: CardEffect) => ReturnType<typeof baseUnitStats>
 }
 
+export const CARD_FORMAT = 'card'
+type TextLookup = { keywords: GameText['keywords']; cards: Record<string, { name: string }> }
+
 const ABSOLUTE_FORMAT = 'abs'
 const PASSIVE_ABILITY_KEYWORD = 'passiveAbility'
 
 type Rules = CardDefinition | HeroPowerDefinition | undefined
 
-function numericField(path: string, rules: Rules, location: string, formatters?: CombatNumberFormatters): number {
+function ruleField(path: string, rules: Rules, location: string, formatters?: CombatNumberFormatters): unknown {
   const parts = path.split('.')
   let value: unknown = rules
 
@@ -38,7 +41,8 @@ function numericField(path: string, rules: Rules, location: string, formatters?:
     value = BATTLE_RULES
   } else if (parts[0] === TEMPLATE_ROOT.CARDS) {
     parts.shift()
-    value = cardsById.get(parts.shift() ?? '')
+    const cardId = parts.shift() ?? ''
+    value = parts.length ? cardsById.get(cardId) : cardId
   }
 
   for (const field of parts) {
@@ -64,6 +68,12 @@ function numericField(path: string, rules: Rules, location: string, formatters?:
     }
   }
 
+  return value
+}
+
+function numericField(path: string, rules: Rules, location: string, formatters?: CombatNumberFormatters) {
+  const value = ruleField(path, rules, location, formatters)
+
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`Expected number {${path}} at ${location}`)
 
   return value
@@ -83,7 +93,7 @@ function numericExpression(expression: string, rules: Rules, location: string, f
   return operator === '+' ? value + delta : value - delta
 }
 
-export function renderRuleText(source: string, rules: Rules, keywords: GameText['keywords'], location: string, ids?: Set<string>, formatters?: CombatNumberFormatters) {
+export function renderRuleText(source: string, rules: Rules, { keywords, cards }: TextLookup, location: string, ids?: Set<string>, formatters?: CombatNumberFormatters) {
   const parts: RuleTextPart[] = []
   let cursor = 0
 
@@ -97,6 +107,14 @@ export function renderRuleText(source: string, rules: Rules, keywords: GameText[
     if (!format && Object.hasOwn(keywords, key)) {
       ids?.add(key)
       parts.push({ keywordId: key, name: keywords[key].name })
+      continue
+    }
+
+    if (format === CARD_FORMAT) {
+      const cardId = ruleField(key, rules, location)
+
+      if (typeof cardId !== 'string' || !Object.hasOwn(cards, cardId)) throw new Error(`Unknown card reference {${key}:card} at ${location}`)
+      parts.push({ cardId, name: `‘${cards[cardId].name}’` })
       continue
     }
 
@@ -140,10 +158,10 @@ export function appendPassiveAbilities<T extends AbilityText>(
   return { ...active, textParts, text: textParts.map(part => typeof part === 'string' ? part : part.name).join('') }
 }
 
-export function resolveAbilityText<T extends AbilityText>(template: T, rules: Rules, keywords: GameText['keywords'], ownerId: string, formatters?: CombatNumberFormatters) {
+export function resolveAbilityText<T extends AbilityText>(template: T, rules: Rules, lookup: TextLookup, ownerId: string, formatters?: CombatNumberFormatters) {
   const copy = structuredClone(template)
   const ids = new Set<string>()
-  const render = (source: string, field: string) => renderRuleText(source, rules, keywords, `${ownerId}.${field}`, ids, formatters)
+  const render = (source: string, field: string) => renderRuleText(source, rules, lookup, `${ownerId}.${field}`, ids, formatters)
 
   Object.assign(copy, render(copy.text, 'text'))
   for (const [key, effect] of Object.entries(copy.effects ?? {})) {

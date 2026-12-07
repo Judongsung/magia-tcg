@@ -101,7 +101,7 @@ export function battleCardView(state: BattleState, owner: PlayerIndex, card: Car
 
   const display = { ...card, ...expectedUnitStats(state, owner, card), effects: card.effects.map(effect => displayEffect(state, owner, effect)) }
   const formatters = battleFormatters(state, owner)
-  const copy = template ? resolveAbilityText(template, display, text.keywords, card.id, formatters) : base
+  const copy = template ? resolveAbilityText(template, display, text, card.id, formatters) : base
 
   return { card: display, copy: describeVariableDamage(copy, card.effects, state, owner, text) }
 }
@@ -117,8 +117,8 @@ export function battlePowerText(state: BattleState, owner: PlayerIndex, hero: He
   if (power.passive) power.passive = { ...power.passive, effects: power.passive.effects.map(child) }
 
   const formatters = battleFormatters(state, owner)
-  const active = resolveAbilityText(template, power, text.keywords, hero.id, formatters)
-  const passive = template.passiveText && renderRuleText(template.passiveText, power, text.keywords, hero.id, undefined, formatters)
+  const active = resolveAbilityText(template, power, text, hero.id, formatters)
+  const passive = template.passiveText && renderRuleText(template.passiveText, power, text, hero.id, undefined, formatters)
 
   const copy = passive ? appendPassiveAbilities(active, [passive.textParts ?? [passive.text]], text.keywords) : active
 

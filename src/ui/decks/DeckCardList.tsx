@@ -39,7 +39,7 @@ export function DeckCardList({ entries, text, onRemove, owner, definitions = car
           if (card) setHovered({ card, anchor })
         }} onLeave={dismiss}
         onRemove={onRemove && (cardId => { dismiss(); onRemove(cardId) })} />
-      {hovered && <CardHoverPreview card={hovered.card} anchor={hovered.anchor} owner={owner} text={text} onDismiss={dismiss} />}
+      {hovered && <CardHoverPreview findCard={id => definitions.get(id)} card={hovered.card} anchor={hovered.anchor} owner={owner} text={text} onDismiss={dismiss} />}
     </>
   )
 }

@@ -9,7 +9,7 @@
   },
   "emp-arsenal-ledger": {
     "name": "군수 병기대장",
-    "text": "내 덱에서 ‘제국 군수관’ 또는 ‘황실 병참장교’ 중 무작위 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "emp-bishin-master": {
     "name": "비신강술 사범",
@@ -21,7 +21,7 @@
   },
   "emp-cheonha-general": {
     "name": "천하대장군",
-    "text": "{rush}.\n{onPlay}: 장비가 장착된 아군 하수인이 있다면 공격력 +{effects.buff.attack} 얻는다.\n‘지하여장군’과 함께 전장에 있는 동안 +{auras.stat.attack}/+{auras.stat.health} 얻는다."
+    "text": "{rush}.\n{onPlay}: 장비가 장착된 아군 하수인이 있다면 공격력 +{effects.buff.attack} 얻는다.\n{auras.stat.conditions.unitCount.filter.cardId:card}과 함께 전장에 있는 동안 +{auras.stat.attack}/+{auras.stat.health} 얻는다."
   },
   "emp-command": {
     "name": "진군 명령",
@@ -44,11 +44,11 @@
   },
   "emp-emperor-incarnate": {
     "name": "제국 황제",
-    "text": "{taunt}.\n{onDeath}: 이번 대전에서 처음 죽을 때 ‘제국 황제 · 무투’ {effects.summon.amount}장을 소환한다."
+    "text": "{taunt}.\n{onDeath}: 이번 대전에서 처음 죽을 때 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "emp-emperor-martial": {
     "name": "제국 황제 · 무투",
-    "text": "{rush}.\n{onDeath}: 이번 대전에서 처음 죽을 때 ‘제국 황제 · 마공’ {effects.summon.amount}장을 소환한다."
+    "text": "{rush}.\n{onDeath}: 이번 대전에서 처음 죽을 때 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "emp-final-march": {
     "name": "결전의 진군",
@@ -72,11 +72,11 @@
   },
   "emp-grand-tournament": {
     "name": "천하 무인대회",
-    "text": "‘무인회 수련생’ {effects.summon.amount}장을 소환하고 모든 아군 무인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
+    "text": "{effects.summon.cardId:card} {effects.summon.amount}장을 소환하고 모든 아군 무인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
   },
   "emp-guard-rotation": {
     "name": "친위대 교대",
-    "text": "‘황실 친위대’ {effects.summon.amount}장을 소환한다. 장비가 장착된 아군 하수인이 있다면 내 영웅을 {effects.heal.amount} 회복한다."
+    "text": "{effects.summon.cardId:card} {effects.summon.amount}장을 소환한다. 장비가 장착된 아군 하수인이 있다면 내 영웅을 {effects.heal.amount} 회복한다."
   },
   "emp-guard": {
     "name": "황실 친위대",
@@ -88,7 +88,7 @@
   },
   "emp-haran-hellscape": {
     "name": "지옥도",
-    "text": "이 카드를 사용한 이후, 이번 대전에서 내 전장에는 하수인이 동시에 {project.boardUnitLimit + 1}장 이상 존재할 수 없으며 내 하수인은 {taunt}을 얻는다.\n{projectStart} 후 ‘검객 하란’을 소환하면 {onProjectComplete}: 내 손에 ‘붉은 꽃밭’ {effects.createCard.amount}장을 생성한다.",
+    "text": "이 카드를 사용한 이후, 이번 대전에서 내 전장에는 하수인이 동시에 {project.boardUnitLimit + 1}장 이상 존재할 수 없으며 내 하수인은 {taunt}을 얻는다.\n{projectStart} 후 {project.cardId:card}을 소환하면 {onProjectComplete}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
     "project": {
       "name": "검객 하란 소환"
     }
@@ -103,7 +103,7 @@
   },
   "emp-haran-victory-road": {
     "name": "검객의 승부행",
-    "text": "내 덱 또는 무덤에서 ‘검객 하란’을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "emp-haran": {
     "name": "검객 하란",
@@ -111,7 +111,7 @@
   },
   "emp-imperial-campaign": {
     "name": "황제 친정",
-    "text": "‘황실 친위대’ {effects.summon.amount}장을 소환하고 모든 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한 뒤 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "{effects.summon.cardId:card} {effects.summon.amount}장을 소환하고 모든 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한 뒤 카드를 {effects.draw.amount}장 뽑는다."
   },
   "emp-incheok-fist": {
     "name": "인척의 권각",
@@ -123,7 +123,7 @@
   },
   "emp-jiha-general": {
     "name": "지하여장군",
-    "text": "{taunt}.\n‘천하대장군’과 함께 전장에 있는 동안 +{auras.stat.attack}/+{auras.stat.health} 얻는다."
+    "text": "{taunt}.\n{auras.stat.conditions.unitCount.filter.cardId:card}과 함께 전장에 있는 동안 +{auras.stat.attack}/+{auras.stat.health} 얻는다."
   },
   "emp-last-guard": {
     "name": "최후의 친위대",
@@ -147,7 +147,7 @@
   },
   "emp-moonlit-final-duel": {
     "name": "월하의 결전",
-    "text": "이번 대전에서 ‘지옥도’에 {projectStart}했어야 사용할 수 있다.\n내 전장에 아군 하수인이 정확히 {effects.0.conditions.unitCount.min}장 있다면 그 하수인에게 +{effects.0.attack}/+{effects.0.health} 부여하고 모든 적 하수인에게 {effects.damage.amount} 피해를 준다. 적 전장에도 하수인이 정확히 {effects.2.conditions.1.min}장 있다면 내 하수인에게 추가로 공격력 +{effects.2.attack} 부여한다."
+    "text": "이번 대전에서 {conditions.projectStarted.cardId:card}에 {projectStart}했어야 사용할 수 있다.\n내 전장에 아군 하수인이 정확히 {effects.0.conditions.unitCount.min}장 있다면 그 하수인에게 +{effects.0.attack}/+{effects.0.health} 부여하고 모든 적 하수인에게 {effects.damage.amount} 피해를 준다. 적 전장에도 하수인이 정확히 {effects.2.conditions.1.min}장 있다면 내 하수인에게 추가로 공격력 +{effects.2.attack} 부여한다."
   },
   "emp-munak": {
     "name": "마귀 문악",
@@ -155,7 +155,7 @@
   },
   "emp-munak-left-hand": {
     "name": "문악의 왼손",
-    "text": "내 덱 또는 무덤에서 ‘마귀 문악’을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "emp-needle-adept": {
     "name": "침도 수련자",
@@ -163,11 +163,11 @@
   },
   "emp-princess-escort": {
     "name": "황녀의 선도 친위대",
-    "text": "{taunt}.\n{onPlay}: 내 덱 또는 무덤에서 ‘황녀 평강’을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "{taunt}.\n{onPlay}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "emp-pyeonggang": {
     "name": "황녀 평강",
-    "text": "{onPlay}: ‘황실 친위대’ {effects.summon.amount}장을 소환한다.\n이 하수인이 전장에 있는 동안 내 친위대 하수인은 이 하수인의 현재 공격력만큼 공격력을 얻는다."
+    "text": "{onPlay}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다.\n이 하수인이 전장에 있는 동안 내 친위대 하수인은 이 하수인의 현재 공격력만큼 공격력을 얻는다."
   },
   "emp-recruit": {
     "name": "제국 신병",
@@ -175,7 +175,7 @@
   },
   "emp-red-flower-field": {
     "name": "붉은 꽃밭",
-    "text": "내 무덤 또는 {exile} 공간의 ‘검객 하란’을 전장에 소환한다. 이 효과로 소환된 ‘검객 하란’은 {charge}을 얻고, 단독 결투 효과 대신 능력치가 {effects.searchCard.summonStats.attack}/{effects.searchCard.summonStats.health} 상태가 된다."
+    "text": "내 무덤 또는 {exile} 공간의 {effects.searchCard.cardId:card}을 전장에 소환한다. 이 효과로 소환된 {effects.searchCard.cardId:card}은 {charge}을 얻고, 단독 결투 효과 대신 능력치가 {effects.searchCard.summonStats.attack}/{effects.searchCard.summonStats.health} 상태가 된다."
   },
   "emp-rider": {
     "name": "평원 기마병",
@@ -183,7 +183,7 @@
   },
   "emp-royal-summons": {
     "name": "황실 소집령",
-    "text": "내 덱 또는 무덤에서 ‘황녀 평강’을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "emp-sheathed-momentum": {
     "name": "납검의 기세",
@@ -222,7 +222,7 @@
   },
   "emp-supply-quartermaster": {
     "name": "황실 병참장교",
-    "text": "{onPlay}: 내 손에 ‘수월검’ {effects.createCard.amount}장을 생성한다."
+    "text": "{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "emp-vanguard": {
     "name": "선봉대원",

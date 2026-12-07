@@ -123,21 +123,9 @@
     "name": "프로젝트",
     "text": "별도 슬롯에서 조건을 채우면 완료 효과가 발동하는 지속 카드입니다."
   },
-  "tower-research-note": {
-    "name": "연구 메모",
-    "text": "{cards.tower-research-note.cost}마나로 카드 {cards.tower-research-note.effects.draw.amount}장을 뽑는 생성 전용 주문입니다."
-  },
-  "krapadila-undying-ember": {
-    "name": "불씨",
-    "text": "크라파딜라 카드군이 생성하고 소비하는 전용 주문 자원입니다."
-  },
   "refit": {
     "name": "수복",
     "text": "하수인이 잃은 생명력을 회복합니다."
-  },
-  "clue": {
-    "name": "단서",
-    "text": "닐스 보어 카드군이 상황에 맞는 중립 카드를 발견하는 전용 자원입니다."
   },
   "discoverCard": {
     "name": "발견",

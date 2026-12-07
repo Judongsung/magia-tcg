@@ -84,7 +84,7 @@ export function getGameText(locale = BASE_LOCALE): GameText {
     keywords[id] = { ...keyword, text: keyword.text.replaceAll('{limit}', String(DECK_LIMITS[id])) }
   }
   for (const [id, keyword] of Object.entries(keywords)) {
-    keywords[id] = { ...keyword, ...renderRuleText(keyword.text, undefined, keywords, `keywords.${id}.text`) }
+    keywords[id] = { ...keyword, ...renderRuleText(keyword.text, undefined, { keywords, cards: text.cards }, `keywords.${id}.text`) }
   }
 
   const cards = Object.fromEntries(Object.entries(text.cards).map(([id, copy]) => {
@@ -92,7 +92,7 @@ export function getGameText(locale = BASE_LOCALE): GameText {
 
     if (!card) throw new Error(`Unknown localized card: ${id}`)
 
-    return [id, resolveAbilityText(copy, card, keywords, id)]
+    return [id, resolveAbilityText(copy, card, { keywords, cards: text.cards }, id)]
   }))
   const heroText = Object.fromEntries(Object.entries(text.heroes).map(([id, copy]) => {
     const hero = findHero(id)
@@ -103,8 +103,8 @@ export function getGameText(locale = BASE_LOCALE): GameText {
 
     if (hero.power.passive && !passiveText?.trim()) throw new Error(`Missing passive power description: ${id}`)
 
-    const active = resolveAbilityText(activeText, hero.power, keywords, id)
-    const passive = passiveText && renderRuleText(passiveText, hero.power, keywords, `${id}.passiveText`)
+    const active = resolveAbilityText(activeText, hero.power, { keywords, cards: text.cards }, id)
+    const passive = passiveText && renderRuleText(passiveText, hero.power, { keywords, cards: text.cards }, `${id}.passiveText`)
     const power = passive ? appendPassiveAbilities(active, [passive.textParts ?? [passive.text]], keywords) : active
 
     return [id, { ...copy, power }]

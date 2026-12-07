@@ -8,7 +8,7 @@ import { TitlePanel } from '../title/TitlePanel.tsx'
 function pickerText(entries: DevelopmentCatalog['cards'], text: GameText): GameText {
   const cards = Object.fromEntries(entries.map(({ definition, copy }) => {
     try {
-      return [definition.id, resolveAbilityText(copy, definition, text.keywords, definition.id)]
+      return [definition.id, resolveAbilityText(copy, definition, text, definition.id)]
     } catch (error) {
       console.error('Could not preview development card', definition.id, error)
 

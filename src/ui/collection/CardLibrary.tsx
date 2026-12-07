@@ -139,7 +139,7 @@ export function CardLibrary({ cards, text, onPick, cardCounts, renderDetails, wo
         </div>
         {selected && renderDetails?.(selected)}
       </div>
-      {hovered && <CardHoverPreview {...hovered} text={text} onDismiss={dismiss} />}
+      {hovered && <CardHoverPreview findCard={id => cards.find(card => card.id === id)} {...hovered} text={text} onDismiss={dismiss} />}
     </div>
   )
 }

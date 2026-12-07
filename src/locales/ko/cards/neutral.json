@@ -9,11 +9,11 @@
   },
   "association-arakin-call": {
     "name": "사냥개의 목줄",
-    "text": "내 덱 또는 무덤에서 ‘아라킨 린스테드’를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "association-arakin": {
     "name": "아라킨 린스테드",
-    "text": "{onPlay}: ‘협회 전투원’ {effects.summon.amount}장을 {admission}을 무시하고 소환한다. 그 하수인은 {rush}을 얻는다."
+    "text": "{onPlay}: {effects.summon.cardId:card} {effects.summon.amount}장을 {admission}을 무시하고 소환한다. 그 하수인은 {rush}을 얻는다."
   },
   "association-audit-notice": {
     "name": "감사 결과 통보",
@@ -21,7 +21,7 @@
   },
   "association-chairman-call": {
     "name": "협회장 직통 공문",
-    "text": "내 덱 또는 무덤에서 ‘협회장 지그문트’를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "association-clerk": {
     "name": "협회 서기",
@@ -29,7 +29,7 @@
   },
   "association-emergency-call": {
     "name": "협회 긴급 소집",
-    "text": "빈 아군 전장 칸을 선택한다. 그 칸에 ‘협회 말단 직원 K’ {effects.summon.amount}장을 소환한다."
+    "text": "빈 아군 전장 칸을 선택한다. 그 칸에 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "association-enforcement-officer": {
     "name": "현장 처분관",
@@ -41,7 +41,7 @@
   },
   "association-executive-call": {
     "name": "간부 소집 공문",
-    "text": "내 덱에서 ‘협회장 지그문트’ 또는 ‘아라킨 린스테드’ 중 무작위 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "association-field-agent": {
     "name": "현장 파견 마법사",
@@ -57,14 +57,14 @@
   },
   "association-general-assembly-project": {
     "name": "정회원 총회 준비",
-    "text": "{projectStart} 후 하수인을 {project.goal}장 사용하면 {onProjectComplete}: 내 손에 비용이 {effects.createAdjustedCard.minimumCost}인 ‘현장 진압 명령’ {effects.createAdjustedCard.amount}장을 생성한다.",
+    "text": "{projectStart} 후 하수인을 {project.goal}장 사용하면 {onProjectComplete}: 내 손에 비용이 {effects.createAdjustedCard.minimumCost}인 {effects.createAdjustedCard.cardId:card} {effects.createAdjustedCard.amount}장을 생성한다.",
     "project": {
       "name": "사용한 하수인"
     }
   },
   "association-general-assembly": {
     "name": "협회 총회",
-    "text": "‘현장 파견 마법사’와 ‘협회 전투원’을 {admission}을 무시하고 {effects.0.amount,effects.1.amount}장씩 소환한다. 이번 대전에서 협회 카드를 {effects.2.conditions.gameStat.min}장 이상 사용했다면 ‘현장 파견 인원’ {effects.4.amount}장을 추가로 소환하고, 이 효과로 소환된 하수인은 +{effects.2.summonTransform.baseAttack - cards.association-field-agent.attack}/+{effects.2.summonTransform.baseHealth - cards.association-field-agent.health} 얻는다."
+    "text": "{effects.0.cardId:card}와 {effects.1.cardId:card}을 {admission}을 무시하고 {effects.0.amount,effects.1.amount}장씩 소환한다. 이번 대전에서 협회 카드를 {effects.2.conditions.gameStat.min}장 이상 사용했다면 {effects.4.cardId:card} {effects.4.amount}장을 추가로 소환하고, 이 효과로 소환된 하수인은 +{effects.2.summonTransform.baseAttack - cards.association-field-agent.attack}/+{effects.2.summonTransform.baseHealth - cards.association-field-agent.health} 얻는다."
   },
   "association-initiate": {
     "name": "협회 5급 해결사",
@@ -80,7 +80,7 @@
   },
   "association-rapid-dispatch": {
     "name": "긴급 파견",
-    "text": "‘협회 수습 회원’ {effects.0.amount}장과 ‘현장 파견 인원’ {effects.1.amount}장을 소환한다. 이번 대전에서 영웅 능력을 사용했다면 ‘현장 파견 인원’ {effects.2.amount}장을 추가로 소환한다."
+    "text": "{effects.0.cardId:card} {effects.0.amount}장과 {effects.1.cardId:card} {effects.1.amount}장을 소환한다. 이번 대전에서 영웅 능력을 사용했다면 {effects.2.cardId:card} {effects.2.amount}장을 추가로 소환한다."
   },
   "association-recommendation": {
     "name": "입회 추천서",
@@ -100,7 +100,7 @@
   },
   "association-sigmund": {
     "name": "협회장 지그문트",
-    "text": "{onPlay}: ‘현장 파견 마법사’ {effects.0.amount}장을 {admission}을 무시하고 소환하고 ‘현장 파견 인원’ {effects.1.amount}장을 소환한다."
+    "text": "{onPlay}: {effects.0.cardId:card} {effects.0.amount}장을 {admission}을 무시하고 소환하고 {effects.1.cardId:card} {effects.1.amount}장을 소환한다."
   },
   "association-specialist": {
     "name": "협회 전투원",
@@ -108,7 +108,7 @@
   },
   "association-task-supervisor": {
     "name": "업무 감독관",
-    "text": "{onPlay}: 이번 대전에서 영웅 능력을 {effects.summon.conditions.gameStat.min}회 이상 사용했다면 ‘현장 파견 인원’ {effects.summon.amount}장을 소환한다."
+    "text": "{onPlay}: 이번 대전에서 영웅 능력을 {effects.summon.conditions.gameStat.min}회 이상 사용했다면 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "association-training": {
     "name": "협회 합동 의뢰",
@@ -136,7 +136,7 @@
   },
   "neutral-case-board": {
     "name": "사건판 정리",
-    "text": "{projectStart} 후 ‘{clue} 기록’을 {project.goal}장 사용하면 {onProjectComplete}: 내 덱 또는 무덤에서 ‘탐정 닐스 보어’를 찾아 손으로 가져오고 내 손에 ‘{clue} 기록’ {effects.createCard.amount}장을 생성한다.",
+    "text": "{projectStart} 후 {effects.createCard.cardId:card}을 {project.goal}장 사용하면 {onProjectComplete}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 손으로 가져오고 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
     "project": {
       "name": "사용한 단서"
     }
@@ -154,17 +154,17 @@
     "text": "중립 카드 {effects.discoverCard.offerCount}장 중 1장을 {discoverCard}한다.",
     "effects": {
       "discover": {
-        "text": "사건 해결에 쓸 ‘{clue} 기록’을 선택하세요."
+        "text": "사건 해결에 쓸 {cards.neutral-clue-record:card}을 선택하세요."
       }
     }
   },
   "neutral-coalition-commander": {
     "name": "중앙국가연합 사령관",
-    "text": "{onPlay}: ‘용병 추격자’와 ‘연맹 보안관’을 {effects.0.amount,effects.1.amount}장씩 소환한다."
+    "text": "{onPlay}: {effects.0.cardId:card}와 {effects.1.cardId:card}을 {effects.0.amount,effects.1.amount}장씩 소환한다."
   },
   "neutral-colossus": {
     "name": "저주 들린 거상",
-    "text": "{onPlay}: 내 전장이 비어 있다면 ‘연맹 보안관’ {effects.summon.amount}장을 소환한다."
+    "text": "{onPlay}: 내 전장이 비어 있다면 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "neutral-deep-study": {
     "name": "심층 탐구",
@@ -203,7 +203,7 @@
   },
   "neutral-evidence-locker": {
     "name": "겁에 질린 증인",
-    "text": "{taunt}.\n{onDeath}: 내 손에 ‘{clue} 기록’ {effects.createCard.amount}장을 생성한다."
+    "text": "{taunt}.\n{onDeath}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-fate-broker": {
     "name": "운명의 중개인 메르카토르",
@@ -274,7 +274,7 @@
   },
   "neutral-la-vie-en-rose": {
     "name": "라비앙 로즈",
-    "text": "‘미검 프리실라’에게만 장착할 수 있다.\n장착한 하수인은 {overwhelm}와 공격력 +{equip.attack} 얻는다.\n턴마다 한 번, 공격으로 적 하수인을 죽이면 {stealth}을 얻고 다시 공격할 수 있다."
+    "text": "{equip.filter.cardId:card}에게만 장착할 수 있다.\n장착한 하수인은 {overwhelm}와 공격력 +{equip.attack} 얻는다.\n턴마다 한 번, 공격으로 적 하수인을 죽이면 {stealth}을 얻고 다시 공격할 수 있다."
   },
   "neutral-library-golem": {
     "name": "기록 보관 골렘",
@@ -321,11 +321,11 @@
   },
   "neutral-niels-bohr": {
     "name": "탐정 닐스 보어",
-    "text": "{taunt}.\n{onPlay}: 내 손에 ‘{clue} 기록’ {effects.createCard.amount}장을 생성한다."
+    "text": "{taunt}.\n{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-noblesse-oblige": {
     "name": "노블리스 오블리주",
-    "text": "‘미검 프리실라’에게만 장착할 수 있다.\n{immune}이 없는 다른 모든 아군 하수인을 {absorbFriendlyUnits}한다. {absorbFriendlyUnits}한 하수인의 공격력과 현재 생명력의 합만큼 능력치를 얻고, {charge}을 포함한 전투 키워드와 상태를 이어받는다. 같은 상태는 중복되지 않는다."
+    "text": "{equip.filter.cardId:card}에게만 장착할 수 있다.\n{immune}이 없는 다른 모든 아군 하수인을 {absorbFriendlyUnits}한다. {absorbFriendlyUnits}한 하수인의 공격력과 현재 생명력의 합만큼 능력치를 얻고, {charge}을 포함한 전투 키워드와 상태를 이어받는다. 같은 상태는 중복되지 않는다."
   },
   "neutral-open-catalogue": {
     "name": "개방형 도감",
@@ -338,11 +338,11 @@
   },
   "neutral-priscilla": {
     "name": "미검 프리실라",
-    "text": "{stealth}.\n{onPlay}: 내 덱의 소속이 제국이면 내 손에 ‘라비앙 로즈’ {effects.0.amount}장을, 프린키피아면 내 손에 ‘노블리스 오블리주’ {effects.1.amount}장을 생성한다."
+    "text": "{stealth}.\n{onPlay}: 내 덱의 소속이 제국이면 내 손에 {effects.0.cardId:card} {effects.0.amount}장을, 프린키피아면 내 손에 {effects.1.cardId:card} {effects.1.amount}장을 생성한다."
   },
   "neutral-private-eye": {
     "name": "마탑 탐정 에이메이",
-    "text": "{onPlay}: 적 하수인이 있다면 내 손에 ‘{clue} 기록’ {effects.createCard.amount}장을 생성한다."
+    "text": "{onPlay}: 적 하수인이 있다면 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-purifier": {
     "name": "화공기업 말단법사",
@@ -374,7 +374,7 @@
   },
   "neutral-salvage-merchant": {
     "name": "고철상인",
-    "text": "{onPlay}: 내 손에 ‘표준 규격 부품’ {effects.createCard.amount}장을 생성한다."
+    "text": "{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-salvage": {
     "name": "기록 회수",
@@ -386,7 +386,7 @@
   },
   "neutral-scene-reconstruction": {
     "name": "현장 재구성",
-    "text": "내 무덤에서 선택한 하수인을 손으로 가져온다. 이번 턴에 ‘{clue} 기록’을 사용했다면 그 카드의 다음 사용 비용을 {effects.0.nextUseCostReduction} 감소시킨다."
+    "text": "내 무덤에서 선택한 하수인을 손으로 가져온다. 이번 턴에 {cards.neutral-clue-record:card}을 사용했다면 그 카드의 다음 사용 비용을 {effects.0.nextUseCostReduction} 감소시킨다."
   },
   "neutral-sever-link": {
     "name": "전술적 개입",
@@ -417,7 +417,7 @@
   },
   "neutral-street-informant": {
     "name": "뒷골목 정보원",
-    "text": "{onPlay}: 내 손에 ‘{clue} 기록’ {effects.createCard.amount}장을 생성한다."
+    "text": "{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-suppression-wave": {
     "name": "소음 공해",
@@ -463,7 +463,7 @@
   },
   "neutral-tail-suspect": {
     "name": "용의자 미행",
-    "text": "선택한 적 하수인에게 {effects.damage.amount} 피해를 준다. 그 하수인이 생존했다면 내 손에 ‘{clue} 기록’ {effects.createCardIfTargetSurvives.amount}장을 생성한다."
+    "text": "선택한 적 하수인에게 {effects.damage.amount} 피해를 준다. 그 하수인이 생존했다면 내 손에 {effects.createCardIfTargetSurvives.cardId:card} {effects.createCardIfTargetSurvives.amount}장을 생성한다."
   },
   "neutral-targash-belimore": {
     "name": "타르가쉬 벨리모어",
@@ -483,7 +483,7 @@
   },
   "neutral-witness-interview": {
     "name": "증인 면담",
-    "text": "내 손에 ‘{clue} 기록’ {effects.createCard.amount}장을 생성한다."
+    "text": "내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-rakich": {
     "name": "대마법사 라키치",

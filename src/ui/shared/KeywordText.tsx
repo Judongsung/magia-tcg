@@ -5,5 +5,5 @@ export function KeywordText({ text, textParts }: { text: string; textParts?: Rul
 
   return textParts.map((part, index) => typeof part === 'string'
     ? part
-    : <b key={index}>{part.name}</b>)
+    : 'keywordId' in part ? <b key={index}>{part.name}</b> : part.name)
 }

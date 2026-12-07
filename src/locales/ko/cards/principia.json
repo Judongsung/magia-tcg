@@ -60,7 +60,7 @@
   },
   "principia-apex-colossus": {
     "name": "프린키피아 거신 0호",
-    "text": "{taunt}. {shield}.\n{onPlay}: {technologyProgress} {effects.draw.conditions.heroStatus.min} 이상이면 카드를 {effects.draw.amount}장 뽑고, {effects.damage.conditions.heroStatus.min} 이상이면 모든 적 하수인에게 {effects.damage.amount} 피해를 준다. {effects.buff.conditions.heroStatus.min} 이상이면 +{effects.buff.attack}/+{effects.buff.health} 얻고 ‘다목적 작업 드론’ {effects.summon.amount}장을 소환한다."
+    "text": "{taunt}. {shield}.\n{onPlay}: {technologyProgress} {effects.draw.conditions.heroStatus.min} 이상이면 카드를 {effects.draw.amount}장 뽑고, {effects.damage.conditions.heroStatus.min} 이상이면 모든 적 하수인에게 {effects.damage.amount} 피해를 준다. {effects.buff.conditions.heroStatus.min} 이상이면 +{effects.buff.attack}/+{effects.buff.health} 얻고 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "principia-armored-riveter": {
     "name": "장갑 리벳공",
@@ -68,19 +68,19 @@
   },
   "principia-assembly-line": {
     "name": "자동 조립선",
-    "text": "‘다목적 작업 드론’ {effects.0.amount}장을 소환한다. {technologyProgress} {effects.1.conditions.heroStatus.min} 이상이면 {effects.1.amount}장을 추가로 소환한다."
+    "text": "{effects.0.cardId:card} {effects.0.amount}장을 소환한다. {technologyProgress} {effects.1.conditions.heroStatus.min} 이상이면 {effects.1.amount}장을 추가로 소환한다."
   },
   "principia-assembly-shift": {
     "name": "조립 교대 근무",
-    "text": "‘표준 자동인형’ {effects.summon.amount}장을 소환한다."
+    "text": "{effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "principia-automaton-assembler": {
     "name": "자동인형 조립공",
-    "text": "{onPlay}: ‘표준 자동인형’ {effects.summon.amount}장을 소환한다."
+    "text": "{onPlay}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "principia-automaton-plan": {
     "name": "자동인형 생산 계획",
-    "text": "{projectStart} 후 아군 하수인을 {project.goal}회 소환하면 {onProjectComplete}: ‘표준 자동인형’ {effects.summon.amount}장을 소환하고 내 손에 ‘표준 규격 부품’ {effects.createCard.amount}장을 생성한다.",
+    "text": "{projectStart} 후 아군 하수인을 {project.goal}회 소환하면 {onProjectComplete}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환하고 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
     "project": {
       "name": "소환한 하수인"
     }
@@ -95,7 +95,7 @@
   },
   "principia-chief-blueprint": {
     "name": "무언가의 설계도",
-    "text": "내 덱에서 ‘프린키피아 수석기술자’를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {effects.searchCard.cardId:card}를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "principia-chief-engineer": {
     "name": "프린키피아 수석기술자",
@@ -103,7 +103,7 @@
   },
   "principia-clockwork-doll": {
     "name": "표준 자동인형",
-    "text": "{onDeath}: 내 손에 ‘표준 규격 부품’ {effects.createCard.amount}장을 생성한다."
+    "text": "{onDeath}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "principia-completed-yokai-subject": {
     "name": "완성된 요괴 개조체",
@@ -111,7 +111,7 @@
   },
   "principia-completion-process": {
     "name": "완성 공정",
-    "text": "모든 적 하수인에게 {effects.0.amount} 피해를 준다. {technologyProgress} {effects.1.conditions.heroStatus.min} 이상이면 추가로 {effects.1.amount} 피해를 준다. {effects.summon.conditions.heroStatus.min} 이상이면 ‘다목적 작업 드론’ {effects.summon.amount}장을 소환한다."
+    "text": "모든 적 하수인에게 {effects.0.amount} 피해를 준다. {technologyProgress} {effects.1.conditions.heroStatus.min} 이상이면 추가로 {effects.1.amount} 피해를 준다. {effects.summon.conditions.heroStatus.min} 이상이면 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "principia-engineer-heart-anchor": {
     "name": "엔지니어 하트 앵커",
@@ -159,7 +159,7 @@
   },
   "principia-engineer-heart-stage": {
     "name": "엔지니어 하트 메인 스테이지",
-    "text": "진행 중 턴마다 처음으로, 이전에 기록하지 않은 엔지니어 하트를 전용 칸에 소환하면 {technologyProgress}가 {rules.formationTechGain} 상승한다.\n{projectStart} 후 {technologyProgress} {rules.formationTechnology} 이상을 달성하고 서로 다른 멤버 {project.goal}장을 전용 칸에 소환하면 {onProjectComplete}: 내 덱 또는 무덤에서 ‘하나된 별 엔지니어 하트’를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다.",
+    "text": "진행 중 턴마다 처음으로, 이전에 기록하지 않은 엔지니어 하트를 전용 칸에 소환하면 {technologyProgress}가 {rules.formationTechGain} 상승한다.\n{projectStart} 후 {technologyProgress} {rules.formationTechnology} 이상을 달성하고 서로 다른 멤버 {project.goal}장을 전용 칸에 소환하면 {onProjectComplete}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다.",
     "project": {
       "name": "정위치 멤버"
     }
@@ -170,11 +170,11 @@
   },
   "principia-escaped-yokai-subject": {
     "name": "탈출한 요괴 개조체",
-    "text": "이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다.\n죽으면 무덤으로 가지 않고 ‘굶주린 요괴 개조체’가 되어 손으로 돌아간다."
+    "text": "이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다.\n죽으면 무덤으로 가지 않고 {evolvesOnDeathTo:card}가 되어 손으로 돌아간다."
   },
   "principia-factory-director": {
     "name": "자동인형 공장장",
-    "text": "{onPlay}: ‘표준 자동인형’ {effects.summon.amount}장을 소환하고 내 손에 ‘표준 규격 부품’ {effects.createCard.amount}장을 생성한다.\n다른 아군 기계는 공격력 +{auras.stat.attack} 얻는다."
+    "text": "{onPlay}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환하고 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.\n다른 아군 기계는 공격력 +{auras.stat.attack} 얻는다."
   },
   "principia-field-helper": {
     "name": "현장 조립 보조기",
@@ -194,23 +194,23 @@
   },
   "principia-heavy-recovery": {
     "name": "중장비 일제 수복",
-    "text": "모든 상처 입은 아군 하수인을 {effects.repair.amount} {refit}하고 ‘조립식 정찰기’ {effects.summon.amount}장을 소환한다."
+    "text": "모든 상처 입은 아군 하수인을 {effects.repair.amount} {refit}하고 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "principia-line-apprentice": {
     "name": "생산선 견습공",
-    "text": "{onPlay}: 다른 아군 기계가 있다면 내 손에 ‘표준 규격 부품’ {effects.createCard.amount}장을 생성한다."
+    "text": "{onPlay}: 다른 아군 기계가 있다면 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "principia-mass-automata": {
     "name": "야간 양산",
-    "text": "‘표준 자동인형’ {effects.summon.amount}장을 소환하고 모든 아군 자동인형에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
+    "text": "{effects.summon.cardId:card} {effects.summon.amount}장을 소환하고 모든 아군 자동인형에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
   },
   "principia-mass-production": {
     "name": "양산 체제",
-    "text": "‘다목적 작업 드론’ {effects.0.amount}장을 소환한다. {technologyProgress} {effects.1.conditions.heroStatus.min} 이상이면 {effects.1.amount}장을 추가로 소환하고, {effects.draw.conditions.heroStatus.min} 이상이면 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "{effects.0.cardId:card} {effects.0.amount}장을 소환한다. {technologyProgress} {effects.1.conditions.heroStatus.min} 이상이면 {effects.1.amount}장을 추가로 소환하고, {effects.draw.conditions.heroStatus.min} 이상이면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "principia-master-plan": {
     "name": "제3단계 완성 계획",
-    "text": "{projectStart} 전의 진척도 인정한다.\n{technologyProgress} 상승을 합계 {project.goal} 기록하면 {onProjectComplete}: 내 손에 ‘다목적 작업 드론’ {effects.createCard.amount}장을 생성한다.",
+    "text": "{projectStart} 전의 진척도 인정한다.\n{technologyProgress} 상승을 합계 {project.goal} 기록하면 {onProjectComplete}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
     "project": {
       "name": "기술 단계 상승"
     }
@@ -248,7 +248,7 @@
   },
   "principia-parts-cache": {
     "name": "규격 부품 상자",
-    "text": "내 손에 ‘표준 규격 부품’ {effects.createCard.amount}장을 생성한다."
+    "text": "내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "principia-precision-walker": {
     "name": "정밀 보행병기",
@@ -268,15 +268,15 @@
   },
   "principia-rampaging-yokai-subject": {
     "name": "폭주하는 요괴 개조체",
-    "text": "{rush}. {shield}. {lifesteal}.\n이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다.\n죽으면 무덤으로 가지 않고 ‘완성된 요괴 개조체’가 되어 손으로 돌아간다."
+    "text": "{rush}. {shield}. {lifesteal}.\n이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다.\n죽으면 무덤으로 가지 않고 {evolvesOnDeathTo:card}가 되어 손으로 돌아간다."
   },
   "principia-recovery-hauler": {
     "name": "회수용 장갑운반기",
-    "text": "{taunt}.\n{onDeath}: 내 손에 ‘조립식 정찰기’ {effects.createCard.amount}장을 생성한다."
+    "text": "{taunt}.\n{onDeath}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "principia-regenerating-yokai-subject": {
     "name": "재생하는 요괴 개조체",
-    "text": "{rush}. {shield}.\n이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다.\n죽으면 무덤으로 가지 않고 ‘폭주하는 요괴 개조체’가 되어 손으로 돌아간다."
+    "text": "{rush}. {shield}.\n이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다.\n죽으면 무덤으로 가지 않고 {evolvesOnDeathTo:card}가 되어 손으로 돌아간다."
   },
   "principia-repair-engineer": {
     "name": "현장 수복 기술자",
@@ -284,11 +284,11 @@
   },
   "principia-salvage-bot": {
     "name": "부품 회수기",
-    "text": "{onDeath}: 내 손에 ‘표준 규격 부품’ {effects.createCard.amount}장을 생성한다."
+    "text": "{onDeath}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "principia-scrap-hauler": {
     "name": "폐기물 운반기",
-    "text": "{taunt}.\n{onDeath}: 내 손에 ‘표준 규격 부품’ {effects.createCard.amount}장을 생성한다."
+    "text": "{taunt}.\n{onDeath}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "principia-self-improving-golem": {
     "name": "자기개량 골렘",
@@ -300,7 +300,7 @@
   },
   "principia-siege-operation": {
     "name": "중장기계 공성 계획",
-    "text": "{projectStart} 후 총 {project.goal} {refit}을 수행하면 {onProjectComplete}: 내 손에 ‘공성 절차 개시’ {effects.createCard.amount}장을 생성하고 카드를 {effects.draw.amount}장 뽑는다.",
+    "text": "{projectStart} 후 총 {project.goal} {refit}을 수행하면 {onProjectComplete}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성하고 카드를 {effects.draw.amount}장 뽑는다.",
     "project": {
       "name": "누적 수복량"
     }
@@ -334,7 +334,7 @@
   },
   "principia-starving-yokai-subject": {
     "name": "굶주린 요괴 개조체",
-    "text": "{rush}.\n이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다.\n죽으면 무덤으로 가지 않고 ‘재생하는 요괴 개조체’가 되어 손으로 돌아간다."
+    "text": "{rush}.\n이 카드가 내 손에 있고 사용할 수 있다면, 마나를 소모하고 무작위 빈 칸에 자동으로 사용된다.\n죽으면 무덤으로 가지 않고 {evolvesOnDeathTo:card}가 되어 손으로 돌아간다."
   },
   "principia-utility-drone": {
     "name": "다목적 작업 드론",

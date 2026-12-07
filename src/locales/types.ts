@@ -5,7 +5,7 @@ import type { OpponentPlaySpeed } from '../constants/battle/presentation.ts'
 
 import type { ContinuousEffect } from '../constants/workshop.ts'
 
-export type RuleTextPart = string | { keywordId: string; name: string }
+export type RuleTextPart = string | { keywordId: string; name: string } | { cardId: string; name: string }
 
 interface NamedText {
   name: string

@@ -73,7 +73,7 @@ test('카드 찾기 편집은 지정 카드 목록과 탐색 순서를 보존하
   assert.deepEqual(draftCardDefinition(draft).effects[0].cardIds, selected)
   assert.deepEqual(draftCardDefinition(draft).effects[0].fromZones, [CARD_ZONE.GRAVEYARD, CARD_ZONE.DECK])
   assert.ok(preview.valid)
-  assert.match(preview.copy.text, /무덤 또는 덱.*협회장 지그문트 또는 아라킨 린스테드/)
+  assert.match(preview.copy.text, /무덤 또는 덱.*‘협회장 지그문트’ 또는 ‘아라킨 린스테드’/)
   assert.equal(validDraftEffects([{ id: 'missing', rule: { ...rule, cardIds: ['missing-card'] } }], draft.type), false)
 })
 
