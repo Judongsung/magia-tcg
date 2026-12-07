@@ -21,7 +21,7 @@ test('피해·드로우 수치를 독립적으로 조정하고 효과 순서를 
   card.effects.find(effect => effect.type === 'draw').amount = 5
   card.effects.reverse()
 
-  assert.equal(render(card).text, '내 영웅에게 4 피해를 주고 카드 5장을 뽑는다.')
+  assert.equal(render(card).text, '내 영웅에게 4 피해를 주고 카드를 5장 뽑는다.')
 })
 
 test('독가시 번데기는 번역된 이름 대신 명시된 키워드 ID로 설명을 연결한다', () => {
@@ -29,13 +29,13 @@ test('독가시 번데기는 번역된 이름 대신 명시된 키워드 ID로 �
   const keywords = { ...text.keywords, poison: { ...text.keywords.poison, name: '독성' } }
   const copy = render(card, keywords)
 
-  assert.equal(copy.text, '도발. 피해를 받을 때 피해를 준 하수인에게 독성을 1 부여한다.')
+  assert.equal(copy.text, '도발.\n피해를 받을 때 피해를 준 하수인에게 독성 1중첩을 부여한다.')
   assert.deepEqual(copy.keywordIds, ['taunt', 'poison'])
   assert.deepEqual(copy.textParts, [
     { keywordId: 'taunt', name: '도발' },
-    '. 피해를 받을 때 피해를 준 하수인에게 ',
+    '.\n피해를 받을 때 피해를 준 하수인에게 ',
     { keywordId: 'poison', name: '독성' },
-    '을 ', '1', ' 부여한다.',
+    ' ', '1', '중첩을 부여한다.',
   ])
   assert.deepEqual(cardKeywords(card, text, ['taunt', 'shield']).map(keyword => keyword.id), ['taunt', 'poison', 'shield'])
   assert.deepEqual(resolveAbilityText({ name: '', text: '중독' }, card, keywords, card.id).keywordIds, [])
@@ -73,5 +73,5 @@ test('서로 다른 피해량과 소환 수량을 숫자로 표시한다', () =>
   summon.effects[0].amount = 2
 
   assert.match(render(flame).text, /2\/4 피해/)
-  assert.match(render(summon).text, /2기를 소환/)
+  assert.match(render(summon).text, /2장을 소환/)
 })

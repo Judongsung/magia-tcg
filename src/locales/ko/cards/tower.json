@@ -1,7 +1,7 @@
 {
   "bloodline-blood-eclipse": {
     "name": "핏빛 월식",
-    "text": "모든 적 하수인에게 {effects.enemyDamage.amount} 피해를 준다. 내 영웅이 피해를 {effects.selfDamage.amount} 받는다. 이번 전투에서 내 영웅을 합계 {effects.summon.conditions.gameStat.min} 이상 회복했다면 빈 전장 칸을 핏빛 장미의 권속으로 채운다."
+    "text": "모든 적 하수인에게 {effects.enemyDamage.amount} 피해를 주고 내 영웅에게 {effects.selfDamage.amount} 피해를 준다. 이번 대전에서 내 영웅을 합계 {effects.summon.conditions.gameStat.min} 이상 회복했다면 빈 전장 칸을 ‘핏빛 장미의 권속’으로 채운다."
   },
   "bloodline-blood-levy": {
     "name": "혈세 징수",
@@ -9,7 +9,7 @@
   },
   "bloodline-blood-oath": {
     "name": "피의 서약",
-    "text": "내 영웅에게 {effects.damage.amount} 피해를 주고 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "내 영웅에게 {effects.damage.amount} 피해를 주고 카드를 {effects.draw.amount}장 뽑는다."
   },
   "bloodline-bloodmoon-executor": {
     "name": "혈월의 집행자",
@@ -17,23 +17,23 @@
   },
   "bloodline-coffin-executor": {
     "name": "관의 집행관",
-    "text": "{taunt}. {onDeath}: 내 영웅의 체력을 {effects.heal.amount} 회복한다."
+    "text": "{taunt}.\n{onDeath}: 내 영웅을 {effects.heal.amount} 회복한다."
   },
   "bloodline-coffin-keeper": {
     "name": "관의 수호자",
-    "text": "{taunt}. {onDeath}: 핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다."
+    "text": "{taunt}.\n{onDeath}: ‘핏빛 장미의 권속’ {effects.summon.amount}장을 소환한다."
   },
   "bloodline-crimson-duelist": {
     "name": "진홍 결투사",
-    "text": "{rush}. {onPlay}: 내 영웅에게 {effects.damage.amount} 피해를 준다."
+    "text": "{rush}.\n{onPlay}: 내 영웅에게 {effects.damage.amount} 피해를 준다."
   },
   "bloodline-crimson-rite": {
     "name": "진홍의 의식",
-    "text": "내 영웅에게 {effects.damage.amount} 피해를 주고 핏빛 장미의 권속 {effects.summon.amount}명을 소환한다."
+    "text": "내 영웅에게 {effects.damage.amount} 피해를 주고 ‘핏빛 장미의 권속’ {effects.summon.amount}장을 소환한다."
   },
   "bloodline-grand-duke": {
     "name": "카스투노바 대공",
-    "text": "{taunt}. {onPlay}: 이번 게임에서 내 영웅을 합계 {effects.0.conditions.gameStat.min} 이상 회복했다면 내 무덤에서 비용 {effects.0.filter.maxCost} 이하 혈족 하수인을 최대 {effects.length}명 소환한다."
+    "text": "{taunt}.\n{onPlay}: 이번 대전에서 내 영웅을 합계 {effects.0.conditions.gameStat.min} 이상 회복했다면 내 무덤에서 비용 {effects.0.filter.maxCost} 이하 혈족 하수인 최대 {effects.length}장을 소환한다."
   },
   "bloodline-herald": {
     "name": "카스투노바의 전령",
@@ -45,27 +45,27 @@
   },
   "bloodline-hunt-muster": {
     "name": "혈월의 사냥 소집",
-    "text": "내 덱에서 밤의 후계자 또는 혈월의 집행자 중 무작위 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
+    "text": "내 덱에서 ‘밤의 후계자’ 또는 ‘혈월의 집행자’ 중 무작위 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "bloodline-invitation": {
     "name": "검은 장미의 초대장",
-    "text": "내 덱 또는 무덤에서 나탈리아 카스투노바를 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
+    "text": "내 덱 또는 무덤에서 ‘나탈리아 카스투노바’를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "bloodline-kastunova-elder": {
     "name": "카스투노바의 장로",
-    "text": "{onPlay}: 이번 전투에서 내 영웅이 합계 {effects.summon.conditions.gameStat.min} 이상 회복했다면 핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다."
+    "text": "{onPlay}: 이번 대전에서 내 영웅을 합계 {effects.summon.conditions.gameStat.min} 이상 회복했다면 ‘핏빛 장미의 권속’ {effects.summon.amount}장을 소환한다."
   },
   "bloodline-natalia": {
     "name": "나탈리아 카스투노바",
-    "text": "{rush}. {lifesteal}. 상대 효과로 {exile}될 경우, 대신 파괴된다. {onDeath}: 내 패에 핏빛 재초대장이 없다면 핏빛 재초대장 {effects.createCard.amount}장을 손에 생성한다."
+    "text": "{rush}. {lifesteal}.\n상대 효과로 {exile}될 경우, 대신 파괴된다.\n{onDeath}: 내 손에 ‘핏빛 재초대장’이 없다면 내 손에 ‘핏빛 재초대장’ {effects.createCard.amount}장을 생성한다."
   },
   "bloodline-night-banquet": {
     "name": "밤의 연회",
-    "text": "내 무덤의 핏빛 장미의 권속을 가능한 만큼 {revive}시킨다."
+    "text": "내 무덤의 ‘핏빛 장미의 권속’을 가능한 만큼 {revive}시킨다."
   },
   "bloodline-night-heir": {
     "name": "밤의 후계자",
-    "text": "{onPlay}: 내 영웅의 체력을 {effects.heal.amount} 회복한다."
+    "text": "{onPlay}: 내 영웅을 {effects.heal.amount} 회복한다."
   },
   "bloodline-night-stalker": {
     "name": "야행의 추적자",
@@ -77,15 +77,15 @@
   },
   "bloodline-red-procession": {
     "name": "진홍 행렬",
-    "text": "내 영웅에게 {effects.damage.amount} 피해를 준다. 모든 아군 혈족에게 +{effects.buff.attack}/+{effects.buff.health}를 부여한다."
+    "text": "내 영웅에게 {effects.damage.amount} 피해를 준다. 모든 아군 혈족에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
   },
   "bloodline-reinvitation": {
     "name": "핏빛 재초대장",
-    "text": "다른 아군 혈족 하나를 {sacrificeUnit}한다. 내 무덤에서 나탈리아 카스투노바를 전장에 소환한다."
+    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 내 무덤에서 ‘나탈리아 카스투노바’를 전장에 소환한다."
   },
   "bloodline-return": {
     "name": "당주의 귀환",
-    "text": "아군 혈족 하나를 {sacrificeUnit}한다. 내 무덤에서 나탈리아 카스투노바를 {revive}시키고 희생한 하수인의 공격력과 생명력을 부여한다. 이번 대전 동안 내 핏빛 재초대장의 비용이 {effects.setCardCost.amount:abs} 감소한다."
+    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 내 무덤에서 ‘나탈리아 카스투노바’를 {revive}시키고 {sacrificeUnit}한 하수인의 공격력과 생명력을 부여한다. 이번 대전 동안 내 ‘핏빛 재초대장’의 비용이 {effects.setCardCost.amount:abs} 감소한다."
   },
   "bloodline-rose-familiar": {
     "name": "핏빛 장미의 권속",
@@ -93,7 +93,7 @@
   },
   "bloodline-rose-guard": {
     "name": "흑장미 호위병",
-    "text": "{taunt}. {onPlay}: 내 영웅을 {effects.heal.amount} 회복한다."
+    "text": "{taunt}.\n{onPlay}: 내 영웅을 {effects.heal.amount} 회복한다."
   },
   "bloodline-rose-page": {
     "name": "검은 장미의 시동",
@@ -105,85 +105,85 @@
   },
   "bloodline-succession-rite": {
     "name": "붉은 밤의 계승식",
-    "text": "{projectStart} 후 내 영웅이 합계 {project.goal} 피해를 받으면 {onProjectComplete}: 핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다.",
+    "text": "{projectStart} 후 내 영웅이 합계 {project.goal} 피해를 받으면 {onProjectComplete}: ‘핏빛 장미의 권속’ {effects.summon.amount}장을 소환한다.",
     "project": {
       "name": "영웅이 받은 피해"
     }
   },
   "bloodline-tax-collector": {
     "name": "혈세 징수관",
-    "text": "{onPlay}: 내 영웅에게 {effects.damage.amount} 피해를 주고 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "{onPlay}: 내 영웅에게 {effects.damage.amount} 피해를 주고 카드를 {effects.draw.amount}장 뽑는다."
   },
   "hanna-backstage-double": {
     "name": "무대 뒤의 대역",
-    "text": "이 하수인이 {exile}되면 내 패의 무작위 카드 하나의 비용을 {effects.reduceRandomHandCost.amount} 감소시킨다. {exileOnDeath}."
+    "text": "{exileOnDeath}.\n이 하수인이 {exile}되면 내 손의 무작위 카드 1장의 비용을 {effects.reduceRandomHandCost.amount} 감소시킨다."
   },
   "hanna-backstage-prison": {
     "name": "무대 뒤의 비밀 축제",
-    "text": "{projectStart}: 내 덱에서 트릭스터 한나를 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다. {projectStart} 후 카드 {project.goal}장을 {exile}하면 {onProjectComplete}: 축제의 비밀 초대장 {effects.createCard.amount}장을 손에 생성한다.",
+    "text": "{projectStart}: 내 덱에서 ‘트릭스터 한나’를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다.\n{projectStart} 후 카드 {project.goal}장을 {exile}하면 {onProjectComplete}: 내 손에 ‘축제의 비밀 초대장’ {effects.createCard.amount}장을 생성한다.",
     "project": {
       "name": "유폐한 카드"
     }
   },
   "hanna-backstage-runner": {
     "name": "무대 뒤 잔심부름꾼",
-    "text": "{onEnter}: 비용이 {effects.exile.filter.maxCost} 이하인 적 하수인 하나를 {temporary-exile}할 수 있다. {exileOnDeath}."
+    "text": "{exileOnDeath}.\n{onEnter}: 선택한 비용 {effects.exile.filter.maxCost} 이하 적 하수인을 {temporary-exile}할 수 있다."
   },
   "hanna-backstage-scout": {
     "name": "무대 뒤 정찰꾼",
-    "text": "{onEnter}: 비용이 {effects.exile.filter.maxCost} 이하인 적 하수인 하나를 {temporary-exile}할 수 있다. {exileOnDeath}."
+    "text": "{exileOnDeath}.\n{onEnter}: 선택한 비용 {effects.exile.filter.maxCost} 이하 적 하수인을 {temporary-exile}할 수 있다."
   },
   "hanna-cell-exchange": {
     "name": "트릭스터의 자리바꿈",
-    "text": "내 {exile} 공간의 하수인 하나를 손으로 가져올 수 있다. 그 후 선택한 적 하수인을 {exile}한다."
+    "text": "내 {exile} 공간에서 선택한 하수인을 손으로 가져올 수 있다. 그 후 선택한 적 하수인을 {exile}한다."
   },
   "hanna-cell-magician": {
     "name": "축제 잠입 마술사",
-    "text": "{onEnter}: 다른 아군 하수인 하나를 {exile}한다. 자신에게 +{effects.buff.attack}/+{effects.buff.health}. {exileOnDeath}."
+    "text": "{exileOnDeath}.\n{onEnter}: 선택한 다른 아군 하수인을 {exile}한다. +{effects.buff.attack}/+{effects.buff.health} 얻는다."
   },
   "hanna-doomed-standin": {
     "name": "원한 맺힌 대역",
-    "text": "{onEnter}: 자신과 선택한 적 하수인을 함께 {exile}한다. {exileOnDeath}."
+    "text": "{exileOnDeath}.\n{onEnter}: 자신과 선택한 적 하수인을 함께 {exile}한다."
   },
   "hanna-empty-cell-warden": {
     "name": "환락의 문지기",
-    "text": "{taunt}. {onEnter}: 내 {exile} 공간의 비용 {effects.moveCard.filter.maxCost} 이하 하수인 하나를 빈 아군 전장 칸으로 돌려보낼 수 있다. {exileOnDeath}."
+    "text": "{taunt}. {exileOnDeath}.\n{onEnter}: 내 {exile} 공간에서 선택한 비용 {effects.moveCard.filter.maxCost} 이하 하수인을 빈 아군 전장 칸으로 돌려보낼 수 있다."
   },
   "hanna-escape-act": {
     "name": "탈출 연기",
-    "text": "내 {exile} 공간의 하수인 하나를 손으로 가져온다. 그 카드는 다음에 사용할 때 비용이 {effects.moveCard.nextUseCostReduction} 감소한다. 최소 {effects.moveCard.nextUseMinimumCost}."
+    "text": "내 {exile} 공간에서 선택한 하수인을 손으로 가져온다. 그 카드는 다음에 사용할 때 비용이 {effects.moveCard.nextUseCostReduction} 감소한다. 최소 {effects.moveCard.nextUseMinimumCost}."
   },
   "hanna-false-bottom": {
     "name": "이중 바닥 상자",
-    "text": "내 {exile} 공간의 하수인 하나를 손으로 가져온다. 그 카드는 다음에 사용할 때 비용이 {effects.moveCard.nextUseCostReduction} 감소한다. 최소 {effects.moveCard.nextUseMinimumCost}."
+    "text": "내 {exile} 공간에서 선택한 하수인을 손으로 가져온다. 그 카드는 다음에 사용할 때 비용이 {effects.moveCard.nextUseCostReduction} 감소한다. 최소 {effects.moveCard.nextUseMinimumCost}."
   },
   "hanna-grand-disappearance": {
     "name": "트릭스터의 만화경",
-    "text": "선택한 적 하수인을 {exile}한다. 내 {exile} 공간의 하수인 하나를 빈 아군 전장 칸으로 돌려보낼 수 있다."
+    "text": "선택한 적 하수인을 {exile}한다. 내 {exile} 공간에서 선택한 하수인을 빈 아군 전장 칸으로 돌려보낼 수 있다."
   },
   "hanna-lockpick-familiar": {
     "name": "자물쇠 따는 사역마",
-    "text": "{onEnter}: 내 {exile} 공간의 하수인 하나를 손으로 가져올 수 있다. 그 카드는 다음에 사용할 때 비용이 {effects.moveCard.nextUseCostReduction} 감소한다. 최소 {effects.moveCard.nextUseMinimumCost}. {exileOnDeath}."
+    "text": "{exileOnDeath}.\n{onEnter}: 내 {exile} 공간에서 선택한 하수인을 손으로 가져올 수 있다. 그 카드는 다음에 사용할 때 비용이 {effects.moveCard.nextUseCostReduction} 감소한다. 최소 {effects.moveCard.nextUseMinimumCost}."
   },
   "hanna-prison-merchant": {
     "name": "축제의 노점상",
-    "text": "{onEnter}: 다른 아군 하수인 하나를 {exile}한다. 카드 {effects.draw.amount}장을 뽑는다. {exileOnDeath}."
+    "text": "{exileOnDeath}.\n{onEnter}: 선택한 다른 아군 하수인을 {exile}한다. 카드를 {effects.draw.amount}장 뽑는다."
   },
   "hanna-stage-door": {
     "name": "무대 옆문",
-    "text": "내 {exile} 공간의 비용 {effects.moveCard.filter.maxCost} 이하 하수인 하나를 빈 아군 전장 칸으로 돌려보낸다."
+    "text": "내 {exile} 공간에서 선택한 비용 {effects.moveCard.filter.maxCost} 이하 하수인을 빈 아군 전장 칸으로 돌려보낸다."
   },
   "hanna-stolen-key": {
     "name": "축제의 비밀 초대장",
-    "text": "내 {exile} 공간의 하수인 하나를 손으로 가져온다. 그 카드는 다음에 사용할 때 비용이 {effects.moveCard.nextUseCostReduction} 감소한다. 최소 {effects.moveCard.nextUseMinimumCost}. 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "내 {exile} 공간에서 선택한 하수인을 손으로 가져온다. 그 카드는 다음에 사용할 때 비용이 {effects.moveCard.nextUseCostReduction} 감소한다. 최소 {effects.moveCard.nextUseMinimumCost}. 카드를 {effects.draw.amount}장 뽑는다."
   },
   "hanna-trickster": {
     "name": "트릭스터 한나",
-    "text": "{stealth}. {onEnter}: 비용이 {effects.exile.filter.maxCost} 이하인 서로 다른 적 하수인을 최대 둘까지 {temporary-exile}한다. {exileOnDeath}."
+    "text": "{stealth}. {exileOnDeath}.\n{onEnter}: 선택한 비용 {effects.exile.filter.maxCost} 이하의 서로 다른 적 하수인 최대 2장을 {temporary-exile}할 수 있다."
   },
   "hanna-vanishing-trick": {
     "name": "대상 소실 마술",
-    "text": "비용이 {effects.exile.filter.maxCost} 이하인 적 하수인 하나를 {temporary-exile}한다."
+    "text": "선택한 비용 {effects.exile.filter.maxCost} 이하 적 하수인을 {temporary-exile}한다."
   },
   "tower-abyss-gatekeeper": {
     "name": "심해의 수문장",
@@ -191,26 +191,26 @@
   },
   "tower-abyss-project": {
     "name": "금단마도체계: 심해",
-    "text": "{projectStart} 후 주문에 실제로 지불한 마나를 합계 {project.goal} 기록하면 {onProjectComplete}: 내 덱에서 {forbidden-magic} 하나를 찾아 손으로 가져오고 비용을 {effects.searchCard.costReduction} 감소시킨다. 그 카드의 비용은 {effects.searchCard.minimumCost}보다 낮아지지 않는다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다.",
+    "text": "{projectStart} 후 주문에 실제로 지불한 마나를 합계 {project.goal} 기록하면 {onProjectComplete}: 내 덱에서 {forbidden-magic} 1장을 찾아 손으로 가져오고 비용을 {effects.searchCard.costReduction} 감소시킨다. 최소 {effects.searchCard.minimumCost}. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다.",
     "project": {
       "name": "지불한 주문 마나"
     }
   },
   "tower-analysis": {
     "name": "저주흔 분석",
-    "text": "카드 {effects.0.amount}장을 뽑는다. 이 카드 외의 주문을 이번 게임에서 {effects.1.conditions.gameStat.min - 1}회 이상 사용했다면 {effects.1.amount}장을 더 뽑는다."
+    "text": "카드를 {effects.0.amount}장 뽑는다. 이 카드 외의 주문을 이번 대전에서 {effects.1.conditions.gameStat.min - 1}회 이상 사용했다면 카드를 {effects.1.amount}장 더 뽑는다."
   },
   "tower-apprentice": {
     "name": "기초 마법식 견습생",
-    "text": "마탑의 기초 훈련을 받는 견습생."
+    "text": ""
   },
   "tower-archive-golem": {
     "name": "검은 뱀",
-    "text": "{onDeath}: 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "{onDeath}: 카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-assistant": {
     "name": "마탑 연구조수",
-    "text": "{onPlay}: 이번 게임에서 주문을 사용했다면 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "{onPlay}: 이번 대전에서 주문을 사용했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-backflow": {
     "name": "규명마법: 역류",
@@ -218,11 +218,11 @@
   },
   "tower-bloom-observer": {
     "name": "심해의 관측자",
-    "text": "{turnEnd}: 손에 {forbidden-magic}가 있다면 내 영웅을 {effects.heal.amount} 회복한다."
+    "text": "{turnEnd}: 내 손에 {forbidden-magic}가 있다면 내 영웅을 {effects.heal.amount} 회복한다."
   },
   "tower-catalyst-stone": {
     "name": "마법식 촉매석",
-    "text": "선택한 아군 하수인에게 {onEquip}한다. {onEquip}된 하수인은 생명력 +{equip.health}. 이 장비가 전장에 있는 동안 내 주문 비용이 {costModifiers.0.amount:abs} 감소한다."
+    "text": "장착한 하수인은 생명력 +{equip.health} 얻는다.\n이 장비가 전장에 있는 동안 내 주문의 비용이 {costModifiers.0.amount:abs} 감소한다."
   },
   "tower-forbidden-black-flame": {
     "name": "최고위마법: 흑염",
@@ -230,7 +230,7 @@
   },
   "tower-forbidden-opening": {
     "name": "금단마도: 개문",
-    "text": "다음 {effects.randomEffect.options.length}종 중 하나를 독립적으로 {effects.randomEffect.amount}회 발동한다. 같은 효과가 반복될 수 있다. ① 모든 적 하수인에게 {effects.randomEffect.options.ruin-wave.effects.damage.amount} 피해를 준다. ② 상대 영웅에게 {effects.randomEffect.options.gaze-beyond.effects.damage.amount} 피해를 준다. ③ 심해의 수문장 {effects.randomEffect.options.gatekeeper-arrival.effects.summon.amount}명을 소환한다. ④ 내 영웅을 {effects.randomEffect.options.life-backflow.effects.heal.amount} 회복한다. ⑤ 모든 아군 하수인에게 +{effects.randomEffect.options.overflowing-mana.effects.buff.attack}/+{effects.randomEffect.options.overflowing-mana.effects.buff.health}을 부여한다. ⑥ 카드 {effects.randomEffect.options.forbidden-knowledge.effects.draw.amount}장을 뽑는다. ⑦ 불안정한 마나 구조체 {effects.randomEffect.options.imperfect-summon.effects.summon.amount}명을 소환한다.",
+    "text": "다음 {effects.randomEffect.options.length}종 중 하나를 독립적으로 {effects.randomEffect.amount}회 발동한다. 같은 효과가 반복될 수 있다.\n① 모든 적 하수인에게 {effects.randomEffect.options.ruin-wave.effects.damage.amount} 피해를 준다. ② 상대 영웅에게 {effects.randomEffect.options.gaze-beyond.effects.damage.amount} 피해를 준다. ③ ‘심해의 수문장’ {effects.randomEffect.options.gatekeeper-arrival.effects.summon.amount}장을 소환한다. ④ 내 영웅을 {effects.randomEffect.options.life-backflow.effects.heal.amount} 회복한다. ⑤ 모든 아군 하수인에게 +{effects.randomEffect.options.overflowing-mana.effects.buff.attack}/+{effects.randomEffect.options.overflowing-mana.effects.buff.health} 부여한다. ⑥ 카드를 {effects.randomEffect.options.forbidden-knowledge.effects.draw.amount}장 뽑는다. ⑦ ‘불안정한 마나 구조체’ {effects.randomEffect.options.imperfect-summon.effects.summon.amount}장을 소환한다.",
     "effects": {
       "opening": {
         "options": {
@@ -261,19 +261,19 @@
   },
   "tower-forget-me-not": {
     "name": "망각초의 기록",
-    "text": "선택한 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health}."
+    "text": "선택한 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
   },
   "tower-formula-review": {
     "name": "마법식 재검토",
-    "text": "카드 {effects.draw.amount}장을 뽑고 {tower-research-note} {effects.createCard.amount}장을 손에 생성한다."
+    "text": "카드를 {effects.draw.amount}장 뽑고 내 손에 ‘{tower-research-note}’ {effects.createCard.amount}장을 생성한다."
   },
   "tower-grand-calculation": {
     "name": "마탑 대연산",
-    "text": "모든 적 하수인에게 {effects.damage.amount} 피해를 주고 카드 {effects.draw.amount}장을 뽑은 뒤 {tower-research-note} {effects.createCard.amount}장을 손에 생성한다."
+    "text": "모든 적 하수인에게 {effects.damage.amount} 피해를 주고 카드를 {effects.draw.amount}장 뽑은 뒤 내 손에 ‘{tower-research-note}’ {effects.createCard.amount}장을 생성한다."
   },
   "tower-grand-thesis": {
     "name": "논문 방어",
-    "text": "{projectStart} 후 주문을 {project.goal}회 사용하면 {onProjectComplete}: 카드 {effects.draw.amount}장을 뽑는다.",
+    "text": "{projectStart} 후 주문을 {project.goal}회 사용하면 {onProjectComplete}: 카드를 {effects.draw.amount}장 뽑는다.",
     "project": {
       "name": "사용한 주문"
     }
@@ -284,47 +284,47 @@
   },
   "tower-layered-barrier-golem": {
     "name": "심해의 문지기",
-    "text": "{taunt}. {onPlay}: 이번 게임에서 주문을 {effects.buff.conditions.gameStat.min}회 이상 사용했다면 생명력 +{effects.buff.health}."
+    "text": "{taunt}.\n{onPlay}: 이번 대전에서 주문을 {effects.buff.conditions.gameStat.min}회 이상 사용했다면 생명력 +{effects.buff.health} 얻는다."
   },
   "tower-lead-researcher-call": {
     "name": "연구 책임자 호출",
-    "text": "내 덱에서 버질 니히트, 미리암 아인슈타인, 모제스 아인슈타인 중 무작위 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
+    "text": "내 덱에서 ‘탐정 조수 버질 니히트’, ‘준특급 마법사 미리암 아인슈타인’, ‘모제스 아인슈타인’ 중 무작위 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "tower-measuring-golem": {
     "name": "붉은 호랑이",
-    "text": "{onPlay}: 이번 게임에서 주문을 {effects.damage.conditions.gameStat.min}회 이상 사용했다면 무작위 적에게 {effects.damage.amount} 피해를 준다."
+    "text": "{onPlay}: 이번 대전에서 주문을 {effects.damage.conditions.gameStat.min}회 이상 사용했다면 무작위 적에게 {effects.damage.amount} 피해를 준다."
   },
   "tower-miriam-call": {
     "name": "미리암의 비밀 서신",
-    "text": "내 덱에서 {forbidden-magic} 하나를 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
+    "text": "내 덱에서 {forbidden-magic} 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "tower-miriam": {
     "name": "준특급 마법사 미리암 아인슈타인",
-    "text": "{onPlay}: {tower-research-note} {effects.createCard.amount}장을 손에 생성한다. 이 하수인이 전장에 있는 동안 내 주문 비용이 {costModifiers.0.amount:abs} 감소한다."
+    "text": "{onPlay}: 내 손에 ‘{tower-research-note}’ {effects.createCard.amount}장을 생성한다.\n이 하수인이 전장에 있는 동안 내 주문의 비용이 {costModifiers.0.amount:abs} 감소한다."
   },
   "tower-moses-call": {
     "name": "마왕 알현",
-    "text": "내 덱 또는 무덤에서 모제스 아인슈타인을 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
+    "text": "내 덱 또는 무덤에서 ‘모제스 아인슈타인’을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "tower-moses": {
     "name": "모제스 아인슈타인",
-    "text": "{onPlay}: 카드 {effects.draw.amount}장을 뽑고 모든 적 하수인에게 {effects.1.amount} 피해를 준다. 이번 게임에서 주문을 {effects.2.conditions.gameStat.min}회 이상 사용했다면 추가로 모든 적 하수인에게 {effects.2.amount} 피해를 준다."
+    "text": "{onPlay}: 카드를 {effects.draw.amount}장 뽑고 모든 적 하수인에게 {effects.1.amount} 피해를 준다. 이번 대전에서 주문을 {effects.2.conditions.gameStat.min}회 이상 사용했다면 추가로 모든 적 하수인에게 {effects.2.amount} 피해를 준다."
   },
   "tower-overload-release": {
     "name": "마나 중독 초기",
-    "text": "선택한 적 하수인에게 {effects.0.amount} 피해를 주고 내 영웅에게 {effects.1.amount} 피해를 준다. 손에 {forbidden-magic}가 있다면 추가로 모든 적 하수인에게 {effects.2.amount} 피해를 준다."
+    "text": "선택한 적 하수인에게 {effects.0.amount} 피해를 주고 내 영웅에게 {effects.1.amount} 피해를 준다. 내 손에 {forbidden-magic}가 있다면 추가로 모든 적 하수인에게 {effects.2.amount} 피해를 준다."
   },
   "tower-perpetual-engine": {
     "name": "마탑의 유능한 일꾼",
-    "text": "{taunt}. {shield}. {onPlay}: 카드 {effects.draw.amount}장을 뽑는다. 이번 게임에서 주문을 {effects.createCard.conditions.gameStat.min}회 이상 사용했다면 {tower-research-note} {effects.createCard.amount}장을 생성한다."
+    "text": "{taunt}. {shield}.\n{onPlay}: 카드를 {effects.draw.amount}장 뽑는다. 이번 대전에서 주문을 {effects.createCard.conditions.gameStat.min}회 이상 사용했다면 내 손에 ‘{tower-research-note}’ {effects.createCard.amount}장을 생성한다."
   },
   "tower-research-note": {
     "name": "연구 메모",
-    "text": "카드 {effects.draw.amount}장을 뽑는다."
+    "text": "카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-resonance-researcher": {
     "name": "금단마도 해석자",
-    "text": "{taunt}. {onPlay}: 손에 {forbidden-magic}가 있다면 생명력 +{effects.buff.health}."
+    "text": "{taunt}.\n{onPlay}: 내 손에 {forbidden-magic}가 있다면 생명력 +{effects.buff.health} 얻는다."
   },
   "tower-safety-officer": {
     "name": "실험실 안전관리관",
@@ -332,7 +332,7 @@
   },
   "tower-sample-freezer": {
     "name": "샘플 보관용 냉동고",
-    "text": "선택한 적 하수인을 {cooling}한다. {tower-research-note} {effects.createCard.amount}장을 손에 생성한다."
+    "text": "선택한 적 하수인을 {cooling}한다. 내 손에 ‘{tower-research-note}’ {effects.createCard.amount}장을 생성한다."
   },
   "tower-spark": {
     "name": "응용마법: 충격",
@@ -340,11 +340,11 @@
   },
   "tower-theorist": {
     "name": "마법식 이론가",
-    "text": "{onPlay}: 이번 게임에서 주문을 {effects.buff.conditions.gameStat.min}회 이상 사용했다면 자신에게 +{effects.buff.attack}/+{effects.buff.health}."
+    "text": "{onPlay}: 이번 대전에서 주문을 {effects.buff.conditions.gameStat.min}회 이상 사용했다면 +{effects.buff.attack}/+{effects.buff.health} 얻는다."
   },
   "tower-trickster-commotion": {
     "name": "트릭스터의 대소동",
-    "text": "적 전장에 {effects.summon.summonStats.attack}/{effects.summon.summonStats.health} 토끼를 {effects.summon.amount}명 소환하고, 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "적 전장에 {effects.summon.summonStats.attack}/{effects.summon.summonStats.health} ‘소동 토끼’ {effects.summon.amount}장을 소환하고, 카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-trickster-rabbit": {
     "name": "소동 토끼",
@@ -352,19 +352,19 @@
   },
   "tower-variable-adjustment": {
     "name": "이기적인 교환",
-    "text": "선택한 적 하수인에게 {effects.damage.amount} 피해를 준다. 이번 게임에서 주문을 {effects.draw.conditions.gameStat.min}회 이상 사용했다면 카드 {effects.draw.amount}장을 뽑는다."
+    "text": "선택한 적 하수인에게 {effects.damage.amount} 피해를 준다. 이번 대전에서 주문을 {effects.draw.conditions.gameStat.min}회 이상 사용했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-virgil-call": {
     "name": "마탑 조수 배정",
-    "text": "내 덱 또는 무덤에서 버질 니히트를 찾아 손으로 가져온다. 찾지 못했다면 카드 {effects.searchCard.fallbackDraw}장을 뽑는다."
+    "text": "내 덱 또는 무덤에서 ‘탐정 조수 버질 니히트’를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "tower-virgil": {
     "name": "탐정 조수 버질 니히트",
-    "text": "{onPlay}: {tower-research-note}와 망각초의 기록을 손에 {effects.0.amount,effects.1.amount}장씩 생성한다."
+    "text": "{onPlay}: 내 손에 ‘{tower-research-note}’와 ‘망각초의 기록’을 {effects.0.amount,effects.1.amount}장씩 생성한다."
   },
   "tower-ward": {
     "name": "심해의 가호",
-    "text": "선택한 아군 하수인에게 생명력 +{effects.buff.health}."
+    "text": "선택한 아군 하수인에게 생명력 +{effects.buff.health} 부여한다."
   },
   "tower-warder": {
     "name": "푸른 늑대",

@@ -37,7 +37,7 @@ test('폭독 사냥충은 같은 출전 효과에서 대상의 중독 여부에 
   ordinary.maxHealth = poisoned.maxHealth = 6
 
   const copy = battleCardView(state, 0, cardsById.get(hunter.cardId), getGameText()).copy
-  assert.match(copy.text, /피해를 3 준다.*대신 피해를 4 준다/)
+  assert.match(copy.text, /3 피해를 준다.*대신 4 피해를 준다/)
 
   for (const [target, damage] of [[ordinary, 3], [poisoned, 4]]) {
     const action = legalBattleActions(state, 0).find(candidate => candidate.instanceId === hunter.instanceId
@@ -170,10 +170,10 @@ test('공식과 제작 카드의 설명은 같은 보정을 읽고 도감 원문
   state.valueModifiers = [{ owner: 0, modifier: { value: V.STATUS_STACKS, side: 'friendly', status: 'poison', amount: 1 } }]
   const vessel = cardsById.get('suwume-poison-vessel')
   const fragment = cardsById.get('suwume-fragment')
-  assert.match(battleCardView(state, 0, vessel, baseText).copy.text, /중독을 2.*1장/)
-  assert.match(battleCardView(state, 1, vessel, baseText).copy.text, /중독을 1/)
-  assert.match(battleCardView(state, 1, fragment, baseText).copy.text, /중독을 2/)
-  assert.match(baseText.cards[vessel.id].text, /중독을 1/)
+  assert.match(battleCardView(state, 0, vessel, baseText).copy.text, /중독 2중첩.*1장/s)
+  assert.match(battleCardView(state, 1, vessel, baseText).copy.text, /중독 1중첩/)
+  assert.match(battleCardView(state, 1, fragment, baseText).copy.text, /중독 2중첩/)
+  assert.match(baseText.cards[vessel.id].text, /중독 1중첩/)
 
   const draft = { ...createCardDraft(), abilities: [{ kind: 'triggered', id: 'poison', rule: newRule('applyStatus'),
     template: '나만의 문구. {status}을 {stacks} 부여한다.' }] }
