@@ -137,6 +137,10 @@
     "name": "제국 무인회 교두",
     "text": "다른 아군 무인은 공격력 +{auras.stat.attack}. {combo}: 카드 {effects.draw.amount}장을 뽑는다."
   },
+  "emp-martial-training": {
+    "name": "무인 양성",
+    "text": "내 덱에서 무작위 하수인 {effects.searchCard.amount}장을 손으로 가져온다. 그 하수인에게 +{effects.searchCard.handStatBonus.attack}/+{effects.searchCard.handStatBonus.health}을 부여한다."
+  },
   "emp-medic": {
     "name": "전선 의무관",
     "text": "{onPlay}: 내 영웅을 {effects.heal.amount} 회복한다."
@@ -155,7 +159,7 @@
   },
   "emp-pyeonggang": {
     "name": "황녀 평강",
-    "text": "{onPlay}: 황실 친위대 {effects.summon.amount}명을 소환한다. 내 황실 친위대의 공격력은 이 하수인의 현재 공격력과 같다."
+    "text": "{onPlay}: 황실 친위대를 {effects.summon.amount}마리 소환한다.\n이 하수인이 전장에 있는 동안, 내 친위대 하수인의 공격력이 이 하수인의 현재 공격력만큼 증가한다."
   },
   "emp-recruit": {
     "name": "제국 신병",
@@ -211,6 +215,14 @@
   "emp-supply-quartermaster": {
     "name": "황실 병참장교",
     "text": "{onPlay}: 수월검 {effects.createCard.amount}장을 손에 생성한다."
+  },
+  "emp-vanguard": {
+    "name": "선봉대원",
+    "text": "{onDeath}: 내 손의 무작위 하수인에게 +{effects.buff.attack}/+{effects.buff.health}을 부여한다."
+  },
+  "emp-vanguard-captain": {
+    "name": "선봉대장",
+    "text": "{onPlay}: 내 손의 모든 하수인에게 +{effects.buff.attack}/+{effects.buff.health}을 부여한다."
   },
   "emp-volley": {
     "name": "제국식 일제사격",

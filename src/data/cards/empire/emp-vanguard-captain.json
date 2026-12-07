@@ -1,0 +1,18 @@
+{
+  "id": "emp-vanguard-captain",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 6,
+  "attack": 5,
+  "health": 5,
+  "tags": ["empire"],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyHandUnits",
+      "attack": 1,
+      "health": 1
+    }
+  ]
+}

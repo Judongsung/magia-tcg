@@ -3,7 +3,8 @@ import test from 'node:test'
 import { officialCards as cards } from '../src/data/index.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { supportsCard } from '../src/game/battle/resolution/effectPlan.ts'
-import { usesWholeBoard } from '../src/game/battle/board/board.ts'
+import { placeUnit, usesWholeBoard } from '../src/game/battle/board/board.ts'
+import { applyStatBuff, refreshAuras } from '../src/game/battle/board/auras.ts'
 import { damageHero, healHero } from '../src/game/battle/combat/damage.ts'
 import { drawCards } from '../src/game/battle/turn/drawCards.ts'
 import { BATTLE_ACTION, BATTLE_RULES } from '../src/constants/battle/rules.ts'
@@ -802,6 +803,52 @@ test('규격 부품 상자는 별개의 부품을 생성하고 손패에서 넘�
   const played = applyBattleAction(next, 0, usePart)
 
   assert.equal(played.players[0].board[0].attack, 3)
+})
+
+test('황녀 평강은 현재 공격력을 아군 친위대에 더하고 전장을 떠나면 오라를 해제한다', () => {
+  const state = scenario('emp-pyeonggang')
+
+  placeUnit(state, 0, 0, { cardId: 'emp-princess-escort', instanceId: state.nextInstanceId++ })
+  placeUnit(state, 0, 1, { cardId: 'emp-last-guard', instanceId: state.nextInstanceId++ })
+  placeUnit(state, 0, 2, { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+  placeUnit(state, 1, 0, { cardId: 'emp-guard', instanceId: state.nextInstanceId++ })
+
+  const play = plays(state).find(action => action.slot === 3)
+  const next = place(applyBattleAction(state, 0, play), 4)
+  const [escort, lastGuard, recruit, princess, royalGuard] = next.players[0].board
+  const enemyGuard = next.players[1].board[0]
+  const princessAttack = cardsById.get(princess.cardId).attack
+  const guards = [escort, lastGuard, royalGuard]
+
+  function assertGuardAttacks(auraBonus, lastGuardBonus = 0) {
+    assert.deepEqual(guards.map(guard => guard.attack), guards.map(guard =>
+      cardsById.get(guard.cardId).attack + auraBonus + (guard === lastGuard ? lastGuardBonus : 0)))
+  }
+
+  assert.equal(royalGuard.cardId, 'emp-guard')
+  assert.equal(princess.attack, princessAttack)
+  assertGuardAttacks(princessAttack)
+  assert.equal(recruit.attack, cardsById.get('emp-recruit').attack)
+  assert.equal(enemyGuard.attack, cardsById.get(enemyGuard.cardId).attack)
+
+  applyStatBuff(next, 0, lastGuard, 1, 0)
+  applyStatBuff(next, 0, princess, 2, 0, 1)
+  refreshAuras(next)
+  assert.equal(princess.attack, princessAttack + 2)
+  assertGuardAttacks(princessAttack + 2, 1)
+
+  princess.temporaryBuffs = []
+  applyStatBuff(next, 0, princess, -2, 0)
+  refreshAuras(next)
+  refreshAuras(next)
+  const reducedAttack = Math.max(0, princessAttack - 2)
+
+  assert.equal(princess.attack, reducedAttack)
+  assertGuardAttacks(reducedAttack, 1)
+
+  princess.health = 0
+  collectDeaths(next)
+  assertGuardAttacks(0, 1)
 })
 
 test('황실 소집령은 덱을 우선해 기존 사본을 가져오고 실패하면 일반 드로우를 처리한다', () => {

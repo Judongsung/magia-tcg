@@ -53,6 +53,8 @@ function validFields(rule: CardEffect) {
   if (spec.referencesCard && !filteredSearch && !copiesSource && !identifier(rule.cardId)) return false
   if (rule.cardSource !== undefined && !params.includes(RULE_PARAM.CARD_SOURCE)) return false
   if (rule.cardIds !== undefined && !params.includes(RULE_PARAM.CARDS) && !identifiers(rule.cardIds)) return false
+  if (rule.handStatBonus !== undefined && (rule.type !== EFFECT.SEARCH_CARD || rule.to !== CARD_ZONE.HAND
+    || !Number.isSafeInteger(rule.handStatBonus?.attack) || !Number.isSafeInteger(rule.handStatBonus?.health))) return false
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false
   if (rule.type === EFFECT.ADD_VALUE_MODIFIER && !validValueModifier(rule.modifier)) return false

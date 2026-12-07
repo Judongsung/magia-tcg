@@ -5,7 +5,11 @@
   "cost": 5,
   "attack": 2,
   "health": 4,
-  "tags": ["taunt", "empire"],
+  "tags": [
+    "taunt",
+    "royal-guard",
+    "empire"
+  ],
   "effects": [
     {
       "trigger": "onFriendlyUnitDeath",
@@ -15,5 +19,15 @@
       "attack": 1,
       "health": 1
     }
-  ]
+  ],
+  "artUrl": "assets/cards/emp-last-guard-357ca36df035.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 0.500854775711033,
+    "y": 0,
+    "origin": {
+      "x": 0.500854775711033,
+      "y": 0
+    }
+  }
 }

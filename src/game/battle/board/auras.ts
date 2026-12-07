@@ -1,7 +1,7 @@
 import { BATTLE_VALUE } from '../../../constants/battle/values.ts'
 import { statBuffGain, valueAdjustment } from '../values.ts'
 import { activePositionBonuses, FORMATION_TARGET_MATCH, inFormation } from './positions.ts'
-import { AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
+import { AURA_ATTACK_SOURCE, AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
 import { COMBAT_TAGS, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { cardsById } from '../../../data/cards/index.ts'
@@ -45,6 +45,7 @@ function auraTargets(state: BattleState, owner: PlayerIndex, aura: NonNullable<C
 export function refreshAuras(state: BattleState) {
   const bonuses = new Map<BattleUnit, { attack: number; health: number; tags: Set<string> }>()
   const copies = new Map<BattleUnit, BattleUnit>()
+  const attackSources = new Map<BattleUnit, BattleUnit[]>()
   const duels: { target: BattleUnit; enemy: BattleUnit; attack: number; health: number }[] = []
 
   for (const owner of PLAYER_INDICES) {
@@ -94,6 +95,12 @@ export function refreshAuras(state: BattleState) {
           if (aura.type === AURA_TYPE.STAT) {
             bonus.attack += aura.attack ?? 0
             bonus.health += aura.health ?? 0
+            if (aura.attackFrom === AURA_ATTACK_SOURCE) {
+              const sources = attackSources.get(unit) ?? []
+
+              sources.push(source)
+              attackSources.set(unit, sources)
+            }
           }
           if (aura.type === AURA_TYPE.GRANT_TAG) bonus.tags.add(aura.tag!)
           if (aura.type === AURA_TYPE.SET_ATTACK_FROM_SOURCE) copies.set(unit, source)
@@ -126,29 +133,44 @@ export function refreshAuras(state: BattleState) {
   }
 
   const attacks = new Map<BattleUnit, number>()
-  function attackOf(unit: BattleUnit, path = new Set<BattleUnit>()): number {
-    if (path.has(unit)) throw new Error(`Attack-copy aura cycle at ${unit.cardId}`)
+  const resolvingAttack = new Set<BattleUnit>()
 
+  function attackOf(unit: BattleUnit): number {
+    const cached = attacks.get(unit)
+
+    if (cached !== undefined) return cached
+    if (resolvingAttack.has(unit)) throw new Error(`Attack aura cycle at ${unit.cardId}`)
+
+    resolvingAttack.add(unit)
     const from = copies.get(unit)
-    const attack = from ? attackOf(from, path.add(unit)) : unit.attack - (unit.derivedAttack ?? 0) + bonuses.get(unit)!.attack
+    let attack = from ? attackOf(from) : unit.attack - (unit.derivedAttack ?? 0) + bonuses.get(unit)!.attack
 
-    return Math.max(0, attack)
+    for (const source of attackSources.get(unit) ?? []) attack += attackOf(source)
+    attack = Math.max(0, attack)
+    attacks.set(unit, attack)
+    resolvingAttack.delete(unit)
+
+    return attack
   }
 
-  for (const unit of bonuses.keys()) attacks.set(unit, attackOf(unit))
-  for (const { target, enemy, attack, health } of duels) {
-    const bonus = bonuses.get(target)!
-    const enemyAttack = attacks.get(enemy)!
+  if (duels.length) {
+    const enemyAttacks = duels.map(({ enemy }) => attackOf(enemy))
 
-    bonus.health += enemyAttack * health
-    bonus.attack += enemyAttack * attack
+    duels.forEach(({ target, attack, health }, index) => {
+      const bonus = bonuses.get(target)!
+      const enemyAttack = enemyAttacks[index]!
+
+      bonus.health += enemyAttack * health
+      bonus.attack += enemyAttack * attack
+    })
+    attacks.clear()
   }
 
   for (const [unit, bonus] of bonuses) {
     const baseAttack = unit.attack - (unit.derivedAttack ?? 0)
     const damage = unit.maxHealth - unit.health
     const baseHealth = unit.maxHealth - (unit.derivedHealth ?? 0)
-    const totalAttack = copies.has(unit) ? attacks.get(unit)! : Math.max(0, baseAttack + bonus.attack)
+    const totalAttack = attackOf(unit)
 
     if (bonus.tags.size || unit.auraTags?.length) {
       const native = unit.intrinsicTags ?? cardsById.get(unit.cardId)!.tags

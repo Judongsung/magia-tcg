@@ -1,4 +1,5 @@
 import { CARD_ZONE } from '../../../constants/cards/effects.ts'
+import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { emptySlots, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
@@ -7,6 +8,8 @@ import { randomIndex } from '../random.ts'
 import { drawCards } from '../turn/drawCards.ts'
 import type { BattlePlayer, BattleState, PlayerIndex } from '../types.ts'
 import { moveCard, pileName } from '../board/zones.ts'
+import { statBuffGain } from '../values.ts'
+import { addCardStatBonus } from './buff.ts'
 import type { EffectHandler } from './types.ts'
 
 function* candidates(player: BattlePlayer, effect: CardEffect) {
@@ -83,7 +86,15 @@ export const searchCard: EffectHandler = {
 
         return
       }
-      if (effect.to !== CARD_ZONE.BOARD) continue
+      if (effect.to !== CARD_ZONE.BOARD) {
+        if (effect.to === CARD_ZONE.HAND && effect.handStatBonus && cardsById.get(entry.cardId)?.type === CARD_TYPES.UNIT) {
+          const { attack, health } = effect.handStatBonus
+
+          addCardStatBonus(entry, statBuffGain(state, owner, attack, health))
+        }
+
+        continue
+      }
       if (amount === 1) return
 
       // Resume only after the pending summon has been placed.

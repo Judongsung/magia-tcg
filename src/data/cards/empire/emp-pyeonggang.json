@@ -2,8 +2,8 @@
   "id": "emp-pyeonggang",
   "faction": "empire",
   "type": "unit",
-  "cost": 7,
-  "attack": 5,
+  "cost": 8,
+  "attack": 3,
   "health": 7,
   "tags": [
     "unique",
@@ -20,10 +20,11 @@
   ],
   "auras": [
     {
-      "type": "setAttackFromSource",
+      "type": "stat",
       "target": "allOtherFriendlyUnits",
+      "attackFrom": "source",
       "filter": {
-        "cardId": "emp-guard"
+        "tag": "royal-guard"
       }
     }
   ],

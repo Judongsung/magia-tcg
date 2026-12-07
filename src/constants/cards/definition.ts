@@ -32,10 +32,12 @@ export const CARD_TAG = {
   ENGINEER_HEART: 'engineer-heart',
   UNDYING_EMBER: 'undying-ember',
   FORBIDDEN_MAGIC: 'forbidden-magic',
+  ROYAL_GUARD: 'royal-guard',
   SEARCH: 'search',
 } as const
 
 // Groups referenced by card effects or battle rules that players may need to identify.
 export const CARD_RULE_GROUPS = [
   CARD_TAG.ASSOCIATION, 'automaton', 'bloodline', CARD_TAG.ENGINEER_HEART, CARD_TAG.FORBIDDEN_MAGIC, 'keystone', CARD_TAG.MACHINE, 'martial',
+  CARD_TAG.ROYAL_GUARD,
 ] as const

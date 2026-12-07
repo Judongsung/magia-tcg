@@ -140,6 +140,7 @@
     "randomEnemy": "무작위 적 캐릭터",
     "chosenFriendlyHandCard": "내 손패에서 선택한 카드",
     "randomFriendlyHandCard": "내 손패의 무작위 카드",
+    "randomFriendlyHandUnit": "내 손의 무작위 하수인",
     "branchTarget": "이 분기에서 선택한 대상",
     "chosenOtherFriendlyUnit": "자신 이외의 아군 하수인 하나",
     "chosenOtherUnit": "자신 이외의 하수인 하나",

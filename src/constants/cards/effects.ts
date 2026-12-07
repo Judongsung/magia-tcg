@@ -12,6 +12,7 @@ export const TARGET_PREFIX = {
 } as const
 
 export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_SOURCE: 'setAttackFromSource', STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack' } as const
+export const AURA_ATTACK_SOURCE = 'source'
 export const FORMATION_TARGET = { AT_OR_AFTER_SOURCE: 'atOrAfterSource', IN_FORMATION: 'inFormation' } as const
 
 export const EFFECT = {
@@ -135,6 +136,7 @@ export const EFFECT_TARGET = {
   RANDOM_UNIT: 'randomUnit',
   RANDOM_HERO: 'randomHero',
   RANDOM_HAND_CARD: 'randomFriendlyHandCard',
+  RANDOM_HAND_UNIT: 'randomFriendlyHandUnit',
   CHOSEN_HAND_CARD: 'chosenFriendlyHandCard',
   HAND_UNITS: 'allFriendlyHandUnits',
   OTHER_FRIENDLY_UNIT: 'chosenOtherFriendlyUnit',
@@ -165,6 +167,6 @@ export const EFFECT_TARGET = {
 } as const
 
 export function isHandBuffTarget(target?: string) {
-  return target === EFFECT_TARGET.SELF_CARD || target === EFFECT_TARGET.HAND_UNITS
+  return target === EFFECT_TARGET.SELF_CARD || target === EFFECT_TARGET.HAND_UNITS || target === EFFECT_TARGET.RANDOM_HAND_UNIT
 }
 export const COST_OPERATION = { ADD: 'add', SET: 'set' } as const

@@ -1,0 +1,18 @@
+{
+  "id": "emp-martial-training",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 2,
+  "tags": ["empire", "search"],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "fromZones": ["deck"],
+      "to": "hand",
+      "filter": { "type": "unit" },
+      "amount": 1,
+      "handStatBonus": { "attack": 1, "health": 1 }
+    }
+  ]
+}

@@ -55,6 +55,12 @@ function wounded(unit: BattleUnit) {
 const self: TargetFinder = ({ sourceId }) => [sourceId]
 const friendlyUnits: TargetFinder = ({ friendly }) => ids(friendly)
 const handCards: TargetFinder = ({ player, sourceId }) => player.hand.filter(card => card.instanceId !== sourceId).map(card => card.instanceId)
+const handUnits: TargetFinder = ({ player, context, effect }) => player.hand.filter(entry => {
+  const card = cardsById.get(entry.cardId)!
+
+  return card.type === CARD_TYPES.UNIT && matchesCard(card, effect?.filter)
+    && (context?.handAtEvent?.includes(entry.instanceId) ?? true)
+}).map(entry => entry.instanceId)
 const otherFriendlyUnits: TargetFinder = ({ friendly, sourceId }) => ids(friendly.filter(unit => unit.instanceId !== sourceId))
 const enemyUnits: TargetFinder = ({ enemy }) => ids(enemy)
 const enemyCharacters: TargetFinder = ({ enemy }) => [...ids(enemy), HERO_TARGET]
@@ -72,13 +78,9 @@ const pileTargets: TargetFinder = ({ player, selector, effect }) => {
 
 const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.RANDOM_HAND_CARD]: handCards,
+  [EFFECT_TARGET.RANDOM_HAND_UNIT]: handUnits,
   [EFFECT_TARGET.CHOSEN_HAND_CARD]: handCards,
-  [EFFECT_TARGET.HAND_UNITS]: ({ player, context, effect }) => player.hand.filter(entry => {
-    const card = cardsById.get(entry.cardId)!
-
-    return card.type === CARD_TYPES.UNIT && matchesCard(card, effect?.filter)
-      && (context?.handAtEvent?.includes(entry.instanceId) ?? true)
-  }).map(entry => entry.instanceId),
+  [EFFECT_TARGET.HAND_UNITS]: handUnits,
   [EFFECT_TARGET.RANDOM_FRIENDLY_UNIT]: friendlyUnits,
   [EFFECT_TARGET.RANDOM_UNIT]: ({ friendly, enemy }) => ids([...friendly, ...enemy]),
   [EFFECT_TARGET.RANDOM_HERO]: () => [EFFECT_TARGET.FRIENDLY_HERO, HERO_TARGET],

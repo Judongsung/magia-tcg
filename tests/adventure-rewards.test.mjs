@@ -55,14 +55,24 @@ function reachRest(heroId = 'hero-pyeonggang', seed = 44) {
   return rest
 }
 
-function restWithReward(heroId, reward) {
+function restWithReward(heroId, reward, accepts = () => true) {
   for (let seed = 1; seed <= 64; seed++) {
     const rest = reachRest(heroId, seed)
 
-    if (rest.step.options.includes(reward)) return rest
+    if (rest.step.options.includes(reward) && accepts(rest)) return rest
   }
 
   throw new Error(`No rest offer for ${heroId}: ${reward}`)
+}
+
+function reachNextActRest(boosted) {
+  const boss = acceptFirstOptions(finishAdventureBattle(boosted, victory, ENCOUNTER_STAGE.ELITE))
+  let run = startNextAdventureAct(acceptFirstOptions(finishAdventureBattle(boss, victory, ENCOUNTER_STAGE.BOSS)))
+
+  run = acceptFirstOptions(acceptFirstOptions(run))
+  run = acceptFirstOptions(finishAdventureBattle(run, victory, ENCOUNTER_STAGE.FIRST_BATTLE))
+
+  return acceptFirstOptions(finishAdventureBattle(run, victory, ENCOUNTER_STAGE.SECOND_BATTLE))
 }
 
 function playerDeck(run) {
@@ -119,9 +129,10 @@ test('정비에서 체력을 고르면 즉시 30, 성장 상한은 35가 되며 
 })
 
 test('시작 손패 보상은 선후공 모두 멀리건 때 적용되고 교체해도 유지되며 다음 막 보상과 누적된다', () => {
-  // This run offers opening-hand growth at both rest stops.
-  const rest = reachRest('hero-pyeonggang', 20)
-  const boosted = chooseRestReward(rest, 'openingHand')
+  const reward = REST_REWARD.OPENING_HAND
+  const rest = restWithReward('hero-pyeonggang', reward, first =>
+    reachNextActRest(chooseRestReward(first, reward)).step.options.includes(reward))
+  const boosted = chooseRestReward(rest, reward)
 
   for (const startingPlayer of [0, 1]) {
     const battle = createBattle([playerDeck(boosted), decks[0]], { seed: 44, startingPlayer })
@@ -136,14 +147,11 @@ test('시작 손패 보상은 선후공 모두 멀리건 때 적용되고 교체
     assert.ok(player.hand.every(card => !opening.includes(card.instanceId)))
   }
 
-  const boss = acceptFirstOptions(finishAdventureBattle(boosted, victory, ENCOUNTER_STAGE.ELITE))
-  let run = startNextAdventureAct(acceptFirstOptions(finishAdventureBattle(boss, victory, ENCOUNTER_STAGE.BOSS)))
+  const nextRest = reachNextActRest(boosted)
 
-  run = acceptFirstOptions(acceptFirstOptions(run))
-  run = acceptFirstOptions(finishAdventureBattle(run, victory, ENCOUNTER_STAGE.FIRST_BATTLE))
-  run = acceptFirstOptions(finishAdventureBattle(run, victory, ENCOUNTER_STAGE.SECOND_BATTLE))
-  assert.equal(run.step.kind, ADVENTURE_STEP.REST)
-  run = chooseRestReward(run, REST_REWARD.OPENING_HAND)
+  assert.equal(nextRest.step.kind, ADVENTURE_STEP.REST)
+  const run = chooseRestReward(nextRest, reward)
+
   assert.equal(run.maxHealth, 30)
   assert.equal(createBattle([playerDeck(run), decks[0]], { startingPlayer: 0 }).players[0].hand.length, 5)
 })

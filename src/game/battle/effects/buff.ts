@@ -2,9 +2,18 @@ import { applyStatBuff } from '../board/auras.ts'
 import { EFFECT_TARGET, isHandBuffTarget } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { cardsById } from '../../../data/cards/index.ts'
+import type { StatBonus } from '../../cards/definition.ts'
+import type { BattleCard } from '../types.ts'
 import { statBuffGain } from '../values.ts'
 import { resolvedIds, unitTargets } from './targets.ts'
 import type { EffectHandler } from './types.ts'
+
+export function addCardStatBonus(card: BattleCard, gain: StatBonus) {
+  const bonus = card.statBonus ??= { attack: 0, health: 0 }
+
+  bonus.attack += gain.attack
+  bonus.health += gain.health
+}
 
 export const buff: EffectHandler = {
   refreshAuras: true,
@@ -22,10 +31,7 @@ export const buff: EffectHandler = {
         if (!ids.includes(card.instanceId) || cardsById.get(card.cardId)?.type !== CARD_TYPES.UNIT) continue
         if (effect.target === EFFECT_TARGET.SELF_CARD && card.cardId !== source.cardId) continue
 
-        const bonus = card.statBonus ??= { attack: 0, health: 0 }
-
-        bonus.attack += gain.attack
-        bonus.health += gain.health
+        addCardStatBonus(card, gain)
       }
 
       return
