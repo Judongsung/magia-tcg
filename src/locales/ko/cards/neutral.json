@@ -425,7 +425,7 @@
   },
   "neutral-survival-101": {
     "name": "전투에서 살아남는 101가지 방법",
-    "text": "아군 하수인 하나를 강화하거나 손으로 피신시킨다.",
+    "text": "아군 하수인 하나에게 +{effects.chooseOne.options.stand.effects.buff.attack}/+{effects.chooseOne.options.stand.effects.buff.health}를 부여하거나, 아군 하수인 하나를 손으로 되돌리고 그 카드의 다음 사용 비용을 {effects.chooseOne.options.retreat.effects.moveCard.nextUseCostReduction} 줄인다.",
     "effects": {
       "neutral-survival-101": {
         "text": "닐스의 생존법을 선택하세요.",
