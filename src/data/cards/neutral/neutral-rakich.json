@@ -2,7 +2,7 @@
   "id": "neutral-rakich",
   "type": "unit",
   "faction": "neutral",
-  "cost": 6,
+  "cost": 5,
   "tags": [
     "unique"
   ],
