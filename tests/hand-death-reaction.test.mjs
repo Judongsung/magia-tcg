@@ -138,10 +138,11 @@ test('결사 항쟁은 시전 이후 같은 턴의 아군 사망에만 반응하
   assert.equal(bonus(recruitId), undefined)
 
   const cast = { type: 'cast', instanceId: caster.instanceId }
+  const expectedMana = state.players[0].mana - cardsById.get(resistance).cost
 
   assert.ok(legalBattleActions(state, 0).some(option => option.type === cast.type && option.instanceId === cast.instanceId))
   state = applyBattleAction(state, 0, cast)
-  assert.equal(state.players[0].mana, 5)
+  assert.equal(state.players[0].mana, expectedMana)
 
   const evolving = entry(state, dying.id)
 

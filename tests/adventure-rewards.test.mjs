@@ -119,7 +119,8 @@ test('정비에서 체력을 고르면 즉시 30, 성장 상한은 35가 되며 
 })
 
 test('시작 손패 보상은 선후공 모두 멀리건 때 적용되고 교체해도 유지되며 다음 막 보상과 누적된다', () => {
-  const rest = reachRest('hero-pyeonggang', 41)
+  // This run offers opening-hand growth at both rest stops.
+  const rest = reachRest('hero-pyeonggang', 20)
   const boosted = chooseRestReward(rest, 'openingHand')
 
   for (const startingPlayer of [0, 1]) {
@@ -141,7 +142,8 @@ test('시작 손패 보상은 선후공 모두 멀리건 때 적용되고 교체
   run = acceptFirstOptions(acceptFirstOptions(run))
   run = acceptFirstOptions(finishAdventureBattle(run, victory, ENCOUNTER_STAGE.FIRST_BATTLE))
   run = acceptFirstOptions(finishAdventureBattle(run, victory, ENCOUNTER_STAGE.SECOND_BATTLE))
-  run = chooseRestReward(run, 'openingHand')
+  assert.equal(run.step.kind, ADVENTURE_STEP.REST)
+  run = chooseRestReward(run, REST_REWARD.OPENING_HAND)
   assert.equal(run.maxHealth, 30)
   assert.equal(createBattle([playerDeck(run), decks[0]]).players[0].hand.length, 5)
 })
@@ -194,7 +196,7 @@ test('근원 - 인망은 시드로 다른 세력 하나를 정하고 그 세력�
 })
 
 test('카드 제거는 실제 사본 10장을 제시하고 고른 두 사본만 덱에서 제거한다', () => {
-  const runBeforeRemoval = reachRest('hero-pyeonggang', 40)
+  const runBeforeRemoval = restWithReward('hero-pyeonggang', REST_REWARD.REMOVE)
   const [repeated, singleCopy] = runBeforeRemoval.cards
   const rest = { ...runBeforeRemoval, cards: [{ ...repeated, count: 9 }, { ...singleCopy, count: 1 }] }
   const offer = chooseRestReward(rest, 'remove')

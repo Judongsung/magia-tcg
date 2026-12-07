@@ -9,7 +9,7 @@ import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { revealUnit } from '../src/game/battle/board/concealment.ts'
 import { refreshAuras } from '../src/game/battle/board/auras.ts'
-import { cardsById, registerBattleCards } from '../src/data/cards/index.ts'
+import { cardsById, officialCards, registerBattleCards } from '../src/data/cards/index.ts'
 import { refreshProjects } from '../src/game/battle/projects.ts'
 import { addStatus } from '../src/game/battle/board/status.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
@@ -155,15 +155,20 @@ test('무작위 생성은 전투에 등록된 공방 카드를 포함하고 발�
   assert.equal(casts(find).length, 0)
 })
 
-test('시드 44의 발견 후보 세 장과 순서는 원본 두 주문과 일치한다', () => {
+test('원본 발견 풀에서 시드 44의 후보 세 장과 순서는 원본 두 주문과 일치한다', t => {
   const pair = ['deck-empire', 'deck-suwume'].map(id => decks.find(deck => deck.id === id))
+  const originalPool = officialCards.filter(card => card.discoveryOrder !== undefined).map(card => card.id)
   const examples = {
     'neutral-clue-record': ['neutral-pursuer', 'neutral-martial-scribe', 'association-report'],
     'neutral-open-catalogue': ['neutral-battlemage', 'neutral-salvage-merchant', 'association-training'],
   }
 
   for (const [id, expected] of Object.entries(examples)) {
-    const state = scenario(id, pair)
+    const original = cardsById.get(id)
+    const spell = { ...original, id: 'test-original-' + id,
+      effects: original.effects.map(effect => ({ ...effect, cardIds: originalPool })) }
+    t.after(registerBattleCards([spell]))
+    const state = scenario(spell.id, pair)
     const beforeRoll = state.randomState
     const casts = legalBattleActions(state, 0).filter(action => action.type === 'cast')
 
@@ -179,7 +184,7 @@ test('시드 44의 발견 후보 세 장과 순서는 원본 두 주문과 일�
     assert.deepEqual(actions.map(action => action.choices['effects/0']), expected)
     assert.ok(actions.every(action => action.type === 'select-effect'))
     assert.deepEqual(legalBattleActions(pending, 0), actions)
-    assert.equal(pending.players[0].graveyard.at(-1).cardId, id)
+    assert.equal(pending.players[0].graveyard.at(-1).cardId, spell.id)
     assert.throws(() => applyBattleAction(pending, 0, casts[0]), /Illegal battle action/)
     assert.throws(() => applyBattleAction(pending, 0, { type: 'end-turn' }), /Illegal battle action/)
 
