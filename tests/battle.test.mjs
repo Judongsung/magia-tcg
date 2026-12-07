@@ -82,6 +82,21 @@ test('선후공 교대·후공 마나 결정·실패한 행동의 원자성', ()
   assert.equal(turn.players[0].mana, 1)
 })
 
+test('선공을 지정하지 않은 대전은 시드에 따라 양쪽이 선공하며 같은 시드로 재현된다', () => {
+  const openingStates = [44, 45].map(seed => createBattle(pair, { seed }))
+
+  assert.deepEqual(openingStates.map(state => state.startingPlayer).sort(), [0, 1])
+  for (const opening of openingStates) {
+    assert.deepEqual(createBattle(pair, { seed: opening.seed }), opening)
+
+    const playing = applyBattleAction(applyBattleAction(opening, 0, keep), 1, keep)
+    const secondPlayer = 1 - playing.active
+
+    assert.equal(playing.active, opening.startingPlayer)
+    assert.equal(playing.players[secondPlayer].hand.at(-1).cardId, MANA_TOKEN_ID)
+  }
+})
+
 test('하수인 비용·개별 ID·빈칸과 소환 턴 공격 제한', () => {
   let state = start()
   const player = state.players[0]

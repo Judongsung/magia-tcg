@@ -145,7 +145,7 @@ test('시작 손패 보상은 선후공 모두 멀리건 때 적용되고 교체
   assert.equal(run.step.kind, ADVENTURE_STEP.REST)
   run = chooseRestReward(run, REST_REWARD.OPENING_HAND)
   assert.equal(run.maxHealth, 30)
-  assert.equal(createBattle([playerDeck(run), decks[0]]).players[0].hand.length, 5)
+  assert.equal(createBattle([playerDeck(run), decks[0]], { startingPlayer: 0 }).players[0].hand.length, 5)
 })
 
 test('추가 일반·유일·타 세력 보상이 덱에 반영되고 타 세력 카드로 전투를 시작할 수 있다', () => {

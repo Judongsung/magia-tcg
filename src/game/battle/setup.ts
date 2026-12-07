@@ -4,7 +4,7 @@ import { placeUnit, unitPlacementSlots } from './board/board.ts'
 import { refreshAuras } from './board/auras.ts'
 import { opponent } from './players.ts'
 import { DECK_FIELD } from '../../constants/decks.ts'
-import { BATTLE_PHASE, BATTLE_RULES, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
+import { BATTLE_PHASE, BATTLE_RULES, MANA_TOKEN_ID, PLAYER_INDEX, PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import { runEffects } from './resolution/runEffects.ts'
 import { beginTurn } from './turn/turnEffects.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
@@ -67,13 +67,15 @@ export function createSimulationBattle(decks: BattleDecks, seed: number, startin
 }
 
 function initializeBattle(decks: BattleDecks, options: BattleOptions, allowNpcMatch: boolean): BattleState {
-  const startingPlayer = options.startingPlayer ?? 0
   const seed = options.seed ?? randomSeed()
 
   if (!isValidSeed(seed)) {
     throw new RangeError('Invalid battle seed')
   }
-  if (startingPlayer !== 0 && startingPlayer !== 1) {
+
+  const startingPlayer = options.startingPlayer ?? PLAYER_INDICES[seed % PLAYER_INDICES.length]!
+
+  if (startingPlayer !== PLAYER_INDEX.PLAYER && startingPlayer !== PLAYER_INDEX.OPPONENT) {
     throw new RangeError('Invalid starting player')
   }
 
