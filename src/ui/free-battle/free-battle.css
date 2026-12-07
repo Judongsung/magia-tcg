@@ -47,6 +47,43 @@
 .free-battle__rail { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: .65rem; }
 .free-battle__rail > button:disabled { opacity: .45; cursor: default; }
 .free-battle__picker-title { margin: .6rem 0; font-size: 1rem; }
+.free-battle__deck-picker {
+  --free-battle-picker-inset: .2rem;
+  --free-battle-scrollbar-width: 10px;
+  --free-battle-scrollbar-track: #2a2722;
+  --free-battle-scrollbar-thumb: #776b59;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+}
+.free-battle__picker-tabs, .free-battle__deck-picker .deck-picker__grid { padding: var(--free-battle-picker-inset); }
+.free-battle__deck-picker .deck-picker__grid { overflow: hidden scroll; }
+.free-battle__picker-tabs { display: flex; align-items: center; gap: .45rem; padding-inline-end: 0; }
+.free-battle__picker-tabs > .filter-tabs { min-width: 0; }
+.free-battle__picker-tabs > .menu-button { flex-shrink: 0; width: auto; margin-inline-start: auto; }
+.free-battle__reorder-label { margin-inline-start: auto; text-align: end; color: #d2c5af; font-size: .85rem; }
+
+@supports selector(::-webkit-scrollbar) {
+  .free-battle__deck-picker .deck-picker__grid::-webkit-scrollbar { width: var(--free-battle-scrollbar-width); }
+  .free-battle__deck-picker .deck-picker__grid::-webkit-scrollbar-track {
+    background: var(--free-battle-scrollbar-track);
+    border-radius: 1rem;
+  }
+  .free-battle__deck-picker .deck-picker__grid::-webkit-scrollbar-thumb {
+    background: var(--free-battle-scrollbar-thumb);
+    border-radius: 1rem;
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .free-battle__deck-picker .deck-picker__grid {
+    scrollbar-width: thin;
+    scrollbar-color: var(--free-battle-scrollbar-thumb) var(--free-battle-scrollbar-track);
+  }
+}
+.free-battle__delete-list { max-height: min(35vh, 15rem); overflow-y: auto; text-align: start; }
 .free-battle--editing .card-library { flex: 1; text-align: start; }
 .free-battle--editing .free-battle__rail { grid-template-rows: minmax(0, 1fr) auto auto auto; }
 .deck-editor-status { margin: 0; color: #f2c48a; font-size: .85rem; }

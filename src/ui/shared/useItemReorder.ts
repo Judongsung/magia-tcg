@@ -37,7 +37,7 @@ export function useItemReorder(move?: (from: string, to: string) => void, handle
     const id = tile?.dataset.reorderId
 
     if (!move || !id || !tile) return
-    if ((handleOnly || event.pointerType === 'touch') && !element.closest('[data-reorder-handle]')) return
+    if (handleOnly && !element.closest('[data-reorder-handle]')) return
 
     tile.setPointerCapture(event.pointerId)
     gesture.current = { id, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY }

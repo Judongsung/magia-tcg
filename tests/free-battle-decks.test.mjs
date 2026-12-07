@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { cardsById } from '../src/data/cards/index.ts'
 import { decks } from '../src/data/decks/index.ts'
-import { loadDeckLibrary, saveUserDeck } from '../src/data/decks/edits.ts'
+import { deleteUserDeck, loadDeckLibrary, saveUserDeck } from '../src/data/decks/edits.ts'
 import { loadDeckSelection, saveDeckSelection } from '../src/data/decks/selection.ts'
 import { findHero } from '../src/data/heroes/index.ts'
 import { createBattle } from '../src/game/battle/index.ts'
@@ -15,6 +15,10 @@ function useTestStorage(context) {
     setItem: (key, value) => {
       entries[key] = value
       Object.defineProperty(storage, key, { value, enumerable: true, configurable: true })
+    },
+    removeItem: key => {
+      delete entries[key]
+      delete storage[key]
     },
   }
 
@@ -84,4 +88,25 @@ test('예전 덱은 사용할 수 없는 카드나 영웅이 있어도 원본 �
 
   saveUserDeck(repaired, cardsById)
   assert.deepEqual(loadDeckLibrary(deck => deck.id).library.find(deck => deck.id === repaired.id).cards, repaired.cards)
+})
+
+test('내 덱을 삭제하면 저장한 복사본과 예전 저장 항목이 다시 나타나지 않는다', context => {
+  const storage = useTestStorage(context)
+  const legacyId = 'legacy-deck-empire'
+  const hero = findHero('hero-pyeonggang')
+  const imported = createUserDeck(hero, '편집본', legacyId)
+  const other = createUserDeck(hero, '보관할 덱', 'test-kept')
+
+  storage.setItem('magia-tcg.free-battle.deck.deck-empire', JSON.stringify([{ cardId: 'emp-recruit', count: 1 }]))
+  saveUserDeck(imported, cardsById)
+  saveUserDeck(other, cardsById)
+  assert.deepEqual(loadDeckLibrary(deck => deck.id).library.find(deck => deck.id === legacyId), imported)
+
+  deleteUserDeck(imported)
+
+  const { library } = loadDeckLibrary(deck => deck.id)
+
+  assert.equal(library.some(deck => deck.id === legacyId), false)
+  assert.ok(library.some(deck => deck.id === 'deck-empire'))
+  assert.deepEqual(library.find(deck => deck.id === other.id), other)
 })

@@ -37,6 +37,17 @@ export function saveUserDeck(deck: UserDeck, definitions: ReadonlyMap<string, Ca
   localStorage.setItem(STORAGE_PREFIX + deck.id, JSON.stringify({ heroId, userName, cards, createdAt }))
 }
 
+export function deleteUserDeck(deck: UserDeck) {
+  validateStoredDeck(deck)
+
+  if (deck.id.startsWith(IMPORTED_DECK_PREFIX)) {
+    const presetId = deck.id.slice(IMPORTED_DECK_PREFIX.length)
+
+    if (defaults.has(presetId)) localStorage.removeItem(LEGACY_PREFIX + presetId)
+  }
+  localStorage.removeItem(STORAGE_PREFIX + deck.id)
+}
+
 export function loadDeckLibrary(legacyName: (deck: DeckDefinition) => string) {
   const userDecks = new Map<string, UserDeck>()
   let loadFailed = false

@@ -86,6 +86,7 @@ export interface GameText {
   }
   freeBattle: {
     player: string; opponent: string; selectDeck: string; startMatch: string; edit: string; viewCards: string
+    editDeckList: string; deleteSelectedDecks: string; confirmDeleteDecks: string; deleteError: string
     presets: string; userDecks: string; deckGroup: string; reorder: string; addDeck: string
     official: string; noWorkshopHeroes: string
     chooseHero: string; deckName: string; newDeckName: string; editedDeckName: string
