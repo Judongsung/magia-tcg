@@ -8,6 +8,9 @@ import { applyBattleAction, createBattle } from '../src/game/battle/index.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { cardsById } from '../src/data/cards/index.ts'
 import { addUnit } from './scenario.mjs'
+import { AI_SETTINGS, DEFAULT_AI_STRATEGY } from '../src/constants/battle/ai.ts'
+import { MANA_TOKEN_ID } from '../src/constants/battle/rules.ts'
+import { evaluatePosition } from '../src/game/ai/evaluate.ts'
 
 function projectOpening() {
   const pair = ['deck-empire', 'hellfire-joshua'].map(id => decks.find(deck => deck.id === id))
@@ -17,6 +20,27 @@ function projectOpening() {
 
   return applyBattleAction(state, 0, { type: 'end-turn' })
 }
+
+test('마나 결정의 손패 보유 가점은 최대 마나에 따라 줄어들고 다른 카드에는 적용되지 않는다', () => {
+  const state = projectOpening()
+  const player = state.players[1]
+  const token = player.hand.find(card => card.cardId === MANA_TOKEN_ID)
+  const baseline = { ...AI_SETTINGS, MANA_TOKEN_RESERVE: 0 }
+  const bonus = () => evaluatePosition(state, 1, DEFAULT_AI_STRATEGY) -
+    evaluatePosition(state, 1, DEFAULT_AI_STRATEGY, baseline)
+
+  player.maxMana = 1
+  const early = bonus()
+  player.maxMana = 2
+  const mid = bonus()
+  player.maxMana = AI_SETTINGS.MANA_TOKEN_RESERVE_FADE
+  assert.ok(Math.abs(early - AI_SETTINGS.MANA_TOKEN_RESERVE) < 1e-9)
+  assert.ok(Math.abs(mid - AI_SETTINGS.MANA_TOKEN_RESERVE / 2) < 1e-9)
+  assert.equal(bonus(), 0)
+  player.maxMana = 1
+  player.hand = player.hand.filter(card => card !== token)
+  assert.equal(bonus(), 0)
+})
 
 test('빔 탐색은 1마나에서 동전 이후의 소환을 비교하고, 쓸 곳이 없으면 프로젝트를 착수한다', () => {
   const state = projectOpening()

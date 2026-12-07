@@ -15,6 +15,7 @@ export const EVALUATION_WEIGHTS = {
   PROJECT_PROGRESS: 3,
   CARD_POTENTIAL: 0.12,
   DISCOUNT: 0.35,
+  MANA_TOKEN_RESERVE: 0.4,
 } as const
 
 export type EvaluationWeights = Record<keyof typeof EVALUATION_WEIGHTS, number>
@@ -31,6 +32,7 @@ export const AI_SETTINGS = {
   WIN: 100_000,
   PROJECT_PRIORITY_MANA: 1,
   CORE_CARD: 0.35,
+  MANA_TOKEN_RESERVE_FADE: 3,
 } as const
 
 export const GAMEPLAY_SEARCH_POLICY = { TAUNT_FINISH: 'beam-taunt-finish' } as const

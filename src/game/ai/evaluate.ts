@@ -2,7 +2,7 @@ import { inFormation } from '../battle/board/positions.ts'
 import { opponent } from '../battle/players.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { AI_SETTINGS as SCORE, type EvaluationWeights } from '../../constants/battle/ai.ts'
-import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
+import { BATTLE_RULES, COMBAT_TAGS, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { hasActiveTaunt } from '../battle/board/concealment.ts'
 import { heroCanPreventDamage } from '../battle/hooks.ts'
@@ -48,11 +48,19 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
   if (heroCanPreventDamage(state, other)) value -= weights.SHIELD
   if (profile.tempo) value += profile.tempo * tempoValue(state, owner)
   value += own.hand.length * (1 + profile.resource) + own.mana * weights.MANA_VALUE
+
   for (const entry of own.hand) {
     const card = cardsById.get(entry.cardId)!
 
     value += Math.min(card.cost, own.maxMana) * weights.CARD_POTENTIAL
     value += ((entry.nextUseCostReduction ?? 0) - (entry.costAdjustment ?? 0)) * weights.DISCOUNT
+    if (entry.cardId === MANA_TOKEN_ID) {
+      const maxMana = Math.max(own.maxMana, BATTLE_RULES.MANA_GROWTH)
+      const reserve = Math.max(0, SCORE.MANA_TOKEN_RESERVE_FADE - maxMana)
+      const fadeRange = SCORE.MANA_TOKEN_RESERVE_FADE - BATTLE_RULES.MANA_GROWTH
+
+      value += weights.MANA_TOKEN_RESERVE * (reserve / fadeRange)
+    }
   }
   if (project) {
     const goal = cardsById.get(project.cardId)!.project!.goal
