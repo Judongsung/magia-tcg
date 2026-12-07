@@ -48,6 +48,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
 }) {
   const [selectedHero, setSelectedHero] = useState<HeroDefinition | null>(null)
   const [checkpoint, setCheckpoint] = useState(initialCheckpoint)
+  const [battleActive, setBattleActive] = useState(Boolean(initialCheckpoint?.battle))
   const pendingResult = useRef<{ next: AdventureCheckpoint | null; saved: boolean } | null>(null)
   const healthTooltipId = useId()
   const run = checkpoint?.run
@@ -55,6 +56,7 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
   const hero = run ? findHero(run.heroId) : selectedHero ?? heroOptions[0]
   const labels = text.adventure
   const encounter = encounters[run?.battlesWonThisAct ?? 0]
+  const opponent = battle?.opponent ?? encounter.deck
 
   if (!hero) throw new Error('No heroes available for adventure')
 
@@ -79,12 +81,20 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
 
   function startBattle() {
     if (!run) return
+    if (battle) {
+      setBattleActive(true)
+
+      return
+    }
 
     const { id, mode, heroId, faction, cards, maxHealth, strategyId, difficulty } = encounter.deck
-    const opponent = { id, mode, heroId, faction, cards, maxHealth, difficulty, ...(strategyId && { strategyId }) }
-    const updated = { run, battle: { seed: randomSeed(), opponent } }
+    const opponentDeck = { id, mode, heroId, faction, cards, maxHealth, difficulty, ...(strategyId && { strategyId }) }
+    const updated = { run, battle: { seed: randomSeed(), opponent: opponentDeck } }
 
-    if (onCheckpoint(updated)) setCheckpoint(updated)
+    if (onCheckpoint(updated)) {
+      setCheckpoint(updated)
+      setBattleActive(true)
+    }
   }
 
   function saveBattleResult(result: BattleResult) {
@@ -103,13 +113,14 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
 
     pendingResult.current = null
     setCheckpoint(result.next)
+    setBattleActive(false)
     if (!result.next) onBack()
   }
 
-  if (battle && run) {
-    const decks: BattleDecks = [player, { ...battle.opponent, difficulty: battle.opponent.difficulty ?? encounter.deck.difficulty }]
+  if (battleActive && battle && run) {
+    const decks: BattleDecks = [player, { ...opponent, difficulty: opponent.difficulty ?? encounter.deck.difficulty }]
 
-    return <BattleScreen decks={decks} text={text} onBack={onBack} subtitle={labels[encounter.stage]}
+    return <BattleScreen decks={decks} text={text} onBack={() => setBattleActive(false)} subtitle={labels[encounter.stage]}
       historyContext={{ mode: DECK_MODE.ADVENTURE, runSeed: run.seed, act: run.act, stage: encounter.stage }}
       createInitial={() => createBattle(decks, { seed: battle.seed, deferOpponentChoices: true })}
       headerContent={<>
@@ -146,8 +157,8 @@ export default function AdventureScreen({ text, initialCheckpoint, notice, onChe
           onConfirm={option => advance(chooseRestReward(run, option))} />}
         {step?.kind === ADVENTURE_STEP.BATTLE && <>
           <div className="catalog-detail adventure-opponent">
-            <p>{labels[encounter.stage]} · {labels.deckCount.replace('{count}', String(deckSize(encounter.deck.cards)))}</p>
-            <HeroDetails hero={encounter.hero} deck={encounter.deck} text={text} />
+            <p>{labels[encounter.stage]} · {labels.deckCount.replace('{count}', String(deckSize(opponent.cards)))}</p>
+            <HeroDetails hero={findHero(opponent.heroId) ?? encounter.hero} deck={opponent} text={text} />
           </div>
           <button type="button" className="menu-button adventure-action"
             onClick={startBattle}>{text.battle.startFromOpening}</button>

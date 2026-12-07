@@ -46,10 +46,11 @@ const DECK_SIDES = [DECK_SIDE.PLAYER, DECK_SIDE.OPPONENT] as const
 type Side = typeof DECK_SIDES[number]
 type DeckGroup = (typeof DECK_GROUP)[keyof typeof DECK_GROUP] | DeckDefinition['difficulty']
 
-export function BattleSetup({ text: baseText, heading, challengeOpponents, onBackToTitle, onStart }: {
+export function BattleSetup({ text: baseText, heading, challengeOpponents, initialSelection, onBackToTitle, onStart }: {
   text: GameText; onBackToTitle: () => void
   heading: string
   challengeOpponents?: readonly DeckDefinition[]
+  initialSelection?: DeckSelection
   onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
 }) {
   const [battleCards] = useState(() => loadIncludedWorkshopCards(baseText))
@@ -73,6 +74,8 @@ export function BattleSetup({ text: baseText, heading, challengeOpponents, onBac
   const opponentDecks = challengeOpponents ?? library.filter(deck => deck.aiOpponent)
   const selectionKey = challengeOpponents ? DECK_SELECTION_KEY.CHALLENGE : DECK_SELECTION_KEY.FREE_BATTLE
   const [selection, setSelection] = useState<{ ids: DeckSelection; storageFailed: boolean }>(() => {
+    if (initialSelection) return { ids: initialSelection, storageFailed: false }
+
     try {
       return { ids: loadDeckSelection(selectionKey), storageFailed: false }
     } catch (error) {

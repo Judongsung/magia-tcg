@@ -4,6 +4,7 @@ import { CHALLENGE_MODE, PLAYER_INDEX } from './constants/battle/rules.ts'
 import { SAMPLE_SCENE, type SampleScene } from './constants/battle/samples.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from './constants/workshop.ts'
 import { DEVELOPMENT_HISTORY } from './constants/development.ts'
+import { TITLE_MENU } from './constants/title.ts'
 import { loadAdventureSave, writeAdventureSave, type AdventureCheckpoint } from './data/adventure/save.ts'
 import { loadLanguage, saveLanguage } from './data/settings/language.ts'
 import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
@@ -14,6 +15,7 @@ import type { prepareChallenge } from './game/challenges/battle.ts'
 import { getGameText } from './locales/index.ts'
 import type { GameText } from './locales/types.ts'
 import { TitleScreen } from './ui/title/TitleScreen.tsx'
+import type { BattleSetupView } from './ui/title/types.ts'
 
 const SESSION_MODE = {
   SAMPLE: 'sample',
@@ -42,6 +44,7 @@ document.title = initialText.title.name
 export default function App() {
   const [{ language, text }, setLocalization] = useState({ language: initialLanguage, text: initialText })
   const [adventuring, setAdventuring] = useState(false)
+  const [battleSetup, setBattleSetup] = useState<BattleSetupView | null>(null)
   const [adventureSave, setAdventureSave] = useState(() => ({ ...loadAdventureSave(), saveFailed: false }))
   const adventureToken = useRef(adventureSave.token)
   const [workshop, setWorkshop] = useState<WorkshopEditor | typeof WORKSHOP_MENU | null>(null)
@@ -84,6 +87,7 @@ export default function App() {
   function startFreeBattle(decks: BattleDecks, cards: IncludedWorkshopCards) {
     const unregisterCards = registerBattleCards(cards.customCards)
 
+    setBattleSetup({ mode: TITLE_MENU.FREE_BATTLE, selection: { player: decks[PLAYER_INDEX.PLAYER].id, opponent: decks[PLAYER_INDEX.OPPONENT].id } })
     setBattle({ mode: SESSION_MODE.MATCH, decks, text: cards.text, unregisterCards })
   }
 
@@ -101,7 +105,9 @@ export default function App() {
 
   function startChallenge(challenge: ReturnType<typeof prepareChallenge>, cards: IncludedWorkshopCards) {
     const unregisterCards = registerBattleCards(cards.customCards)
+    const { decks } = challenge
 
+    setBattleSetup({ mode: TITLE_MENU.CHALLENGE, selection: { player: decks[PLAYER_INDEX.PLAYER].id, opponent: decks[PLAYER_INDEX.OPPONENT].id } })
     setBattle({ mode: CHALLENGE_MODE, challenge, text: cards.text, unregisterCards })
   }
 
@@ -173,6 +179,7 @@ export default function App() {
   }
 
   return <TitleScreen locale={text} language={language} onLanguageChange={changeLanguage}
+    battleSetup={battleSetup} onBattleSetupChange={setBattleSetup}
     onAdventure={() => setAdventuring(true)} onStart={startFreeBattle} onChallenge={startChallenge}
     hasAdventureSave={Boolean(adventureSave.checkpoint)} adventureNotice={adventureNotice} onRestartAdventure={restartAdventure}
     openWorkshopMenu={workshop === WORKSHOP_MENU} onWorkshop={setWorkshop}

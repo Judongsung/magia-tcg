@@ -9,7 +9,7 @@ import type { prepareChallenge } from '../../game/challenges/battle.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
 import { TitlePanel } from './TitlePanel.tsx'
-import type { TitleMenuItem } from './types.ts'
+import type { BattleSetupView, TitleMenuItem } from './types.ts'
 import { Encyclopedia } from '../collection/Encyclopedia.tsx'
 import { SettingsPanel } from '../settings/SettingsPanel.tsx'
 import { AssetImage } from '../shared/artwork/AssetImage.tsx'
@@ -34,7 +34,6 @@ const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, ...CHALLENGE
 const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, ...CHALLENGE_ITEMS, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
 ]
-type BattleSetupMode = typeof TITLE_MENU.FREE_BATTLE | typeof TITLE_MENU.CHALLENGE
 const PUBLIC_PATH_PREFIX = '/public/'
 const DEVELOPMENT_VIEW = { MENU: 'menu', NPC: 'npc', STARTING_DECKS: 'startingDecks', SIMULATION: 'simulation' } as const
 type DevelopmentView = (typeof DEVELOPMENT_VIEW)[keyof typeof DEVELOPMENT_VIEW]
@@ -49,6 +48,8 @@ interface TitleScreenProps {
   locale: GameText
   language: string
   onLanguageChange: (language: string) => void
+  battleSetup: BattleSetupView | null
+  onBattleSetupChange: (setup: BattleSetupView | null) => void
   onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
   onChallenge: (challenge: ReturnType<typeof prepareChallenge>, cards: IncludedWorkshopCards) => void
   onAdventure: () => void
@@ -67,11 +68,10 @@ type TutorialView =
 
 export function TitleScreen({
   locale, language, onLanguageChange, onAdventure, hasAdventureSave, adventureNotice, onRestartAdventure, onStart, onChallenge,
-  openWorkshopMenu, onWorkshop, onCloseWorkshopMenu, onDevelopment,
+  battleSetup, onBattleSetupChange, openWorkshopMenu, onWorkshop, onCloseWorkshopMenu, onDevelopment,
 }: TitleScreenProps) {
   const text = locale.title
   const [background] = useState(pickBackground)
-  const [battleMode, setBattleMode] = useState<BattleSetupMode | null>(null)
   const [developmentView, setDevelopmentView] = useState<DevelopmentView | null>(() => {
     const saved = window.history.state?.[DEVELOPMENT_HISTORY.MENU]
 
@@ -79,6 +79,16 @@ export function TitleScreen({
   })
   const [tutorial, setTutorial] = useState<TutorialView | null>(null)
   const panels = useRef<Partial<Record<TitleMenuItem, HTMLDialogElement | null>>>({})
+
+  useLayoutEffect(() => {
+    if (!battleSetup) return
+
+    const menu = panels.current.start
+    const setup = panels.current.freeBattle
+
+    if (menu && !menu.open) menu.showModal()
+    if (setup && !setup.open) setup.showModal()
+  }, [battleSetup])
 
   useLayoutEffect(() => {
     const dialog = panels.current.workshop
@@ -103,18 +113,13 @@ export function TitleScreen({
     setDevelopmentView(view)
   }
 
-  function openBattleSetup(mode: BattleSetupMode) {
-    setBattleMode(mode)
-    panels.current.freeBattle?.showModal()
-  }
-
   const menuActions: Partial<Record<TitleMenuItem, () => void>> = {
     [TITLE_MENU.ROGUELIKE]: onAdventure,
     [TITLE_MENU.ADVENTURE_CONTINUE]: onAdventure,
     [TITLE_MENU.TUTORIAL]: () => setTutorial({}),
     [TITLE_MENU.PREVIOUS]: () => panels.current.start?.close(),
-    ...(ChallengeSetup && { [TITLE_MENU.CHALLENGE]: () => openBattleSetup(TITLE_MENU.CHALLENGE) }),
-    [TITLE_MENU.FREE_BATTLE]: () => openBattleSetup(TITLE_MENU.FREE_BATTLE),
+    ...(ChallengeSetup && { [TITLE_MENU.CHALLENGE]: () => onBattleSetupChange({ mode: TITLE_MENU.CHALLENGE }) }),
+    [TITLE_MENU.FREE_BATTLE]: () => onBattleSetupChange({ mode: TITLE_MENU.FREE_BATTLE }),
     [TITLE_MENU.DEVELOPMENT]: () => openDevelopment(DEVELOPMENT_VIEW.MENU),
   }
 
@@ -200,11 +205,11 @@ export function TitleScreen({
         </Suspense>}
       </TitlePanel>}
       <TitlePanel className="free-battle-panel" aria-labelledby="heading-freeBattle"
-        onClose={() => setBattleMode(null)} ref={element => { panels.current.freeBattle = element }}>
-        {battleMode && <Suspense fallback={<h2 id="heading-freeBattle">{text[battleMode]}</h2>}>
-          {battleMode === TITLE_MENU.CHALLENGE && ChallengeSetup
-            ? <ChallengeSetup text={locale} onStart={onChallenge} onBackToTitle={returnToTitle} />
-            : <BattleSetup heading={text.freeBattle} text={locale} onStart={onStart} onBackToTitle={returnToTitle} />}
+        onClose={() => onBattleSetupChange(null)} ref={element => { panels.current.freeBattle = element }}>
+        {battleSetup && <Suspense fallback={<h2 id="heading-freeBattle">{text[battleSetup.mode]}</h2>}>
+          {battleSetup.mode === TITLE_MENU.CHALLENGE && ChallengeSetup
+            ? <ChallengeSetup text={locale} initialSelection={battleSetup.selection} onStart={onChallenge} onBackToTitle={returnToTitle} />
+            : <BattleSetup heading={text.freeBattle} text={locale} initialSelection={battleSetup.selection} onStart={onStart} onBackToTitle={returnToTitle} />}
         </Suspense>}
       </TitlePanel>
     </main>
