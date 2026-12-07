@@ -140,7 +140,6 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   const attack = attacker.attack + comboBonus
   const dealt = defender ? dealAttackDamage(state, owner, attackerId, defender, attack)
     : dealDamage(state, owner, attackerId, target, attack, DAMAGE_KIND.COMBAT)
-  const killed = defender && defender.health <= 0
   const adjacentDamage = defender ? cleaveDamage(state, owner, attacker, defenderBoard, defender, attack) : 0
 
   if (attacker.tags.includes(COMBAT_TAGS.LIFESTEAL)) healHero(state, owner, dealt + adjacentDamage, cardSubject(owner, attacker))
@@ -152,7 +151,7 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   if (progress) progress.weapon.heroAttackCount = progress.nextCount
   beatAfterAttack(state, owner, attacker)
   state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, {
-    kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, attackerCardId: attacker.cardId, killed: Boolean(killed),
+    kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, attackerCardId: attacker.cardId, killed: false,
     defender: defender ? { owner: defenderOwner, instanceId: defender.instanceId, cardId: defender.cardId } : undefined,
   })
 

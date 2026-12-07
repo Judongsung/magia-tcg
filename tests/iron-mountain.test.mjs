@@ -280,6 +280,24 @@ test('라비앙 로즈는 장착 중에 압도를 부여하고 처치 후 추가
   assert.equal(survivor.tags.includes(COMBAT_TAGS.OVERWHELM), false)
 })
 
+test('라비앙 로즈는 공격 대상이 재킷으로 살아남으면 은신과 추가 공격을 얻지 않는다', () => {
+  const state = scenario('neutral-la-vie-en-rose')
+  const priscilla = addUnit(state, 0, 'neutral-priscilla', [COMBAT_TAGS.STEALTH])
+  const spark = addUnit(state, 1, 'principia-engineer-heart-spark', ['engineer-heart'])
+  spark.equipment = [{ cardId: 'principia-engineer-heart-jacket', instanceId: state.nextInstanceId++ }]
+  const equip = legalBattleActions(state, 0).find(action => action.type === BATTLE_ACTION.EQUIP)
+  const armed = applyBattleAction(state, 0, equip)
+  const attack = { type: BATTLE_ACTION.ATTACK, attackerId: priscilla.instanceId, target: spark.instanceId }
+  const next = applyBattleAction(armed, 0, attack)
+  const fighter = next.players[0].board[0]
+
+  assert.equal(next.players[1].board[0].health, 1)
+  assert.ok(next.players[1].graveyard.some(card => card.cardId === 'principia-engineer-heart-jacket'))
+  assert.equal(fighter.equipment[0].extraAttackTurn, undefined)
+  assert.equal(fighter.tags.includes(COMBAT_TAGS.STEALTH), false)
+  assert.ok(!legalBattleActions(next, 0).some(action => action.attackerId === priscilla.instanceId))
+})
+
 test('시간 동결은 적에게 실제로 준 피해만큼 할인되고 사용하면 승리한다', () => {
   let state = createIronMountainSample()
   const spell = state.players[0].hand.find(card => card.cardId === TIME_FREEZE.id)

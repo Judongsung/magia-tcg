@@ -86,6 +86,10 @@ export function collectDeaths(state: BattleState) {
       damageSource: historySubject(state, explosive.applier, explosive.sourceId) })
     queueTrigger(state, owner, unit, TRIGGER.DEATH)
     if (damage?.lethalAttack) {
+      const attack = state.actionSteps.find(step => step.kind === RESOLUTION_STEP.AFTER_ATTACK
+        && step.attackerId === damage.instanceId && step.defender?.instanceId === unit.instanceId)
+
+      if (attack?.kind === RESOLUTION_STEP.AFTER_ATTACK && attack.owner !== owner) attack.killed = true
       queueTrigger(state, owner, unit, TRIGGER.KILLED_BY_ATTACK, { eventSourceId: damage.instanceId })
     }
     if (damage?.lethalCombat || damage?.lethalAttack) {
