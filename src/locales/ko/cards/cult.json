@@ -5,7 +5,7 @@
   },
   "krapadila-ash-womb": {
     "name": "잿더미의 잉태",
-    "text": "내 손의 {cards.krapadila-undying-ember:card}를 {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}~{effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장 소모한다. 소모한 수에 따라 {cards.krapadila-dragon-child:card} {effects.chooseOne.options.one-ember.effects.summon.amount,effects.chooseOne.options.two-embers.effects.summon.amount,effects.chooseOne.options.three-embers.effects.summon.amount}장을 소환한다: {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}장—{effects.chooseOne.options.one-ember.effects.summon.summonStats.attack}/{effects.chooseOne.options.one-ember.effects.summon.summonStats.health}, {effects.chooseOne.options.two-embers.effects.consumeHandCard.amount}장—{effects.chooseOne.options.two-embers.effects.summon.summonStats.attack}/{effects.chooseOne.options.two-embers.effects.summon.summonStats.health} {taunt}, {effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장—{effects.chooseOne.options.three-embers.effects.summon.summonStats.attack}/{effects.chooseOne.options.three-embers.effects.summon.summonStats.health} {taunt}·{rush}.",
+    "text": "내 패의 {cards.krapadila-undying-ember:card}를 {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}~{effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장 소모한다. 소모한 수에 따라 {cards.krapadila-dragon-child:card} {effects.chooseOne.options.one-ember.effects.summon.amount,effects.chooseOne.options.two-embers.effects.summon.amount,effects.chooseOne.options.three-embers.effects.summon.amount}장을 소환한다: {effects.chooseOne.options.one-ember.effects.consumeHandCard.amount}장—{effects.chooseOne.options.one-ember.effects.summon.summonStats.attack}/{effects.chooseOne.options.one-ember.effects.summon.summonStats.health}, {effects.chooseOne.options.two-embers.effects.consumeHandCard.amount}장—{effects.chooseOne.options.two-embers.effects.summon.summonStats.attack}/{effects.chooseOne.options.two-embers.effects.summon.summonStats.health} {taunt}, {effects.chooseOne.options.three-embers.effects.consumeHandCard.amount}장—{effects.chooseOne.options.three-embers.effects.summon.summonStats.attack}/{effects.chooseOne.options.three-embers.effects.summon.summonStats.health} {taunt}·{rush}.",
     "effects": {
       "krapadila-ash-womb": {
         "text": "잿더미에 바칠 {cards.krapadila-undying-ember:card}의 수를 선택하세요.",
@@ -28,11 +28,11 @@
   },
   "krapadila-cardinal-abraham": {
     "name": "추기경 아브라함",
-    "text": "{immune}.\n이번 대전에서 내가 {conditions.gameStat.cardId:card}를 소환했다면 사용할 수 있다.\n{onPlay}: 내 손과 덱의 모든 하수인을 {effects.transformZoneCards.toCardId:card}로 {transform}시킨다."
+    "text": "{immune}.\n이번 대전에서 내가 {conditions.gameStat.cardId:card}를 소환했다면 사용할 수 있다.\n{onPlay}: 내 패와 덱의 모든 하수인을 {effects.transformZoneCards.toCardId:card}로 {transform}시킨다."
   },
   "krapadila-defiled-bastard": {
     "name": "범해진 신의 사생아",
-    "text": "{rush}.\n{onPlay}: 내 손의 {effects.chooseOne.options.feed-ember.effects.consumeHandCard.cardId:card} {effects.chooseOne.options.feed-ember.effects.consumeHandCard.amount}장을 소모할 수 있다. 그렇게 했다면 +{effects.chooseOne.options.feed-ember.effects.buff.attack}/+{effects.chooseOne.options.feed-ember.effects.buff.health} 얻는다.\n{onDeath}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
+    "text": "{rush}.\n{onPlay}: 내 패의 {effects.chooseOne.options.feed-ember.effects.consumeHandCard.cardId:card} {effects.chooseOne.options.feed-ember.effects.consumeHandCard.amount}장을 소모할 수 있다. 그렇게 했다면 +{effects.chooseOne.options.feed-ember.effects.buff.attack}/+{effects.chooseOne.options.feed-ember.effects.buff.health} 얻는다.\n{onDeath}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
     "effects": {
       "krapadila-defiled-bastard": {
         "text": "{cards.krapadila-defiled-bastard:card}에게 {cards.krapadila-undying-ember:card}를 먹일지 선택하세요.",
@@ -55,19 +55,19 @@
   },
   "krapadila-dragon-god": {
     "name": "용신 크라파딜라",
-    "text": "{taunt}.\n{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.\n죽거나 {exile}될 때 {cards.krapadila-rekindled-avatar:card}을 소환한다."
+    "text": "{taunt}.\n{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.\n죽거나 {exile}될 때 {cards.krapadila-rekindled-avatar:card}을 소환한다."
   },
   "krapadila-dragon-revelation": {
     "name": "용신의 계시",
-    "text": "이번 대전에서 {cards.krapadila-dragon-god:card}를 소환하지 않았다면 내 덱에서 {cards.krapadila-dragon-god:card}를 찾아 손으로 가져온다. 이미 소환했다면 대신 {effects.1.cardId:card}을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.0.fallbackDraw,effects.1.fallbackDraw}장 뽑는다."
+    "text": "이번 대전에서 {cards.krapadila-dragon-god:card}를 소환하지 않았다면 내 덱에서 {cards.krapadila-dragon-god:card}를 찾아 패로 가져온다. 이미 소환했다면 대신 {effects.1.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.0.fallbackDraw,effects.1.fallbackDraw}장 뽑는다."
   },
   "krapadila-ember-acolyte": {
     "name": "불씨를 품은 신도",
-    "text": "{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "krapadila-eternal-brazier": {
     "name": "영겁의 화로",
-    "text": "{projectStart}: 내 손에 {effects.0.cardId:card} {effects.0.amount}장을 생성한다.\n{projectStart} 후 {effects.0.cardId:card}를 {project.goal}회 사용하면 {onProjectComplete}: 내 손에 {effects.1.cardId:card} {effects.1.amount}장을 생성한다.",
+    "text": "{projectStart}: 내 패에 {effects.0.cardId:card} {effects.0.amount}장을 생성한다.\n{projectStart} 후 {effects.0.cardId:card}를 {project.goal}회 사용하면 {onProjectComplete}: 내 패에 {effects.1.cardId:card} {effects.1.amount}장을 생성한다.",
     "project": {
       "name": "점화한 불씨"
     }
@@ -82,19 +82,19 @@
   },
   "krapadila-heartflame": {
     "name": "용신의 심화",
-    "text": "모든 적 하수인과 상대 영웅에게 {effects.0.amount,effects.1.amount} 피해를 주고 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "모든 적 하수인과 상대 영웅에게 {effects.0.amount,effects.1.amount} 피해를 주고 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "krapadila-high-priest": {
     "name": "영겁화염의 대사제",
-    "text": "{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다. 이번 대전에서 {effects.createCard.cardId:card}를 {effects.draw.conditions.gameStat.min}회 이상 사용했다면 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다. 이번 대전에서 {effects.createCard.cardId:card}를 {effects.draw.conditions.gameStat.min}회 이상 사용했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "krapadila-kindling": {
     "name": "용린 점화",
-    "text": "선택한 적에게 {effects.damage.amount} 피해를 주고 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "선택한 적에게 {effects.damage.amount} 피해를 주고 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "krapadila-open-brazier": {
     "name": "화로 개방",
-    "text": "선택한 적에게 {effects.consumeHandFuelForDamage.baseAmount} 피해를 준다. 내 손의 {effects.consumeHandFuelForDamage.cardIds.0:card} 또는 {effects.consumeHandFuelForDamage.cardIds.1:card}를 원하는 만큼 소모할 수 있으며, 소모한 카드 1장마다 피해가 {effects.consumeHandFuelForDamage.perCard} 증가한다.",
+    "text": "선택한 적에게 {effects.consumeHandFuelForDamage.baseAmount} 피해를 준다. 내 패의 {effects.consumeHandFuelForDamage.cardIds.0:card} 또는 {effects.consumeHandFuelForDamage.cardIds.1:card}를 원하는 만큼 소모할 수 있으며, 소모한 카드 1장마다 피해가 {effects.consumeHandFuelForDamage.perCard} 증가한다.",
     "effects": {
       "fuel": {
         "text": "{cards.krapadila-open-brazier:card}에 바칠 {effects.consumeHandFuelForDamage.cardIds.0:card}와 {effects.consumeHandFuelForDamage.cardIds.1:card}를 선택하세요."
@@ -103,19 +103,19 @@
   },
   "krapadila-rekindle": {
     "name": "불씨 되살리기",
-    "text": "카드를 {effects.draw.amount}장 뽑는다. 내 손에 {cards.krapadila-undying-ember:card}가 없다면 내 손에 {effects.createCard.amount}장을 생성한다."
+    "text": "카드를 {effects.draw.amount}장 뽑는다. 내 패에 {cards.krapadila-undying-ember:card}가 없다면 내 패에 {effects.createCard.amount}장을 생성한다."
   },
   "krapadila-rekindled-avatar": {
     "name": "꺼지지 않는 화신",
-    "text": "{rush}.\n{onDeath}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "{rush}.\n{onDeath}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "krapadila-scale-priest": {
     "name": "용린 방화사제",
-    "text": "{taunt}.\n{onPlay}: 이번 대전에서 {cards.krapadila-undying-ember:card}를 {effects.heal.conditions.gameStat.min}회 이상 사용했다면 내 영웅을 {effects.heal.amount} 회복한다."
+    "text": "{taunt}.\n{onPlay}: 이번 대전에서 {cards.krapadila-undying-ember:card}를 {effects.heal.conditions.gameStat.min}회 이상 사용했다면 내 영웅을 {effects.heal.amount} {repair}한다."
   },
   "krapadila-undying-ember": {
     "name": "꺼지지 않는 불씨",
-    "text": "턴마다 {conditions.gameStat.min}번만 사용할 수 있다.\n선택한 적 하수인에게 사용하면 {effects.branchByTargetKind.branches.0.effects.damage.amount} 피해를 주고 내 손에 이 카드 {effects.branchByTargetKind.branches.0.effects.createCard.amount}장을 생성한다. 내 영웅에게 사용하면 이 카드를 완전히 소모하고 내 영웅을 {effects.branchByTargetKind.branches.1.effects.heal.amount} 회복한다."
+    "text": "턴마다 {conditions.gameStat.min}번만 사용할 수 있다.\n선택한 적 하수인에게 사용하면 {effects.branchByTargetKind.branches.0.effects.damage.amount} 피해를 주고 내 패에 이 카드 {effects.branchByTargetKind.branches.0.effects.createCard.amount}장을 생성한다. 내 영웅에게 사용하면 이 카드를 완전히 소모하고 내 영웅을 {effects.branchByTargetKind.branches.1.effects.heal.amount} {repair}한다."
   },
   "krapadila-wildfire": {
     "name": "식지 않는 화재",
@@ -163,7 +163,7 @@
   },
   "seria-grand-web-project": {
     "name": "모신의 대망 직조",
-    "text": "{projectStart} 후 {link}을 {project.goal}회 만들면 {onProjectComplete}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성하고 카드를 {effects.draw.amount}장 뽑는다.",
+    "text": "{projectStart} 후 {link}을 {project.goal}회 만들면 {onProjectComplete}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성하고 카드를 {effects.draw.amount}장 뽑는다.",
     "project": {
       "name": "만든 연결"
     }
@@ -194,7 +194,7 @@
   },
   "seria-mother-thread": {
     "name": "모신의 실마리",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "seria-silk-bastion": {
     "name": "실막의 수호자",
@@ -222,7 +222,7 @@
   },
   "suwume-apostle-omen": {
     "name": "사도의 독계",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "suwume-blightguard": {
     "name": "부패의 호위충",
@@ -250,7 +250,7 @@
   },
   "suwume-fragment": {
     "name": "극소신 스우메의 분신",
-    "text": "뽑을 때 자동으로 소환되고 카드를 {effects.draw.amount}장 더 뽑는다.\n{onEnter}: 소환자 전장의 모든 하수인에게 {lifestealPoison}과 {poison} {effects.3.stacks}중첩을 부여한다. 이 {poison} 피해만큼 분신을 섞은 상대 영웅이 회복한다."
+    "text": "뽑을 때 자동으로 소환되고 카드를 {effects.draw.amount}장 더 뽑는다.\n{onEnter}: 소환자 전장의 모든 하수인에게 {lifestealPoison}과 {poison} {effects.3.stacks}중첩을 부여한다. 이 {poison} 피해만큼 분신을 섞은 상대 영웅이 {repair}한다."
   },
   "suwume-god": {
     "name": "극소신 스우메",
@@ -258,7 +258,7 @@
   },
   "suwume-great-cycle": {
     "name": "만독대순환",
-    "text": "모든 적 하수인에게 {poison} {effects.applyStatus.stacks}중첩을 부여하고 {poison} 중첩만큼 피해를 준다. 내 영웅을 {effects.heal.amount} 회복하고 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "모든 적 하수인에게 {poison} {effects.applyStatus.stacks}중첩을 부여하고 {poison} 중첩만큼 피해를 준다. 내 영웅을 {effects.heal.amount} {repair}하고 카드를 {effects.draw.amount}장 뽑는다."
   },
   "suwume-inoculator": {
     "name": "독침 주입자",
@@ -298,7 +298,7 @@
   },
   "suwume-toxic-ecosystem": {
     "name": "만독 생태계 조성",
-    "text": "{projectStart} 후 적에게 {poison}을 합계 {project.goal}중첩 부여하면 {onProjectComplete}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성하고 카드를 {effects.draw.amount}장 뽑는다.",
+    "text": "{projectStart} 후 적에게 {poison}을 합계 {project.goal}중첩 부여하면 {onProjectComplete}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성하고 카드를 {effects.draw.amount}장 뽑는다.",
     "project": {
       "name": "부여한 중독"
     }
@@ -313,11 +313,11 @@
   },
   "suwume-venom-reflux": {
     "name": "독액 환류",
-    "text": "선택한 {poison}된 적 하수인에게 {effects.damage.amount} 피해를 주고 내 영웅을 {effects.heal.amount} 회복한다."
+    "text": "선택한 {poison}된 적 하수인에게 {effects.damage.amount} 피해를 주고 내 영웅을 {effects.heal.amount} {repair}한다."
   },
   "suwume-venom-transfer": {
     "name": "독성 전이",
-    "text": "선택한 아군 하수인의 {poison}을 제거하고 {effects.repair.amount} 회복한다. 그 후 선택한 적에게 {poison} {effects.applyStatus.stacks}중첩을 부여한다."
+    "text": "선택한 아군 하수인의 {poison}을 제거하고 {effects.repair.amount} {repair}한다. 그 후 선택한 적에게 {poison} {effects.applyStatus.stacks}중첩을 부여한다."
   },
   "suwume-viper": {
     "name": "독니 사역마",

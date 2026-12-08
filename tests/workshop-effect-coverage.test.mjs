@@ -85,7 +85,7 @@ test('보정한 복사본은 대상 카드 지정 없이 편집할 수 있고 �
 
   assert.equal(rule.cardId, undefined)
   assert.ok(preview.valid)
-  assert.match(preview.copy.text, /생성된 카드의 비용이 1 감소한다\. 최소 비용은 1이다\. 덱을 섞는다\./)
+  assert.match(preview.copy.text, /생성된 카드의 비용이 1 감소한다\. 최소 1\. 덱을 섞는다\./)
 })
 
 test('제작 카드로 무대 뒤의 대역의 사망 유폐와 같은 시드의 손패 할인 결과를 재현한다', () => {

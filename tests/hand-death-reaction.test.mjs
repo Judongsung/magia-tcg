@@ -113,7 +113,7 @@ test('공용 카드 편집기가 손패 사망 반응의 위치, 대상 및 설�
   assert.ok(validCardAbilities(draft))
   assert.equal(watcher.effects[0].activeZone, 'hand')
   assert.equal(watcher.effects[0].target, 'selfCard')
-  assert.match(draftPreview(draft, getGameText()).copy.text, /손에 있는 동안 아군 하수인이 사망할 때/)
+  assert.match(draftPreview(draft, getGameText()).copy.text, /패에 있는 동안 아군 하수인이 죽을 때마다/)
 })
 
 test('결사 항쟁은 시전 이후 같은 턴의 아군 사망에만 반응하고 최후의 친위대와 중첩된다', t => {

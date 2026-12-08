@@ -9,7 +9,7 @@
   },
   "association-arakin-call": {
     "name": "사냥개의 목줄",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "association-arakin": {
     "name": "아라킨 린스테드",
@@ -21,7 +21,7 @@
   },
   "association-chairman-call": {
     "name": "협회장 직통 공문",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "association-clerk": {
     "name": "협회 서기",
@@ -41,7 +41,7 @@
   },
   "association-executive-call": {
     "name": "간부 소집 공문",
-    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "association-field-agent": {
     "name": "현장 파견 마법사",
@@ -57,7 +57,7 @@
   },
   "association-general-assembly-project": {
     "name": "정회원 총회 준비",
-    "text": "{projectStart} 후 하수인을 {project.goal}장 사용하면 {onProjectComplete}: 내 손에 비용이 {effects.createAdjustedCard.minimumCost}인 {effects.createAdjustedCard.cardId:card} {effects.createAdjustedCard.amount}장을 생성한다.",
+    "text": "{projectStart} 후 하수인을 {project.goal}장 사용하면 {onProjectComplete}: 내 패에 비용이 {effects.createAdjustedCard.minimumCost}인 {effects.createAdjustedCard.cardId:card} {effects.createAdjustedCard.amount}장을 생성한다.",
     "project": {
       "name": "사용한 하수인"
     }
@@ -72,7 +72,7 @@
   },
   "association-lifetime-member": {
     "name": "협회 2급 해결사",
-    "text": "{taunt}.\n{onPlay}: 이번 대전에서 협회 카드를 {effects.heal.conditions.gameStat.min}장 이상 사용했다면 내 영웅을 {effects.heal.amount} 회복하고 {shield}을 얻는다."
+    "text": "{taunt}.\n{onPlay}: 이번 대전에서 협회 카드를 {effects.heal.conditions.gameStat.min}장 이상 사용했다면 내 영웅을 {effects.heal.amount} {repair}하고 {shield}을 얻는다."
   },
   "association-order-token": {
     "name": "현장 지시서",
@@ -136,7 +136,7 @@
   },
   "neutral-case-board": {
     "name": "사건판 정리",
-    "text": "{projectStart} 후 {effects.createCard.cardId:card}을 {project.goal}장 사용하면 {onProjectComplete}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 손으로 가져오고 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
+    "text": "{projectStart} 후 {effects.createCard.cardId:card}을 {project.goal}장 사용하면 {onProjectComplete}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져오고 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
     "project": {
       "name": "사용한 단서"
     }
@@ -147,7 +147,7 @@
   },
   "neutral-cleansing-breath": {
     "name": "정화의 숨결",
-    "text": "선택한 아군 하수인에게 적용된 모든 부정적 상태를 제거하고 {effects.repair.amount} 회복한다."
+    "text": "선택한 아군 하수인에게 적용된 모든 부정적 상태를 제거하고 {effects.repair.amount} {repair}한다."
   },
   "neutral-clue-record": {
     "name": "단서 기록",
@@ -172,11 +172,11 @@
   },
   "neutral-disjunction": {
     "name": "부숴! 그리고 삼켜!",
-    "text": "선택한 적 장비를 파괴한다. 내 영웅을 {effects.heal.amount} 회복한다."
+    "text": "선택한 적 장비를 파괴한다. 내 영웅을 {effects.heal.amount} {repair}한다."
   },
   "neutral-dismantle": {
     "name": "장비 해체",
-    "text": "하나를 선택한다. 선택한 적 장비를 파괴하거나, 선택한 아군 장비를 내 손으로 되돌리고 다음 사용 비용을 {effects.chooseOne.options.recover.effects.moveCard.nextUseCostReduction} 감소시킨다.",
+    "text": "하나를 선택한다. 선택한 적 장비를 파괴하거나, 선택한 아군 장비를 내 패로 되돌리고 다음 사용 비용을 {effects.chooseOne.options.recover.effects.moveCard.nextUseCostReduction} 감소시킨다.",
     "effects": {
       "neutral-dismantle": {
         "text": "장비 해체 방식을 선택하세요.",
@@ -187,7 +187,7 @@
           },
           "recover": {
             "name": "아군 장비 회수",
-            "text": "선택한 아군 장비를 내 손으로 되돌리고 다음 사용 비용을 {effects.chooseOne.options.recover.effects.moveCard.nextUseCostReduction} 감소시킨다."
+            "text": "선택한 아군 장비를 내 패로 되돌리고 다음 사용 비용을 {effects.chooseOne.options.recover.effects.moveCard.nextUseCostReduction} 감소시킨다."
           }
         }
       }
@@ -199,27 +199,27 @@
   },
   "neutral-echo-lord": {
     "name": "잔향의 군주 레퀴엠",
-    "text": "{onPlay}: 내 무덤에서 선택한 하수인을 손으로 가져올 수 있다."
+    "text": "{onPlay}: 내 무덤에서 선택한 하수인을 패로 가져올 수 있다."
   },
   "neutral-evidence-locker": {
     "name": "겁에 질린 증인",
-    "text": "{taunt}.\n{onDeath}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "{taunt}.\n{onDeath}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-fate-broker": {
     "name": "운명의 중개인 메르카토르",
-    "text": "{onPlay}: 내 덱에서 무작위 {unique} 카드 1장을 찾아 손으로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "{onPlay}: 내 덱에서 무작위 {unique} 카드 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
   },
   "neutral-field-healer": {
     "name": "순례에 오른 치유사",
-    "text": "{onPlay}: 내 영웅을 {effects.heal.amount} 회복한다."
+    "text": "{onPlay}: 내 영웅을 {effects.heal.amount} {repair}한다."
   },
   "neutral-field-mender": {
     "name": "현장 급파 치유사",
-    "text": "{onPlay}: 선택한 상처 입은 아군 하수인을 {effects.repair.amount} 회복할 수 있다."
+    "text": "{onPlay}: 선택한 상처 입은 아군 하수인을 {effects.repair.amount} {repair}할 수 있다."
   },
   "neutral-first-aid": {
     "name": "응급 치료",
-    "text": "내 영웅을 {effects.heal.amount} 회복한다."
+    "text": "내 영웅을 {effects.heal.amount} {repair}한다."
   },
   "neutral-golden-sword-gehenna": {
     "name": "황금검 게헨나",
@@ -247,18 +247,18 @@
   },
   "neutral-kaladin": {
     "name": "해적신 칼라딘",
-    "text": "{onPlay}: 해적신의 보물 {effects.chooseOne.options.length}장 중 1장을 선택해 내 손에 생성한다.",
+    "text": "{onPlay}: 해적신의 보물 {effects.chooseOne.options.length}장 중 1장을 선택해 내 패에 생성한다.",
     "effects": {
       "neutral-kaladin-treasure": {
         "text": "가져갈 해적신의 보물을 선택하세요.",
         "options": {
           "wandering-para": {
             "name": "유랑 파라",
-            "text": "비용 {cards.neutral-wandering-para.cost}. 손이 가득 찰 때까지 카드를 뽑는다."
+            "text": "비용 {cards.neutral-wandering-para.cost}. 패가 가득 찰 때까지 카드를 뽑는다."
           },
           "mercator-skull": {
             "name": "메르카토르의 해골",
-            "text": "비용 {cards.neutral-mercator-skull.cost}. 이번 대전 동안 상대의 손을 공개한다."
+            "text": "비용 {cards.neutral-mercator-skull.cost}. 이번 대전 동안 상대의 패를 공개한다."
           },
           "golden-sword-gehenna": {
             "name": "황금검 게헨나",
@@ -278,7 +278,7 @@
   },
   "neutral-library-golem": {
     "name": "기록 보관 골렘",
-    "text": "{onDeath}: 내 무덤에서 비용 {effects.moveCard.filter.maxCost} 이하 무작위 주문 1장을 손으로 가져온다."
+    "text": "{onDeath}: 내 무덤에서 비용 {effects.moveCard.filter.maxCost} 이하 무작위 주문 1장을 패로 가져온다."
   },
   "neutral-lord-fondue": {
     "name": "애호가 퐁듀 경",
@@ -294,7 +294,7 @@
   },
   "neutral-mercator-skull": {
     "name": "메르카토르의 해골",
-    "text": "이번 대전 동안 상대의 손을 공개한다."
+    "text": "이번 대전 동안 상대의 패를 공개한다."
   },
   "neutral-mercenary": {
     "name": "자유 용병",
@@ -321,7 +321,7 @@
   },
   "neutral-niels-bohr": {
     "name": "탐정 닐스 보어",
-    "text": "{taunt}.\n{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "{taunt}.\n{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-noblesse-oblige": {
     "name": "노블리스 오블리주",
@@ -338,15 +338,15 @@
   },
   "neutral-priscilla": {
     "name": "미검 프리실라",
-    "text": "{stealth}.\n{onPlay}: 내 덱의 소속이 제국이면 내 손에 {effects.0.cardId:card} {effects.0.amount}장을, 프린키피아면 내 손에 {effects.1.cardId:card} {effects.1.amount}장을 생성한다."
+    "text": "{stealth}.\n{onPlay}: 내 덱의 소속이 제국이면 내 패에 {effects.0.cardId:card} {effects.0.amount}장을, 프린키피아면 내 패에 {effects.1.cardId:card} {effects.1.amount}장을 생성한다."
   },
   "neutral-private-eye": {
     "name": "마탑 탐정 에이메이",
-    "text": "{onPlay}: 적 하수인이 있다면 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "{onPlay}: 적 하수인이 있다면 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-purifier": {
     "name": "화공기업 말단법사",
-    "text": "{onPlay}: 선택한 아군 하수인의 {poison} 계열 상태를 제거하고 {effects.repair.amount} 회복할 수 있다."
+    "text": "{onPlay}: 선택한 아군 하수인의 {poison} 계열 상태를 제거하고 {effects.repair.amount} {repair}할 수 있다."
   },
   "neutral-pursuer": {
     "name": "용병 추격자",
@@ -358,7 +358,7 @@
   },
   "neutral-retreat": {
     "name": "전술적 후퇴",
-    "text": "선택한 아군 하수인을 내 손으로 되돌린다."
+    "text": "선택한 아군 하수인을 내 패로 되돌린다."
   },
   "neutral-revival": {
     "name": "속삭임의 권능",
@@ -374,19 +374,19 @@
   },
   "neutral-salvage-merchant": {
     "name": "고철상인",
-    "text": "{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-salvage": {
     "name": "기록 회수",
-    "text": "내 무덤에서 선택한 하수인을 손으로 가져온다."
+    "text": "내 무덤에서 선택한 하수인을 패로 가져온다."
   },
   "neutral-salvager": {
     "name": "해리의 뱃사공",
-    "text": "{onPlay}: 내 무덤에서 선택한 하수인을 손으로 가져올 수 있다."
+    "text": "{onPlay}: 내 무덤에서 선택한 하수인을 패로 가져올 수 있다."
   },
   "neutral-scene-reconstruction": {
     "name": "현장 재구성",
-    "text": "내 무덤에서 선택한 하수인을 손으로 가져온다. 이번 턴에 {cards.neutral-clue-record:card}을 사용했다면 그 카드의 다음 사용 비용을 {effects.0.nextUseCostReduction} 감소시킨다."
+    "text": "내 무덤에서 선택한 하수인을 패로 가져온다. 이번 턴에 {cards.neutral-clue-record:card}을 사용했다면 그 카드의 다음 사용 비용을 {effects.0.nextUseCostReduction} 감소시킨다."
   },
   "neutral-sever-link": {
     "name": "전술적 개입",
@@ -417,7 +417,7 @@
   },
   "neutral-street-informant": {
     "name": "뒷골목 정보원",
-    "text": "{onPlay}: 내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-suppression-wave": {
     "name": "소음 공해",
@@ -425,7 +425,7 @@
   },
   "neutral-survival-101": {
     "name": "전투에서 살아남는 101가지 방법",
-    "text": "하나를 선택한다. 선택한 아군 하수인에게 +{effects.chooseOne.options.stand.effects.buff.attack}/+{effects.chooseOne.options.stand.effects.buff.health} 부여하거나, 선택한 아군 하수인을 내 손으로 되돌리고 다음 사용 비용을 {effects.chooseOne.options.retreat.effects.moveCard.nextUseCostReduction} 감소시킨다.",
+    "text": "하나를 선택한다. 선택한 아군 하수인에게 +{effects.chooseOne.options.stand.effects.buff.attack}/+{effects.chooseOne.options.stand.effects.buff.health} 부여하거나, 선택한 아군 하수인을 내 패로 되돌리고 다음 사용 비용을 {effects.chooseOne.options.retreat.effects.moveCard.nextUseCostReduction} 감소시킨다.",
     "effects": {
       "neutral-survival-101": {
         "text": "닐스의 생존법을 선택하세요.",
@@ -436,7 +436,7 @@
           },
           "retreat": {
             "name": "도망치는 법",
-            "text": "선택한 아군 하수인을 내 손으로 되돌리고 다음 사용 비용을 {effects.chooseOne.options.retreat.effects.moveCard.nextUseCostReduction} 감소시킨다."
+            "text": "선택한 아군 하수인을 내 패로 되돌리고 다음 사용 비용을 {effects.chooseOne.options.retreat.effects.moveCard.nextUseCostReduction} 감소시킨다."
           }
         }
       }
@@ -444,7 +444,7 @@
   },
   "neutral-tactical-pivot": {
     "name": "전술 전환",
-    "text": "하나를 선택한다. 선택한 적 하수인에게 {effects.chooseOne.options.pressure.effects.damage.amount} 피해를 주거나, 선택한 상처 입은 아군 하수인을 {effects.chooseOne.options.recovery.effects.repair.amount} 회복한다.",
+    "text": "하나를 선택한다. 선택한 적 하수인에게 {effects.chooseOne.options.pressure.effects.damage.amount} 피해를 주거나, 선택한 상처 입은 아군 하수인을 {effects.chooseOne.options.recovery.effects.repair.amount} {repair}한다.",
     "effects": {
       "neutral-tactical-pivot": {
         "text": "이번 전술의 방향을 선택하세요.",
@@ -455,7 +455,7 @@
           },
           "recovery": {
             "name": "수습 전술",
-            "text": "선택한 상처 입은 아군 하수인을 {effects.chooseOne.options.recovery.effects.repair.amount} 회복한다."
+            "text": "선택한 상처 입은 아군 하수인을 {effects.chooseOne.options.recovery.effects.repair.amount} {repair}한다."
           }
         }
       }
@@ -463,7 +463,7 @@
   },
   "neutral-tail-suspect": {
     "name": "용의자 미행",
-    "text": "선택한 적 하수인에게 {effects.damage.amount} 피해를 준다. 그 하수인이 생존했다면 내 손에 {effects.createCardIfTargetSurvives.cardId:card} {effects.createCardIfTargetSurvives.amount}장을 생성한다."
+    "text": "선택한 적 하수인에게 {effects.damage.amount} 피해를 준다. 그 하수인이 생존했다면 내 패에 {effects.createCardIfTargetSurvives.cardId:card} {effects.createCardIfTargetSurvives.amount}장을 생성한다."
   },
   "neutral-targash-belimore": {
     "name": "타르가쉬 벨리모어",
@@ -471,7 +471,7 @@
   },
   "neutral-wandering-para": {
     "name": "유랑 파라",
-    "text": "손이 가득 찰 때까지 카드를 뽑는다."
+    "text": "패가 가득 찰 때까지 카드를 뽑는다."
   },
   "neutral-ward-apprentice": {
     "name": "케세라 중등부 실습생",
@@ -483,7 +483,7 @@
   },
   "neutral-witness-interview": {
     "name": "증인 면담",
-    "text": "내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-rakich": {
     "name": "대마법사 라키치",

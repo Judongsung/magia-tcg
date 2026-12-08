@@ -10,7 +10,7 @@
   "addDialogue": "추가",
   "removeDialogue": "‘{dialogue}’ 대사 삭제",
   "heroCondition": "영웅 능력 사용 조건",
-  "heroAlways": "전투 내내",
+  "heroAlways": "대전 내내",
   "heroSpellPlayed": "내가 주문을 사용할 때마다",
   "heroCostText": {
     "costIncrease": "{side} {type} 비용이 {amount} 증가한다.",

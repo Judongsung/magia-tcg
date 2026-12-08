@@ -12,7 +12,7 @@
     "name": "아라킨 린스테드",
     "power": {
       "name": "실적 압박",
-      "text": "카드 {effects.draw.amount}장을 뽑고 내 영웅에게 {effects.damage.amount} 피해를 준다."
+      "text": "카드를 {effects.draw.amount}장 뽑고 내 영웅에게 {effects.damage.amount} 피해를 준다."
     },
     "dialogues": [
       "그걸 왜 저에게 물어보십니까?",
@@ -28,7 +28,7 @@
     "name": "기술자 아우렐리오",
     "power": {
       "name": "현장 조립",
-      "text": "{effects.summon.summonStats.attack}/{effects.summon.summonStats.health} 현장 조립 보조기 {effects.summon.amount}명을 소환한다."
+      "text": "{effects.summon.summonStats.attack}/{effects.summon.summonStats.health} {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
     },
     "dialogues": [
       "뭘 쳐다봐, 잘생긴 소인 처음 봐?",
@@ -43,7 +43,7 @@
     "name": "제국 황제",
     "power": {
       "name": "황제의 칙령",
-      "text": "선택한 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health}."
+      "text": "선택한 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
     },
     "dialogues": [
       "개 좆같은 플레이로군.",
@@ -59,7 +59,7 @@
     "name": "크롬메이슨 헉슬리",
     "power": {
       "name": "구조 보강",
-      "text": "선택한 아군 하수인에게 생명력 +{effects.buff.health}을 부여하고 {effects.repair.amount} {repair}한다."
+      "text": "선택한 아군 하수인에게 생명력 +{effects.buff.health} 부여하고 {effects.repair.amount} {repair}한다."
     },
     "dialogues": [
       "아름다운... 싸움이기를!",
@@ -100,8 +100,8 @@
     "name": "나탈리아 카스투노바",
     "power": {
       "name": "예비 육신",
-      "text": "핏빛 장미의 권속을 {effects.summon.amount}마리 소환한다.",
-      "passiveText": "내 핏빛 장미의 권속이 {rush}을 얻는다."
+      "text": "{effects.summon.cardId:card} {effects.summon.amount}장을 소환한다.",
+      "passiveText": "내 {passive.auras.grantTag.filter.cardId:card}은 {rush}을 얻는다."
     },
     "dialogues": []
   },
@@ -109,7 +109,7 @@
     "name": "탐정 닐스 보어",
     "power": {
       "name": "단서 수집",
-      "text": "단서 기록 {effects.createCard.amount}장을 손에 생성한다."
+      "text": "내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
     },
     "dialogues": []
   },
@@ -117,7 +117,7 @@
     "name": "황녀 평강",
     "power": {
       "name": "전열 징집",
-      "text": "제국 신병 {effects.summon.amount}명을 소환한다."
+      "text": "{effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
     },
     "dialogues": [
       "좋은 승부란 서로 존경하는 것부터 시작한다오.",
@@ -134,7 +134,7 @@
     "name": "트릭스터 한나",
     "power": {
       "name": "만화경",
-      "text": "내 {exile} 공간의 비용 {effects.moveCard.filter.maxCost} 이하의 하수인 하나를 빈 아군 전장 칸으로 돌려보낸다.",
+      "text": "내 {exile} 공간에서 선택한 비용 {effects.moveCard.filter.maxCost} 이하 하수인을 빈 아군 전장 칸으로 돌려보낸다.",
       "passiveText": "상대 턴마다 처음 받는 피해를 무효로 한다."
     },
     "dialogues": []
@@ -143,7 +143,7 @@
     "name": "추기경 아브라함",
     "power": {
       "name": "탈피",
-      "text": "자신의 체력을 {effects.heal.amount} 회복한다."
+      "text": "내 영웅을 {effects.heal.amount} {repair}한다."
     },
     "dialogues": []
   },
@@ -166,7 +166,7 @@
     "name": "인격신 페름 마지아",
     "power": {
       "name": "독혈 채취",
-      "text": "상대 영웅에게 {effects.damage.amount} 피해를 주고 내 영웅을 {effects.heal.amount} 회복한다."
+      "text": "상대 영웅에게 {effects.damage.amount} 피해를 주고 내 영웅을 {effects.heal.amount} {repair}한다."
     },
     "dialogues": [
       "아아, 어떻게 해 볼까나....",
@@ -182,18 +182,18 @@
     "name": "협회장 지그문트",
     "power": {
       "name": "업무 배정",
-      "text": "하나를 선택한다. {effects.chooseOne.options.deploy.effects.summon.summonStats.attack}/{effects.chooseOne.options.deploy.effects.summon.summonStats.health} 현장 파견 인원 {effects.chooseOne.options.deploy.effects.summon.amount}명을 소환하거나, 선택한 아군 하수인에게 +{effects.chooseOne.options.support.effects.buff.attack}/+{effects.chooseOne.options.support.effects.buff.health}를 부여한다.",
+      "text": "하나를 선택한다. {effects.chooseOne.options.deploy.effects.summon.summonStats.attack}/{effects.chooseOne.options.deploy.effects.summon.summonStats.health} {effects.chooseOne.options.deploy.effects.summon.cardId:card} {effects.chooseOne.options.deploy.effects.summon.amount}장을 소환하거나, 선택한 아군 하수인에게 +{effects.chooseOne.options.support.effects.buff.attack}/+{effects.chooseOne.options.support.effects.buff.health} 부여한다.",
       "effects": {
         "hero-sigmund-assignment": {
           "text": "업무 배정 방식을 선택하세요.",
           "options": {
             "deploy": {
               "name": "현장 배치",
-              "text": "{effects.chooseOne.options.deploy.effects.summon.summonStats.attack}/{effects.chooseOne.options.deploy.effects.summon.summonStats.health} 현장 파견 인원 {effects.chooseOne.options.deploy.effects.summon.amount}명을 소환한다."
+              "text": "{effects.chooseOne.options.deploy.effects.summon.summonStats.attack}/{effects.chooseOne.options.deploy.effects.summon.summonStats.health} {effects.chooseOne.options.deploy.effects.summon.cardId:card} {effects.chooseOne.options.deploy.effects.summon.amount}장을 소환한다."
             },
             "support": {
               "name": "집중 지원",
-              "text": "선택한 아군 하수인에게 +{effects.chooseOne.options.support.effects.buff.attack}/+{effects.chooseOne.options.support.effects.buff.health}를 부여한다."
+              "text": "선택한 아군 하수인에게 +{effects.chooseOne.options.support.effects.buff.attack}/+{effects.chooseOne.options.support.effects.buff.health} 부여한다."
             }
           }
         }
@@ -214,7 +214,7 @@
     "name": "버질 니히트",
     "power": {
       "name": "관측 기록",
-      "text": "내 손에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다. 이번 턴에 이미 다른 주문을 사용했다면 마나 {effects.changeMana.amount}을 회복한다."
+      "text": "내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다. 이번 턴에 이미 다른 주문을 사용했다면 마나를 {effects.changeMana.amount} 회복한다."
     },
     "dialogues": [
       "모르겠으면, 져야죠.",

@@ -7,7 +7,7 @@ import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
-import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -23,6 +23,7 @@ const TIMED_BUFF_TEMPLATE = 'timedBuff'
 const CARD_COST_REDUCTION_TEMPLATE = 'cardCostReduction'
 const CARD_COST_INCREASE_TEMPLATE = 'cardCostIncrease'
 const ADJUSTED_SOURCE_COPY_TEMPLATE = 'createAdjustedSourceCopy'
+const KEYWORD_TRIGGERS = new Set<string>([TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END, TRIGGER.PROJECT])
 const ALTERNATIVES = new Intl.ListFormat(BASE_LOCALE, { type: 'disjunction' })
 
 function modifierTokens(modifier: ValueModifier, text: GameText) {
@@ -135,7 +136,8 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       side: labels.sides[condition.side!],
       tag: condition.filter?.tag ? (text.keywords[condition.filter.tag]?.name ?? text.cardFrame.tags[condition.filter.tag] ?? condition.filter.tag) + ' ' : '',
       status: text.keywords[condition.status ?? '']?.name ?? condition.status ?? '',
-      faction: text.catalog.factions[condition.faction ?? ''] ?? '', card: text.cards[condition.cardId ?? '']?.name ?? condition.cardId ?? '',
+      faction: text.catalog.factions[condition.faction ?? ''] ?? '',
+      card: condition.cardId && Object.hasOwn(text.cards, condition.cardId) ? `{cards.${condition.cardId}:${CARD_FORMAT}}` : condition.cardId ?? '',
       min: String(condition.min),
       comparison: condition.not ? labels.below : labels.atLeast,
       stat: condition.stat ? statLabel(text, condition.stat) : '',
@@ -202,8 +204,15 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     collectOptions(rule)
     const effectConditions = describeConditions(rule.conditions)
     const condition = joinConditions(effectConditions)
+    const triggerText = rule.playedCardType
+      ? labels.playedTypeCondition.replace('{type}', text.cardFrame.types[rule.playedCardType])
+      : rule.trigger === TRIGGER.PLAY && draft.type === CARD_TYPES.UNIT
+        ? `{${TRIGGER.PLAY}}`
+        : rule.trigger && KEYWORD_TRIGGERS.has(rule.trigger) && Object.hasOwn(text.keywords, rule.trigger)
+          ? `{${rule.trigger}}`
+          : labels.triggers[rule.trigger!]
     const tokens: Record<string, string> = {
-      trigger: rule.playedCardType ? labels.playedTypeCondition.replace('{type}', text.cardFrame.types[rule.playedCardType]) : labels.triggers[rule.trigger!],
+      trigger: triggerText,
       reaction: labels.triggers[rule.reactionTrigger!] ?? '',
       condition: condition ? condition + ' ' : '',
       target: labels.targets[rule.target!] ?? '', card: rule.cardId ? `{${path}.cardId:${CARD_FORMAT}}` : labels.any,

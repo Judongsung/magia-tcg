@@ -25,15 +25,15 @@
   "unique": "유일 카드 선택",
   "remove": "제거할 카드 선택",
   "playerHealth": "HP {health}",
-  "healthGrowth": "전투에서 승리할 때마다 시작 체력이 {amount}씩 증가합니다. 기본 성장 상한은 {cap}입니다.",
+  "healthGrowth": "전투에서 승리할 때마다 시작 생명력이 {amount}씩 증가합니다. 기본 성장 상한은 {cap}입니다.",
   "restRewards": {
     "health": {
       "name": "거미신의 증표",
-      "text": "시작 체력과 성장 상한이 즉시 {amount}씩 증가합니다."
+      "text": "시작 생명력과 성장 상한이 즉시 {amount}씩 증가합니다."
     },
     "openingHand": {
       "name": "근원 - 솜씨",
-      "text": "전투 시작시 카드를 {count}장 더 뽑습니다."
+      "text": "전투 시작 시 카드를 {count}장 더 뽑습니다."
     },
     "cards": {
       "name": "근원 - 잠재",

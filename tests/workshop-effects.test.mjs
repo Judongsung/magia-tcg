@@ -36,7 +36,7 @@ test('내 주문 사용 시 전장에 있던 아군 하수인마다 무작위 �
 
   try {
     assert.ok(validDraftEffects(draft.abilities, draft.type))
-    assert.match(draftPreview(draft, getGameText()).copy.text, /주문을 사용할 때마다.*무작위 적 캐릭터.*2/)
+    assert.match(draftPreview(draft, getGameText()).copy.text, /주문을 사용할 때마다.*무작위 적.*2/)
     const initial = createBattleSample(SAMPLE_DECKS)
 
     for (const player of initial.players) player.board.fill(null)
@@ -114,7 +114,7 @@ test('현장 진압 명령의 두 조건은 같은 대상에게 2 또는 4 피�
   try {
     for (const stat of WORKSHOP_STATS) assert.ok(statLabel(text, stat))
     assert.ok(validDraftEffects(draft.abilities, draft.type))
-    assert.match(draftPreview(draft, text).copy.text, /적 하수인 처치 수.*1 미만/)
+    assert.match(draftPreview(draft, text).copy.text, /적 하수인 파괴 수.*1 미만/)
     for (const [kills, damage] of [[0, 2], [1, 4], [3, 4]]) {
       const state = createBattleSample(SAMPLE_DECKS)
       const target = state.players[1].board.find(Boolean)
