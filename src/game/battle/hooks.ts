@@ -5,7 +5,7 @@ import { PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import { BATTLE_HOOK, BOARD_EVENTS, boardEventFor } from '../../constants/battle/hooks.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { CARD_ZONE, TRIGGER } from '../../constants/cards/effects.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { battleCards } from './cardCatalog.ts'
 import type { CardEffect } from '../cards/definition.ts'
 import { conditionsMet } from './resolution/conditions.ts'
 import { queueTrigger } from './resolution/events.ts'
@@ -20,8 +20,8 @@ interface Registration {
 
 export type BattleHooks = Partial<Record<Timing, Registration[]>>
 
-function register(hooks: BattleHooks, owner: PlayerIndex, slot: number, entry: BattleCard & Pick<BattleUnit, 'suppressIntrinsicAuras'>) {
-  const card = cardsById.get(entry.cardId)!
+function register(state: BattleState, hooks: BattleHooks, owner: PlayerIndex, slot: number, entry: BattleCard & Pick<BattleUnit, 'suppressIntrinsicAuras'>) {
+  const card = battleCards(state).get(entry.cardId)!
   const timings: Timing[] = []
 
   if (card.valueModifiers?.length && !entry.suppressIntrinsicAuras) timings.push(BATTLE_HOOK.VALUE)
@@ -66,10 +66,10 @@ export function registerHeroPower(hooks: BattleHooks, owner: PlayerIndex, heroId
   subscribe(hooks, owner, HERO_SLOT, { cardId: heroId, instanceId: heroPowerInstanceId(owner) }, timings)
 }
 
-function sourceCostModifiers(registration: Registration) {
+function sourceCostModifiers(state: BattleState, registration: Registration) {
   const { source, slot } = registration
 
-  return slot === HERO_SLOT ? heroPassive(source.cardId)?.costModifiers : cardsById.get(source.cardId)?.costModifiers
+  return slot === HERO_SLOT ? heroPassive(source.cardId)?.costModifiers : battleCards(state).get(source.cardId)?.costModifiers
 }
 
 // Older battle snapshots contain the active cards but no subscriptions.
@@ -85,10 +85,10 @@ function hooksFor(state: BattleState): BattleHooks {
     board.forEach((unit, slot) => {
       if (!unit) return
 
-      register(hooks, owner, slot, unit)
-      for (const equipment of unit.equipment ?? []) register(hooks, owner, slot, equipment)
+      register(state, hooks, owner, slot, unit)
+      for (const equipment of unit.equipment ?? []) register(state, hooks, owner, slot, equipment)
     })
-    if (project) register(hooks, owner, board.length, project)
+    if (project) register(state, hooks, owner, board.length, project)
   }
   state.hooks = hooks
 
@@ -121,22 +121,22 @@ export function updateBoardHookSlots(state: BattleState, owner: PlayerIndex) {
 
 export function activateAbilities(state: BattleState, owner: PlayerIndex, slot: number, source: BattleCard) {
   deactivateAbilities(state, source.instanceId)
-  register(hooksFor(state), owner, slot, source)
+  register(state, hooksFor(state), owner, slot, source)
 }
 
 export function valueSources(state: BattleState) {
   return hooksFor(state)[BATTLE_HOOK.VALUE]
 }
 
-export function sourceValueModifiers({ source, slot }: Registration) {
-  return slot === HERO_SLOT ? heroPassive(source.cardId)?.valueModifiers : cardsById.get(source.cardId)?.valueModifiers
+export function sourceValueModifiers(state: BattleState, { source, slot }: Registration) {
+  return slot === HERO_SLOT ? heroPassive(source.cardId)?.valueModifiers : battleCards(state).get(source.cardId)?.valueModifiers
 }
 
 export function* activeCostModifiers(state: BattleState) {
   yield* state.costModifiers ?? []
 
   for (const registration of hooksFor(state)[BATTLE_HOOK.COST] ?? []) {
-    for (const modifier of sourceCostModifiers(registration) ?? []) {
+    for (const modifier of sourceCostModifiers(state, registration) ?? []) {
       yield { owner: registration.owner, modifier }
     }
   }
@@ -169,7 +169,7 @@ export function deathDestination(state: BattleState, instanceId: number) {
 }
 
 export function publishCardPlayed(state: BattleState, owner: PlayerIndex, played: BattleCard) {
-  const card = cardsById.get(played.cardId)!
+  const card = battleCards(state).get(played.cardId)!
   const context = { eventSourceId: played.instanceId }
   const trigger = BATTLE_HOOK.CARD_PLAYED
 
@@ -181,7 +181,7 @@ export function publishCardPlayed(state: BattleState, owner: PlayerIndex, played
 
     if (slot !== HERO_SLOT && (unit?.instanceId !== source.instanceId || unit.health <= 0)) continue
 
-    const rules = slot === HERO_SLOT ? heroPassive(source.cardId)?.effects : cardsById.get(source.cardId)?.effects
+    const rules = slot === HERO_SLOT ? heroPassive(source.cardId)?.effects : battleCards(state).get(source.cardId)?.effects
     const effects = rules?.filter(rule => {
       const type = rule.trigger === TRIGGER.FRIENDLY_SPELL_PLAYED ? CARD_TYPES.SPELL : rule.playedCardType
 
@@ -222,11 +222,11 @@ export function friendlyDeathReactions(state: BattleState, deaths: readonly { ow
       }
     }
 
-    for (const entry of player.hand) collect(entry, cardsById.get(entry.cardId)!.effects, CARD_ZONE.HAND)
+    for (const entry of player.hand) collect(entry, battleCards(state).get(entry.cardId)!.effects, CARD_ZONE.HAND)
     for (const sub of subscribers) {
       if (sub.owner !== owner) continue
       if (sub.slot === HERO_SLOT) collect(sub.source, heroPassive(sub.source.cardId)!.effects, CARD_ZONE.BOARD)
-      else if ((player.board[sub.slot]?.health ?? 0) > 0) collect(sub.source, cardsById.get(sub.source.cardId)!.effects, CARD_ZONE.BOARD)
+      else if ((player.board[sub.slot]?.health ?? 0) > 0) collect(sub.source, battleCards(state).get(sub.source.cardId)!.effects, CARD_ZONE.BOARD)
     }
     if (player.turnReactions?.some(reaction => reaction.trigger === trigger)) {
       const handAtEvent = player.hand.map(entry => entry.instanceId)

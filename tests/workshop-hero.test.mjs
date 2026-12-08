@@ -9,18 +9,18 @@ import { cardsById } from '../src/data/cards/index.ts'
 import { registerTestHero } from '../src/data/heroes/index.ts'
 import { createBattle, applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
-import { SAMPLE_DECKS } from '../src/samples/battle.ts'
+import { TEST_BATTLE_DECKS } from '../src/game/battle/testBattle.ts'
 
 test('양쪽 제작 영웅의 지속 효과는 소유자의 턴에만 발동하며 사용 능력과 비용을 공유하지 않는다', () => {
   const active = { ...createAbility.triggered('active'), rule: { trigger: TRIGGER.PLAY, type: EFFECT.DAMAGE, target: EFFECT_TARGET.ENEMY_HERO, amount: 3 } }
   const passive = { id: 'end', kind: 'continuous', rule: { trigger: TRIGGER.TURN_END, type: EFFECT.DAMAGE, target: EFFECT_TARGET.ENEMY_HERO, amount: 2 } }
   const discount = createAbility.continuous('discount')
-  const units = SAMPLE_DECKS.map((deck, index) => heroDefinition({ ...createHeroDraft(), faction: deck.faction, cost: 1,
+  const units = TEST_BATTLE_DECKS.map((deck, index) => heroDefinition({ ...createHeroDraft(), faction: deck.faction, cost: 1,
     abilities: index ? [passive] : [active, passive, discount] }))
   const cleanup = units.map(registerTestHero)
 
   try {
-    const decks = SAMPLE_DECKS.map((deck, index) => ({ ...deck, heroId: units[index].id }))
+    const decks = TEST_BATTLE_DECKS.map((deck, index) => ({ ...deck, heroId: units[index].id }))
     let state = createBattle(decks, { seed: 44, startingPlayer: 0 })
 
     for (const owner of [0, 1]) state = applyBattleAction(state, owner, { type: BATTLE_ACTION.MULLIGAN, replace: [] })

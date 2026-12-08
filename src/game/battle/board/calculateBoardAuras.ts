@@ -5,7 +5,7 @@ import { activePositionBonuses, FORMATION_TARGET_MATCH, inFormation } from './po
 import { AURA_ATTACK_SOURCE, AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
 import { COMBAT_TAGS, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { findHero } from '../../../data/heroes/index.ts'
 import type { CardDefinition } from '../../cards/definition.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'
@@ -14,9 +14,9 @@ import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 function auraTargets(state: BattleState, owner: PlayerIndex, aura: NonNullable<CardDefinition['auras']>[number],
   friendly: BattleUnit[], source?: BattleUnit) {
   if (!conditionsMet(state, owner, aura.conditions)) return []
-  if (aura.target === EFFECT_TARGET.SELF) return source && matchesUnit(source, aura.filter) ? [source] : []
+  if (aura.target === EFFECT_TARGET.SELF) return source && matchesUnit(state, source, aura.filter) ? [source] : []
 
-  return friendly.filter(unit => unit !== source && !unit.tags.includes(COMBAT_TAGS.IMMUNE) && matchesUnit(unit, aura.filter))
+  return friendly.filter(unit => unit !== source && !unit.tags.includes(COMBAT_TAGS.IMMUNE) && matchesUnit(state, unit, aura.filter))
 }
 
 export function calculateBoardAuras(state: BattleState) {
@@ -31,7 +31,7 @@ export function calculateBoardAuras(state: BattleState) {
     for (const unit of player.board) {
       if (!unit) continue
 
-      const options = { tags: unit.intrinsicTags ?? cardsById.get(unit.cardId)!.tags }
+      const options = { tags: unit.intrinsicTags ?? battleCards(state).get(unit.cardId)!.tags }
       const attack = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, options)
       const health = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, options)
       const bonus = { attack, health, tags: new Set<string>(), maxHealth: unit.maxHealth, currentHealth: unit.maxHealth - unitDamageTaken(unit) }
@@ -41,14 +41,14 @@ export function calculateBoardAuras(state: BattleState) {
         bonus.health += buff.health
       }
       for (const entry of unit.equipment ?? []) {
-        const equip = cardsById.get(entry.cardId)!.equip!
+        const equip = battleCards(state).get(entry.cardId)!.equip!
 
         bonus.attack += equip.attack ?? 0
         bonus.health += equip.health ?? 0
         for (const tag of equip.grantTags ?? []) bonus.tags.add(tag)
       }
       if (player.project) {
-        for (const tag of cardsById.get(player.project.cardId)?.project?.grantTagsToFriendlyUnits ?? []) bonus.tags.add(tag)
+        for (const tag of battleCards(state).get(player.project.cardId)?.project?.grantTagsToFriendlyUnits ?? []) bonus.tags.add(tag)
       }
       bonuses.set(unit, bonus)
     }
@@ -63,7 +63,7 @@ export function calculateBoardAuras(state: BattleState) {
       for (const unit of auraTargets(state, owner, aura, friendly)) bonuses.get(unit)!.tags.add(aura.tag)
     }
     for (const source of friendly) {
-      const card = cardsById.get(source.cardId)!
+      const card = battleCards(state).get(source.cardId)!
 
       for (const aura of source.suppressIntrinsicAuras ? [] : card.auras ?? []) {
         for (const unit of auraTargets(state, owner, aura, friendly, source)) {
@@ -98,7 +98,7 @@ export function calculateBoardAuras(state: BattleState) {
         const matchesTarget = FORMATION_TARGET_MATCH[formationBonus.target]
 
         for (const unit of friendly) {
-          if (!matchesTarget(state, owner, unit, source) || !matchesUnit(unit, formationBonus.filter)) continue
+          if (!matchesTarget(state, owner, unit, source) || !matchesUnit(state, unit, formationBonus.filter)) continue
 
           const bonus = bonuses.get(unit)!
 

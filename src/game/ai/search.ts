@@ -5,7 +5,7 @@ import { AI_SETTINGS as SCORE } from '../../constants/battle/ai.ts'
 import { BATTLE_ACTION, HERO_TARGET } from '../../constants/battle/rules.ts'
 import { CARD_TAG } from '../../constants/cards/definition.ts'
 import { TRIGGER } from '../../constants/cards/effects.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { battleCards } from '../battle/cardCatalog.ts'
 import { actionAt, actionGroupSize, type BattleActionGroup } from '../battle/actions.ts'
 import { previewBattleAction, previewBattleActions } from '../battle/index.ts'
 import type { BattleAction, BattleState, BattleUnit, PlayerIndex } from '../battle/types.ts'
@@ -33,10 +33,10 @@ const DEFENDER_TRIGGERS = new Set<string>([
   TRIGGER.KILLED_BY_ATTACK,
 ])
 
-export function holdsPosition(unit: BattleUnit) {
+export function holdsPosition(state: BattleState, unit: BattleUnit) {
   if (unit.concealedCost !== undefined) return true
 
-  const card = cardsById.get(unit.cardId)
+  const card = battleCards(state).get(unit.cardId)
 
   return card?.tags.includes(CARD_TAG.UNIDENTIFIED) &&
     card.effects.some(effect => effect.trigger !== undefined && DEFENDER_TRIGGERS.has(effect.trigger))
@@ -51,9 +51,9 @@ export function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions
 
   const board = view.players[owner].board
   const available = board.filter((unit): unit is BattleUnit => unit !== null && ready.includes(unit.instanceId))
-  const finisher = available.find(unit => heroAttackVictoryProgress(unit)?.winsOnNextAttack)
+  const finisher = available.find(unit => heroAttackVictoryProgress(view, unit)?.winsOnNextAttack)
   const attackers = finisher ? [finisher] : available
-  const comboBonus = (unit: BattleUnit) => cardsById.get(unit.cardId)?.comboAttackBonus ?? 0
+  const comboBonus = (unit: BattleUnit) => battleCards(view).get(unit.cardId)?.comboAttackBonus ?? 0
 
   const defender = opponent(owner)
   const maxDamage = attackers.reduce((sum, unit) => sum + unit.attack + comboBonus(unit), 0)

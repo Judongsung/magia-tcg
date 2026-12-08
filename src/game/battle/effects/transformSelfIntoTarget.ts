@@ -1,5 +1,5 @@
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { leaveBoard } from '../board/zones.ts'
 import { canLeaveBoardByEffect, enterBoard, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
 import { boardUnit, unitTargets } from './targets.ts'
@@ -14,11 +14,11 @@ export const transformSelfIntoTarget: EffectHandler = {
 
     if (!host || !target || !canLeaveBoardByEffect(host)) return
 
-    const card = cardsById.get(target.cardId)!
+    const card = battleCards(state).get(target.cardId)!
     const player = state.players[owner]
     const slot = player.board.indexOf(host)
     const remaining = { ...player, board: player.board.map(unit => unit === host ? null : unit) }
-    const slots = unitPlacementSlots(remaining, card)
+    const slots = unitPlacementSlots(state, remaining, card)
     const destination = usesWholeBoard(card) ? slots[0] : slot
     const ready = host.attackReady || host.tags.some(tag => tag === COMBAT_TAGS.RUSH || tag === COMBAT_TAGS.CHARGE)
 

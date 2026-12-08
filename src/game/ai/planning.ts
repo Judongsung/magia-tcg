@@ -2,6 +2,7 @@ import { opponent } from '../battle/players.ts'
 import { AI_SETTINGS } from '../../constants/battle/ai.ts'
 import { CARD_TAG } from '../../constants/cards/definition.ts'
 import { deactivateAbilities } from '../battle/hooks.ts'
+import { cloneBattleState } from '../battle/copyPreviewState.ts'
 import { NONZERO_SEED, shuffle } from '../battle/random.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../battle/types.ts'
 
@@ -10,7 +11,7 @@ const SEED_MULTIPLIER = 0x9e3779b1
 
 export function planningPosition(state: BattleState, owner: PlayerIndex) {
   // History is presentation data. Copy the position without cloning the growing log for every candidate.
-  const view = structuredClone({ ...state, history: [] })
+  const view = cloneBattleState({ ...state, history: [] })
   const own = view.players[owner]
   const enemy = view.players[opponent(owner)]
   function mask(entries: BattleCard[]) {

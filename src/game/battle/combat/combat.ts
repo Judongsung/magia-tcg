@@ -8,7 +8,7 @@ import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.
 import { BATTLE_ACTION, COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { grantTag } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
@@ -39,7 +39,7 @@ export function attackActions(state: BattleState, owner: PlayerIndex): BattleAct
     const fresh = unit.summonedTurn === state.turn
     const charge = unit.tags.includes(COMBAT_TAGS.CHARGE)
     const linked = enemies.filter(enemy => unit.links?.includes(enemy.instanceId))
-    const card = cardsById.get(unit.cardId)
+    const card = battleCards(state).get(unit.cardId)
     const targetable = card?.ignoresStealth ? enemies : visible
     const taunts = card?.ignoresStealth ? targetable.filter(hasActiveTaunt) : visibleTaunts
     const mustAttackTaunt = taunts.length > 0 && !card?.ignoresTaunt
@@ -79,7 +79,7 @@ function beatAfterAttack(state: BattleState, owner: PlayerIndex, attacker: Battl
 export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, defenderOwner = opponent(owner)) {
   const player = state.players[owner]
   const attacker = player.board.find(unit => unit?.instanceId === attackerId)!
-  const card = cardsById.get(attacker.cardId)!
+  const card = battleCards(state).get(attacker.cardId)!
   const comboBonus = player.stats[STAT.TURN_ATTACKS] ? card.comboAttackBonus ?? 0 : 0
   const defender = state.players[defenderOwner].board.find(unit => unit?.instanceId === target)
 
@@ -98,9 +98,9 @@ export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId
   state.actionSteps.unshift({ kind: RESOLUTION_STEP.COMBAT_DAMAGE, owner, attackerId, target, comboBonus, defenderOwner })
 }
 
-export function heroAttackVictoryProgress(unit: BattleUnit) {
+export function heroAttackVictoryProgress(state: BattleState, unit: BattleUnit) {
   for (const weapon of unit.equipment ?? []) {
-    const goal = cardsById.get(weapon.cardId)?.heroAttackWinGoal
+    const goal = battleCards(state).get(weapon.cardId)?.heroAttackWinGoal
 
     if (!goal) continue
 
@@ -150,7 +150,7 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   if (defender && !attacker.tags.includes(COMBAT_TAGS.OVERWHELM)) {
     dealDamage(state, defenderOwner, defender.instanceId, attackerId, retaliation, DAMAGE_KIND.COMBAT)
   }
-  const progress = target === HERO_TARGET ? heroAttackVictoryProgress(attacker) : undefined
+  const progress = target === HERO_TARGET ? heroAttackVictoryProgress(state, attacker) : undefined
 
   if (progress) progress.weapon.heroAttackCount = progress.nextCount
   beatAfterAttack(state, owner, attacker)
@@ -166,7 +166,7 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
 
 export function afterAttack(state: BattleState, { owner, attackerId, attackerCardId, killed, defender }: AfterAttackStep) {
   const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
-  const rose = attacker?.equipment?.find(entry => cardsById.get(entry.cardId)?.extraAttackOnCombatKill)
+  const rose = attacker?.equipment?.find(entry => battleCards(state).get(entry.cardId)?.extraAttackOnCombatKill)
 
   if (attacker && attacker.health > 0) {
     for (const bonus of activePositionBonuses(state, owner, attacker)) {

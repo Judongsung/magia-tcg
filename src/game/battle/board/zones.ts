@@ -8,7 +8,7 @@ import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardSubject, historySubject, recordBattleEvent } from '../history.ts'
 import { CARD_ZONE, TRIGGER } from '../../../constants/cards/effects.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { applyCardCostAdjustment } from '../cardCost.ts'
 import { refreshAuras } from './auras.ts'
@@ -72,12 +72,12 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     if (from === effect.to || (from === CARD_ZONE.EXILE && !effect.allowExileRecovery)) return false
     if (effect.to === CARD_ZONE.HAND && player.hand.length >= BATTLE_RULES.HAND_LIMIT) return false
 
-    const card = cardsById.get(entry.cardId)!
+    const card = battleCards(state).get(entry.cardId)!
 
     if (effect.to === CARD_ZONE.BOARD) {
       const fixed = designatedSlot(state, owner, card.id)
-      const open = unitPlacementSlots(player, card)
-      const replace = effect.replaceIfBoardFull === true && !usesWholeBoard(card) && !emptySlots(player).length
+      const open = unitPlacementSlots(state, player, card)
+      const replace = effect.replaceIfBoardFull === true && !usesWholeBoard(card) && !emptySlots(state, player).length
 
       if (card.type !== CARD_TYPES.UNIT || (!replace && !open.length) || !conditionsMet(state, owner, card.admissionConditions)) return false
       if (fixed !== undefined && !open.includes(fixed)) return false
@@ -132,7 +132,7 @@ export function returnExiles(state: BattleState, owner: PlayerIndex) {
   for (const entry of [...player.exile]) {
     if (entry.returnTurn === undefined || entry.returnTurn > state.turn) continue
 
-    const slots = unitPlacementSlots(player, cardsById.get(entry.cardId)!)
+    const slots = unitPlacementSlots(state, player, battleCards(state).get(entry.cardId)!)
     const original = entry.lastSlot ?? 0
     const slot = slots.sort((a, b) => Math.abs(a - original) - Math.abs(b - original) || a - b)[0]
 

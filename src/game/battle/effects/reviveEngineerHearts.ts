@@ -13,7 +13,7 @@ export const reviveEngineerHearts: EffectHandler = {
     const { state, owner, effect } = context
     const player = state.players[owner]
     const placed = context.context?.placedSlots ?? []
-    const slots = emptySlots(player)
+    const slots = emptySlots(state, player)
     const candidates = player.graveyard.filter(card => slots.includes(designatedSlot(state, owner, card.cardId) ?? -1))
 
     if (placed.length < (effect.amount ?? MECHANICS.DEFAULT_REVIVE_COUNT) && candidates.length) {

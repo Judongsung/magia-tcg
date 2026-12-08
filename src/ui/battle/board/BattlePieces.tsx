@@ -10,7 +10,7 @@ import { CARD_TAG, CARD_TYPES, HIDDEN_CARD_STAT } from '../../../constants/cards
 import { KeywordText } from '../../shared/KeywordText.tsx'
 import { AssetImage } from '../../shared/artwork/AssetImage.tsx'
 import { artImageStyle } from '../../shared/artwork/artImageStyle.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
 import { findHero } from '../../../data/heroes/index.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
@@ -20,7 +20,7 @@ import { battleMessage } from '../../../locales/battleText.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { DeckHeroArt } from '../../decks/DeckHeroArt.tsx'
 import { deckName } from '../../decks/deckName.ts'
-import type { CSSProperties } from 'react'
+import { useContext, type CSSProperties } from 'react'
 
 type CardHoverHandler = (entry?: BattleCard, anchor?: HTMLElement, activeTags?: string[]) => void
 
@@ -71,7 +71,7 @@ export function HeroBanner({ deck, player, side, state, text, target, hit, onTar
 }
 
 function ProjectStatus({ project, text, onHover }: { project: BattleProject; text: GameText; onHover: CardHoverHandler }) {
-  const goal = cardsById.get(project.cardId)!.project!.goal
+  const goal = useContext(BattleCardViewContext)!.cards.get(project.cardId)!.project!.goal
   const copy = text.cards[project.cardId]
 
   return <section className="arena-project" aria-label={copy.name}
@@ -130,7 +130,7 @@ export function UnidentifiedFace({ cost, text }: { cost?: number; text: GameText
 export function CardFace({ entry, text, battlefield, cost, expected, hideHealth }: {
   entry: BattleCard; text: GameText; battlefield?: BattleUnit; cost?: number; expected?: { attack?: number; health?: number }; hideHealth?: boolean
 }) {
-  const card = cardsById.get(entry.cardId)!
+  const card = useContext(BattleCardViewContext)!.cards.get(entry.cardId)!
   const name = text.cards[card.id].name
   const artStyle = battlefield?.occupiesWholeBoard ? artImageStyle(card.artCrop)
     : { objectPosition: `${(card.artCrop?.x ?? .5) * 100}% ${(card.artCrop?.y ?? .5) * 100}%` }

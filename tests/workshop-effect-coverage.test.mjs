@@ -9,7 +9,7 @@ import { newRule, searchCardReferences, searchCardSelection } from '../src/data/
 import { validDraftEffects } from '../src/data/workshop/effects/effectValidation.ts'
 import { draftPreview } from '../src/data/workshop/effects/effectCopy.ts'
 import { getGameText } from '../src/locales/index.ts'
-import { createBattleSample, SAMPLE_DECKS } from '../src/samples/battle.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../src/game/battle/testBattle.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
@@ -31,7 +31,7 @@ test('등록된 모든 효과를 개별 제작하고 조건·템플릿·기본 �
     const release = registerBattleTestCard(definition)
 
     try {
-      let state = createBattleSample(SAMPLE_DECKS)
+      let state = createTestBattle(TEST_BATTLE_DECKS)
       const instanceId = state.nextInstanceId++
       const searchTarget = type === EFFECT.SEARCH_CARD ? state.nextInstanceId++ : undefined
 
@@ -96,7 +96,7 @@ test('제작 카드로 무대 뒤의 대역의 사망 유폐와 같은 시드의
   const release = registerBattleTestCard(custom)
 
   function resolve(cardId, empty) {
-    const state = createBattleSample(SAMPLE_DECKS)
+    const state = createTestBattle(TEST_BATTLE_DECKS)
     const player = state.players[0]
     const entry = { instanceId: state.nextInstanceId++, cardId }
 
@@ -128,7 +128,7 @@ test('손패 카드를 직접 선택해 선택한 사본의 비용만 줄인다'
   const release = registerBattleTestCard(draftCardDefinition(draft))
 
   try {
-    const state = createBattleSample(SAMPLE_DECKS)
+    const state = createTestBattle(TEST_BATTLE_DECKS)
     const source = { cardId: draft.id, instanceId: state.nextInstanceId++ }
     const other = () => ({ cardId: 'hanna-backstage-double', instanceId: state.nextInstanceId++ })
     const first = other()

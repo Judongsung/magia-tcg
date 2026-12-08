@@ -1,14 +1,16 @@
 import { BATTLE_ACTION } from '../../constants/battle/rules.ts'
 import { CARD_TYPES, CARD_TAG } from '../../constants/cards/definition.ts'
 import { MULLIGAN_SCORE as SCORE, MULLIGAN_ENGINE_TAGS, MULLIGAN_FINISHER_TAGS } from '../../constants/battle/ai.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { officialCardsById } from '../../data/cards/index.ts'
+import type { CardDefinition } from '../cards/definition.ts'
 import type { BattleAction, BattlePlayer } from '../battle/types.ts'
 import { strategyFor } from './strategy.ts'
 
-export function chooseMulligan(player: BattlePlayer): Extract<BattleAction, { type: typeof BATTLE_ACTION.MULLIGAN }> {
+export function chooseMulligan(player: BattlePlayer, cards: ReadonlyMap<string, CardDefinition> = officialCardsById):
+  Extract<BattleAction, { type: typeof BATTLE_ACTION.MULLIGAN }> {
   const profile = strategyFor(player.strategyId ?? player.deckId)
   const rules = profile.mulligan
-  const hand = player.hand.map(entry => cardsById.get(entry.cardId)!)
+  const hand = player.hand.map(entry => cards.get(entry.cardId)!)
   const ids = hand.map(card => card.id)
   const earlyPlay = hand.some(card => card.cost <= SCORE.EARLY_PLAY_MAX_COST)
   const hasEarlyHost = hand.some(card => card.type === CARD_TYPES.UNIT && card.cost <= SCORE.HOST_MAX_COST)

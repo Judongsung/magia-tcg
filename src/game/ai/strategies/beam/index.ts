@@ -1,6 +1,7 @@
 import { AI_SETTINGS, BEAM_SETTINGS, type EvaluationWeights } from '../../../../constants/battle/ai.ts'
 import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE } from '../../../../constants/battle/rules.ts'
 import { actionAt, actionGroupSize, actionIndex, battleActionGroups } from '../../../battle/actions.ts'
+import { battleCards } from '../../../battle/cardCatalog.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
 import { hasActiveTaunt } from '../../../battle/board/concealment.ts'
 import { opponent } from '../../../battle/players.ts'
@@ -31,7 +32,7 @@ interface Branch {
 }
 
 function selectableGroups(state: BattleState, owner: PlayerIndex) {
-  const defenders = new Set(state.players[owner].board.flatMap(unit => unit && holdsPosition(unit) ? [unit.instanceId] : []))
+  const defenders = new Set(state.players[owner].board.flatMap(unit => unit && holdsPosition(state, unit) ? [unit.instanceId] : []))
 
   return [...battleActionGroups(state, owner, action => action.type !== BATTLE_ACTION.SURRENDER &&
     (action.type !== BATTLE_ACTION.ATTACK || !defenders.has(action.attackerId)))].filter(group => actionGroupSize(group))
@@ -72,11 +73,11 @@ export function chooseBeamAction(state: BattleState, owner: PlayerIndex, weights
 function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = AI_SETTINGS,
   budget: PreviewBudget = { limit: AI_SETTINGS.MAX_PREVIEWS, used: 0 }, visit?: Visit, metrics?: BeamStudyMetrics): BattleAction | undefined {
   if (state.result) return
-  if (state.phase === BATTLE_PHASE.MULLIGAN) return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
+  if (state.phase === BATTLE_PHASE.MULLIGAN) return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner], battleCards(state))
   if (decisionOwner(state) !== owner) return
 
   const own = state.players[owner]
-  const holding = new Set(own.board.flatMap(unit => unit && holdsPosition(unit) ? [unit.instanceId] : []))
+  const holding = new Set(own.board.flatMap(unit => unit && holdsPosition(state, unit) ? [unit.instanceId] : []))
   const root = selectableGroups(state, owner)
   const endTurn = root.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
   const fallback = endTurn ?? (root[0] && actionAt(root[0], 0n))

@@ -2,10 +2,10 @@ import { opponent } from './players.ts'
 import { RESOLUTION_STEP, TURN_STEP, BATTLE_EVENT } from '../../constants/battle/events.ts'
 import { BATTLE_ACTION, BATTLE_END_REASON, BATTLE_PHASE, BATTLE_FIELD } from '../../constants/battle/rules.ts'
 import { TRIGGER } from '../../constants/cards/effects.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { battleCards } from './cardCatalog.ts'
 import { actionIndex, matchingActionGroup, powerSelections, type BattleActionGroup } from './actions.ts'
 import { resolveAttack } from './combat/combat.ts'
-import { copyPreviewState } from './copyPreviewState.ts'
+import { cloneBattleState, copyPreviewState } from './copyPreviewState.ts'
 import { automaticSelection, usesAutomaticChoices } from './resolution/autoChoice.ts'
 import { remainingChoices } from './resolution/choicePlan.ts'
 import { planCardPlay, type CardPlayPlan } from './resolution/effectPlan.ts'
@@ -25,7 +25,7 @@ export function applyBattleAction(state: BattleState, owner: PlayerIndex, action
 
   if (!group) throw new Error(`Illegal battle action '${action.type}' for player ${owner} in ${state.phase}, turn ${state.turn}`)
 
-  return resolveLegalAction(structuredClone(state), owner, action, capture, group.cardPlan)
+  return resolveLegalAction(cloneBattleState(state), owner, action, capture, group.cardPlan)
 }
 
 export function previewBattleAction(state: BattleState, owner: PlayerIndex, simulationSeed: number, action: BattleAction,
@@ -64,7 +64,7 @@ function resolveCardPlay(next: BattleState, owner: PlayerIndex, action: Extract<
   _capture?: CaptureBattleCheckpoint, cardPlan?: CardPlayPlan) {
   const player = next.players[owner]
   const entry = player.hand.find(card => card.instanceId === action.instanceId)!
-  const card = cardsById.get(entry.cardId)!
+  const card = battleCards(next).get(entry.cardId)!
   const committed = BATTLE_FIELD.CHOICES in action ? action.choices ?? {} : {}
   const automatic = usesAutomaticChoices(next, owner)
   const plan = cardPlan ?? planCardPlay(next, owner, card, entry.instanceId, automatic)

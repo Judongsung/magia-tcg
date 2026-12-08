@@ -3,7 +3,7 @@ import { designatedSlot } from '../board/positions.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { TRIGGER } from '../../../constants/cards/effects.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
 import { pendingSummonSlots } from '../board/board.ts'
@@ -103,13 +103,13 @@ const STEP_HANDLERS: StepHandlers = {
 
     if (allowed && !allowed.some(source => source.owner === owner && source.cardId === cardId)) return
 
-    const reason = cardsById.get(cardId)?.victoryReason ?? BATTLE_END_REASON.CARD_EFFECT
+    const reason = battleCards(state).get(cardId)?.victoryReason ?? BATTLE_END_REASON.CARD_EFFECT
 
     state.phase = BATTLE_PHASE.FINISHED
     state.result = { winner: owner, reason }
   },
   [RESOLUTION_STEP.REPLACE](state, step) {
-    const slots = pendingSummonSlots(state.players[step.pending.boardOwner], step.pending)
+    const slots = pendingSummonSlots(state, state.players[step.pending.boardOwner], step.pending)
 
     if (slots.length) {
       state.pendingSummon = step.pending
@@ -135,7 +135,7 @@ const STEP_HANDLERS: StepHandlers = {
       { ...step, count: step.count - 1 })
   },
   [RESOLUTION_STEP.TRIGGER](state, step, queue) {
-    const effects = step.effects ?? cardsById.get(step.source.cardId)!.effects
+    const effects = step.effects ?? battleCards(state).get(step.source.cardId)!.effects
     const plans = effectSelections(state, step.owner, step.source.instanceId, effects,
       step.effects ? undefined : step.trigger, step.context, true, step.path)
     const automatic = usesAutomaticChoices(state, step.owner)

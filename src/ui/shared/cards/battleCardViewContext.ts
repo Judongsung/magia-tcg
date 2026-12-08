@@ -4,6 +4,7 @@ import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { PlayerIndex } from '../../../game/battle/types.ts'
 
 interface BattleCardPresentation {
+  cards: ReadonlyMap<string, CardDefinition>
   viewCard: (card: CardDefinition, owner: PlayerIndex) => ReturnType<typeof battleCardView>
   hiddenHealthOwner?: PlayerIndex
 }

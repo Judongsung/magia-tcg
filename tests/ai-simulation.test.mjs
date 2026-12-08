@@ -4,6 +4,7 @@ import { simulateMatch, replayMatch } from '../scripts/ai-simulation/match.ts'
 import { pairedResults, parseVariants, validationSeeds } from '../scripts/ai-simulation/compare.ts'
 import { NONZERO_SEED } from '../src/game/battle/random.ts'
 import { decks } from '../src/data/decks/index.ts'
+import { officialCardsById } from '../src/data/cards/index.ts'
 import { createBattle } from '../src/game/battle/setup.ts'
 import { pairedGames } from '../scripts/ai-simulation/fixtures.ts'
 import { simulateSeries } from '../scripts/ai-simulation/series.ts'
@@ -30,6 +31,28 @@ test('병렬 대전은 중지 시 배정된 경기만 순서대로 마치고 단
   }
 
   assert.ok(completed > 0 && completed < 6)
+})
+
+test('제작 카드가 포함된 병렬 대전은 같은 카탈로그를 전달해 재생할 수 있다', async () => {
+  const base = decks.find(deck => deck.id === 'deck-empire')
+  const [first, ...rest] = base.cards
+  const card = { ...officialCardsById.get(first.cardId), id: 'test-simulation-card' }
+  const target = { ...base, difficulty: 'easy', cards: [{ ...first, cardId: card.id }, ...rest] }
+  const enemy = { ...decks.find(deck => deck.id === 'deck-tower'), difficulty: 'easy' }
+  const schedule = { target: target.id, opponents: [enemy.id], seeds: [44], first: 'target' }
+  let completed = 0
+
+  for await (const { match, actions, targetSlot } of simulateSeries(target, [enemy], schedule, { catalog: { cards: [card] } })) {
+    const ordered = targetSlot === 0 ? [target, enemy] : [enemy, target]
+
+    assert.equal(match.error, undefined)
+    assert.ok(match.result)
+    assert.equal(Object.hasOwn(match, 'customCards'), false)
+    assert.deepEqual(replayMatch(ordered, match, actions, true, undefined, [card]), match.result)
+    completed++
+  }
+
+  assert.equal(completed, 1)
 })
 
 test('비교 대전은 같은 시드와 상대마다 대상 좌석과 선후공을 독립적으로 교차한다', () => {

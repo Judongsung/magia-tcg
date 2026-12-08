@@ -168,7 +168,7 @@ test('철산은 광역 피해를 칸 수만큼 곱해서 받고 개별 공격은
   const enemy = state.players[1]
 
   assert.equal(enemy.board.find(Boolean).health, boss.health - 23)
-  assert.equal(emptySlots(enemy).length, 0)
+  assert.equal(emptySlots(state, enemy).length, 0)
 })
 
 test('철산 프로젝트는 시간 동결과 같은 누적 피해 20·50·100에서 한 번씩 강화한다', () => {
@@ -347,8 +347,8 @@ test('시간 동결의 전장 할인은 미리암과 무대 뒤의 대역의 비
   assert.equal(cost(), 8)
   assert.equal(effectiveCardCost(spell, TIME_FREEZE, state, 1), 151)
 
-  placeUnit(state, 0, emptySlots(player)[0], miriam)
-  placeUnit(state, 0, emptySlots(player)[0], double)
+  placeUnit(state, 0, emptySlots(state, player)[0], miriam)
+  placeUnit(state, 0, emptySlots(state, player)[0], double)
   assert.equal(cost(), 7)
   assert.equal(cast(), undefined)
   moveCard(state, 0, double.instanceId, { to: 'exile' })

@@ -1,7 +1,7 @@
 import { applyStatBuff } from '../board/auras.ts'
 import { EFFECT_TARGET, cardBuffZone } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import type { StatBonus } from '../../cards/definition.ts'
 import type { BattleCard } from '../types.ts'
 import { statBuffGain } from '../values.ts'
@@ -29,7 +29,7 @@ export const buff: EffectHandler = {
       const gain = statBuffGain(state, owner, attack, health)
 
       for (const card of state.players[owner][zone]) {
-        if (!ids.includes(card.instanceId) || cardsById.get(card.cardId)?.type !== CARD_TYPES.UNIT) continue
+        if (!ids.includes(card.instanceId) || battleCards(state).get(card.cardId)?.type !== CARD_TYPES.UNIT) continue
         if (effect.target === EFFECT_TARGET.SELF_CARD && card.cardId !== source.cardId) continue
 
         addCardStatBonus(card, gain)

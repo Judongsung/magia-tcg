@@ -147,6 +147,8 @@ test('도발·은신, 치명상을 입은 방어자의 반격과 공격자 흡�
 
 test('도발 무시는 해당 하수인의 공격에만 적용되며 은신·연결·속공 판정과 함께 동작한다', t => {
   const card = { ...officialCardsById.get('emp-recruit'), id: 'test-ignores-taunt', ignoresTaunt: true }
+
+  t.after(registerBattleTestCard(card))
   const state = start()
   const attacker = { ...unit(100, 3, 4, []), cardId: card.id }
   const ally = unit(101, 3, 4, [])
@@ -154,7 +156,6 @@ test('도발 무시는 해당 하수인의 공격에만 적용되며 은신·연
   const ordinary = unit(103, 1, 4, [])
   const hidden = unit(104, 1, 4, [COMBAT_TAGS.STEALTH])
 
-  t.after(registerBattleTestCard(card))
   state.players[0].board.splice(0, 2, attacker, ally)
   state.players[1].board.splice(0, 3, taunt, ordinary, hidden)
 
@@ -179,14 +180,15 @@ test('은신 무시는 해당 하수인의 공격 대상에만 적용되고 도�
   const recruit = officialCardsById.get('emp-recruit')
   const card = { ...recruit, id: 'test-ignores-stealth', ignoresStealth: true }
   const both = { ...card, id: 'test-ignores-stealth-and-taunt', ignoresTaunt: true }
+
+  t.after(registerBattleTestCard(card))
+  t.after(registerBattleTestCard(both))
   const state = start()
   const attacker = { ...unit(100, 3, 4, []), cardId: card.id }
   const ally = unit(101, 3, 4, [])
   const hidden = unit(102, 1, 4, [COMBAT_TAGS.STEALTH])
   const ordinary = unit(103, 1, 4, [])
 
-  t.after(registerBattleTestCard(card))
-  t.after(registerBattleTestCard(both))
   state.players[0].board.splice(0, 2, attacker, ally)
   state.players[1].board.splice(0, 2, hidden, ordinary)
 

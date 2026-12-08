@@ -12,7 +12,7 @@ import { validDraftEffects } from '../src/data/workshop/effects/effectValidation
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { getEffectHandler } from '../src/game/battle/effects/registry.ts'
 import { getGameText } from '../src/locales/index.ts'
-import { createBattleSample, SAMPLE_DECKS } from '../src/samples/battle.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../src/game/battle/testBattle.ts'
 import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
 import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
 import { statLabel } from '../src/locales/battleText.ts'
@@ -37,7 +37,7 @@ test('내 주문 사용 시 전장에 있던 아군 하수인마다 무작위 �
   try {
     assert.ok(validDraftEffects(draft.abilities, draft.type))
     assert.match(draftPreview(draft, getGameText()).copy.text, /주문을 사용할 때마다.*무작위 적.*2/)
-    const initial = createBattleSample(SAMPLE_DECKS)
+    const initial = createTestBattle(TEST_BATTLE_DECKS)
 
     for (const player of initial.players) player.board.fill(null)
     initial.players[1].health = initial.players[1].maxHealth
@@ -87,7 +87,7 @@ test('지속 능력을 여러 개 조합하면 진영별 비용이 바뀌고 설
 
   try {
     assert.equal(draftPreview(draft, getGameText()).copy.text, '상대 +2 드로우 1 아군 -1')
-    const state = createBattleSample(SAMPLE_DECKS)
+    const state = createTestBattle(TEST_BATTLE_DECKS)
     const spell = cardsById.get('association-field-order')
     const entry = { cardId: spell.id, instanceId: 0 }
     const source = { cardId: draft.id, instanceId: state.nextInstanceId++ }
@@ -116,7 +116,7 @@ test('현장 진압 명령의 두 조건은 같은 대상에게 2 또는 4 피�
     assert.ok(validDraftEffects(draft.abilities, draft.type))
     assert.match(draftPreview(draft, text).copy.text, /적 하수인 파괴 수.*1 미만/)
     for (const [kills, damage] of [[0, 2], [1, 4], [3, 4]]) {
-      const state = createBattleSample(SAMPLE_DECKS)
+      const state = createTestBattle(TEST_BATTLE_DECKS)
       const target = state.players[1].board.find(Boolean)
       const entry = { cardId: draft.id, instanceId: state.nextInstanceId++ }
 
@@ -143,7 +143,7 @@ test('제작한 미리암은 연구 메모를 생성하고 전장에 있는 동�
 
   try {
     assert.deepEqual(definition.costModifiers, original.costModifiers)
-    const state = createBattleSample(SAMPLE_DECKS)
+    const state = createTestBattle(TEST_BATTLE_DECKS)
     const entry = { instanceId: state.nextInstanceId++, cardId: draft.id }
     const spell = cardsById.get('association-field-order')
     const cost = (board, side) => effectiveCardCost({ cardId: spell.id, instanceId: 0 }, spell, board, side)
@@ -198,7 +198,7 @@ test('제작 효과의 순서가 설명과 실제 전투 결과에 함께 반영
 
     try {
       assert.equal(preview.copy.text, '기존 {설명} ' + description)
-      const state = createBattleSample(SAMPLE_DECKS)
+      const state = createTestBattle(TEST_BATTLE_DECKS)
       const entry = { cardId: card.id, instanceId: state.nextInstanceId++ }
       const enemy = state.players[1]
 
@@ -230,15 +230,20 @@ test('편집 가능한 효과는 엔진에 등록되며 대상 공유와 조건�
   const unregister = registerBattleTestCard(card)
 
   try {
-    const state = createBattleSample(SAMPLE_DECKS)
+    const state = createTestBattle(TEST_BATTLE_DECKS)
     const entry = { cardId: card.id, instanceId: state.nextInstanceId++ }
 
     state.players[0].hand.push(entry)
     const actions = legalBattleActions(state, 0).filter(action => action.instanceId === entry.instanceId)
     assert.ok(actions.length)
     for (const action of actions) assert.deepEqual(Object.keys(action.choices), [first.targetKey])
-    card.conditions = [{ ...newCondition(), min: 99 }]
-    assert.equal(legalBattleActions(state, 0).some(action => action.instanceId === entry.instanceId), false)
+    const restricted = { ...card, conditions: [{ ...newCondition(), min: 99 }] }
+    const other = createTestBattle(TEST_BATTLE_DECKS, [restricted])
+    const restrictedEntry = { cardId: card.id, instanceId: other.nextInstanceId++ }
+
+    other.players[0].hand.push(restrictedEntry)
+    assert.equal(legalBattleActions(other, 0).some(action => action.instanceId === restrictedEntry.instanceId), false)
+    assert.ok(legalBattleActions(state, 0).some(action => action.instanceId === entry.instanceId))
   } finally {
     unregister()
   }

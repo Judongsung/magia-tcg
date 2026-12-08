@@ -21,7 +21,7 @@ const SLOT_EFFECTS: Partial<Record<number, SlotEffect>> = {
     const placed: number[] = []
 
     for (let i = 0; i < MECHANICS.STAR_SUMMONS; i++) {
-      const slots = emptySlots(player)
+      const slots = emptySlots(state, player)
       const candidates = player.deck.filter(card => slots.includes(designatedSlot(state, owner, card.cardId) ?? -1))
 
       if (!candidates.length) break

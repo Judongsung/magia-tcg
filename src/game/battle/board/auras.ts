@@ -1,4 +1,4 @@
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { statBuffGain } from '../values.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 import { calculateBoardAuras } from './calculateBoardAuras.ts'
@@ -37,7 +37,7 @@ export function refreshAuras(state: BattleState) {
     const totalAttack = attacks.get(unit)!
 
     if (bonus.tags.size || unit.auraTags?.length) {
-      const native = unit.intrinsicTags ?? cardsById.get(unit.cardId)!.tags
+      const native = unit.intrinsicTags ?? battleCards(state).get(unit.cardId)!.tags
 
       unit.tags = unit.tags.filter(tag => !unit.auraTags?.includes(tag) || native.includes(tag) || unit.permanentTags?.includes(tag))
       unit.auraTags = [...bonus.tags]

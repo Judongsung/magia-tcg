@@ -5,6 +5,7 @@ import { soundForEvent } from '../../../audio/battleSounds.ts'
 import { SoundEffects } from '../../../audio/soundEffects.ts'
 import type { SoundCue } from '../../../audio/soundCues.ts'
 import type { BattleState } from '../../../game/battle/types.ts'
+import { battleCards } from '../../../game/battle/cardCatalog.ts'
 import type { BattleResolution } from './battleResolution.ts'
 import { BATTLE_MOTION_MS } from '../../../constants/battle/input.ts'
 import { OPPONENT_PLAY_HOLD_MS } from '../../../constants/battle/presentation.ts'
@@ -120,7 +121,8 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
       const previous = snapshots[index - 1] ?? state
       const events = snapshot.history.slice(previous.history.length)
       const plays: PresentationFrame['plays'] = []
-      const cues = events.map(soundForEvent).filter(cue => cue !== undefined)
+      const cards = battleCards(snapshot)
+      const cues = events.map(event => soundForEvent(event, cards)).filter(cue => cue !== undefined)
 
       for (const entry of events) {
         if (entry.owner !== 1) continue

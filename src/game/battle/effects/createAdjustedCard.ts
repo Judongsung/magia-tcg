@@ -1,4 +1,4 @@
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { CREATED_CARD_SOURCE } from '../../../constants/cards/effects.ts'
 import { applyCardCostAdjustment } from '../cardCost.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../types.ts'
@@ -22,7 +22,7 @@ export const createAdjustedCard: EffectHandler = {
     const copySource = effect.cardSource === CREATED_CARD_SOURCE.SELF
     const cardId = copySource ? source.cardId : effect.cardId
 
-    if (!cardId || !cardsById.has(cardId)) throw new Error(`Unknown card for adjusted creation: '${cardId}'`)
+    if (!cardId || !battleCards(state).has(cardId)) throw new Error(`Unknown card for adjusted creation: '${cardId}'`)
 
     addAdjustedCards(state, owner, effect, cardId, copySource ? source.costAdjustment : undefined)
   },

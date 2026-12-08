@@ -1,6 +1,6 @@
 import { CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { emptySlots, unitPlacementSlots, usesWholeBoard } from '../board/board.ts'
 import { matchesCard } from '../resolution/conditions.ts'
@@ -12,7 +12,7 @@ import { statBuffGain } from '../values.ts'
 import { addCardStatBonus } from './buff.ts'
 import type { EffectHandler } from './types.ts'
 
-function* candidates(player: BattlePlayer, effect: CardEffect) {
+function* candidates(state: BattleState, player: BattlePlayer, effect: CardEffect) {
   for (const zone of effect.fromZones ?? []) {
     if (!pileName(zone)) throw new Error(`Unknown search zone '${zone}'`)
 
@@ -20,9 +20,9 @@ function* candidates(player: BattlePlayer, effect: CardEffect) {
       if (effect.cardId && entry.cardId !== effect.cardId) return false
       if (effect.cardIds && !effect.cardIds.includes(entry.cardId)) return false
 
-      const card = cardsById.get(entry.cardId)!
+      const card = battleCards(state).get(entry.cardId)!
 
-      if (effect.to === CARD_ZONE.BOARD && usesWholeBoard(card) && !unitPlacementSlots(player, card).length) return false
+      if (effect.to === CARD_ZONE.BOARD && usesWholeBoard(card) && !unitPlacementSlots(state, player, card).length) return false
 
       return matchesCard(card, effect.filter)
     })
@@ -31,16 +31,16 @@ function* candidates(player: BattlePlayer, effect: CardEffect) {
   }
 }
 
-function* searchGroups(player: BattlePlayer, effect: CardEffect) {
+function* searchGroups(state: BattleState, player: BattlePlayer, effect: CardEffect) {
   if (!effect.combineSearchZones) {
-    yield* candidates(player, effect)
+    yield* candidates(state, player, effect)
 
     return
   }
 
   const fromZones = [...new Set(effect.fromZones)].filter(zone =>
     zone !== effect.to && (zone !== CARD_ZONE.EXILE || effect.allowExileRecovery))
-  const pool = [...candidates(player, { ...effect, fromZones })].flat()
+  const pool = [...candidates(state, player, { ...effect, fromZones })].flat()
 
   if (pool.length) yield pool
 }
@@ -48,9 +48,9 @@ function* searchGroups(player: BattlePlayer, effect: CardEffect) {
 function moveFoundCard(state: BattleState, owner: PlayerIndex, effect: CardEffect, excluded?: number[]) {
   const player = state.players[owner]
 
-  if (excluded?.length && !effect.replaceIfBoardFull && !emptySlots(player).length) return
+  if (excluded?.length && !effect.replaceIfBoardFull && !emptySlots(state, player).length) return
 
-  for (const group of searchGroups(player, effect)) {
+  for (const group of searchGroups(state, player, effect)) {
     const found = excluded ? group.filter(entry => !excluded.includes(entry.instanceId)) : group
 
     if (!found.length) continue
@@ -66,14 +66,14 @@ export const searchCard: EffectHandler = {
     if (effect.optionalTarget) return true
 
     const player = state.players[owner]
-    const found = !searchGroups(player, effect).next().done
+    const found = !searchGroups(state, player, effect).next().done
 
     if (!found) return Boolean(effect.fallbackDraw)
 
-    return effect.to !== CARD_ZONE.BOARD || Boolean(emptySlots(player).length || effect.replaceIfBoardFull)
+    return effect.to !== CARD_ZONE.BOARD || Boolean(emptySlots(state, player).length || effect.replaceIfBoardFull)
   },
   apply({ state, owner, effect, path, context }) {
-    if (effect.optionalTarget && effect.to === CARD_ZONE.BOARD && !effect.replaceIfBoardFull && !emptySlots(state.players[owner]).length) return
+    if (effect.optionalTarget && effect.to === CARD_ZONE.BOARD && !effect.replaceIfBoardFull && !emptySlots(state, state.players[owner]).length) return
 
     const amount = effect.amount ?? 1
     const searchedCardIds = context?.searchedCardIds
@@ -87,7 +87,7 @@ export const searchCard: EffectHandler = {
         return
       }
       if (effect.to !== CARD_ZONE.BOARD) {
-        if (effect.to === CARD_ZONE.HAND && effect.handStatBonus && cardsById.get(entry.cardId)?.type === CARD_TYPES.UNIT) {
+        if (effect.to === CARD_ZONE.HAND && effect.handStatBonus && battleCards(state).get(entry.cardId)?.type === CARD_TYPES.UNIT) {
           const { attack, health } = effect.handStatBonus
 
           addCardStatBonus(entry, statBuffGain(state, owner, attack, health))

@@ -1,6 +1,6 @@
 import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { battleCards } from './cardCatalog.ts'
 import { findHero } from '../../data/heroes/index.ts'
 import { heroPowerInstanceId } from './players.ts'
 import { emptySlots, unitPlacementSlots } from './board/board.ts'
@@ -69,10 +69,10 @@ export function* battleActionGroups(state: BattleState, owner: PlayerIndex, incl
   if (owner !== state.active) return
 
   const automatic = usesAutomaticChoices(state, owner)
-  const slots = emptySlots(player)
+  const slots = emptySlots(state, player)
 
   for (const entry of player.hand) {
-    const card = cardsById.get(entry.cardId)!
+    const card = battleCards(state).get(entry.cardId)!
     const instanceId = entry.instanceId
 
     if (card.id === MANA_TOKEN_ID) {
@@ -81,7 +81,7 @@ export function* battleActionGroups(state: BattleState, owner: PlayerIndex, incl
     }
 
     const actions: BattleAction[] = card.type === CARD_TYPES.UNIT
-      ? unitPlacementSlots(player, card, slots).map(slot => ({ type: BATTLE_ACTION.SUMMON, instanceId, slot }))
+      ? unitPlacementSlots(state, player, card, slots).map(slot => ({ type: BATTLE_ACTION.SUMMON, instanceId, slot }))
       : [{ type: PLAY_ACTION[card.type], instanceId }]
     const possible = actions.filter(include)
 

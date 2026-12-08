@@ -4,7 +4,7 @@ import { AI_SETTINGS, BEAM_SETTINGS, EVALUATION_WEIGHTS, SEARCH_POLICY, type Eva
 import { isValidSeed, NONZERO_SEED } from '../../src/game/battle/random.ts'
 import { decks as presets } from '../../src/data/decks/index.ts'
 import { createRunDirectory, readRun, saveMatch, startLog } from './logs.ts'
-import { registerSimulationCatalog } from './catalog.ts'
+import { registerSimulationHero } from './catalog.ts'
 import { simulateMatch } from './match.ts'
 import { FIRST } from './seating.ts'
 import { SUITE_DECKS, pairedGames } from './fixtures.ts'
@@ -111,12 +111,12 @@ export function compareSearch(source: string) {
 
 function compareStoredRun(source: string, reference: Variant, candidates: Variant[]) {
   const log = readRun(source)
-  const removeCatalog = registerSimulationCatalog(log.catalog)
+  const removeHero = registerSimulationHero(log.catalog)
 
   try {
     compareVariants(log, reference, candidates, source)
   } finally {
-    removeCatalog?.()
+    removeHero?.()
   }
 }
 
@@ -192,7 +192,7 @@ function compareVariants({ decks, schedule, commit, catalog }: Benchmark, refere
 
     for (const { owner, pair, seed, startingPlayer } of pairedGames(target, opponents, seeds)) {
       const { match, actions } = simulateMatch(pair, {
-        matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], seed, startingPlayer,
+        matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], seed, startingPlayer, customCards: catalog?.cards,
         trial: { phase, variant: variant.name, owner, weights: variant.weights, opponentSearch,
           ...(variant.search && { search: variant.search, previewLimit: AI_SETTINGS.MAX_PREVIEWS }) },
       }, undefined, variant.search ? sample : undefined)

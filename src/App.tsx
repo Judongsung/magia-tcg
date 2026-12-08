@@ -8,12 +8,10 @@ import { TITLE_MENU } from './constants/title.ts'
 import { loadAdventureSave, writeAdventureSave, type AdventureCheckpoint } from './data/adventure/save.ts'
 import { loadLanguage, saveLanguage } from './data/settings/language.ts'
 import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
-import { registerBattleCards } from './data/cards/index.ts'
 import type { IncludedWorkshopCards } from './data/workshop/includedCards.ts'
 import type { BattleDecks } from './game/decks/definition.ts'
 import type { prepareChallenge } from './game/challenges/battle.ts'
 import { getGameText } from './locales/index.ts'
-import type { GameText } from './locales/types.ts'
 import { TitleScreen } from './ui/title/TitleScreen.tsx'
 import type { BattleSetupView } from './ui/title/types.ts'
 
@@ -34,8 +32,8 @@ const SAMPLE_QUERY_KEY = 'sample'
 const WORKSHOP_MENU = 'menu'
 
 type BattleSession =
-  | { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks; text: GameText; unregisterCards: () => void }
-  | { mode: typeof CHALLENGE_MODE; challenge: ReturnType<typeof prepareChallenge>; text: GameText; unregisterCards: () => void }
+  | { mode: typeof SESSION_MODE.MATCH; decks: BattleDecks; library: IncludedWorkshopCards }
+  | { mode: typeof CHALLENGE_MODE; challenge: ReturnType<typeof prepareChallenge>; library: IncludedWorkshopCards }
   | { mode: typeof SESSION_MODE.SAMPLE; scene: SampleScene }
 
 document.documentElement.lang = initialLanguage
@@ -85,10 +83,8 @@ export default function App() {
   }
 
   function startFreeBattle(decks: BattleDecks, cards: IncludedWorkshopCards) {
-    const unregisterCards = registerBattleCards(cards.customCards)
-
     setBattleSetup({ mode: TITLE_MENU.FREE_BATTLE, selection: { player: decks[PLAYER_INDEX.PLAYER].id, opponent: decks[PLAYER_INDEX.OPPONENT].id } })
-    setBattle({ mode: SESSION_MODE.MATCH, decks, text: cards.text, unregisterCards })
+    setBattle({ mode: SESSION_MODE.MATCH, decks, library: cards })
   }
 
   function leaveBoard() {
@@ -99,16 +95,14 @@ export default function App() {
       window.history.replaceState(null, '', url)
     }
 
-    if (battle && battle.mode !== SESSION_MODE.SAMPLE) battle.unregisterCards()
     setBattle(null)
   }
 
   function startChallenge(challenge: ReturnType<typeof prepareChallenge>, cards: IncludedWorkshopCards) {
-    const unregisterCards = registerBattleCards(cards.customCards)
     const { decks } = challenge
 
     setBattleSetup({ mode: TITLE_MENU.CHALLENGE, selection: { player: decks[PLAYER_INDEX.PLAYER].id, opponent: decks[PLAYER_INDEX.OPPONENT].id } })
-    setBattle({ mode: CHALLENGE_MODE, challenge, text: cards.text, unregisterCards })
+    setBattle({ mode: CHALLENGE_MODE, challenge, library: cards })
   }
 
   function leaveWorkshop(next: typeof WORKSHOP_MENU | null) {
@@ -142,7 +136,8 @@ export default function App() {
 
   if (battle?.mode === SESSION_MODE.MATCH) {
     return <Suspense fallback={<p role="status">{text.title.freeBattle}</p>}>
-      <BattleScreen decks={battle.decks} text={battle.text} onBack={leaveBoard} historyContext={{ mode: DECK_MODE.STANDARD }} />
+      <BattleScreen decks={battle.decks} customCards={battle.library.customCards} text={battle.library.text}
+        onBack={leaveBoard} historyContext={{ mode: DECK_MODE.STANDARD }} />
     </Suspense>
   }
 
@@ -151,7 +146,8 @@ export default function App() {
     const challengeId = decks[PLAYER_INDEX.OPPONENT].id
 
     return <Suspense fallback={<p role="status">{text.title.challenge}</p>}>
-      <BattleScreen decks={decks} createInitial={createInitial} hiddenHealthOwner={hiddenHealthOwner} text={battle.text}
+      <BattleScreen decks={decks} createInitial={() => createInitial({ customCards: battle.library.customCards })}
+        hiddenHealthOwner={hiddenHealthOwner} text={battle.library.text}
         heading={text.title.challenge} subtitle={text.decks[challengeId].name} onBack={leaveBoard}
         historyContext={{ mode: CHALLENGE_MODE, challengeId }} />
     </Suspense>

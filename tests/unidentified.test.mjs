@@ -141,12 +141,10 @@ test('지정·광역·무작위 주문 피해로 생존하면 계속 가리고, 
   }
 })
 
-test('공격을 확정하면 양쪽 정체를 먼저 공개하고 반응으로 공격자가 죽으면 전투 피해를 생략한다', t => {
+test('공격을 확정하면 양쪽 정체를 먼저 공개하고 반응으로 공격자가 죽으면 전투 피해를 생략한다', () => {
   const trap = makeUnit({ type: 'damage', target: 'eventSourceUnit', amount: 5 })
   const other = makeUnit()
-  const state = scenario('emp-recruit')
-
-  t.after(registerBattleCards([trap, other]))
+  const state = scenario('emp-recruit', undefined, [trap, other])
   const attacker = place(state, 0, other)
   const defender = place(state, 1, trap)
 
@@ -166,11 +164,9 @@ test('공격을 확정하면 양쪽 정체를 먼저 공개하고 반응으로 �
   assert.equal(next.players[1].board[0].concealedCost, undefined)
 })
 
-test('비공개 하수인이 영웅을 공격해도 공개되고, AI 모의 전장에는 상대의 실제 판정이 남지 않는다', t => {
+test('비공개 하수인이 영웅을 공격해도 공개되고, AI 모의 전장에는 상대의 실제 판정이 남지 않는다', () => {
   const unit = makeUnit()
-  const state = scenario('emp-recruit')
-
-  t.after(registerBattleCards([unit]))
+  const state = scenario('emp-recruit', undefined, [unit])
   const attacker = place(state, 0, unit)
 
   attacker.summonedTurn = 0
@@ -188,11 +184,9 @@ test('비공개 하수인이 영웅을 공격해도 공개되고, AI 모의 전�
   assert.equal(next.players[1].health, state.players[1].health - unit.attack)
 })
 
-test('공격 대상이 된 조종자의 선택이 끝날 때까지 피해를 보류하고 대상 이탈 후 공격을 소모한다', t => {
+test('공격 대상이 된 조종자의 선택이 끝날 때까지 피해를 보류하고 대상 이탈 후 공격을 소모한다', () => {
   const trap = makeUnit({ type: 'moveCard', target: 'chosenFriendlyUnit', targetKey: 'return', to: 'hand' })
-  const state = scenario('emp-recruit')
-
-  t.after(registerBattleCards([trap]))
+  const state = scenario('emp-recruit', undefined, [trap])
   state.deferOpponentChoices = true
 
   const defender = place(state, 1, trap)

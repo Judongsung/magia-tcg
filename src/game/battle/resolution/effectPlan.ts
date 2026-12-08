@@ -3,7 +3,7 @@ import { designatedSlot } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, CARD_ZONE, EQUIPMENT_HOST_KEY, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import type { CardDefinition, CardEffect, CardEffectOption } from '../../cards/definition.ts'
 import { conditionsMet } from './conditions.ts'
 import type { PreparedPlayEffect } from './unitPlay.ts'
@@ -82,19 +82,19 @@ function boardMoveTargets(query: Pick<PlanQuery, 'state' | 'owner' | 'sourceId'>
   const { state, owner, sourceId } = query
   const player = state.players[owner]
   const reserved = reserveSlot && !boardUnit(state, sourceId) ? 1 : 0
-  const capacity = summonCapacity(player)
+  const capacity = summonCapacity(state, player)
 
   if (capacity <= reserved) return []
 
   return values.filter(id => {
     const entry = [...player.graveyard, ...player.exile].find(card => card.instanceId === id)
-    const card = entry && cardsById.get(entry.cardId)
+    const card = entry && battleCards(state).get(entry.cardId)
 
     if (card?.type !== CARD_TYPES.UNIT || !conditionsMet(state, owner, card.admissionConditions)) return false
     if (reserved && usesWholeBoard(card)) return false
 
     const fixed = designatedSlot(state, owner, card.id)
-    const slots = unitPlacementSlots(player, card)
+    const slots = unitPlacementSlots(state, player, card)
 
     return fixed === undefined ? slots.length > 0 : slots.includes(fixed)
   })
@@ -124,12 +124,12 @@ export function hasReadyConditionalPlayEffect(state: BattleState, owner: PlayerI
     if (handler?.canPlay && !handler.canPlay(state, owner, { ...effect, optionalTarget: false })) return false
     if (effect.type === EFFECT.SUMMON || effect.type === EFFECT.SEARCH_CARD && effect.to === CARD_ZONE.BOARD) {
       const boardOwner = effect.type === EFFECT.SUMMON ? effectOwner(owner, effect.side) : owner
-      const capacity = summonCapacity(state.players[boardOwner])
+      const capacity = summonCapacity(state, state.players[boardOwner])
       const consumesSlot = unitPlay && boardOwner === owner
 
       if (!effect.replaceIfBoardFull && capacity <= Number(consumesSlot)) return false
       if (consumesSlot && (usesWholeBoard(card) ||
-        effect.type === EFFECT.SUMMON && usesWholeBoard(cardsById.get(effect.cardId!)!))) return false
+        effect.type === EFFECT.SUMMON && usesWholeBoard(battleCards(state).get(effect.cardId!)!))) return false
     }
 
     const validTargets = (selector: string) => {

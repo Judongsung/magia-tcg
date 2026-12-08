@@ -2,6 +2,7 @@ import { STATUS } from '../constants/battle/mechanics.ts'
 import { BATTLE_VALUE } from '../constants/battle/values.ts'
 import { EFFECT } from '../constants/cards/effects.ts'
 import { effectOwner } from '../game/battle/players.ts'
+import { battleCards } from '../game/battle/cardCatalog.ts'
 import { valueSources } from '../game/battle/hooks.ts'
 import { buffAmount, effectDamage, statusStacks, valueAdjustment } from '../game/battle/values.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../game/battle/types.ts'
@@ -101,7 +102,7 @@ export function battleCardView(state: BattleState, owner: PlayerIndex, card: Car
 
   const display = { ...card, ...expectedUnitStats(state, owner, card), effects: card.effects.map(effect => displayEffect(state, owner, effect)) }
   const formatters = battleFormatters(state, owner)
-  const copy = template ? resolveAbilityText(template, display, text, card.id, formatters) : base
+  const copy = template ? resolveAbilityText(template, display, { ...text, cardDefinitions: battleCards(state) }, card.id, formatters) : base
 
   return { card: display, copy: describeVariableDamage(copy, card.effects, state, owner, text) }
 }
@@ -117,8 +118,9 @@ export function battlePowerText(state: BattleState, owner: PlayerIndex, hero: He
   if (power.passive) power.passive = { ...power.passive, effects: power.passive.effects.map(child) }
 
   const formatters = battleFormatters(state, owner)
-  const active = resolveAbilityText(template, power, text, hero.id, formatters)
-  const passive = template.passiveText && renderRuleText(template.passiveText, power, text, hero.id, undefined, formatters)
+  const lookup = { ...text, cardDefinitions: battleCards(state) }
+  const active = resolveAbilityText(template, power, lookup, hero.id, formatters)
+  const passive = template.passiveText && renderRuleText(template.passiveText, power, lookup, hero.id, undefined, formatters)
 
   const copy = passive ? appendPassiveAbilities(active, [passive.textParts ?? [passive.text]], text.keywords) : active
 

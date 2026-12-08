@@ -8,17 +8,18 @@ import { BATTLE_PHASE, BATTLE_RULES, MANA_TOKEN_ID, PLAYER_INDEX, PLAYER_INDICES
 import { runEffects } from './resolution/runEffects.ts'
 import { beginTurn } from './turn/turnEffects.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { battleCards, registeredTestCards } from './cardCatalog.ts'
 import { findHero } from '../../data/heroes/index.ts'
 import { battleHeroHealth, type BattleDeck, type BattleDecks } from '../decks/definition.ts'
 import { isBattleDeckReady } from '../decks/rules.ts'
 import { NONZERO_SEED, shuffle, randomSeed, isValidSeed } from './random.ts'
 import type { BattlePlayer, BattleState, PlayerIndex } from './types.ts'
+import type { CardDefinition } from '../cards/definition.ts'
 
-function createPlayer(deck: BattleDeck, allowOpponentDeck: boolean): BattlePlayer {
+function createPlayer(deck: BattleDeck, allowOpponentDeck: boolean, cards: ReadonlyMap<string, CardDefinition>): BattlePlayer {
   const hero = findHero(deck.heroId)
 
-  if (!hero || hero.faction !== deck.faction || !isBattleDeckReady(deck, cardsById, allowOpponentDeck)) {
+  if (!hero || hero.faction !== deck.faction || !isBattleDeckReady(deck, cards, allowOpponentDeck)) {
     throw new Error(`Invalid battle deck: ${deck.id}`)
   }
 
@@ -56,14 +57,15 @@ export interface BattleOptions {
   seed?: number
   startingPlayer?: PlayerIndex
   deferOpponentChoices?: boolean
+  customCards?: readonly CardDefinition[]
 }
 
 export function createBattle(decks: BattleDecks, options: BattleOptions = {}) {
   return initializeBattle(decks, options, false)
 }
 
-export function createSimulationBattle(decks: BattleDecks, seed: number, startingPlayer: PlayerIndex) {
-  return initializeBattle(decks, { seed, startingPlayer, deferOpponentChoices: true }, true)
+export function createSimulationBattle(decks: BattleDecks, seed: number, startingPlayer: PlayerIndex, customCards?: readonly CardDefinition[]) {
+  return initializeBattle(decks, { seed, startingPlayer, customCards, deferOpponentChoices: true }, true)
 }
 
 function initializeBattle(decks: BattleDecks, options: BattleOptions, allowNpcMatch: boolean): BattleState {
@@ -79,6 +81,9 @@ function initializeBattle(decks: BattleDecks, options: BattleOptions, allowNpcMa
     throw new RangeError('Invalid starting player')
   }
 
+  const definitions = options.customCards ?? registeredTestCards()
+  const customCards = definitions.length ? structuredClone(definitions) : undefined
+  const cards = battleCards({ customCards })
   const state: BattleState = {
     hooks: {},
     deferOpponentChoices: options.deferOpponentChoices ?? false,
@@ -94,8 +99,9 @@ function initializeBattle(decks: BattleDecks, options: BattleOptions, allowNpcMa
     pendingChoice: null,
     events: [],
     actionSteps: [],
-    players: [createPlayer(decks[0], allowNpcMatch), createPlayer(decks[1], true)],
+    players: [createPlayer(decks[0], allowNpcMatch, cards), createPlayer(decks[1], true, cards)],
     result: null,
+    ...(customCards && { customCards }),
   }
 
   decks.forEach((definition, index) => {
@@ -112,7 +118,7 @@ function initializeBattle(decks: BattleDecks, options: BattleOptions, allowNpcMa
 
     const baseHandSize = index === startingPlayer ? BATTLE_RULES.FIRST_HAND : BATTLE_RULES.SECOND_HAND
     const handSize = DECK_FIELD.MODE in definition ? baseHandSize + (definition.openingHandBonus ?? 0) : definition.openingHandSize ?? baseHandSize
-    const projectIndex = player.deck.findLastIndex(entry => cardsById.get(entry.cardId)!.type === CARD_TYPES.PROJECT)
+    const projectIndex = player.deck.findLastIndex(entry => cards.get(entry.cardId)!.type === CARD_TYPES.PROJECT)
 
     if (handSize > 0 && projectIndex >= 0) {
       const [project] = player.deck.splice(projectIndex, 1)
@@ -156,25 +162,27 @@ export function resolveMulligan(state: BattleState, owner: PlayerIndex, replace:
 }
 
 function applyOpeningCards(state: BattleState, opening: NonNullable<BattleState['afterMulligan']>) {
+  const cards = battleCards(state)
+
   for (const { owner, cardId } of opening.hand ?? []) {
     const player = state.players[owner]
 
-    if (!cardsById.has(cardId)) throw new Error(`Unknown opening hand card: ${cardId}`)
+    if (!cards.has(cardId)) throw new Error(`Unknown opening hand card: ${cardId}`)
     if (player.hand.length >= BATTLE_RULES.HAND_LIMIT) throw new Error(`No opening hand space for ${cardId}`)
     player.hand.push({ cardId, instanceId: state.nextInstanceId++ })
   }
   for (const { owner, cardId } of opening.board ?? []) {
-    const card = cardsById.get(cardId)
+    const card = cards.get(cardId)
 
     if (card?.type !== CARD_TYPES.UNIT) throw new Error(`Invalid opening unit: ${cardId}`)
 
-    const [slot] = unitPlacementSlots(state.players[owner], card)
+    const [slot] = unitPlacementSlots(state, state.players[owner], card)
 
     if (slot === undefined) throw new Error(`No opening board space for ${cardId}`)
     placeUnit(state, owner, slot, { cardId, instanceId: state.nextInstanceId++ })
   }
   for (const { owner, cardId } of opening.projects ?? []) {
-    const card = cardsById.get(cardId)
+    const card = cards.get(cardId)
 
     if (card?.type !== CARD_TYPES.PROJECT || !card.project) throw new Error(`Invalid opening project: ${cardId}`)
     if (state.players[owner].project) throw new Error(`Opening project slot already occupied: ${cardId}`)

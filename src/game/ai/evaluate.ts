@@ -3,7 +3,7 @@ import { opponent } from '../battle/players.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { AI_SETTINGS as SCORE, type EvaluationWeights } from '../../constants/battle/ai.ts'
 import { BATTLE_RULES, COMBAT_TAGS, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { battleCards } from '../battle/cardCatalog.ts'
 import { hasActiveTaunt } from '../battle/board/concealment.ts'
 import { heroCanPreventDamage } from '../battle/hooks.ts'
 import type { BattleState, PlayerIndex } from '../battle/types.ts'
@@ -50,7 +50,7 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
   value += own.hand.length * (1 + profile.resource) + own.mana * weights.MANA_VALUE
 
   for (const entry of own.hand) {
-    const card = cardsById.get(entry.cardId)!
+    const card = battleCards(state).get(entry.cardId)!
 
     value += Math.min(card.cost, own.maxMana) * weights.CARD_POTENTIAL
     value += ((entry.nextUseCostReduction ?? 0) - (entry.costAdjustment ?? 0)) * weights.DISCOUNT
@@ -63,7 +63,7 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
     }
   }
   if (project) {
-    const goal = cardsById.get(project.cardId)!.project!.goal
+    const goal = battleCards(state).get(project.cardId)!.project!.goal
 
     value += profile.engine * (weights.PROJECT + weights.PROJECT_PROGRESS * project.progress / goal)
   }

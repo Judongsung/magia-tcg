@@ -2,7 +2,7 @@ import { effectOwner } from '../players.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, TARGET_PREFIX, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
 import { chooseOne } from '../effects/chooseOne.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { emptySlots } from '../board/board.ts'
 import { conditionsMet } from './conditions.ts'
 import { effectTargetKey, isChosenTarget, targetCandidates } from '../effects/targets.ts'
@@ -12,12 +12,12 @@ import type { PreparedPlayEffect } from './unitPlay.ts'
 
 export function planSteps(state: BattleState, event: TriggerStep, choices: EffectSelections): ResolutionStep[] {
   const { owner, source, trigger, context } = event
-  const effects: PreparedPlayEffect[] = event.effects ?? cardsById.get(source.cardId)!.effects
+  const effects: PreparedPlayEffect[] = event.effects ?? battleCards(state).get(source.cardId)!.effects
   const steps: ResolutionStep[] = []
 
   for (const [index, effect] of effects.entries()) {
     if (!event.effects && effect.trigger !== trigger) continue
-    if (effect.type === EFFECT.SUMMON && !emptySlots(state.players[effectOwner(owner, effect.side)]).length) continue
+    if (effect.type === EFFECT.SUMMON && !emptySlots(state, state.players[effectOwner(owner, effect.side)]).length) continue
     if (effect.requiresTargetKey && choices[effect.requiresTargetKey] === undefined) continue
     if ((effect.target || effect.secondaryTarget || effect.type === EFFECT.CHOOSE_ONE) && !conditionsMet(state, owner, effect.conditions)) continue
 

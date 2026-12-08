@@ -12,7 +12,8 @@ import { refreshAuras } from '../src/game/battle/board/auras.ts'
 import { cardsById, officialCards, registerBattleCards } from '../src/data/cards/index.ts'
 import { refreshProjects } from '../src/game/battle/projects.ts'
 import { addStatus } from '../src/game/battle/board/status.ts'
-import { applyBattleAction, createBattle, legalBattleActions } from '../src/game/battle/index.ts'
+import { applyBattleAction, createBattle, legalBattleActions, previewBattleAction } from '../src/game/battle/index.ts'
+import { battleCards } from '../src/game/battle/cardCatalog.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 import { drawCards } from '../src/game/battle/turn/drawCards.ts'
 import { expectedUnitStats } from '../src/locales/battleAbility.ts'
@@ -137,21 +138,31 @@ test('프리셋 덱 대전이 합법 행동만으로 종료되고 카드 ID와 �
   }
 })
 
-test('무작위 생성은 전투에 등록된 공방 카드를 포함하고 발견은 공식 카드만 조회한다', t => {
+test('무작위 생성은 해당 전투의 공방 카드만 포함하고 발견은 공식 카드만 조회한다', () => {
   const custom = { ...cardsById.get('emp-recruit'), id: 'test-custom-recruit' }
   const filter = { cardId: custom.id }
   const generator = { ...cardsById.get('emp-command'), id: 'test-generate', effects: [
     { type: 'createRandomCard', trigger: 'onPlay', zone: 'hand', filter },
   ] }
   const discover = { ...generator, id: 'test-discover', effects: [{ type: 'discoverCard', trigger: 'onPlay', filter }] }
-  t.after(registerBattleCards([generator, discover]))
-  const generate = scenario(generator.id)
-  const find = scenario(discover.id)
+  const generate = scenario(generator.id, undefined, [generator])
+  const withCustom = scenario(generator.id, undefined, [generator, custom])
+  const alternate = scenario(generator.id, undefined, [generator, { ...custom, attack: 99 }])
+  const find = scenario(discover.id, undefined, [discover, custom])
   const casts = state => legalBattleActions(state, 0).filter(action => action.type === 'cast')
 
   assert.equal(casts(generate).length, 0)
-  t.after(registerBattleCards([custom]))
-  assert.equal(applyBattleAction(generate, 0, casts(generate)[0]).players[0].hand.at(-1).cardId, custom.id)
+  const cast = casts(withCustom)[0]
+  const result = applyBattleAction(withCustom, 0, cast)
+  const preview = previewBattleAction(withCustom, 0, withCustom.randomState, cast)
+
+  assert.equal(result.players[0].hand.at(-1).cardId, custom.id)
+  assert.deepEqual(preview, result)
+  assert.equal(battleCards(preview), battleCards(withCustom))
+  assert.equal(battleCards(result), battleCards(withCustom))
+  assert.equal(battleCards(result).get(custom.id).attack, custom.attack)
+  assert.equal(battleCards(alternate).get(custom.id).attack, 99)
+  assert.equal(casts(generate).length, 0)
   assert.equal(casts(find).length, 0)
 })
 
@@ -708,13 +719,12 @@ test('모여라 엔지니어 하트는 서로 다른 지정 칸을 채우고 선
   assert.equal(completed.pendingChoice, null)
 })
 
-test('부활 선택 순서와 관계없이 선택을 마친 후 지정 칸 순서로 등장 효과를 처리한다', t => {
-  const state = scenario('principia-engineer-heart-reunion')
+test('부활 선택 순서와 관계없이 선택을 마친 후 지정 칸 순서로 등장 효과를 처리한다', () => {
   const definitions = ['anchor', 'spark'].map(name => ({
     ...cardsById.get('principia-engineer-heart-' + name), id: 'test-reunion-' + name,
     effects: [{ type: 'draw', trigger: 'onEnter', amount: 1 }],
   }))
-  t.after(registerBattleCards(definitions))
+  const state = scenario('principia-engineer-heart-reunion', undefined, definitions)
   const pile = definitions.map(card => ({ cardId: card.id, instanceId: state.nextInstanceId++ }))
   state.players[0].graveyard.push(...pile)
   let current = play(state)

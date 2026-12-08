@@ -1,7 +1,7 @@
 import { BATTLE_VALUE } from '../constants/battle/values.ts'
 import { BATTLE_RULES } from '../constants/battle/rules.ts'
 import { MECHANICS } from '../constants/battle/mechanics.ts'
-import { cardsById } from '../data/cards/index.ts'
+import { officialCardsById } from '../data/cards/index.ts'
 import { baseUnitStats, type CardDefinition, type CardEffect } from '../game/cards/definition.ts'
 import type { HeroPowerDefinition } from '../game/heroes/definition.ts'
 import type { AbilityText, GameText, RuleTextPart } from './types.ts'
@@ -20,14 +20,19 @@ export type CombatNumberFormatters = Record<CombatFormat, (base: number) => numb
 }
 
 export const CARD_FORMAT = 'card'
-type TextLookup = { keywords: GameText['keywords']; cards: Record<string, { name: string }> }
+type TextLookup = {
+  keywords: GameText['keywords']
+  cards: Record<string, { name: string }>
+  cardDefinitions?: ReadonlyMap<string, CardDefinition>
+}
 
 const ABSOLUTE_FORMAT = 'abs'
 const PASSIVE_ABILITY_KEYWORD = 'passiveAbility'
 
 type Rules = CardDefinition | HeroPowerDefinition | undefined
 
-function ruleField(path: string, rules: Rules, location: string, formatters?: CombatNumberFormatters): unknown {
+function ruleField(path: string, rules: Rules, location: string, cardDefinitions: ReadonlyMap<string, CardDefinition>,
+  formatters?: CombatNumberFormatters): unknown {
   const parts = path.split('.')
   let value: unknown = rules
 
@@ -42,7 +47,7 @@ function ruleField(path: string, rules: Rules, location: string, formatters?: Co
   } else if (parts[0] === TEMPLATE_ROOT.CARDS) {
     parts.shift()
     const cardId = parts.shift() ?? ''
-    value = parts.length ? cardsById.get(cardId) : cardId
+    value = parts.length ? cardDefinitions.get(cardId) : cardId
   }
 
   for (const field of parts) {
@@ -53,7 +58,7 @@ function ruleField(path: string, rules: Rules, location: string, formatters?: Co
       value = (value as Record<string, unknown>)[part]
     } else if (part === TEMPLATE_ROOT.SUMMON_STATS) {
       const effect = value as CardEffect | undefined
-      const summoned = effect?.cardId && cardsById.get(effect.cardId)
+      const summoned = effect?.cardId && cardDefinitions.get(effect.cardId)
 
       if (!effect || !summoned) throw new Error(`Missing summoned card for {${path}} at ${location}`)
 
@@ -71,30 +76,32 @@ function ruleField(path: string, rules: Rules, location: string, formatters?: Co
   return value
 }
 
-function numericField(path: string, rules: Rules, location: string, formatters?: CombatNumberFormatters) {
-  const value = ruleField(path, rules, location, formatters)
+function numericField(path: string, read: (path: string) => unknown, location: string) {
+  const value = read(path)
 
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`Expected number {${path}} at ${location}`)
 
   return value
 }
 
-function numericExpression(expression: string, rules: Rules, location: string, formatters?: CombatNumberFormatters) {
+function numericExpression(expression: string, read: (path: string) => unknown, location: string) {
   const [path, operator, operand, ...rest] = expression.trim().split(/\s+/)
-  const value = numericField(path, rules, location, formatters)
+  const value = numericField(path, read, location)
 
   if (!operator) return value
   if (!operand || rest.length || (operator !== '+' && operator !== '-')) {
     throw new Error(`Invalid expression {${expression}} at ${location}`)
   }
 
-  const delta = /^\d+$/.test(operand) ? Number(operand) : numericField(operand, rules, location, formatters)
+  const delta = /^\d+$/.test(operand) ? Number(operand) : numericField(operand, read, location)
 
   return operator === '+' ? value + delta : value - delta
 }
 
-export function renderRuleText(source: string, rules: Rules, { keywords, cards }: TextLookup, location: string, ids?: Set<string>, formatters?: CombatNumberFormatters) {
+export function renderRuleText(source: string, rules: Rules, { keywords, cards, cardDefinitions = officialCardsById }: TextLookup,
+  location: string, ids?: Set<string>, formatters?: CombatNumberFormatters) {
   const parts: RuleTextPart[] = []
+  const read = (path: string) => ruleField(path, rules, location, cardDefinitions, formatters)
   let cursor = 0
 
   for (const match of source.matchAll(/\{([^{}:]+)(?::([^{}]+))?\}/g)) {
@@ -111,7 +118,7 @@ export function renderRuleText(source: string, rules: Rules, { keywords, cards }
     }
 
     if (format === CARD_FORMAT) {
-      const cardId = ruleField(key, rules, location)
+      const cardId = read(key)
 
       if (typeof cardId !== 'string' || !Object.hasOwn(cards, cardId)) throw new Error(`Unknown card reference {${key}:card} at ${location}`)
       parts.push({ cardId, name: `‘${cards[cardId].name}’` })
@@ -123,7 +130,7 @@ export function renderRuleText(source: string, rules: Rules, { keywords, cards }
     if (format && format !== ABSOLUTE_FORMAT && !combat) throw new Error(`Unknown number format ${format} at ${location}`)
 
     const values = key.split(',').map(expression => {
-      const value = numericExpression(expression, rules, location, formatters)
+      const value = numericExpression(expression, read, location)
 
       if (combat && formatters) return formatters[combat](value)
 

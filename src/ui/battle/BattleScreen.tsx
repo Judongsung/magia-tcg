@@ -10,7 +10,7 @@ import { LOG_SUBJECT } from '../../constants/battle/events.ts'
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { saveCompletedBattle, type BattleHistoryContext } from '../../data/battle/history.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { battleCards } from '../../game/battle/cardCatalog.ts'
 import { createBattle } from '../../game/battle/index.ts'
 import { effectiveCardCost } from '../../game/battle/cardCost.ts'
 import { hasReadyConditionalPlayEffect } from '../../game/battle/resolution/effectPlan.ts'
@@ -46,8 +46,9 @@ import './battle-screen.css'
 
 type BattleHoverTarget = (CardHoverTarget & { owner: PlayerIndex; concealedCost?: never; handInstanceId?: number }) | { anchor: HTMLElement; concealedCost: number }
 
-export function BattleScreen({ decks, createInitial, text, onBack, training, heading, subtitle, headerContent, historyContext, resultNotice, onResult, onFinish, hiddenHealthOwner }: {
+export function BattleScreen({ decks, createInitial, customCards, text, onBack, training, heading, subtitle, headerContent, historyContext, resultNotice, onResult, onFinish, hiddenHealthOwner }: {
   decks: BattleDecks; createInitial?: () => BattleState; text: GameText; onBack: () => void
+  customCards?: readonly CardDefinition[]
   heading?: string
   subtitle?: string
   headerContent?: ReactNode
@@ -58,7 +59,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
   hiddenHealthOwner?: PlayerIndex
   training?: { step: TutorialStep; title: string; guide: ReactNode; onResolved: (state: BattleState) => void; onRestart: () => void }
 }) {
-  const startBattle = createInitial ?? (() => createBattle(decks, { deferOpponentChoices: true }))
+  const startBattle = createInitial ?? (() => createBattle(decks, { customCards, deferOpponentChoices: true }))
   const { state, busy, opponentPlay, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(startBattle, next => {
     if (!next.result) training?.onResolved(next)
   })
@@ -95,6 +96,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
     },
   })
   const [me, enemy] = state.players
+  const cards = battleCards(state)
   const labels = text.battle
   const unidentified = { id: CARD_TAG.UNIDENTIFIED, ...text.keywords[CARD_TAG.UNIDENTIFIED] }
 
@@ -103,7 +105,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
   const viewCard = useCallback((card: CardDefinition, owner: PlayerIndex) => battleCardView(state, owner, card, text), [state, text])
   const step = state.pendingChoice?.step
   const abilityOwner = step && BATTLE_FIELD.SOURCE in step ? step.owner : 0
-  const selectedCard = activeCard ? cardsById.get(activeCard) : undefined
+  const selectedCard = activeCard ? cards.get(activeCard) : undefined
   const selectedHero = selectedCard ? undefined : findHero(activeCard ?? state.players[abilityOwner].heroId)
   const ability = selectedCard ? viewCard(selectedCard, abilityOwner).copy
     : selectedHero && battlePowerText(state, abilityOwner, selectedHero, text)
@@ -134,7 +136,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
       return
     }
 
-    const card = cardsById.get(entry.cardId)!
+    const card = cards.get(entry.cardId)!
     const unit = state.players[owner].board.find(unit => unit?.instanceId === entry.instanceId)
 
     setHover({ card, anchor, activeTags, owner, stats: unit ?? undefined, currentCost,
@@ -186,7 +188,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
         style={{ '--hand-intervals': Math.max(1, player.hand.length - 1) } as CSSProperties}>{player.hand.map(entry => {
         if (hidden) return <span key={entry.instanceId} className="arena-cardback" aria-hidden="true"><i /></span>
 
-        const card = cardsById.get(entry.cardId)!
+        const card = cards.get(entry.cardId)!
         const cost = effectiveCardCost(entry, card, state, owner)
         const options = owner === 0 ? actions.filter(a => BATTLE_FIELD.INSTANCE_ID in a && a.instanceId === entry.instanceId) : []
         const effect = directOption(entry.instanceId)
@@ -210,7 +212,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
   const progress = useCallback((card: CardDefinition, owner: PlayerIndex) =>
     cardProgress(card, state, owner).map(counter => progressText(text, card.id, counter)), [state, text])
 
-  return <BattleCardViewContext value={{ viewCard, hiddenHealthOwner }}><CardProgressContext value={progress}><main className="arena" {...drag.bindings} data-dragging={drag.dragging}
+  return <BattleCardViewContext value={{ cards, viewCard, hiddenHealthOwner }}><CardProgressContext value={progress}><main className="arena" {...drag.bindings} data-dragging={drag.dragging}
     style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms' } as CSSProperties}>
     <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
       <h1>{heading ?? (training ? text.title.tutorial : DECK_FIELD.MODE in decks[0] ? text.title.roguelike : text.title.freeBattle)}</h1>
@@ -271,7 +273,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
       actions={actions.filter(action => action.type === BATTLE_ACTION.MULLIGAN)}
       text={text} onConfirm={action => {
         const confirmed = resolveBattleAction(state, 0, action)
-        const opponent = resolveBattleAction(confirmed.next, 1, chooseMulligan(confirmed.next.players[1]))
+        const opponent = resolveBattleAction(confirmed.next, 1, chooseMulligan(confirmed.next.players[1], cards))
 
         commit({ ...opponent, checkpoints: [...confirmed.checkpoints, ...opponent.checkpoints] })
       }} />}
@@ -282,7 +284,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
         const key = option.key + ':' + option.value
 
         if (option.cardId) {
-          return <CardChoiceButton key={key} card={cardsById.get(option.cardId)!} text={text} onPick={() => pickEffect(option)} />
+          return <CardChoiceButton key={key} card={cards.get(option.cardId)!} text={text} onPick={() => pickEffect(option)} />
         }
 
         const label = optionLabel(option, text, ability)
@@ -298,7 +300,7 @@ export function BattleScreen({ decks, createInitial, text, onBack, training, hea
       {opponentPlay.type === LOG_SUBJECT.POWER
         ? <HeroPowerDetails heroId={opponentPlay.id} text={text} copy={battlePowerText(state, 1, findHero(opponentPlay.id)!, text)} />
         : opponentPlay.concealedCost !== undefined ? <UnidentifiedFace cost={opponentPlay.concealedCost} text={text} />
-        : <CardFrame owner={1} card={cardsById.get(opponentPlay.id)!} text={text} />}
+        : <CardFrame owner={1} card={cards.get(opponentPlay.id)!} text={text} />}
     </aside>}
     {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
     {confirmingLeave && <BattleLeaveDialog labels={labels} onLeave={onBack} onCancel={() => setConfirmingLeave(false)} />}

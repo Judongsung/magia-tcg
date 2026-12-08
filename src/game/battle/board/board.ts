@@ -7,7 +7,7 @@ import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { gainTechnology } from './status.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { addStat } from '../resolution/conditions.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { cardSubject, recordBattleEvent } from '../history.ts'
 import { baseUnitStats, type CardDefinition, type SummonTransform } from '../../cards/definition.ts'
 import type { BattleCard, BattlePlayer, BattleState, BattleUnit, PendingSummon, PlayerIndex } from '../types.ts'
@@ -30,39 +30,39 @@ export function unitAtSlot(board: BattlePlayer['board'], slot: number) {
   return anchor?.occupiesWholeBoard ? anchor : board[slot]
 }
 
-export function summonCapacity(player: BattlePlayer) {
+export function summonCapacity(state: BattleState, player: BattlePlayer) {
   if (player.board[WHOLE_BOARD_ANCHOR]?.occupiesWholeBoard) return 0
 
-  const limit = player.project ? cardsById.get(player.project.cardId)?.project?.boardUnitLimit : undefined
+  const limit = player.project ? battleCards(state).get(player.project.cardId)?.project?.boardUnitLimit : undefined
   const used = player.board.filter(Boolean).length
 
   return Math.max(0, Math.min(player.board.length, limit ?? player.board.length) - used)
 }
 
-export function emptySlots(player: BattlePlayer) {
-  if (!summonCapacity(player)) return []
+export function emptySlots(state: BattleState, player: BattlePlayer) {
+  if (!summonCapacity(state, player)) return []
 
   return player.board.flatMap((unit, slot) => unit === null ? [slot] : [])
 }
 
-export function unitPlacementSlots(player: BattlePlayer, card: Pick<CardDefinition, 'tags'>, open = emptySlots(player)) {
+export function unitPlacementSlots(state: BattleState, player: BattlePlayer, card: Pick<CardDefinition, 'tags'>, open = emptySlots(state, player)) {
   if (!usesWholeBoard(card)) return open
 
   return open.length === player.board.length ? [WHOLE_BOARD_ANCHOR] : []
 }
 
-export function pendingSummonSlots(player: BattlePlayer, pending: PendingSummon) {
+export function pendingSummonSlots(state: BattleState, player: BattlePlayer, pending: PendingSummon) {
   if (pending.replace) return player.board.flatMap((unit, slot) =>
     unit && unit.cardId !== pending.cardId && canLeaveBoardByEffect(unit) ? [slot] : [])
 
-  return unitPlacementSlots(player, cardsById.get(pending.cardId)!)
+  return unitPlacementSlots(state, player, battleCards(state).get(pending.cardId)!)
 }
 
 export function enterBoard(state: BattleState, owner: PlayerIndex, slot: number, unit: BattleUnit) {
   const player = state.players[owner]
-  const card = cardsById.get(unit.cardId)!
+  const card = battleCards(state).get(unit.cardId)!
 
-  if (!unitPlacementSlots(player, card).includes(slot)) throw new Error(`Unavailable board slot ${slot} for player ${owner}`)
+  if (!unitPlacementSlots(state, player, card).includes(slot)) throw new Error(`Unavailable board slot ${slot} for player ${owner}`)
 
   Object.assign(unit, initialConcealment(card))
   // Keep a single unit in the row so combat and effects enumerate it once.
@@ -72,7 +72,7 @@ export function enterBoard(state: BattleState, owner: PlayerIndex, slot: number,
 }
 
 export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, entry: BattleCard, transform?: SummonTransform, count = true) {
-  const card = cardsById.get(entry.cardId)
+  const card = battleCards(state).get(entry.cardId)
 
   if (!card) throw new Error(`Missing unit stats for ${entry.cardId}`)
 
@@ -110,7 +110,7 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
     unit.maxHealth += reserve
     player.stats[STAT.ARMOR_RESERVE] = 0
   }
-  if (count && project && !project.completed && cardsById.get(project.cardId)?.project?.engineerHeartProject && inFormation(state, owner, unit)) {
+  if (count && project && !project.completed && battleCards(state).get(project.cardId)?.project?.engineerHeartProject && inFormation(state, owner, unit)) {
     project.members ??= []
     if (!project.members.includes(card.id)) {
       project.members.push(card.id)

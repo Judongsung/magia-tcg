@@ -6,7 +6,7 @@ import { CARD_TYPES, CARD_TAG } from '../../../constants/cards/definition.ts'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { TRIGGER, EQUIPMENT_HOST_KEY } from '../../../constants/cards/effects.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { findHero } from '../../../data/heroes/index.ts'
 import { applyStatBuff, refreshAuras } from '../board/auras.ts'
 import { placeUnit } from '../board/board.ts'
@@ -31,7 +31,7 @@ export function playAutomaticSpell(state: BattleState, owner: PlayerIndex, insta
 
   const player = state.players[owner]
   const entry = player.hand.find(card => card.instanceId === instanceId)
-  const card = entry && cardsById.get(entry.cardId)
+  const card = entry && battleCards(state).get(entry.cardId)
 
   if (!entry || card?.type !== CARD_TYPES.SPELL || effectiveCardCost(entry, card, state, owner) > player.mana) return
   if (!supportsCard(card)) return
@@ -44,7 +44,7 @@ export function playAutomaticSpell(state: BattleState, owner: PlayerIndex, insta
 
 export function playEntry(state: BattleState, owner: PlayerIndex, source: BattleCard, choices: EffectSelections = {}, slot?: number, options: ChoicePlan = null) {
   const player = state.players[owner]
-  const card = cardsById.get(source.cardId)!
+  const card = battleCards(state).get(source.cardId)!
   const handIndex = player.hand.findIndex(entry => entry.instanceId === source.instanceId)
   const awaitingCard = options !== null && nextChoices(options).options.length > 0
   const effects = card.type === CARD_TYPES.UNIT ? prepareUnitPlay(state, owner, source, card.effects, awaitingCard) : undefined
@@ -81,7 +81,7 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
     host.equipment.push(source)
     activateAbilities(state, owner, player.board.indexOf(host), source)
 
-    const attached = cardsById.get(host.cardId)!.equipmentAttachedBuff
+    const attached = battleCards(state).get(host.cardId)!.equipmentAttachedBuff
 
     if (attached && (!attached.once || !host.equipmentBonusUsed)) {
       applyStatBuff(state, owner, host, attached.attack ?? 0, attached.health ?? 0)

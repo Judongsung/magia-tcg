@@ -4,7 +4,7 @@ import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { DEFAULT_UNIT_STAT_COMPARISON, EFFECT_TARGET, TARGET_PREFIX, CHOICE_SUFFIX, UNIT_STAT, type UnitStat } from '../../../constants/cards/effects.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { matchesCard, matchesUnit } from '../resolution/conditions.ts'
 import type { BattleCard, BattleState, BattleUnit, PlayerIndex, TriggerContext } from '../types.ts'
@@ -34,7 +34,7 @@ function targetQuery(
   const allies = player.board.filter(unit => unit && unit.health > 0) as BattleUnit[]
   const enemies = state.players[opponent(owner)].board.filter(unit => unit && unit.health > 0) as BattleUnit[]
   const eligible = (units: BattleUnit[]) => units.filter(unit =>
-    (unit.instanceId === sourceId || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) && matchesUnit(unit, effect?.filter))
+    (unit.instanceId === sourceId || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) && matchesUnit(state, unit, effect?.filter))
   const friendly = eligible(allies)
   const enemy = eligible(enemies).filter(unit => !isChosenTarget(selector) || !unit.tags.includes(COMBAT_TAGS.STEALTH))
 
@@ -53,9 +53,11 @@ function wounded(unit: BattleUnit) {
   return unit.health < unit.maxHealth
 }
 
-function unitCardIds(cards: BattleCard[], filter?: CardEffect['filter'], eligibleIds?: number[]) {
+function unitCardIds(state: BattleState, cards: BattleCard[], filter?: CardEffect['filter'], eligibleIds?: number[]) {
+  const definitions = battleCards(state)
+
   return cards.filter(entry => {
-    const card = cardsById.get(entry.cardId)!
+    const card = definitions.get(entry.cardId)!
 
     return card.type === CARD_TYPES.UNIT && matchesCard(card, filter)
       && (eligibleIds?.includes(entry.instanceId) ?? true)
@@ -65,7 +67,7 @@ function unitCardIds(cards: BattleCard[], filter?: CardEffect['filter'], eligibl
 const self: TargetFinder = ({ sourceId }) => [sourceId]
 const friendlyUnits: TargetFinder = ({ friendly }) => ids(friendly)
 const handCards: TargetFinder = ({ player, sourceId }) => player.hand.filter(card => card.instanceId !== sourceId).map(card => card.instanceId)
-const handUnits: TargetFinder = ({ player, context, effect }) => unitCardIds(player.hand, effect?.filter, context?.handAtEvent)
+const handUnits: TargetFinder = ({ state, player, context, effect }) => unitCardIds(state, player.hand, effect?.filter, context?.handAtEvent)
 const otherFriendlyUnits: TargetFinder = ({ friendly, sourceId }) => ids(friendly.filter(unit => unit.instanceId !== sourceId))
 const enemyUnits: TargetFinder = ({ enemy }) => ids(enemy)
 const enemyCharacters: TargetFinder = ({ enemy }) => [...ids(enemy), HERO_TARGET]
@@ -91,11 +93,11 @@ const weakerEnemyUnits: TargetFinder = ({ state, sourceId, enemy, effect }) => {
   }))
 }
 
-const pileTargets: TargetFinder = ({ player, selector, effect }) => {
+const pileTargets: TargetFinder = ({ state, player, selector, effect }) => {
   const pile = selector === EFFECT_TARGET.EXILED_CARD ? player.exile : player.graveyard
 
   return pile.filter(entry => {
-    const card = cardsById.get(entry.cardId)!
+    const card = battleCards(state).get(entry.cardId)!
 
     return (selector !== EFFECT_TARGET.GRAVEYARD_UNIT || card.type === CARD_TYPES.UNIT) && matchesCard(card, effect?.filter)
   }).map(entry => entry.instanceId)
@@ -106,7 +108,7 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.RANDOM_HAND_UNIT]: handUnits,
   [EFFECT_TARGET.CHOSEN_HAND_CARD]: handCards,
   [EFFECT_TARGET.HAND_UNITS]: handUnits,
-  [EFFECT_TARGET.DECK_UNITS]: ({ player, effect }) => unitCardIds(player.deck, effect?.filter),
+  [EFFECT_TARGET.DECK_UNITS]: ({ state, player, effect }) => unitCardIds(state, player.deck, effect?.filter),
   [EFFECT_TARGET.RANDOM_FRIENDLY_UNIT]: friendlyUnits,
   [EFFECT_TARGET.RANDOM_UNIT]: ({ friendly, enemy }) => ids([...friendly, ...enemy]),
   [EFFECT_TARGET.RANDOM_HERO]: () => [EFFECT_TARGET.FRIENDLY_HERO, HERO_TARGET],

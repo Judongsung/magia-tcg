@@ -1,13 +1,14 @@
 import { SOUND_CUE } from '../constants/sound.ts'
 import { BATTLE_EVENT } from '../constants/battle/events.ts'
 import { CARD_TYPES, CARD_TAG } from '../constants/cards/definition.ts'
-import { cardsById } from '../data/cards/index.ts'
+import { officialCardsById } from '../data/cards/index.ts'
+import type { CardDefinition } from '../game/cards/definition.ts'
 import type { BattleLogEntry } from '../game/battle/types.ts'
 import type { SoundCue } from './soundCues.ts'
 
 type EventByKind = { [Event in BattleLogEntry as Event['kind']]: Event }
 type SoundHandlers = {
-  [Kind in keyof EventByKind]: (event: EventByKind[Kind]) => SoundCue | undefined
+  [Kind in keyof EventByKind]: (event: EventByKind[Kind], cards: ReadonlyMap<string, CardDefinition>) => SoundCue | undefined
 }
 
 function damageSound(event: EventByKind[typeof BATTLE_EVENT.UNIT_DAMAGE | typeof BATTLE_EVENT.HERO_DAMAGE]): SoundCue {
@@ -29,8 +30,8 @@ const EVENT_SOUNDS: SoundHandlers = {
   [BATTLE_EVENT.HERO_DAMAGE]: damageSound,
   [BATTLE_EVENT.HERO_DAMAGE_PREVENTED]: shieldSound,
   [BATTLE_EVENT.FATIGUE]: event => ({ name: SOUND_CUE.DAMAGE, amount: event.amount, hero: true }),
-  [BATTLE_EVENT.PLAY](event) {
-    const card = cardsById.get(event.cardId)!
+  [BATTLE_EVENT.PLAY](event, cards) {
+    const card = cards.get(event.cardId)!
 
     if (card.type === CARD_TYPES.UNIT) return
     if (card.tags.includes(CARD_TAG.FORBIDDEN_MAGIC)) return { name: SOUND_CUE.FORBIDDEN }
@@ -61,6 +62,7 @@ const EVENT_SOUNDS: SoundHandlers = {
   [BATTLE_EVENT.POWER]: () => undefined,
 }
 
-export function soundForEvent<Kind extends keyof EventByKind>(event: EventByKind[Kind] & { kind: Kind }) {
-  return EVENT_SOUNDS[event.kind](event)
+export function soundForEvent<Kind extends keyof EventByKind>(event: EventByKind[Kind] & { kind: Kind },
+  cards: ReadonlyMap<string, CardDefinition> = officialCardsById) {
+  return EVENT_SOUNDS[event.kind](event, cards)
 }

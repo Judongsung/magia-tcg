@@ -1,4 +1,4 @@
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { FORMATION_TARGET } from '../../../constants/cards/effects.ts'
 import type { FormationBonus } from '../../cards/definition.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
@@ -8,7 +8,7 @@ export function boardPosition(owner: PlayerIndex, slot: number, boardSize: numbe
 }
 
 export function designatedSlot(state: BattleState, owner: PlayerIndex, cardId: string) {
-  const number = cardsById.get(cardId)?.engineerHeartSlot
+  const number = battleCards(state).get(cardId)?.engineerHeartSlot
 
   if (number === undefined) return undefined
 
@@ -31,7 +31,7 @@ export const FORMATION_TARGET_MATCH = {
 } satisfies Record<FormationBonus['target'], (state: BattleState, owner: PlayerIndex, unit: BattleUnit, source: BattleUnit) => boolean>
 
 export function activePositionBonuses(state: BattleState, owner: PlayerIndex, unit: BattleUnit) {
-  const card = cardsById.get(unit.cardId)
+  const card = battleCards(state).get(unit.cardId)
   const board = state.players[owner].board
 
   if (!card?.positionBonuses) return []

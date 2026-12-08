@@ -167,7 +167,7 @@ test('AI는 공개된 하수인의 전투 후 효과를 공격 보류 이유로 
     const state = enemyTurn('hero-moses')
     const attacker = addUnit(state, 1, cardId)
 
-    assert.equal(holdsPosition(attacker), false, cardId)
+    assert.equal(holdsPosition(state, attacker), false, cardId)
   }
 })
 

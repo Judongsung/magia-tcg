@@ -4,9 +4,9 @@ import { getChallenge } from '../data/challenges/index.ts'
 import { applyBattleAction } from '../game/battle/index.ts'
 import { placeUnit } from '../game/battle/board/board.ts'
 import { prepareChallenge } from '../game/challenges/battle.ts'
-import { finishBattleSample, finishSampleMulligan, SAMPLE_BATTLE_SEED, SAMPLE_DECKS } from './battle.ts'
+import { finishTestBattle, finishTestMulligan, TEST_BATTLE_SEED, TEST_BATTLE_DECKS } from '../game/battle/testBattle.ts'
 
-export const ironMountainPreview = prepareChallenge(getChallenge(SAMPLE_SCENE.IRON_MOUNTAIN), SAMPLE_DECKS[PLAYER_INDEX.PLAYER])
+export const ironMountainPreview = prepareChallenge(getChallenge(SAMPLE_SCENE.IRON_MOUNTAIN), TEST_BATTLE_DECKS[PLAYER_INDEX.PLAYER])
 
 const SAMPLE_ATTACKERS = [
   { cardId: 'emp-bishin-master', slot: 1 },
@@ -16,8 +16,8 @@ const SAMPLE_SPELL_ID = 'emp-volley'
 const SAMPLE_MANA = 6
 
 export function createIronMountainSample() {
-  const initial = ironMountainPreview.createInitial({ seed: SAMPLE_BATTLE_SEED })
-  const opening = finishSampleMulligan(initial)
+  const initial = ironMountainPreview.createInitial({ seed: TEST_BATTLE_SEED })
+  const opening = finishTestMulligan(initial)
   const state = opening.active === PLAYER_INDEX.OPPONENT
     ? applyBattleAction(opening, PLAYER_INDEX.OPPONENT, { type: BATTLE_ACTION.END_TURN }) : opening
   const player = state.players[PLAYER_INDEX.PLAYER]
@@ -29,5 +29,5 @@ export function createIronMountainSample() {
   player.mana = player.maxMana = SAMPLE_MANA
   player.hand.push({ cardId: SAMPLE_SPELL_ID, instanceId: state.nextInstanceId++ })
 
-  return finishBattleSample(state)
+  return finishTestBattle(state)
 }

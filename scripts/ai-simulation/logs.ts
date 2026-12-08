@@ -7,7 +7,7 @@ import { BEAM_POLICIES, type BeamPolicy } from '../../src/game/ai/strategies/bea
 import { strategyFor } from '../../src/game/ai/strategy.ts'
 import type { SimulationSchedule } from '../../src/game/ai/simulationRun.ts'
 import type { DeckDefinition } from '../../src/game/decks/definition.ts'
-import { registerSimulationCatalog, type SimulationCatalog } from './catalog.ts'
+import { registerSimulationHero, type SimulationCatalog } from './catalog.ts'
 import { MAX_ACTIONS, replayMatch, type ActionRecord, type MatchRecord, type ReplayObserver } from './match.ts'
 
 export const SIMULATION_LOG_ROOT = 'temp/ai-simulations'
@@ -87,12 +87,12 @@ export async function verifyLog(directory: string, matchId: number, compareAi: b
         if (actions.length === match.actionCount) break
       }
     }
-    const removeCatalog = registerSimulationCatalog(manifest.catalog)
+    const removeHero = registerSimulationHero(manifest.catalog)
 
     try {
-      replayMatch([left, right], match, actions, compareAi, observe)
+      replayMatch([left, right], match, actions, compareAi, observe, manifest.catalog?.cards)
     } finally {
-      removeCatalog?.()
+      removeHero?.()
     }
 
     return match

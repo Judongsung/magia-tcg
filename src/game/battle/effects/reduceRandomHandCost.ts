@@ -1,4 +1,4 @@
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { resolvedIds } from './targets.ts'
 import { effectiveCardCost } from '../cardCost.ts'
@@ -18,7 +18,7 @@ export const reduceRandomHandCost: EffectHandler = {
 
     if (!entry) return
     const minimum = effect.minimumCost ?? 0
-    const reduction = Math.min(effect.amount ?? 1, effectiveCardCost(entry, cardsById.get(entry.cardId)!, state, owner) - minimum)
+    const reduction = Math.min(effect.amount ?? 1, effectiveCardCost(entry, battleCards(state).get(entry.cardId)!, state, owner) - minimum)
 
     if (reduction <= 0) return
 

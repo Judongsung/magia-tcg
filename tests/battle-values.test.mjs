@@ -17,7 +17,7 @@ import { placeUnit } from '../src/game/battle/board/board.ts'
 import { leaveBoard } from '../src/game/battle/board/zones.ts'
 import { applyStatBuff, refreshAuras } from '../src/game/battle/board/auras.ts'
 import { dealDamage } from '../src/game/battle/combat/damage.ts'
-import { createBattleSample, SAMPLE_DECKS } from '../src/samples/battle.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../src/game/battle/testBattle.ts'
 
 function summon(state, owner, slot, cardId) {
   placeUnit(state, owner, slot, { cardId, instanceId: state.nextInstanceId++ })
@@ -26,7 +26,7 @@ function summon(state, owner, slot, cardId) {
 }
 
 test('폭독 사냥충은 같은 출전 효과에서 대상의 중독 여부에 따라 피해량을 한 번 결정한다', () => {
-  const state = createBattleSample(SAMPLE_DECKS)
+  const state = createTestBattle(TEST_BATTLE_DECKS)
   const hunter = { cardId: 'suwume-explosive-hunter', instanceId: state.nextInstanceId++ }
   const ordinary = summon(state, 1, 0, 'suwume-poison-vessel')
   const poisoned = summon(state, 1, 5, 'suwume-poison-vessel')
@@ -52,7 +52,7 @@ test('폭독 사냥충은 같은 출전 효과에서 대상의 중독 여부에 
 })
 
 test('역병을 부르는 자는 중독이 풀린 대상에 피해 보정을 적용하지 않는다', () => {
-  const state = createBattleSample(SAMPLE_DECKS)
+  const state = createTestBattle(TEST_BATTLE_DECKS)
   const entry = { cardId: 'suwume-plaguecaller', instanceId: state.nextInstanceId++ }
   const expired = summon(state, 1, 0, 'suwume-poison-vessel')
   const poisoned = summon(state, 1, 5, 'suwume-poison-vessel')
@@ -78,12 +78,12 @@ test('역병을 부르는 자는 중독이 풀린 대상에 피해 보정을 적
 })
 
 test('전장 체력 보정은 받은 피해를 유지하고 강화량 보정은 적용한 만큼 남는다', () => {
-  const state = createBattleSample(SAMPLE_DECKS)
   const modifiers = [V.UNIT_HEALTH, V.BUFF_ATTACK].map(value => ({ value, side: 'friendly', amount: 2 }))
   const release = registerBattleTestCard({ id: 'test-stat-source', type: 'unit', cost: 1, attack: 1,
     health: 4, effects: [], tags: [], faction: 'neutral', valueModifiers: modifiers })
 
   try {
+    const state = createTestBattle(TEST_BATTLE_DECKS)
     summon(state, 0, 0, 'test-stat-source')
     const unit = summon(state, 0, 5, 'suwume-poison-vessel')
     refreshAuras(state)
@@ -105,7 +105,7 @@ test('전장 체력 보정은 받은 피해를 유지하고 강화량 보정은 
 })
 
 test('효과 피해 보정은 연결 분배 전 한 번만 적용되고 일반 공격에는 적용되지 않는다', () => {
-  const state = createBattleSample(SAMPLE_DECKS)
+  const state = createTestBattle(TEST_BATTLE_DECKS)
   const a = summon(state, 1, 0, 'suwume-poison-vessel')
   const b = summon(state, 1, 5, 'suwume-poison-vessel')
   a.links = [b.instanceId]
@@ -120,7 +120,7 @@ test('효과 피해 보정은 연결 분배 전 한 번만 적용되고 일반 �
 })
 
 test('계시는 사용한 전투에만 누적되며 양측의 기본 중독만 바꾼다', () => {
-  let state = createBattleSample(SAMPLE_DECKS)
+  let state = createTestBattle(TEST_BATTLE_DECKS)
   const vessel = cardsById.get('suwume-poison-vessel')
   const source = summon(state, 0, 0, vessel.id)
   const cardId = 'suwume-divine-revelation'
@@ -153,7 +153,7 @@ test('계시는 사용한 전투에만 누적되며 양측의 기본 중독만 �
 })
 
 test('양측의 중독 부여량과 기존 중독 피해는 별도로 계산한다', () => {
-  const state = createBattleSample(SAMPLE_DECKS)
+  const state = createTestBattle(TEST_BATTLE_DECKS)
   state.valueModifiers = [{ owner: 0, modifier: { value: V.STATUS_STACKS, side: 'both', status: 'poison', amount: 1 } }]
   const unit = summon(state, 1, 0, 'suwume-fragment')
   const player = state.players[1]
@@ -166,7 +166,7 @@ test('양측의 중독 부여량과 기존 중독 피해는 별도로 계산한�
 
 test('공식과 제작 카드의 설명은 같은 보정을 읽고 도감 원문과 드로우 수를 유지한다', () => {
   const baseText = getGameText()
-  const state = createBattleSample(SAMPLE_DECKS)
+  const state = createTestBattle(TEST_BATTLE_DECKS)
   state.valueModifiers = [{ owner: 0, modifier: { value: V.STATUS_STACKS, side: 'friendly', status: 'poison', amount: 1 } }]
   const vessel = cardsById.get('suwume-poison-vessel')
   const fragment = cardsById.get('suwume-fragment')
@@ -196,7 +196,7 @@ test('제작 영웅의 상시 보정과 발동 효과 원문을 독립적으로 
   assert.deepEqual(hero.power.passive.valueModifiers, [draft.abilities[0].modifier])
   assert.ok(preview.valid)
 
-  const state = createBattleSample(SAMPLE_DECKS)
+  const state = createTestBattle(TEST_BATTLE_DECKS)
   state.valueModifiers = [{ owner: 0, modifier: { value: V.EFFECT_DAMAGE, side: 'friendly', amount: 2 } }]
   text.powerTemplates[hero.id] = preview.source
   const copy = battlePowerText(state, 0, hero, text)
@@ -206,7 +206,7 @@ test('제작 영웅의 상시 보정과 발동 효과 원문을 독립적으로 
 
 test('소환 설명과 선택지는 하수인이 놓일 진영의 스탯 보정을 사용한다', () => {
   const text = getGameText()
-  const state = createBattleSample(SAMPLE_DECKS)
+  const state = createTestBattle(TEST_BATTLE_DECKS)
   state.valueModifiers = [
     { owner: 0, modifier: { value: V.UNIT_ATTACK, side: 'friendly', amount: 2 } },
     { owner: 0, modifier: { value: V.UNIT_HEALTH, side: 'enemy', amount: 3 } },

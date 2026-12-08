@@ -1,12 +1,12 @@
 import { BEAM_SETTINGS } from '../../../../constants/battle/ai.ts'
 import { CONDITION, TRIGGER } from '../../../../constants/cards/effects.ts'
-import { cardsById } from '../../../../data/cards/index.ts'
+import { battleCards } from '../../../battle/cardCatalog.ts'
 import { conditionsMet } from '../../../battle/resolution/conditions.ts'
 import type { BattleState, PlayerIndex } from '../../../battle/types.ts'
 
 export function handUnlockValue(root: BattleState, owner: PlayerIndex) {
   const locked = root.players[owner].hand.flatMap(entry => {
-    const card = cardsById.get(entry.cardId)!
+    const card = battleCards(root).get(entry.cardId)!
     const gates = [...card.conditions ?? [], ...card.admissionConditions ?? []]
     const groups = [gates, ...card.effects.filter(effect => effect.trigger === TRIGGER.PLAY && effect.conditions?.length)
       .map(effect => [...gates, ...effect.conditions!])]

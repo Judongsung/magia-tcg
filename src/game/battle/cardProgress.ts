@@ -29,7 +29,7 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
 
       if (!metric || counters.some(item => item.metric === metric && item.cardId === condition.cardId && item.enemy === enemy)) continue
 
-      const value = conditionValue(subject, condition)
+      const value = conditionValue(state, subject, condition)
 
       counters.push({ metric, value, cardId: condition.cardId, enemy })
     }

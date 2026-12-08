@@ -1,8 +1,8 @@
 import { officialCards, decks } from '../src/data/index.ts'
 import { createBattle, applyBattleAction } from '../src/game/battle/index.ts'
 
-export function scenario(cardId, pair = [decks[0], decks[1]]) {
-  let state = createBattle(pair, { seed: 44 })
+export function scenario(cardId, pair = [decks[0], decks[1]], customCards) {
+  let state = createBattle(pair, { seed: 44, customCards })
 
   for (const owner of [0, 1]) {
     state = applyBattleAction(state, owner, { type: 'mulligan', replace: [] })

@@ -4,7 +4,7 @@ import { activateAbilities, deactivateAbilities } from './hooks.ts'
 import { MECHANICS, STATUS } from '../../constants/battle/mechanics.ts'
 import { TRIGGER } from '../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { battleCards } from './cardCatalog.ts'
 import { statValue } from './resolution/conditions.ts'
 import { effectOwner } from './players.ts'
 import type { ProjectRule } from '../cards/definition.ts'
@@ -17,7 +17,7 @@ export function projectStatValue(state: BattleState, owner: PlayerIndex, rule: P
 
 export function startProject(state: BattleState, owner: PlayerIndex, entry: BattleCard) {
   const player = state.players[owner]
-  const rule = cardsById.get(entry.cardId)!.project!
+  const rule = battleCards(state).get(entry.cardId)!.project!
   const baseline = rule.retroactive ? 0 : projectStatValue(state, owner, rule)
 
   if (player.project) deactivateAbilities(state, player.project.instanceId)
@@ -30,7 +30,7 @@ export function advanceProject(state: BattleState, owner: PlayerIndex, instanceI
 
   if (!current?.completed || current.instanceId !== instanceId) return
 
-  const next = cardsById.get(nextProjectId)
+  const next = battleCards(state).get(nextProjectId)
 
   if (next?.type !== CARD_TYPES.PROJECT || !next.project) {
     throw new Error(`Invalid next project '${nextProjectId}' on '${current.cardId}'`)
@@ -46,7 +46,7 @@ export function refreshProjects(state: BattleState) {
 
     if (!project || project.completed) continue
 
-    const rule = cardsById.get(project.cardId)!.project!
+    const rule = battleCards(state).get(project.cardId)!.project!
     let value = projectStatValue(state, owner, rule)
 
     if (rule.engineerHeartProject) {

@@ -25,7 +25,7 @@ export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: B
   for (const modifier of entering ?? []) adjustment += contribution(owner, modifier)
   for (const entry of state.valueModifiers ?? []) adjustment += contribution(entry.owner, entry.modifier)
   for (const source of sources ?? []) {
-    for (const modifier of sourceValueModifiers(source) ?? []) adjustment += contribution(source.owner, modifier)
+    for (const modifier of sourceValueModifiers(state, source) ?? []) adjustment += contribution(source.owner, modifier)
   }
 
   return adjustment

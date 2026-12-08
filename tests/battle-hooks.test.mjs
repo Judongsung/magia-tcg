@@ -11,10 +11,10 @@ import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
 import { leaveBoard, moveCard, returnExiles } from '../src/game/battle/board/zones.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
-import { createBattleSample, SAMPLE_DECKS } from '../src/samples/battle.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../src/game/battle/testBattle.ts'
 
 test('임시 유폐와 복귀 시 하수인 규칙을 해제·재등록하고 장비 할인은 해제된다', () => {
-  const state = createBattleSample(SAMPLE_DECKS)
+  const state = createTestBattle(TEST_BATTLE_DECKS)
   const spell = cardsById.get('association-field-order')
   const cost = board => effectiveCardCost({ cardId: spell.id, instanceId: 0 }, spell, board, 0)
   const initial = cost(state)
@@ -40,7 +40,7 @@ test('확정한 발동은 이탈 후에도 해결되고 다음 주문부터는 �
   const unregister = registerBattleTestCard(card)
 
   try {
-    const state = createBattleSample(SAMPLE_DECKS)
+    const state = createTestBattle(TEST_BATTLE_DECKS)
     const health = state.players[1].health
     const entries = [4, 0].map(slot => {
       const entry = { instanceId: state.nextInstanceId++, cardId: card.id }
@@ -75,7 +75,7 @@ test('카드 사용 반응은 네 종류를 한 번씩 세고 지정한 종류·
     { trigger: BATTLE_HOOK.CARD_PLAYED, playedCardType: 'equipment', type: 'damage', target: 'enemyHero', amount: 2 },
   ] }
   t.after(registerBattleTestCard(watcher))
-  const setup = createBattleSample(SAMPLE_DECKS)
+  const setup = createTestBattle(TEST_BATTLE_DECKS)
 
   function play(state, cardId) {
     const entry = { cardId, instanceId: state.nextInstanceId++ }
@@ -110,7 +110,7 @@ test('변신은 같은 인스턴스의 이전 사망 대체를 해제하고 새 
   const unregister = registerBattleTestCard(card)
 
   try {
-    const state = createBattleSample(SAMPLE_DECKS)
+    const state = createTestBattle(TEST_BATTLE_DECKS)
     const spell = cardsById.get('association-field-order')
     const entry = { cardId: card.id, instanceId: state.nextInstanceId++ }
     const miriam = { cardId: 'tower-miriam', instanceId: state.nextInstanceId++ }

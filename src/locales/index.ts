@@ -2,7 +2,7 @@ import { localeFiles } from '#locale-files'
 import { DECK_CARD_TAGS } from '../constants/cards/definition.ts'
 import { DECK_LIMITS } from '../constants/decks.ts'
 import { BASE_LOCALE } from '../constants/locales.ts'
-import { cardsById } from '../data/cards/index.ts'
+import { officialCardsById } from '../data/cards/index.ts'
 import { findHero } from '../data/heroes/index.ts'
 import { appendPassiveAbilities, renderRuleText, resolveAbilityText } from './abilityTemplate.ts'
 import type { GameText } from './types.ts'
@@ -88,7 +88,7 @@ export function getGameText(locale = BASE_LOCALE): GameText {
   }
 
   const cards = Object.fromEntries(Object.entries(text.cards).map(([id, copy]) => {
-    const card = cardsById.get(id)
+    const card = officialCardsById.get(id)
 
     if (!card) throw new Error(`Unknown localized card: ${id}`)
 

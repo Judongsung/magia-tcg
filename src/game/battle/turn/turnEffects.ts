@@ -4,7 +4,7 @@ import { BATTLE_EVENT, RESOLUTION_STEP, TURN_STEP } from '../../../constants/bat
 import { BATTLE_END_REASON, BATTLE_FIELD, BATTLE_PHASE, BATTLE_RULES, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { STATUS, DAMAGE_KIND, MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { automaticSelection } from '../resolution/autoChoice.ts'
 import { emptySlots, unitPlacementSlots } from '../board/board.ts'
 import { effectiveCardCost } from '../cardCost.ts'
@@ -48,16 +48,16 @@ export function beginTurn(state: BattleState, owner: PlayerIndex) {
 
 function forcedPlay(state: BattleState, owner: PlayerIndex) {
   const player = state.players[owner]
-  const slots = emptySlots(player)
+  const slots = emptySlots(state, player)
 
   if (!slots.length || owner !== state.active) return
 
   for (const entry of player.hand) {
-    const card = cardsById.get(entry.cardId)!
+    const card = battleCards(state).get(entry.cardId)!
 
     if (!card.forcedPlayFromHand || effectiveCardCost(entry, card, state, owner) > player.mana) continue
 
-    const placements = unitPlacementSlots(player, card, slots)
+    const placements = unitPlacementSlots(state, player, card, slots)
     const { plans } = planCardPlay(state, owner, card, entry.instanceId, true)
 
     if (!plans || !placements.length) continue

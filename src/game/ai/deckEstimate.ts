@@ -1,6 +1,6 @@
 import { BATTLE_FIELD } from '../../constants/battle/rules.ts'
 import { CARD_TAG, CARD_TYPES } from '../../constants/cards/definition.ts'
-import { cardsById } from '../../data/cards/index.ts'
+import { officialCardsById } from '../../data/cards/index.ts'
 import type { OpponentDeckSource } from '../decks/definition.ts'
 import type { DeckClue } from './deckObservation.ts'
 
@@ -33,7 +33,7 @@ export function estimateDeck(heroId: string, faction: string, clues: readonly De
     const size = deck.cards.reduce((total, row) => total + row.count, 0)
 
     for (const { cardId, count } of deck.cards) {
-      const card = cardsById.get(cardId)
+      const card = officialCardsById.get(cardId)
 
       if (card?.type !== CARD_TYPES.UNIT || !card.tags.includes(CARD_TAG.UNIDENTIFIED)) continue
 

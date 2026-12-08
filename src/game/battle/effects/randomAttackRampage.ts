@@ -2,6 +2,7 @@ import { PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { canAttackMinion, resolveAttack } from '../combat/combat.ts'
+import { cloneBattleState } from '../copyPreviewState.ts'
 import { randomIndex } from '../random.ts'
 import type { BattleState, CaptureBattleCheckpoint, ResolutionStep } from '../types.ts'
 import { unitTargets } from './targets.ts'
@@ -55,7 +56,7 @@ export function resolveRampageAttack(state: BattleState, step: RampageAttack, ca
   // Compare only after retaliation, deaths and all on-attack effects have resolved.
   if (targets.every(target => unchangedTargets.includes(target.id))) return
 
-  capture?.(structuredClone(state))
+  capture?.(cloneBattleState(state))
 
   const target = targets[randomIndex(state, targets.length)]
 

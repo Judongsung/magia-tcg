@@ -7,7 +7,7 @@ import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { MECHANICS, STATUS } from '../../../constants/battle/mechanics.ts'
 import { TRIGGER, CARD_ZONE } from '../../../constants/cards/effects.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../cardCatalog.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { queueTrigger } from '../resolution/events.ts'
@@ -31,7 +31,7 @@ export function collectDeaths(state: BattleState) {
     for (const unit of state.players[owner].board) {
       if (!unit || unit.health > 0) continue
 
-      const armor = unit.equipment?.find(entry => cardsById.get(entry.cardId)?.preventLethalOnce)
+      const armor = unit.equipment?.find(entry => battleCards(state).get(entry.cardId)?.preventLethalOnce)
 
       if (!armor) continue
 
@@ -51,7 +51,7 @@ export function collectDeaths(state: BattleState) {
 
   for (const { owner, slot, unit, destination } of dead) {
     const player = state.players[owner]
-    const card = cardsById.get(unit.cardId)!
+    const card = battleCards(state).get(unit.cardId)!
     revealUnit(state, owner, unit)
 
     const entry = leaveBoard(state, owner, slot)

@@ -11,7 +11,7 @@ export const damage = {
     const filter = effect.amountPerFriendlyUnit
     const alternate = effect.amountIfTargetHasStatus
     const amount = filter
-      ? state.players[owner].board.filter(unit => unit && unit.health > 0 && matchesUnit(unit, filter)).length
+      ? state.players[owner].board.filter(unit => unit && unit.health > 0 && matchesUnit(state, unit, filter)).length
       : effect.amount!
     const apply = effect.target?.startsWith(TARGET_PREFIX.ALL) ? dealAreaDamage : dealDamage
 

@@ -11,7 +11,7 @@ import { readWorkshopHeroImage, writeWorkshopHeroImage } from '../../data/worksh
 import { downloadPreviewPng } from '../../images/downloadImage.ts'
 import type { BattleDecks } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { createBattleSample, SAMPLE_DECKS } from '../../samples/battle.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../../game/battle/testBattle.ts'
 import { BattleScreen } from '../battle/BattleScreen.tsx'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { PowerDescription } from '../decks/HeroPowerDetails.tsx'
@@ -192,12 +192,12 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     unregister.current = registerTestHero(hero)
     const powerTemplates = { ...text.powerTemplates, [hero.id]: preview.source }
 
-    setBattle({ decks: [player, SAMPLE_DECKS[1]], text: { ...text, powerTemplates, heroes: { ...text.heroes, [hero.id]: copy } } })
+    setBattle({ decks: [player, TEST_BATTLE_DECKS[1]], text: { ...text, powerTemplates, heroes: { ...text.heroes, [hero.id]: copy } } })
   }
 
   if (battle) return <BattleScreen {...battle} subtitle={text.workshopEffects.test}
     createInitial={() => {
-      const state = createBattleSample(battle.decks)
+      const state = createTestBattle(battle.decks)
       const player = state.players[0]
 
       player.mana = player.maxMana = Math.max(player.mana, draft!.cost)

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { WorkshopCardReferences } from './effects/cardReferences.ts'
 import { workshopBattleLibrary, workshopReferenceText } from '../../data/workshop/includedCards.ts'
-import { officialCards, registerBattleCards } from '../../data/cards/index.ts'
+import { officialCards } from '../../data/cards/index.ts'
 import { ImageImportButton } from './ImageImportButton.tsx'
 import { GameInclusionCheckbox } from './GameInclusionCheckbox.tsx'
 import { TRIGGER } from '../../constants/cards/effects.ts'
@@ -65,8 +65,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const dismissCardPreview = useCallback(() => setHovered(null), [])
   const artworkFrame = useRef<HTMLSpanElement>(null)
   const cardPreview = useRef<HTMLDivElement>(null)
-  const [battleTest, setBattleTest] = useState<{ card: CardDefinition; text: GameText }>()
-  const unregisterTest = useRef<() => void>(null)
+  const [battleTest, setBattleTest] = useState<ReturnType<typeof workshopBattleLibrary> & { card: CardDefinition }>()
   const referenceDrafts = useMemo(() => selected ? [...storage.cards.filter(card => card.id !== selected.id), selected] : storage.cards, [selected, storage.cards])
   const text = useMemo(() => workshopReferenceText(baseText, referenceDrafts), [baseText, referenceDrafts])
   const catalog = useMemo(() => [...officialCards, ...referenceDrafts.map(draftCardDefinition)], [referenceDrafts])
@@ -78,8 +77,6 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const canSave = preview?.valid && (!publish || Boolean(officialId))
   const saveLabel = publish ? text.development.save : labels.saveCard
   const busy = publishing || transferringImage
-
-  useEffect(() => () => unregisterTest.current?.(), [])
 
   function draftName(draft: CardDraft) {
     return draft.name.trim() || labels.newCard
@@ -224,7 +221,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   }
 
   function testBattle() {
-    if (!selected || !preview?.valid || unregisterTest.current) return
+    if (!selected || !preview?.valid) return
 
     const library = workshopBattleLibrary(baseText, referenceDrafts)
     const card = library.customCards.find(entry => entry.id === selected.id)
@@ -234,17 +231,10 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       return
     }
 
-    unregisterTest.current = registerBattleCards(library.customCards)
-    setBattleTest({ card, text: library.text })
+    setBattleTest({ ...library, card })
   }
 
-  function leaveTest() {
-    unregisterTest.current?.()
-    unregisterTest.current = null
-    setBattleTest(undefined)
-  }
-
-  if (battleTest) return <WorkshopBattle {...battleTest} onBack={leaveTest} />
+  if (battleTest) return <WorkshopBattle {...battleTest} onBack={() => setBattleTest(undefined)} />
 
   const cancelDelete = () => setDeleting(false)
 

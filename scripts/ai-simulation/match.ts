@@ -12,6 +12,7 @@ import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { createSimulationBattle } from '../../src/game/battle/setup.ts'
 import type { BattleAction, BattleResult, BattleState, PlayerIndex } from '../../src/game/battle/types.ts'
 import type { BattleDecks } from '../../src/game/decks/definition.ts'
+import type { CardDefinition } from '../../src/game/cards/definition.ts'
 import { BATTLE_PHASE } from '../../src/constants/battle/rules.ts'
 
 export const TEMPO_PART = { ATTACK: 'friendly-attack', LOSS: 'trade-loss' } as const
@@ -70,7 +71,10 @@ function nextOwner(state: BattleState): PlayerIndex {
 }
 
 function stateHash(state: BattleState) {
-  return createHash('sha256').update(JSON.stringify(state)).digest('hex')
+  // Definitions are stored in the run manifest and were never part of the replay hash.
+  const { customCards: _customCards, ...position } = state
+
+  return createHash('sha256').update(JSON.stringify(position)).digest('hex')
 }
 
 type SearchSample = (milliseconds: number, previews: number) => void
@@ -102,7 +106,8 @@ function trialDecision(state: BattleState, owner: PlayerIndex, difficulty: DeckD
   return action
 }
 
-export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX_ACTIONS, sample?: SearchSample, observe?: ReplayObserver) {
+export function simulateMatch(decks: BattleDecks, { customCards, ...setup }: MatchSetup & { customCards?: readonly CardDefinition[] },
+  limit = MAX_ACTIONS, sample?: SearchSample, observe?: ReplayObserver) {
   const actions: ActionRecord[] = []
   let state: BattleState | undefined
   let attemptedAction: ActionRecord | undefined
@@ -111,7 +116,7 @@ export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX
   const weights = setup.trial && { ...AI_SETTINGS, ...setup.trial.weights }
 
   try {
-    state = createSimulationBattle(decks, setup.seed, setup.startingPlayer)
+    state = createSimulationBattle(decks, setup.seed, setup.startingPlayer, customCards)
     while (!state.result) {
       if (actions.length >= limit) throw new Error(`Action limit exceeded: ${limit}`)
 
@@ -140,11 +145,12 @@ export function simulateMatch(decks: BattleDecks, setup: MatchSetup, limit = MAX
 
 export type ReplayObserver = (before: BattleState, entry: ActionRecord, after: BattleState) => void
 
-export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: ActionRecord[], compareAi = false, observe?: ReplayObserver) {
+export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: ActionRecord[], compareAi = false,
+  observe?: ReplayObserver, customCards?: readonly CardDefinition[]) {
   if (actions.length !== match.actionCount) throw new Error(`Incomplete action log for match ${match.matchId}`)
 
   const weights = match.trial && { ...AI_SETTINGS, ...match.trial.weights }
-  let state = createSimulationBattle(decks, match.seed, match.startingPlayer)
+  let state = createSimulationBattle(decks, match.seed, match.startingPlayer, customCards)
 
   for (const [index, entry] of actions.entries()) {
     if (entry.matchId !== match.matchId || entry.step !== index + 1 || entry.turn !== state.turn || entry.owner !== nextOwner(state)) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
+import { cardsById } from '../src/data/cards/index.ts'
 import { planningPosition } from '../src/game/ai/planning.ts'
 import { ACTION_STRATEGIES } from '../src/game/ai/strategies/index.ts'
 import { resolveOpponentChoices } from '../src/game/ai/strategies/beam/opponentChoices.ts'
@@ -10,8 +10,8 @@ import { addUnit, scenario } from './scenario.mjs'
 
 const END_TURN = { type: 'end-turn' }
 
-function opponentTurn(cardId) {
-  const state = scenario(cardId)
+function opponentTurn(cardId, customCards) {
+  const state = scenario(cardId, undefined, customCards)
 
   state.active = 1
   state.turn = 10
@@ -23,14 +23,13 @@ function opponentTurn(cardId) {
   return state
 }
 
-test('턴을 종료하면 탈진으로 이기는 상황에서 상대 회복 하수인을 처치하지 않는다', context => {
-  const state = opponentTurn('emp-recruit')
+test('턴을 종료하면 탈진으로 이기는 상황에서 상대 회복 하수인을 처치하지 않는다', () => {
+  const definition = { ...cardsById.get('emp-guard'), id: 'test-death-healer', tags: ['taunt'],
+    effects: [{ trigger: 'onDeath', type: 'heal', target: 'friendlyHero', amount: 3 }] }
+  const state = opponentTurn('emp-recruit', [definition])
   const [enemy, own] = state.players
   const guard = addUnit(state, 1, 'emp-guard', ['taunt'])
-  const healer = { cardId: 'test-death-healer', instanceId: state.nextInstanceId++ }
-
-  context.after(registerBattleTestCard({ ...cardsById.get('emp-guard'), id: healer.cardId, tags: ['taunt'],
-    effects: [{ trigger: 'onDeath', type: 'heal', target: 'friendlyHero', amount: 3 }] }))
+  const healer = { cardId: definition.id, instanceId: state.nextInstanceId++ }
   placeUnit(state, 0, 0, healer)
 
   own.hand = []

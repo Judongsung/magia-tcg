@@ -1,9 +1,9 @@
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_ACTION } from '../../../constants/battle/rules.ts'
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { CardHoverPreview } from '../../shared/cards/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../../shared/cards/cardHoverTarget.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
 import type { BattleAction, BattleCard } from '../../../game/battle/types.ts'
 import { battleMessage } from '../../../locales/battleText.ts'
 import type { GameText } from '../../../locales/types.ts'
@@ -26,6 +26,7 @@ export function MulliganPanel({ hand, actions, text, headerAction, onConfirm }: 
   const dismiss = useCallback(() => setHover(null), [])
   const action = actions.find(option => option.replace.length === selected.length && option.replace.every(id => selected.includes(id)))
   const labels = text.battle
+  const { cards } = useContext(BattleCardViewContext)!
 
   useLayoutEffect(() => {
     const dialog = ref.current!
@@ -50,7 +51,7 @@ export function MulliganPanel({ hand, actions, text, headerAction, onConfirm }: 
       <div className="arena-mulligan__cards">
         {hand.map(entry => {
           const replacing = selected.includes(entry.instanceId)
-          const card = cardsById.get(entry.cardId)!
+          const card = cards.get(entry.cardId)!
 
           return <button type="button" key={entry.instanceId} aria-label={text.cards[entry.cardId].name}
             onPointerEnter={event => { if (event.pointerType !== 'touch') setHover({ card, anchor: event.currentTarget }) }}

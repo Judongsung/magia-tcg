@@ -2,7 +2,7 @@ import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { AI_SETTINGS as SCORE, type EvaluationWeights } from '../../../constants/battle/ai.ts'
 import { BATTLE_ACTION, BATTLE_PHASE, BATTLE_FIELD } from '../../../constants/battle/rules.ts'
 import { EFFECT } from '../../../constants/cards/effects.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { battleCards } from '../../battle/cardCatalog.ts'
 import { effectiveCardCost } from '../../battle/cardCost.ts'
 import { actionAt, actionGroupSize, battleActionGroups, type BattleActionGroup } from '../../battle/actions.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../battle/types.ts'
@@ -51,12 +51,12 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   evaluate = evaluatePosition, profileOverride?: Strategy): BattleAction | undefined {
   if (state.result) return
   if (state.phase === BATTLE_PHASE.MULLIGAN) {
-    return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner])
+    return state.players[owner].mulliganDone ? undefined : chooseMulligan(state.players[owner], battleCards(state))
   }
   if (decisionOwner(state) !== owner) return
 
   const own = state.players[owner]
-  const holding = new Set(own.board.flatMap(unit => unit && holdsPosition(unit) ? [unit.instanceId] : []))
+  const holding = new Set(own.board.flatMap(unit => unit && holdsPosition(state, unit) ? [unit.instanceId] : []))
   const groups = [...battleActionGroups(state, owner)].filter(group => actionGroupSize(group))
   const attacks = groups.flatMap(group => group.actions.filter(action => action.type === BATTLE_ACTION.ATTACK))
   const { view } = planningPosition(state, owner)
@@ -115,7 +115,7 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
 
       if (entry && profile.mulligan.coreIds.includes(entry.cardId)) score += SCORE.CORE_CARD
       if (entry && action.type === BATTLE_ACTION.PROJECT && !next.result && own.mana === SCORE.PROJECT_PRIORITY_MANA
-        && effectiveCardCost(entry, cardsById.get(entry.cardId)!, state, owner) === own.mana
+        && effectiveCardCost(entry, battleCards(state).get(entry.cardId)!, state, owner) === own.mana
         && (!openingProject || score > openingProject.score)) {
         openingProject = { action, score }
       }

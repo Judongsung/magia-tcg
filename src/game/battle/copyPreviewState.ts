@@ -36,5 +36,17 @@ function copyObject(source: object, copies: Map<object, object>, fieldName: stri
 }
 
 export function copyPreviewState(state: BattleState): BattleState {
-  return copyObject(state, new Map(), 'BattleState') as BattleState
+  return copyWithCatalog(state, value => copyObject(value, new Map(), 'BattleState') as BattleState)
+}
+
+export function cloneBattleState(state: BattleState): BattleState {
+  return copyWithCatalog(state, structuredClone)
+}
+
+function copyWithCatalog(state: BattleState, clone: (state: BattleState) => BattleState): BattleState {
+  if (!state.customCards) return clone(state)
+
+  const { customCards, ...position } = state
+
+  return Object.assign(clone(position), { customCards })
 }

@@ -6,6 +6,7 @@ import { findHero } from '../../src/data/heroes/index.ts'
 import { estimateDeck } from '../../src/game/ai/deckEstimate.ts'
 import { observeDeck, type DeckClue } from '../../src/game/ai/deckObservation.ts'
 import { opponent } from '../../src/game/battle/players.ts'
+import { battleCards } from '../../src/game/battle/cardCatalog.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
 import { verifyLog } from './logs.ts'
 
@@ -25,7 +26,7 @@ export async function reportDeckEstimates(directory: string, matchId: number, vi
     if (!hero) throw new Error(`Unknown public hero: ${player.heroId}`)
     if (!observation) {
       heroId = hero.id
-      observation = observeDeck(player, side)
+      observation = observeDeck(player, side, battleCards(before))
       timeline.push({ step: 0, turn: before.turn, clues: [], estimate: estimateDeck(hero.id, hero.faction, [], presets) })
     }
     const events = after.history.slice(before.history.length)
