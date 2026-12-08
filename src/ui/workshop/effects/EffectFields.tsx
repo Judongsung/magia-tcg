@@ -217,6 +217,23 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
           changeRule({ activeZone: hand ? CARD_ZONE.HAND : CARD_ZONE.BOARD,
             ...(selfBuff && { target: hand ? EFFECT_TARGET.SELF_CARD : EFFECT_TARGET.SELF, duration: undefined }) })
         }} />}
+      {!heroPower && (rule.trigger === TRIGGER.FRIENDLY_UNIT_ATTACK || rule.trigger === TRIGGER.TURN_END) && <label className="workshop-effects__optional">
+        <input type="checkbox" checked={rule.sourceInFormation ?? false} onChange={e => changeRule({ sourceInFormation: e.currentTarget.checked || undefined })} />
+        {labels.params.sourceInFormation}
+      </label>}
+      {rule.trigger === TRIGGER.FRIENDLY_UNIT_ATTACK && <>
+        <SelectField label={labels.params.attackerTag} options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': labels.any }}
+          value={rule.eventFilter?.tag ?? ''} onChange={tag => changeRule({ eventFilter: tag ? { tag } : undefined })} />
+        <label>{labels.params.turnLimit}<input type="number" min={1} value={rule.turnLimit?.count ?? ''}
+          onChange={e => changeRule({ turnLimit: e.currentTarget.value ? { ...rule.turnLimit, count: Math.max(1, Math.trunc(e.currentTarget.valueAsNumber) || 1) } : undefined })} /></label>
+        {rule.turnLimit && <>
+          <label>{labels.params.upgradedLimit}<input type="number" min={1} value={rule.turnLimit.upgrade?.count ?? ''}
+            onChange={e => changeRule({ turnLimit: { ...rule.turnLimit!, upgrade: e.currentTarget.value
+              ? { conditions: rule.turnLimit!.upgrade?.conditions ?? [], count: Math.max(1, Math.trunc(e.currentTarget.valueAsNumber) || 1) } : undefined } })} /></label>
+          {rule.turnLimit.upgrade && <ConditionFields label={labels.params.limitCondition} conditions={rule.turnLimit.upgrade.conditions} text={text}
+            onChange={conditions => changeRule({ turnLimit: { ...rule.turnLimit!, upgrade: { ...rule.turnLimit!.upgrade!, conditions } } })} />}
+        </>}
+      </>}
       {boardEventFor(rule.trigger) === TRIGGER.FRIENDLY_CARD_PLAYED && <SelectField label={text.workshop.cardType}
         value={rule.trigger === TRIGGER.FRIENDLY_SPELL_PLAYED ? CARD_TYPES.SPELL : rule.playedCardType ?? ''}
         options={['', ...DRAFT_CARD_TYPES]} names={{ ...text.cardFrame.types, '': labels.any }}

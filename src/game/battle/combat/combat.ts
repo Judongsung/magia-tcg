@@ -1,18 +1,17 @@
-import { activePositionBonuses, inFormation } from '../board/positions.ts'
-import { unitAtSlot } from '../board/board.ts'
+import { activePositionBonuses } from '../board/positions.ts'
 import { TRIGGER } from '../../../constants/cards/effects.ts'
 import { hasActiveTaunt, revealUnit } from '../board/concealment.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { opponent } from '../players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_ACTION, COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
-import { HEART, MECHANICS, STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
+import { STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { battleCards } from '../cardCatalog.ts'
 import { grantTag } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
-import { heroCanBeAttacked } from '../hooks.ts'
+import { heroCanBeAttacked, publishFriendlyAttack } from '../hooks.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
 import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex, ResolutionStep } from '../types.ts'
 
@@ -52,28 +51,6 @@ export function attackActions(state: BattleState, owner: PlayerIndex): BattleAct
   }
 
   return actions
-}
-
-function beatAfterAttack(state: BattleState, owner: PlayerIndex, attacker: BattleUnit) {
-  const player = state.players[owner]
-  const facing = unitAtSlot(state.players[opponent(owner)].board, player.board.indexOf(attacker))
-
-  if (!attacker.tags.includes(HEART.TAG) || !facing) return
-
-  const limit = (player.statuses[STATUS.TECHNOLOGY]?.stacks ?? 0) >= MECHANICS.BEAT_TECHNOLOGY ? MECHANICS.UPGRADED_BEAT_USES : MECHANICS.BEAT_USES
-
-  for (const beat of player.board) {
-    if (beat?.cardId !== HEART.BEAT || !inFormation(state, owner, beat)) continue
-
-    if (beat.beatTurn !== state.turn) {
-      beat.beatTurn = state.turn
-      beat.beatUses = 0
-    }
-    if ((beat.beatUses ?? 0) >= limit) continue
-
-    beat.beatUses = (beat.beatUses ?? 0) + 1
-    dealDamage(state, owner, beat.instanceId, facing.instanceId, MECHANICS.BEAT_DAMAGE)
-  }
 }
 
 export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, defenderOwner = opponent(owner)) {
@@ -153,7 +130,7 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   const progress = target === HERO_TARGET ? heroAttackVictoryProgress(state, attacker) : undefined
 
   if (progress) progress.weapon.heroAttackCount = progress.nextCount
-  beatAfterAttack(state, owner, attacker)
+  publishFriendlyAttack(state, owner, attacker)
   state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS }, {
     kind: RESOLUTION_STEP.AFTER_ATTACK, owner, attackerId, attackerCardId: attacker.cardId, killed: false,
     defender: defender ? { owner: defenderOwner, instanceId: defender.instanceId, cardId: defender.cardId } : undefined,

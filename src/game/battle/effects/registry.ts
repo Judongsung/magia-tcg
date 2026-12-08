@@ -34,7 +34,7 @@ import { damageFromStatus } from './damageFromStatus.ts'
 import { destroyEquipment } from './destroyEquipment.ts'
 import { destroyWeakerEnemy } from './destroyWeakerEnemy.ts'
 import { discoverCard } from './discoverCard.ts'
-import { engineerHeartCodeCycle } from './engineerHeartCodeCycle.ts'
+import { discardFromHand } from './discardFromHand.ts'
 import { engineerHeartUnitedStar } from './engineerHeartUnitedStar.ts'
 import { exile } from './exile.ts'
 import { extendStatus } from './extendStatus.ts'
@@ -104,7 +104,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.ABSORB_FRIENDLY_UNITS]: absorbFriendlyUnits,
   [EFFECT.BUFF_ALL_BY_ENGINEER_HEART_COUNT]: buffAllByEngineerHeartCount,
   [EFFECT.TEMPORARY_EXILE_FACING_ENGINEER_HEARTS]: temporaryExileFacingEngineerHearts,
-  [EFFECT.ENGINEER_HEART_CODE_CYCLE]: engineerHeartCodeCycle,
+  [EFFECT.DISCARD_FROM_HAND]: discardFromHand,
   [EFFECT.REVIVE_ENGINEER_HEARTS]: reviveEngineerHearts,
   [EFFECT.ENGINEER_HEART_UNITED_STAR]: engineerHeartUnitedStar,
 } satisfies Record<EffectKey, EffectHandler>

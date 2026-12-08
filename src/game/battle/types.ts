@@ -16,12 +16,12 @@ export type EffectTrigger = (typeof TRIGGER)[keyof typeof TRIGGER]
 export interface TriggerContext {
   sourceOwner?: PlayerIndex
   hostId?: number
+  facingId?: number
   eventSourceId?: number
   branchTarget?: number | string
   searchedCardIds?: number[]
   sacrificedStats?: StatBonus
   handAtEvent?: number[]
-  cardsDrawn?: true
   placedSlots?: number[]
 }
 
@@ -118,8 +118,7 @@ export interface BattleCard {
   returnTurn?: number
   heroAttackCount?: number
   extraAttackTurn?: number
-  beatTurn?: number
-  beatUses?: number
+  triggerUses?: Record<number, { turn: number; count: number }>
   instanceId: number
   cardId: string
   costAdjustment?: number

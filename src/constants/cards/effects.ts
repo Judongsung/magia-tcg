@@ -69,7 +69,7 @@ export const EFFECT = {
   ABSORB_FRIENDLY_UNITS: 'absorbFriendlyUnits',
   BUFF_ALL_BY_ENGINEER_HEART_COUNT: 'buffAllByEngineerHeartCount',
   TEMPORARY_EXILE_FACING_ENGINEER_HEARTS: 'temporaryExileFacingEngineerHearts',
-  ENGINEER_HEART_CODE_CYCLE: 'engineerHeartCodeCycle',
+  DISCARD_FROM_HAND: 'discardFromHand',
   REVIVE_ENGINEER_HEARTS: 'reviveEngineerHearts',
   ENGINEER_HEART_UNITED_STAR: 'engineerHeartUnitedStar',
 } as const
@@ -104,6 +104,7 @@ export const TRIGGER = {
   ATTACK_SURVIVED: 'onAttackSurvived',
   TAKE_DAMAGE: 'onTakeDamage',
   FRIENDLY_CARD_PLAYED: 'onFriendlyCardPlayed',
+  FRIENDLY_UNIT_ATTACK: 'onFriendlyUnitAttack',
   FRIENDLY_UNIT_DEATH: 'onFriendlyUnitDeath',
   FRIENDLY_SPELL_PLAYED: 'onFriendlySpellPlayed',
 } as const
@@ -144,6 +145,7 @@ export const EFFECT_TARGET = {
   ...BOARD_POSITION_TARGET,
   SELF_CARD: 'selfCard',
   EQUIPPED_HOST: 'equippedHost',
+  ENEMY_FACING_ATTACKER: 'enemyFacingAttacker',
   EVENT_SOURCE_UNIT: 'eventSourceUnit',
   BRANCH_TARGET: 'branchTarget',
   RANDOM_ENEMY_UNIT: 'randomEnemyUnit',

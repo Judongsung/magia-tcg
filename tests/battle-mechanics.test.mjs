@@ -726,6 +726,32 @@ test('임시 유폐는 상대의 다음 복귀 시점까지 기다린 뒤 원래
   assert.ok(legalBattleActions(returned, 1).some(action => action.attackerId === unit.instanceId))
 })
 
+test('비트는 공격한 멤버 정면을 겨냥하며 기술 단계별 턴 한도를 적용한다', () => {
+  for (const technology of [0, 2]) {
+    let state = scenario('emp-recruit')
+    const member = slot => {
+      const entry = { instanceId: state.nextInstanceId++, cardId: 'principia-engineer-heart-code' }
+      placeUnit(state, 0, slot, entry)
+      state.players[0].board[slot].summonedTurn--
+
+      return entry
+    }
+    const attackers = [member(0), member(1), member(2)]
+    placeUnit(state, 0, 3, { instanceId: state.nextInstanceId++, cardId: 'principia-engineer-heart-beat' })
+    for (const slot of [0, 1, 2, 3]) {
+      placeUnit(state, 1, slot, { instanceId: state.nextInstanceId++, cardId: 'principia-engineer-heart-code' })
+    }
+    if (technology) addStatus(state.players[0].statuses, STATUS.TECHNOLOGY, 0, 0, technology)
+    const health = state.players[1].board[0].health
+
+    for (const unit of attackers) state = applyBattleAction(state, 0, { type: 'attack', attackerId: unit.instanceId, target: 'hero' })
+
+    assert.deepEqual(state.players[1].board.slice(0, 4).map(unit => unit.health), [
+      health - 2, technology ? health - 2 : health, health, health,
+    ])
+  }
+})
+
 test('코드의 2장 드로우는 버릴 카드 선택 후 재개해도 한 번만 적용된다', () => {
   const state = scenario('emp-recruit')
   const player = state.players[0]
@@ -735,7 +761,7 @@ test('코드의 2장 드로우는 버릴 카드 선택 후 재개해도 한 번�
   const before = player.deck.length
   const pending = applyBattleAction(state, 0, { type: 'end-turn' })
   assert.equal(pending.players[0].deck.length, before - 2)
-  assert.equal(pending.pendingChoice.step.context.cardsDrawn, true)
+  assert.equal(pending.pendingChoice.step.effect.type, 'discardFromHand')
   const next = applyBattleAction(structuredClone(pending), 0, legalBattleActions(pending, 0)[0])
   assert.equal(next.players[0].deck.length, before - 2)
   assert.equal(next.players[0].hand.length, player.hand.length + 1)

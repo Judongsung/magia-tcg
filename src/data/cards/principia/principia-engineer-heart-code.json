@@ -15,8 +15,35 @@
   ],
   "effects": [
     {
+      "type": "draw",
+      "amount": 2,
       "trigger": "turnEnd",
-      "type": "engineerHeartCodeCycle"
+      "sourceInFormation": true,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "min": 3,
+          "filter": {
+            "tag": "engineer-heart",
+            "inFormation": true
+          }
+        }
+      ]
+    },
+    {
+      "type": "discardFromHand",
+      "trigger": "turnEnd",
+      "sourceInFormation": true,
+      "conditions": [
+        {
+          "type": "unitCount",
+          "min": 3,
+          "filter": {
+            "tag": "engineer-heart",
+            "inFormation": true
+          }
+        }
+      ]
     }
   ],
   "designatedSlot": 5,

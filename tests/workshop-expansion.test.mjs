@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cardsById, registerBattleCards } from '../src/data/cards/index.ts'
+import { registerBattleCards } from '../src/data/cards/index.ts'
 import { createCardDraft } from '../src/data/workshop/cardDraft.ts'
 import { parseWorkshopCard, saveWorkshopCard, loadWorkshopCards } from '../src/data/workshop/savedCards.ts'
 import { loadIncludedWorkshopCards, workshopBattleLibrary } from '../src/data/workshop/includedCards.ts'

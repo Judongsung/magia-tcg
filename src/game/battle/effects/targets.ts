@@ -127,6 +127,7 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.SELF]: self,
   [EFFECT_TARGET.SELF_CARD]: self,
   [EFFECT_TARGET.EQUIPPED_HOST]: ({ context }) => context?.hostId === undefined ? [] : [context.hostId],
+  [EFFECT_TARGET.ENEMY_FACING_ATTACKER]: ({ context }) => context?.facingId === undefined ? [] : [context.facingId],
   [EFFECT_TARGET.EVENT_SOURCE_UNIT]({ state, context, sourceId }) {
     const unit = boardUnit(state, context?.eventSourceId)
 

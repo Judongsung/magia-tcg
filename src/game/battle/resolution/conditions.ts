@@ -1,3 +1,4 @@
+import { inFormation } from '../board/positions.ts'
 import { effectOwner } from '../players.ts'
 import { CONDITION, DEFAULT_CONDITION_MINIMUM } from '../../../constants/cards/effects.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
@@ -27,6 +28,11 @@ export function matchesCard(card: CardDefinition, filter: CardFilter = {}) {
 }
 
 export function matchesUnit(state: BattleState, unit: BattleUnit, filter: CardFilter = {}) {
+  if (filter.inFormation !== undefined) {
+    const owner = state.players[0].board.includes(unit) ? 0 : 1
+
+    if (inFormation(state, owner, unit) !== filter.inFormation) return false
+  }
   return (!filter.cardId || filter.cardId === unit.cardId)
     && (!filter.tag || unit.tags.includes(filter.tag))
     && (filter.maxCost === undefined || battleCards(state).get(unit.cardId)!.cost <= filter.maxCost)

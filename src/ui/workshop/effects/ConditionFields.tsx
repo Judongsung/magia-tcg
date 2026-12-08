@@ -48,6 +48,9 @@ export function ConditionFields({ label, conditions = [], previews, text, onChan
         {(condition.type === CONDITION.UNIT_COUNT || condition.type === CONDITION.HAND_CARD) && <SelectField label={labels.params.filterTag}
           value={condition.filter?.tag ?? ''} options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': labels.any }}
           onChange={tag => change(index, { ...condition, filter: { ...condition.filter, tag: tag || undefined } })} />}
+        {condition.type === CONDITION.UNIT_COUNT && <label className="workshop-effects__optional"><input type="checkbox"
+          checked={condition.filter?.inFormation ?? false} onChange={e => change(index, { ...condition,
+            filter: { ...condition.filter, inFormation: e.currentTarget.checked || undefined } })} />{labels.params.unitsInFormation}</label>}
         {condition.type === CONDITION.HERO_STATUS && <SelectField label={labels.status} value={condition.status} options={WORKSHOP_STATUSES}
           names={keywordNames(text)} onChange={status => change(index, { ...condition, status })} />}
         {condition.type === CONDITION.PLAYER_FACTION && <SelectField label={text.catalog.faction} value={condition.faction} options={FACTION_ORDER}

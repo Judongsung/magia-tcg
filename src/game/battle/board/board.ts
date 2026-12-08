@@ -1,4 +1,4 @@
-import { inFormation } from './positions.ts'
+import { inFormation, WHOLE_BOARD_ANCHOR } from './positions.ts'
 import { CARD_TAG } from '../../../constants/cards/definition.ts'
 import { initialConcealment } from './concealment.ts'
 import { activateAbilities } from '../hooks.ts'
@@ -12,7 +12,7 @@ import { cardSubject, recordBattleEvent } from '../history.ts'
 import { baseUnitStats, type CardDefinition, type SummonTransform } from '../../cards/definition.ts'
 import type { BattleCard, BattlePlayer, BattleState, BattleUnit, PendingSummon, PlayerIndex } from '../types.ts'
 
-const WHOLE_BOARD_ANCHOR = 0
+export { unitAtSlot } from './positions.ts'
 
 export function usesWholeBoard(card: Pick<CardDefinition, 'tags'>) {
   return card.tags.includes(CARD_TAG.IRON_MOUNTAIN)
@@ -20,14 +20,6 @@ export function usesWholeBoard(card: Pick<CardDefinition, 'tags'>) {
 
 export function canLeaveBoardByEffect(unit: BattleUnit) {
   return !unit.tags.includes(CARD_TAG.IRON_MOUNTAIN)
-}
-
-export function unitAtSlot(board: BattlePlayer['board'], slot: number) {
-  if (slot < 0 || slot >= board.length) return null
-
-  const anchor = board[WHOLE_BOARD_ANCHOR]
-
-  return anchor?.occupiesWholeBoard ? anchor : board[slot]
 }
 
 export function summonCapacity(state: BattleState, player: BattlePlayer) {

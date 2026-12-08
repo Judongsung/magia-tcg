@@ -104,7 +104,7 @@
     "absorbFriendlyUnits": "아군 하수인 흡수",
     "buffAllByEngineerHeartCount": "엔지니어 하트 강화",
     "temporaryExileFacingEngineerHearts": "엔지니어 하트 맞은편 임시 유폐",
-    "engineerHeartCodeCycle": "엔지니어 하트 코드 순환",
+    "discardFromHand": "패에서 선택해 버리기",
     "reviveEngineerHearts": "엔지니어 하트 부활",
     "engineerHeartUnitedStar": "엔지니어 하트 합동기"
   },
@@ -159,6 +159,7 @@
     "chosenPoisonedFriendlyUnit": "선택한 중독된 아군 하수인",
     "chosenPoisonedEnemyUnit": "선택한 중독된 적 하수인",
     "chosenConnectedEnemyUnit": "선택한 연결된 적 하수인",
+    "enemyFacingAttacker": "공격한 아군과 마주 보는 적 하수인",
     "eventSourceUnit": "공격 또는 피해를 준 하수인",
     "equippedHost": "장착한 하수인",
     "chosenFriendlyExileCard": "내 유폐 공간에서 선택한 카드",
@@ -175,6 +176,7 @@
     "onDraw": "뽑을 때",
     "onExile": "유폐될 때",
     "onDeath": "죽음",
+    "onFriendlyUnitAttack": "아군 하수인이 공격한 후",
     "onFriendlyUnitDeath": "아군 하수인이 죽을 때마다",
     "onEnter": "등장",
     "turnStart": "내 턴 시작",
@@ -272,7 +274,7 @@
     "absorbFriendlyUnits": "{trigger}: {condition}다른 아군 하수인을 {absorbFriendlyUnits}한다.",
     "buffAllByEngineerHeartCount": "{trigger}: {condition}아군 엔지니어 하트를 강화한다.",
     "temporaryExileFacingEngineerHearts": "{trigger}: {condition}아군 엔지니어 하트와 마주 보는 적 하수인을 {temporary-exile}한다.",
-    "engineerHeartCodeCycle": "{trigger}: {condition}지정 칸의 엔지니어 하트 조건을 충족하면 카드를 뽑고 버린다.",
+    "discardFromHand": "{trigger}: {condition}내 패에서 카드 1장을 선택해 버린다.",
     "reviveEngineerHearts": "{trigger}: {condition}내 무덤에서 엔지니어 하트 최대 {amount}장을 전용 칸에 소환한다.",
     "engineerHeartUnitedStar": "{trigger}: {condition}출전한 전장 칸에 해당하는 합동기를 발동한다."
   },
@@ -284,6 +286,8 @@
   "advanced": "세부 설정",
   "defaultValue": "기본값",
   "params": {
+    "attackerTag": "공격한 하수인의 태그", "turnLimit": "턴당 발동 횟수", "upgradedLimit": "조건 충족 시 턴당 횟수",
+    "limitCondition": "횟수 변경 조건", "unitsInFormation": "전용 칸에 있는 하수인만 집계",
     "designatedSlot": "전용 칸", "sourceInFormation": "자신이 전용 칸에 있는 동안", "damageReduction": "받는 피해 감소",
     "stat": "능력치 강화", "grantTag": "키워드 부여",
     "auraStats": "{condition}{target}의 공격력과 생명력이 각각 {attack}, {health} 증가한다.",

@@ -8,6 +8,7 @@ import type { ValueModifier } from './valueModifier.ts'
 type CardRule = Record<string, unknown>
 
 export interface CardFilter {
+  inFormation?: boolean
   cardId?: string
   excludeCardId?: string
   faction?: string
@@ -79,6 +80,9 @@ export interface CardEffectOption extends CardRule {
 }
 
 export interface CardEffect extends CardRule {
+  sourceInFormation?: boolean
+  eventFilter?: CardFilter
+  turnLimit?: { count: number; upgrade?: { conditions: CardCondition[]; count: number } }
   effects?: CardEffect[]
   reactionTrigger?: (typeof TURN_REACTION_TRIGGERS)[number]
   type: string

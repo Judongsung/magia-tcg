@@ -12,7 +12,31 @@
     "removal",
     "set-v085"
   ],
-  "effects": [],
+  "effects": [
+    {
+      "trigger": "onFriendlyUnitAttack",
+      "type": "damage",
+      "amount": 2,
+      "target": "enemyFacingAttacker",
+      "sourceInFormation": true,
+      "eventFilter": {
+        "tag": "engineer-heart"
+      },
+      "turnLimit": {
+        "count": 1,
+        "upgrade": {
+          "conditions": [
+            {
+              "type": "heroStatus",
+              "status": "technologyProgress",
+              "min": 2
+            }
+          ],
+          "count": 2
+        }
+      }
+    }
+  ],
   "designatedSlot": 4,
   "artUrl": "assets/cards/principia-engineer-heart-beat.webp",
   "artCrop": {

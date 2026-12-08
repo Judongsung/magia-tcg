@@ -119,7 +119,7 @@
   },
   "principia-engineer-heart-beat": {
     "name": "엔지니어 하트 비트",
-    "text": "{designatedSlot}번 칸에 있는 동안, 자신을 포함한 아군 엔지니어 하트가 공격한 후 그 하수인과 마주 보는 적 하수인에게 {rules.beatDamage:effectDamage} 피해를 준다. 턴마다 최대 {rules.beatUses}회 발동하며, {technologyProgress} {rules.beatTechnology} 이상이면 최대 {rules.upgradedBeatUses}회 발동한다."
+    "text": "{designatedSlot}번 칸에 있는 동안, 자신을 포함한 아군 엔지니어 하트가 공격한 후 그 하수인과 마주 보는 적 하수인에게 {effects.damage.amount} 피해를 준다. 턴마다 최대 {effects.damage.turnLimit.count}회 발동하며, {technologyProgress} {effects.damage.turnLimit.upgrade.conditions.0.min} 이상이면 최대 {effects.damage.turnLimit.upgrade.count}회 발동한다."
   },
   "principia-engineer-heart-busking": {
     "name": "길거리 버스킹",
@@ -127,7 +127,7 @@
   },
   "principia-engineer-heart-code": {
     "name": "엔지니어 하트 코드",
-    "text": "{designatedSlot}번 칸에 있는 동안 {turnEnd}: 올바른 칸에 있는 엔지니어 하트가 {rules.codeFormation}장 이상이라면 카드를 {rules.codeDraw}장 뽑고 1장을 버린다."
+    "text": "{designatedSlot}번 칸에 있는 동안 {turnEnd}: 올바른 칸에 있는 엔지니어 하트가 {effects.draw.conditions.unitCount.min}장 이상이라면 카드를 {effects.draw.amount}장 뽑고 1장을 버린다."
   },
   "principia-engineer-heart-jacket": {
     "name": "불굴의 스테이지 재킷",

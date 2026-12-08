@@ -1,7 +1,7 @@
 import { effectOwner } from './players.ts'
 import { PROJECT_PROGRESS_METRIC } from '../../constants/battle/stats.ts'
 import { CONDITION } from '../../constants/cards/effects.ts'
-import { HEART, STATUS } from '../../constants/battle/mechanics.ts'
+import { STATUS } from '../../constants/battle/mechanics.ts'
 import type { CardCondition, CardDefinition, CardEffect } from '../cards/definition.ts'
 import { conditionValue } from './resolution/conditions.ts'
 import { projectStatValue } from './projects.ts'
@@ -37,6 +37,7 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
 
   function visit(effect: CardEffect, controller: PlayerIndex) {
     addConditions(effect.conditions, controller)
+    addConditions(effect.turnLimit?.upgrade?.conditions)
     effect.effects?.forEach(child => visit(child, effectOwner(controller, effect.side)))
     for (const option of effect.options ?? []) {
       addConditions(option.conditions, controller)
@@ -50,7 +51,7 @@ export function cardProgress(card: CardDefinition, state: BattleState, owner: Pl
   card.effects.forEach(effect => visit(effect, owner))
   for (const aura of card.auras ?? []) addConditions(aura.conditions)
 
-  if (card.id === HEART.BEAT || card.project?.engineerHeartProject) {
+  if (card.project?.engineerHeartProject) {
     addConditions([{ type: CONDITION.HERO_STATUS, status: STATUS.TECHNOLOGY }])
   }
   if (card.project) {

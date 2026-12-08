@@ -1,7 +1,17 @@
 import { battleCards } from '../cardCatalog.ts'
 import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { PLAYER_INDEX } from '../../../constants/battle/rules.ts'
-import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+import type { BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+
+export const WHOLE_BOARD_ANCHOR = 0
+
+export function unitAtSlot(board: BattlePlayer['board'], slot: number) {
+  if (slot < 0 || slot >= board.length) return null
+
+  const anchor = board[WHOLE_BOARD_ANCHOR]
+
+  return anchor?.occupiesWholeBoard ? anchor : board[slot]
+}
 
 export function boardPosition(owner: PlayerIndex, slot: number, boardSize: number) {
   return owner === 0 ? slot + 1 : boardSize - slot
