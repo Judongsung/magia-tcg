@@ -35,7 +35,7 @@
   "whileInHand": "이 카드가 내 패에 있는 동안 {trigger}",
   "alwaysActive": "이 하수인이 전장에 있는 동안 항상",
   "kinds": {
-    "positionBonus": "지정 칸 효과", "aura": "조건부 키워드", "triggered": "발동 효과", "continuous": "지속 효과", "replacement": "대체 규칙" },
+    "positionBonus": "지정 칸 효과", "aura": "오라", "triggered": "발동 효과", "continuous": "지속 효과", "replacement": "대체 규칙" },
   "unitOnly": "카드 종류가 하수인일 때 적용됩니다.",
   "amount": "변경량",
   "values": {
@@ -121,6 +121,8 @@
     "perCard": "카드 1장당 추가 피해"
   },
   "targets": {
+    "adjacentAllies": "양옆 칸의 아군 하수인",
+    "alliesInFormation": "각자 지정 칸에 있는 아군 하수인",
     "randomFriendlyUnit": "무작위 아군 하수인",
     "randomUnit": "양쪽 전장의 무작위 하수인",
     "randomHero": "무작위 영웅",
@@ -282,6 +284,11 @@
   "advanced": "세부 설정",
   "defaultValue": "기본값",
   "params": {
+    "designatedSlot": "전용 칸", "sourceInFormation": "자신이 전용 칸에 있는 동안", "damageReduction": "받는 피해 감소",
+    "stat": "능력치 강화", "grantTag": "키워드 부여",
+    "auraStats": "{condition}{target}의 공격력과 생명력이 각각 {attack}, {health} 증가한다.",
+    "auraKeyword": "{condition}{target}에게 {tag} 키워드를 부여한다.",
+    "auraReduction": "{condition}{target}이 받는 피해가 {reduction} 감소한다.",
     "reactionTrigger": "반응할 조건",
     "operation": "변경 방식", "add": "증가·감소", "set": "비용 고정",
     "slot": "지정 칸", "attack": "추가 공격력", "adjacentReduction": "양옆 아군 피해 감소", "afterAttackTag": "공격 후 생존 시 얻는 키워드",

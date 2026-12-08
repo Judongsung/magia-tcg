@@ -9,17 +9,32 @@
     "principia",
     "engineer-heart",
     "position",
-    "taunt",
     "defense",
     "set-v085"
   ],
   "effects": [],
-  "positionBonuses": [{ "tag": "taunt", "adjacentReduction": 1 }],
-  "engineerHeartSlot": 3,
+  "designatedSlot": 3,
   "artUrl": "assets/cards/principia-engineer-heart-anchor.webp",
   "artCrop": {
     "x": 0.541,
     "y": 0.038,
     "zoom": 1.22
-  }
+  },
+  "auras": [
+    {
+      "type": "grantTag",
+      "target": "self",
+      "sourceInFormation": true,
+      "tag": "taunt"
+    },
+    {
+      "type": "damageReduction",
+      "target": "adjacentAllies",
+      "sourceInFormation": true,
+      "reduction": 1,
+      "filter": {
+        "tag": "engineer-heart"
+      }
+    }
+  ]
 }

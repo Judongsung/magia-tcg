@@ -17,7 +17,7 @@ export interface CardDraftArtwork {
   crop: CardArtCrop
 }
 
-export interface CardDraft extends Pick<CardDefinition, 'id' | 'type' | 'faction' | 'cost' | 'collectible'> {
+export interface CardDraft extends Pick<CardDefinition, 'id' | 'type' | 'faction' | 'cost' | 'collectible' | 'designatedSlot'> {
   name: string
   effectText: string
   conditions?: DraftCondition[]
@@ -81,7 +81,7 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
       artUrl: artwork.url,
       artCrop: { ...artwork.crop, origin: { x: artwork.crop.x, y: artwork.crop.y } },
     }),
-    ...(draft.type === CARD_TYPES.UNIT ? { attack: draft.attack, health: draft.health } : {}),
+    ...(draft.type === CARD_TYPES.UNIT ? { attack: draft.attack, health: draft.health, designatedSlot: draft.designatedSlot } : {}),
   }
 
   const modifiers = unit ? draftCostModifiers(abilities) : []
@@ -117,7 +117,11 @@ export function draftValueModifiers(abilities: DraftAbility[]) {
 
 export function draftAuras(abilities: DraftAbility[]) {
   return abilities.flatMap(row => row.kind === ABILITY_KIND.AURA ? [{
-    type: AURA_TYPE.GRANT_TAG, target: row.target ?? EFFECT_TARGET.SELF, tag: row.tag,
+    type: row.auraType ?? AURA_TYPE.GRANT_TAG, target: row.target ?? EFFECT_TARGET.SELF,
+    ...(row.tag && { tag: row.tag }), ...(row.attack !== undefined && { attack: row.attack }),
+    ...(row.health !== undefined && { health: row.health }), ...(row.reduction !== undefined && { reduction: row.reduction }),
+    ...(row.sourceInFormation !== undefined && { sourceInFormation: row.sourceInFormation }),
+    ...(row.filterTag && { filter: { tag: row.filterTag } }),
     ...(row.conditions.length && { conditions: battleConditions(row.conditions) }),
   }] : [])
 }

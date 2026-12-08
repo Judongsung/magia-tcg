@@ -14,12 +14,23 @@
     "set-v085"
   ],
   "effects": [],
-  "engineerHeartSlot": 6,
-  "formationBonuses": [{ "target": "inFormation", "attack": 1, "health": 1 }],
+  "designatedSlot": 6,
   "artUrl": "assets/cards/principia-engineer-heart-rose.webp",
   "artCrop": {
     "x": 0.431,
     "y": 0,
     "zoom": 1.22
-  }
+  },
+  "auras": [
+    {
+      "type": "stat",
+      "target": "alliesInFormation",
+      "sourceInFormation": true,
+      "attack": 1,
+      "health": 1,
+      "filter": {
+        "tag": "engineer-heart"
+      }
+    }
+  ]
 }

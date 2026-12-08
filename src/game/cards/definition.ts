@@ -1,7 +1,7 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { STAT } from '../../constants/battle/stats.ts'
 import type { BATTLE_END_REASON } from '../../constants/battle/rules.ts'
-import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, FORMATION_TARGET, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
+import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
 
 import type { ValueModifier } from './valueModifier.ts'
 
@@ -161,13 +161,6 @@ export interface PositionBonus {
   afterAttackTag?: string
 }
 
-export interface FormationBonus {
-  target: (typeof FORMATION_TARGET)[keyof typeof FORMATION_TARGET]
-  attack?: number
-  health?: number
-  filter?: CardFilter
-}
-
 export interface ProjectRule {
   stat: string
   goal: number
@@ -210,6 +203,8 @@ export interface CardDefinition {
     tag?: string
     conditions?: CardCondition[]
     filter?: CardFilter
+    sourceInFormation?: boolean
+    reduction?: number
     attackScale?: number
     healthScale?: number
   }[]
@@ -219,8 +214,7 @@ export interface CardDefinition {
   ignoresTaunt?: boolean
   ignoresStealth?: boolean
   positionBonuses?: PositionBonus[]
-  formationBonuses?: FormationBonus[]
-  engineerHeartSlot?: number
+  designatedSlot?: number
   comboAttackBonus?: number
   equipmentAttachedBuff?: { attack?: number; health?: number; once?: boolean }
   heroAttackWinGoal?: number

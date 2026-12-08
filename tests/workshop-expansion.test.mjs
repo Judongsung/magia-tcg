@@ -121,5 +121,4 @@ test('지정 칸에서 양옆 일반 하수인을 보호하고 영웅 공격 후
 
     assert.ok(next.players[owner].board[slot].tags.includes('shield'))
   }
-  assert.equal(cardsById.get('principia-engineer-heart-anchor').positionBonuses[0].adjacentReduction, 1)
 })

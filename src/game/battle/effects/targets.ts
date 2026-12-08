@@ -1,7 +1,7 @@
 import { opponent } from '../players.ts'
 import { calculateBoardAuras } from '../board/calculateBoardAuras.ts'
 import { unitAtSlot } from '../board/board.ts'
-import { offsetBoardSlot } from '../board/positions.ts'
+import { adjacentAllies, inFormation } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
@@ -75,14 +75,14 @@ const enemyUnits: TargetFinder = ({ enemy }) => ids(enemy)
 const enemyCharacters: TargetFinder = ({ enemy }) => [...ids(enemy), HERO_TARGET]
 const woundedAllies: TargetFinder = ({ friendly }) => ids(friendly.filter(wounded))
 
-function unitAtRelativePosition({ state, owner, player, sourceId, eligible }: TargetQuery, targetOwner: PlayerIndex, offset: number) {
-  const sourceSlot = player.board.findIndex(unit => unit?.instanceId === sourceId)
+const adjacentFriendlyUnits: TargetFinder = ({ state, owner, sourceId, selector, friendly }) =>
+  ids(adjacentAllies(state, owner, sourceId, selector).filter(unit => friendly.includes(unit)))
 
-  if (sourceSlot < 0) return []
+const facingEnemyUnit: TargetFinder = ({ state, owner, player, sourceId, enemy }) => {
+  const slot = player.board.findIndex(unit => unit?.instanceId === sourceId)
+  const unit = unitAtSlot(state.players[opponent(owner)].board, slot)
 
-  const unit = unitAtSlot(state.players[targetOwner].board, offsetBoardSlot(owner, sourceSlot, offset))
-
-  return unit && unit.instanceId !== sourceId && unit.health > 0 ? ids(eligible([unit])) : []
+  return unit && enemy.includes(unit) ? [unit.instanceId] : []
 }
 
 const weakerEnemyUnits: TargetFinder = ({ state, sourceId, enemy, effect }) => {
@@ -139,9 +139,11 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT]: friendlyUnits,
   [EFFECT_TARGET.OTHER_FRIENDLY_UNIT]: otherFriendlyUnits,
   [EFFECT_TARGET.OTHER_FRIENDLY_UNITS]: otherFriendlyUnits,
-  [EFFECT_TARGET.LEFT_FRIENDLY_UNIT]: query => unitAtRelativePosition(query, query.owner, -1),
-  [EFFECT_TARGET.RIGHT_FRIENDLY_UNIT]: query => unitAtRelativePosition(query, query.owner, 1),
-  [EFFECT_TARGET.FACING_ENEMY_UNIT]: query => unitAtRelativePosition(query, opponent(query.owner), 0),
+  [EFFECT_TARGET.ADJACENT_ALLIES]: adjacentFriendlyUnits,
+  [EFFECT_TARGET.ALLIES_IN_FORMATION]: ({ state, owner, friendly }) => ids(friendly.filter(unit => inFormation(state, owner, unit))),
+  [EFFECT_TARGET.LEFT_FRIENDLY_UNIT]: adjacentFriendlyUnits,
+  [EFFECT_TARGET.RIGHT_FRIENDLY_UNIT]: adjacentFriendlyUnits,
+  [EFFECT_TARGET.FACING_ENEMY_UNIT]: facingEnemyUnit,
   [EFFECT_TARGET.ENEMY_UNITS]: enemyUnits,
   [EFFECT_TARGET.CHOSEN_ENEMY_UNIT]: enemyUnits,
   [EFFECT_TARGET.CHOSEN_WEAKER_ENEMY_UNIT]: weakerEnemyUnits,

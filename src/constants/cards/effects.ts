@@ -16,9 +16,8 @@ export type UnitStat = typeof UNIT_STAT[keyof typeof UNIT_STAT]
 export const DEFAULT_UNIT_STAT_COMPARISON = { source: UNIT_STAT.ATTACK, target: UNIT_STAT.HEALTH } as const
 export const SUMMON_STAT_BONUS_FROM_SACRIFICE = 'sacrificedStats'
 
-export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_SOURCE: 'setAttackFromSource', STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack' } as const
+export const AURA_TYPE = { DAMAGE_REDUCTION: 'damageReduction', STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_SOURCE: 'setAttackFromSource', STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack' } as const
 export const AURA_ATTACK_SOURCE = 'source'
-export const FORMATION_TARGET = { NEXT_SLOT: 'nextSlot', IN_FORMATION: 'inFormation' } as const
 
 export const EFFECT = {
   REACT_THIS_TURN: 'reactThisTurn',
@@ -131,6 +130,7 @@ export const EFFECT_SIDE = {
 } as const
 
 export const BOARD_POSITION_TARGET = {
+  ADJACENT_ALLIES: 'adjacentAllies',
   LEFT_FRIENDLY_UNIT: 'leftFriendlyUnit',
   RIGHT_FRIENDLY_UNIT: 'rightFriendlyUnit',
   FACING_ENEMY_UNIT: 'facingEnemyUnit',
@@ -156,6 +156,7 @@ export const EFFECT_TARGET = {
   CHOSEN_HAND_CARD: 'chosenFriendlyHandCard',
   HAND_UNITS: 'allFriendlyHandUnits',
   DECK_UNITS: 'allFriendlyDeckUnits',
+  ALLIES_IN_FORMATION: 'alliesInFormation',
   OTHER_FRIENDLY_UNIT: 'chosenOtherFriendlyUnit',
   ENEMY_OR_DAMAGED_HERO: 'chosenEnemyUnitOrDamagedFriendlyHero',
   RECOVERABLE_FRIENDLY: 'chosenRecoverableFriendlyUnit',

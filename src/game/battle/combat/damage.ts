@@ -138,7 +138,7 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
   const slot = board.indexOf(unit)
   const protections = [board[slot - 1], board[slot + 1]].flatMap(ally =>
     ally ? activePositionBonuses(state, side, ally).map(bonus => bonus.adjacentReduction ?? 0) : [])
-  const reduction = Math.max(0, ...protections)
+  const reduction = Math.max(unit.damageReduction ?? 0, ...protections)
   const dealt = Math.min(unit.health, Math.max(0, impact - reduction))
 
   if (dealt === 0) return 0

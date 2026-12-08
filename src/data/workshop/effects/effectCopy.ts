@@ -7,7 +7,7 @@ import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
-import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
+import { AURA_TYPE, CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -72,6 +72,9 @@ export function abilityTemplate(row: DraftAbility, text: GameText) {
 
     return row.template ?? parts.join(' ')
   }
+  if (row.kind === ABILITY_KIND.AURA && row.auraType === AURA_TYPE.STAT) return row.template ?? text.workshopEffects.params.auraStats
+  if (row.kind === ABILITY_KIND.AURA && row.auraType === AURA_TYPE.DAMAGE_REDUCTION) return row.template ?? text.workshopEffects.params.auraReduction
+  if (row.kind === ABILITY_KIND.AURA && (row.sourceInFormation || row.filterTag || row.target && ![EFFECT_TARGET.SELF, EFFECT_TARGET.OTHER_FRIENDLY_UNITS].some(t => t === row.target))) return row.template ?? text.workshopEffects.params.auraKeyword
   if (row.kind === ABILITY_KIND.AURA) return row.template ?? (row.target === EFFECT_TARGET.OTHER_FRIENDLY_UNITS
     ? text.workshopEffects.params.otherFriendlyAuraText : text.workshopEffects.params.auraText)
   if (row.kind === ABILITY_KIND.REPLACEMENT) return row.template ?? text.workshopEffects.exileText
@@ -181,7 +184,13 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       }
       if (row.kind === ABILITY_KIND.AURA) {
         tokens.condition = joinConditions(conditions)
-        tokens.tag = text.keywords[row.tag] ? '{' + row.tag + '}' : text.cardFrame.tags[row.tag] ?? row.tag
+        tokens.target = labels.targets[row.target ?? EFFECT_TARGET.SELF]
+        if (row.filterTag) tokens.target += ' (' + (text.cardFrame.tags[row.filterTag] ?? row.filterTag) + ')'
+        if (row.sourceInFormation) tokens.condition += labels.params.sourceInFormation + ' '
+        tokens.attack = String(row.attack ?? 0)
+        tokens.health = String(row.health ?? 0)
+        tokens.reduction = String(row.reduction ?? 0)
+        if (row.tag) tokens.tag = text.keywords[row.tag] ? '{' + row.tag + '}' : text.cardFrame.tags[row.tag] ?? row.tag
       }
       if (row.kind === ABILITY_KIND.CONTINUOUS && row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER) {
         Object.assign(tokens, modifierTokens(row.modifier, text))

@@ -115,11 +115,11 @@
   },
   "principia-engineer-heart-anchor": {
     "name": "엔지니어 하트 앵커",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안 {taunt}을 얻고, 양옆의 다른 아군 엔지니어 하트가 받는 피해가 {positionBonuses.0.adjacentReduction} 감소한다."
+    "text": "{designatedSlot}번 칸에 있는 동안 {taunt}을 얻고, 양옆의 다른 아군 엔지니어 하트가 받는 피해가 {auras.1.reduction} 감소한다."
   },
   "principia-engineer-heart-beat": {
     "name": "엔지니어 하트 비트",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안, 자신을 포함한 아군 엔지니어 하트가 공격한 후 그 하수인과 마주 보는 적 하수인에게 {rules.beatDamage:effectDamage} 피해를 준다. 턴마다 최대 {rules.beatUses}회 발동하며, {technologyProgress} {rules.beatTechnology} 이상이면 최대 {rules.upgradedBeatUses}회 발동한다."
+    "text": "{designatedSlot}번 칸에 있는 동안, 자신을 포함한 아군 엔지니어 하트가 공격한 후 그 하수인과 마주 보는 적 하수인에게 {rules.beatDamage:effectDamage} 피해를 준다. 턴마다 최대 {rules.beatUses}회 발동하며, {technologyProgress} {rules.beatTechnology} 이상이면 최대 {rules.upgradedBeatUses}회 발동한다."
   },
   "principia-engineer-heart-busking": {
     "name": "길거리 버스킹",
@@ -127,7 +127,7 @@
   },
   "principia-engineer-heart-code": {
     "name": "엔지니어 하트 코드",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안 {turnEnd}: 올바른 칸에 있는 엔지니어 하트가 {rules.codeFormation}장 이상이라면 카드를 {rules.codeDraw}장 뽑고 1장을 버린다."
+    "text": "{designatedSlot}번 칸에 있는 동안 {turnEnd}: 올바른 칸에 있는 엔지니어 하트가 {rules.codeFormation}장 이상이라면 카드를 {rules.codeDraw}장 뽑고 1장을 버린다."
   },
   "principia-engineer-heart-jacket": {
     "name": "불굴의 스테이지 재킷",
@@ -135,7 +135,7 @@
   },
   "principia-engineer-heart-neon": {
     "name": "엔지니어 하트 네온",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안 자신은 공격력 +{positionBonuses.0.attack}, 바로 오른쪽 칸의 아군 엔지니어 하트는 공격력 +{formationBonuses.0.attack} 얻는다."
+    "text": "{designatedSlot}번 칸에 있는 동안 자신은 공격력 +{auras.0.attack}, 바로 오른쪽 칸의 아군 엔지니어 하트는 공격력 +{auras.1.attack} 얻는다."
   },
   "principia-engineer-heart-one-heart": {
     "name": "하나로 뛰는 심장",
@@ -151,11 +151,11 @@
   },
   "principia-engineer-heart-rose": {
     "name": "엔지니어 하트 로제",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안, 자신을 포함해 올바른 칸에 있는 모든 아군 엔지니어 하트는 +{formationBonuses.0.attack}/+{formationBonuses.0.health} 얻는다."
+    "text": "{designatedSlot}번 칸에 있는 동안, 자신을 포함해 올바른 칸에 있는 모든 아군 엔지니어 하트는 +{auras.0.attack}/+{auras.0.health} 얻는다."
   },
   "principia-engineer-heart-spark": {
     "name": "엔지니어 하트 스파크",
-    "text": "{shield}.\n{engineerHeartSlot}번 칸에 있는 동안 {rush}과 공격력 +{positionBonuses.0.attack} 얻는다."
+    "text": "{shield}.\n{designatedSlot}번 칸에 있는 동안 {rush}과 공격력 +{auras.0.attack} 얻는다."
   },
   "principia-engineer-heart-stage": {
     "name": "엔지니어 하트 메인 스테이지",

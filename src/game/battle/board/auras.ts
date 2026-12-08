@@ -36,6 +36,8 @@ export function refreshAuras(state: BattleState) {
     const baseHealth = unit.maxHealth - (unit.derivedHealth ?? 0)
     const totalAttack = attacks.get(unit)!
 
+    if (bonus.damageReduction) unit.damageReduction = bonus.damageReduction
+    else if (unit.damageReduction) delete unit.damageReduction
     if (bonus.tags.size || unit.auraTags?.length) {
       const native = unit.intrinsicTags ?? battleCards(state).get(unit.cardId)!.tags
 

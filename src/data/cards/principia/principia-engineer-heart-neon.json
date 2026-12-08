@@ -13,13 +13,28 @@
     "set-v085"
   ],
   "effects": [],
-  "engineerHeartSlot": 1,
-  "positionBonuses": [{ "attack": 1 }],
-  "formationBonuses": [{ "target": "nextSlot", "attack": 1, "filter": { "tag": "engineer-heart" } }],
+  "designatedSlot": 1,
   "artUrl": "assets/cards/principia-engineer-heart-neon.webp",
   "artCrop": {
     "x": 0.444,
     "y": 0,
     "zoom": 1.22
-  }
+  },
+  "auras": [
+    {
+      "type": "stat",
+      "target": "self",
+      "sourceInFormation": true,
+      "attack": 1
+    },
+    {
+      "type": "stat",
+      "target": "rightFriendlyUnit",
+      "sourceInFormation": true,
+      "attack": 1,
+      "filter": {
+        "tag": "engineer-heart"
+      }
+    }
+  ]
 }

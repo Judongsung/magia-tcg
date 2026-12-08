@@ -2,7 +2,7 @@ import { validValueModifier, type ValueModifier } from '../../../game/cards/valu
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { isBoardEvent } from '../../../constants/battle/hooks.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
-import { CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
+import { AURA_TYPE, CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, PositionBonus } from '../../../game/cards/definition.ts'
 import { validConditions, type CardReferences, validDraftEffects } from './effectValidation.ts'
 import { type DraftCondition, newRule, type DraftEffect } from './effectDraft.ts'
@@ -41,7 +41,13 @@ export type SubscriptionAbility = DraftEffect & { kind: typeof ABILITY_KIND.CONT
 export interface AuraAbility {
   kind: typeof ABILITY_KIND.AURA
   id: string
-  tag: string
+  auraType?: string
+  tag?: string
+  attack?: number
+  health?: number
+  reduction?: number
+  filterTag?: string
+  sourceInFormation?: boolean
   target?: string
   conditions: DraftCondition[]
   template?: string
@@ -94,9 +100,17 @@ export function validAbilities(value: unknown, cardType: CardDefinition['type'],
         && [bonus.tag, bonus.afterAttackTag].every(tag => tag === undefined || Object.values(COMBAT_TAGS).includes(tag))
         && Boolean(bonus.attack || bonus.tag || bonus.adjacentReduction || bonus.afterAttackTag)
     }
-    if (row.kind === ABILITY_KIND.AURA) return Object.values(COMBAT_TAGS).includes(row.tag)
+    if (row.kind === ABILITY_KIND.AURA) {
+      const type = row.auraType ?? AURA_TYPE.GRANT_TAG
+      const validEffect = type === AURA_TYPE.STAT ? [row.attack, row.health].every(n => n === undefined || Number.isSafeInteger(n))
+        : type === AURA_TYPE.DAMAGE_REDUCTION ? Number.isSafeInteger(row.reduction) && row.reduction >= 0
+        : type === AURA_TYPE.GRANT_TAG && Object.values(COMBAT_TAGS).includes(row.tag)
+
+      return validEffect && (row.filterTag === undefined || typeof row.filterTag === 'string')
+      && (row.sourceInFormation === undefined || typeof row.sourceInFormation === 'boolean')
       && (row.target === undefined || WORKSHOP_AURA_TARGETS.includes(row.target))
       && Array.isArray(row.conditions) && validConditions(row.conditions, references)
+    }
     if (row.kind === ABILITY_KIND.TRIGGERED) return validDraftEffects([row], cardType, references)
     if (row.kind === ABILITY_KIND.CONTINUOUS) {
       if (WORKSHOP_ABILITY_FIELD.RULE in row) return !!row.rule && isBoardEvent(row.rule.trigger) && validDraftEffects([row], CARD_TYPES.UNIT, references)

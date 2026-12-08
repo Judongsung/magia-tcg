@@ -5,17 +5,17 @@ import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { newValueModifier } from '../../../game/cards/valueModifier.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { ABILITY_KIND, WORKSHOP_AURA_TARGETS, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
+import { ABILITY_KIND, WORKSHOP_AURA_TYPES, WORKSHOP_AURA_TARGETS, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { BOARD_EVENTS, boardEventFor, isBoardEvent } from '../../../constants/battle/hooks.ts'
 import { createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility } from '../../../data/workshop/effects/abilities.ts'
 import { DRAFT_CARD_TYPES } from '../../../data/workshop/cardDraft.ts'
 import { RuleParameters } from './RuleParameters.tsx'
-import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
+import { AURA_TYPE, CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 import {
-  availableTargets, availableTriggers, EFFECT_SPECS, HERO_EFFECT_SPECS,
+  availableTargets, availableTriggers, WORKSHOP_TAGS, EFFECT_FIELD, EFFECT_SPECS, HERO_EFFECT_SPECS,
 } from '../../../data/workshop/effects/effectSpecs.ts'
 import { newRule, type DraftEffect } from '../../../data/workshop/effects/effectDraft.ts'
 import { abilityTemplate, type draftPreview } from '../../../data/workshop/effects/effectCopy.ts'
@@ -156,8 +156,19 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
           {row.kind === ABILITY_KIND.AURA && <>
             <SelectField label={labels.target} value={row.target ?? EFFECT_TARGET.SELF} options={WORKSHOP_AURA_TARGETS} names={labels.targets}
               onChange={target => update({ ...row, target })} />
-            <SelectField label={labels.params.tag} value={row.tag} options={Object.values(COMBAT_TAGS)} names={keywordNames(text)}
-              onChange={tag => update({ ...row, tag })} />
+            <SelectField label={labels.effect} value={row.auraType ?? AURA_TYPE.GRANT_TAG} options={WORKSHOP_AURA_TYPES} names={labels.params}
+              onChange={auraType => update({ ...row, auraType, attack: auraType === AURA_TYPE.STAT ? 1 : undefined, health: undefined,
+                reduction: auraType === AURA_TYPE.DAMAGE_REDUCTION ? 1 : undefined, tag: auraType === AURA_TYPE.GRANT_TAG ? COMBAT_TAGS.STEALTH : undefined })} />
+            <label className="workshop-effects__optional"><input type="checkbox" checked={row.sourceInFormation ?? false}
+              onChange={e => update({ ...row, sourceInFormation: e.currentTarget.checked || undefined })} />{labels.params.sourceInFormation}</label>
+            <SelectField label={labels.params.filterTag} value={row.filterTag ?? ''} options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': labels.any }}
+              onChange={tag => update({ ...row, filterTag: tag || undefined })} />
+            {row.auraType === AURA_TYPE.STAT && ([EFFECT_FIELD.ATTACK, EFFECT_FIELD.HEALTH] as const).map(key => <label key={key}>{labels.fields[key]}
+              <input type="number" value={row[key] ?? 0} onChange={e => update({ ...row, [key]: Math.trunc(e.currentTarget.valueAsNumber) || 0 })} /></label>)}
+            {row.auraType === AURA_TYPE.DAMAGE_REDUCTION && <label>{labels.params.damageReduction}<input type="number" min={0} value={row.reduction ?? 0}
+              onChange={e => update({ ...row, reduction: Math.max(0, Math.trunc(e.currentTarget.valueAsNumber) || 0) })} /></label>}
+            {(!row.auraType || row.auraType === AURA_TYPE.GRANT_TAG) && <SelectField label={labels.params.tag} value={row.tag} options={Object.values(COMBAT_TAGS)} names={keywordNames(text)}
+              onChange={tag => update({ ...row, tag })} />}
             <ConditionFields label={labels.condition} conditions={row.conditions} previews={preview?.conditions}
               text={text} onChange={conditions => update({ ...row, conditions })} />
           </>}

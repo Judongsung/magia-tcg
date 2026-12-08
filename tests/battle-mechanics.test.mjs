@@ -117,6 +117,36 @@ test('네온과 로즈의 진형 보너스는 양쪽 전장에서 지정 칸과 
   }
 })
 
+test('전용 칸의 앵커는 도발을 얻고 인접한 아군 엔지니어 하트의 피해만 줄인다', () => {
+  for (const owner of [0, 1]) {
+    const state = scenario('emp-recruit')
+    const board = state.players[owner].board
+    const slot = number => owner === 0 ? number - 1 : board.length - number
+    function place(cardId, number) {
+      placeUnit(state, owner, slot(number), { cardId, instanceId: state.nextInstanceId++ })
+
+      return board[slot(number)]
+    }
+    const anchor = place('principia-engineer-heart-anchor', 3)
+    const member = place('principia-engineer-heart-code', 2)
+    const ordinary = place('emp-guard', 4)
+    const distant = place('principia-engineer-heart-rose', 5)
+    const hit = unit => dealDamage(state, 1 - owner, 0, unit.instanceId, 2)
+
+    refreshAuras(state)
+    assert.ok(anchor.tags.includes(COMBAT_TAGS.TAUNT))
+    assert.equal(hit(member), 1)
+    assert.equal(hit(ordinary), 2)
+    assert.equal(hit(distant), 2)
+
+    board[slot(3)] = null
+    board[slot(1)] = anchor
+    refreshAuras(state)
+    assert.ok(!anchor.tags.includes(COMBAT_TAGS.TAUNT))
+    assert.equal(hit(member), 2)
+  }
+})
+
 test('프리셋 덱 대전이 합법 행동만으로 종료되고 카드 ID와 전장 상태가 일관된다', () => {
   for (const [index, deck] of decks.entries()) {
     const player = playableOfficialHeroes.some(hero => hero.id === deck.heroId) ? deck : decks[0]

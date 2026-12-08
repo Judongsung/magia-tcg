@@ -19,7 +19,7 @@
       "type": "engineerHeartCodeCycle"
     }
   ],
-  "engineerHeartSlot": 5,
+  "designatedSlot": 5,
   "artUrl": "assets/cards/principia-engineer-heart-code.webp",
   "artCrop": {
     "x": 0.486,

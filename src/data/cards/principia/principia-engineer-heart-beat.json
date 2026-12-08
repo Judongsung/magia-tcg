@@ -13,7 +13,7 @@
     "set-v085"
   ],
   "effects": [],
-  "engineerHeartSlot": 4,
+  "designatedSlot": 4,
   "artUrl": "assets/cards/principia-engineer-heart-beat.webp",
   "artCrop": {
     "x": 0.5,

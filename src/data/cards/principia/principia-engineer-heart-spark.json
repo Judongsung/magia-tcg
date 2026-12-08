@@ -14,17 +14,25 @@
     "set-v085"
   ],
   "effects": [],
-  "positionBonuses": [
-    {
-      "attack": 1,
-      "tag": "rush"
-    }
-  ],
-  "engineerHeartSlot": 2,
+  "designatedSlot": 2,
   "artUrl": "assets/cards/principia-engineer-heart-spark.webp",
   "artCrop": {
     "x": 0.466,
     "y": 0,
     "zoom": 1.22
-  }
+  },
+  "auras": [
+    {
+      "type": "stat",
+      "target": "self",
+      "sourceInFormation": true,
+      "attack": 1
+    },
+    {
+      "type": "grantTag",
+      "target": "self",
+      "sourceInFormation": true,
+      "tag": "rush"
+    }
+  ]
 }

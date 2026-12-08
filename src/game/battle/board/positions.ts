@@ -1,7 +1,6 @@
 import { battleCards } from '../cardCatalog.ts'
+import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { PLAYER_INDEX } from '../../../constants/battle/rules.ts'
-import { FORMATION_TARGET } from '../../../constants/cards/effects.ts'
-import type { FormationBonus } from '../../cards/definition.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function boardPosition(owner: PlayerIndex, slot: number, boardSize: number) {
@@ -12,8 +11,31 @@ export function offsetBoardSlot(owner: PlayerIndex, slot: number, offset: number
   return owner === PLAYER_INDEX.PLAYER ? slot + offset : slot - offset
 }
 
+const ADJACENT_OFFSETS: Record<string, readonly number[]> = {
+  [EFFECT_TARGET.LEFT_FRIENDLY_UNIT]: [-1],
+  [EFFECT_TARGET.RIGHT_FRIENDLY_UNIT]: [1],
+  [EFFECT_TARGET.ADJACENT_ALLIES]: [-1, 1],
+}
+
+export function adjacentAllies(state: BattleState, owner: PlayerIndex, sourceId: number, target: string) {
+  const board = state.players[owner].board
+  const slot = board.findIndex(unit => unit?.instanceId === sourceId)
+
+  if (slot < 0) return []
+
+  return ADJACENT_OFFSETS[target].flatMap(offset => {
+    const unit = board[offsetBoardSlot(owner, slot, offset)]
+
+    return unit ? [unit] : []
+  })
+}
+
+export function isAdjacentTarget(target: string) {
+  return Object.hasOwn(ADJACENT_OFFSETS, target)
+}
+
 export function designatedSlot(state: BattleState, owner: PlayerIndex, cardId: string) {
-  const number = battleCards(state).get(cardId)?.engineerHeartSlot
+  const number = battleCards(state).get(cardId)?.designatedSlot
 
   if (number === undefined) return undefined
 
@@ -24,16 +46,6 @@ export function inFormation(state: BattleState, owner: PlayerIndex, unit: Battle
   return designatedSlot(state, owner, unit.cardId) === state.players[owner].board.indexOf(unit)
 }
 
-export const FORMATION_TARGET_MATCH = {
-  [FORMATION_TARGET.NEXT_SLOT](state, owner, unit, source) {
-    const board = state.players[owner].board
-    const sourceSlot = board.indexOf(source)
-
-    return board[offsetBoardSlot(owner, sourceSlot, 1)] === unit
-  },
-  [FORMATION_TARGET.IN_FORMATION]: inFormation,
-} satisfies Record<FormationBonus['target'], (state: BattleState, owner: PlayerIndex, unit: BattleUnit, source: BattleUnit) => boolean>
-
 export function activePositionBonuses(state: BattleState, owner: PlayerIndex, unit: BattleUnit) {
   const card = battleCards(state).get(unit.cardId)
   const board = state.players[owner].board
@@ -42,5 +54,5 @@ export function activePositionBonuses(state: BattleState, owner: PlayerIndex, un
 
   const position = boardPosition(owner, board.indexOf(unit), board.length)
 
-  return card.positionBonuses.filter(bonus => (bonus.slot ?? card.engineerHeartSlot) === position)
+  return card.positionBonuses.filter(bonus => (bonus.slot ?? card.designatedSlot) === position)
 }
