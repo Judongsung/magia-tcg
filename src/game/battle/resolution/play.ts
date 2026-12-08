@@ -21,8 +21,26 @@ import { detach } from '../board/zones.ts'
 import { planSteps } from './planSteps.ts'
 import { prepareUnitPlay } from './unitPlay.ts'
 import { nextChoices, type ChoicePlan } from './choicePlan.ts'
+import { automaticSelection } from './autoChoice.ts'
+import { planCardPlay, supportsCard } from './effectPlan.ts'
 
 const CLUE_RECORD_ID = 'neutral-clue-record'
+
+export function playAutomaticSpell(state: BattleState, owner: PlayerIndex, instanceId: number) {
+  if (state.active !== owner) return
+
+  const player = state.players[owner]
+  const entry = player.hand.find(card => card.instanceId === instanceId)
+  const card = entry && cardsById.get(entry.cardId)
+
+  if (!entry || card?.type !== CARD_TYPES.SPELL || effectiveCardCost(entry, card, state, owner) > player.mana) return
+  if (!supportsCard(card)) return
+
+  const { plans } = planCardPlay(state, owner, card, entry.instanceId, true)
+
+  if (!plans) return
+  playEntry(state, owner, entry, automaticSelection(state, plans))
+}
 
 export function playEntry(state: BattleState, owner: PlayerIndex, source: BattleCard, choices: EffectSelections = {}, slot?: number, options: ChoicePlan = null) {
   const player = state.players[owner]

@@ -23,6 +23,7 @@ import { randomIndex } from '../random.ts'
 import { checkHeroDefeats } from '../result.ts'
 import type { BattleState, CaptureBattleCheckpoint, EffectSelections, ResolutionStep } from '../types.ts'
 import { planSteps } from './planSteps.ts'
+import { playAutomaticSpell } from './play.ts'
 import { turnStep } from '../turn/turnEffects.ts'
 import { cardSubject, plannedTargets } from '../history.ts'
 
@@ -158,7 +159,7 @@ const STEP_HANDLERS: StepHandlers = {
     const historyStart = state.history.length
     const unit = state.players[step.owner].board.find(unit => unit?.instanceId === step.source.instanceId)
     const source = cardSubject(step.context?.sourceOwner ?? step.owner, unit ?? step.source)
-    const branch = handler.apply({ state, ...step })
+    const branch = handler.apply({ state, ...step }, playAutomaticSpell)
 
     for (const entry of state.history.slice(historyStart)) entry.source ??= source
     const pending = state.pendingSummon

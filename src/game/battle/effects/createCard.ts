@@ -24,8 +24,8 @@ export function addCreatedCards(state: BattleState, owner: PlayerIndex, effect: 
   }
 }
 
-export const createCard: EffectHandler = {
+export const createCard = {
   apply({ state, owner, effect }) {
     addCreatedCards(state, owner, effect, instanceId => ({ cardId: effect.cardId!, instanceId }))
   },
-}
+} satisfies EffectHandler

@@ -16,5 +16,6 @@ export interface EffectContext {
 export interface EffectHandler {
   refreshAuras?: boolean
   canPlay?(state: BattleState, owner: PlayerIndex, effect: CardEffect): boolean
-  apply(context: EffectContext): void | { effects: CardEffect[]; path: string; context?: TriggerContext; selectTargets?: boolean; sacrifice?: SacrificeRequest }
+  apply(context: EffectContext, playAutomaticSpell: (state: BattleState, owner: PlayerIndex, instanceId: number) => void):
+    void | { effects: CardEffect[]; path: string; context?: TriggerContext; selectTargets?: boolean; sacrifice?: SacrificeRequest }
 }

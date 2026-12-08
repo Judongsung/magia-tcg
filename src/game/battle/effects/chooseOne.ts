@@ -1,6 +1,6 @@
 import type { EffectHandler } from './types.ts'
 
-export const chooseOne: EffectHandler = {
+export const chooseOne = {
   apply({ source, effect, choices, path }) {
     const selectedId = choices[effect.choiceId!]
     const option = effect.options?.find(candidate => candidate.id === selectedId)
@@ -9,4 +9,4 @@ export const chooseOne: EffectHandler = {
 
     return { effects: option.effects, path: `${path}/${option.id}` }
   },
-}
+} satisfies EffectHandler

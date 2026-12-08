@@ -5,7 +5,7 @@ import { matchesUnit } from '../resolution/conditions.ts'
 import { resolvedIds } from './targets.ts'
 import type { EffectHandler } from './types.ts'
 
-export const damage: EffectHandler = {
+export const damage = {
   apply(context) {
     const { state, owner, source, effect } = context
     const filter = effect.amountPerFriendlyUnit
@@ -22,4 +22,4 @@ export const damage: EffectHandler = {
       apply(state, owner, source.instanceId, target, damage)
     }
   },
-}
+} satisfies EffectHandler
