@@ -1,7 +1,7 @@
 import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
-import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, UNIT_STAT, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS, isHandBuffTarget } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, UNIT_STAT, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS, cardBuffZone } from '../../../constants/cards/effects.ts'
 import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectSpecs.ts'
 import { nestedRule, newOption, searchCardReferences, searchCardSelection } from '../../../data/workshop/effects/effectDraft.ts'
 import { useContext } from 'react'
@@ -49,7 +49,7 @@ function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType,
           const target = event.currentTarget.value
 
           patch({ target, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined,
-            ...(effect.type === EFFECT.BUFF && isHandBuffTarget(target) && { duration: undefined }) })
+            ...(effect.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }) })
         }}>
           {effect.target && !targets.includes(effect.target) && <option value={effect.target}>{labels.targets[effect.target] ?? effect.target}</option>}
           {targets.map(id => <option key={id} value={id}>{labels.targets[id]}</option>)}</select></label>}

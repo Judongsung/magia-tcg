@@ -7,7 +7,7 @@ import { DEFAULT_UNIT_STAT_COMPARISON, EFFECT_TARGET, TARGET_PREFIX, CHOICE_SUFF
 import { cardsById } from '../../../data/cards/index.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { matchesCard, matchesUnit } from '../resolution/conditions.ts'
-import type { BattleState, BattleUnit, PlayerIndex, TriggerContext } from '../types.ts'
+import type { BattleCard, BattleState, BattleUnit, PlayerIndex, TriggerContext } from '../types.ts'
 import type { EffectContext } from './types.ts'
 
 export function isChosenTarget(selector: string) {
@@ -53,15 +53,19 @@ function wounded(unit: BattleUnit) {
   return unit.health < unit.maxHealth
 }
 
+function unitCardIds(cards: BattleCard[], filter?: CardEffect['filter'], eligibleIds?: number[]) {
+  return cards.filter(entry => {
+    const card = cardsById.get(entry.cardId)!
+
+    return card.type === CARD_TYPES.UNIT && matchesCard(card, filter)
+      && (eligibleIds?.includes(entry.instanceId) ?? true)
+  }).map(entry => entry.instanceId)
+}
+
 const self: TargetFinder = ({ sourceId }) => [sourceId]
 const friendlyUnits: TargetFinder = ({ friendly }) => ids(friendly)
 const handCards: TargetFinder = ({ player, sourceId }) => player.hand.filter(card => card.instanceId !== sourceId).map(card => card.instanceId)
-const handUnits: TargetFinder = ({ player, context, effect }) => player.hand.filter(entry => {
-  const card = cardsById.get(entry.cardId)!
-
-  return card.type === CARD_TYPES.UNIT && matchesCard(card, effect?.filter)
-    && (context?.handAtEvent?.includes(entry.instanceId) ?? true)
-}).map(entry => entry.instanceId)
+const handUnits: TargetFinder = ({ player, context, effect }) => unitCardIds(player.hand, effect?.filter, context?.handAtEvent)
 const otherFriendlyUnits: TargetFinder = ({ friendly, sourceId }) => ids(friendly.filter(unit => unit.instanceId !== sourceId))
 const enemyUnits: TargetFinder = ({ enemy }) => ids(enemy)
 const enemyCharacters: TargetFinder = ({ enemy }) => [...ids(enemy), HERO_TARGET]
@@ -102,6 +106,7 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.RANDOM_HAND_UNIT]: handUnits,
   [EFFECT_TARGET.CHOSEN_HAND_CARD]: handCards,
   [EFFECT_TARGET.HAND_UNITS]: handUnits,
+  [EFFECT_TARGET.DECK_UNITS]: ({ player, effect }) => unitCardIds(player.deck, effect?.filter),
   [EFFECT_TARGET.RANDOM_FRIENDLY_UNIT]: friendlyUnits,
   [EFFECT_TARGET.RANDOM_UNIT]: ({ friendly, enemy }) => ids([...friendly, ...enemy]),
   [EFFECT_TARGET.RANDOM_HERO]: () => [EFFECT_TARGET.FRIENDLY_HERO, HERO_TARGET],

@@ -1,0 +1,16 @@
+{
+  "id": "emp-total-war",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 5,
+  "tags": ["empire"],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyDeckUnits",
+      "attack": 1,
+      "health": 1
+    }
+  ]
+}

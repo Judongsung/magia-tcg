@@ -9,6 +9,7 @@ import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { moveCard } from '../src/game/battle/board/zones.ts'
 import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
+import { drawCards } from '../src/game/battle/turn/drawCards.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 import { expectedUnitStats } from '../src/locales/battleAbility.ts'
 import { getGameText } from '../src/locales/index.ts'
@@ -233,4 +234,43 @@ test('무인 양성은 덱에서 가져온 하수인 사본에만 +1/+1을 더�
   assert.deepEqual(result.players[0].hand, [alreadyInHand, { ...found, statBonus: { attack: 3, health: 4 } }])
   assert.equal(result.players[0].mana, player.mana - 2)
   assert.ok(!result.history.slice(state.history.length).some(event => event.kind === BATTLE_EVENT.DRAW))
+})
+
+test('총동원령은 시전 당시 내 덱에 남은 하수인만 강화하고 강화 수치는 출전에 반영된다', () => {
+  const totalWar = 'emp-total-war'
+  const state = scenario(totalWar)
+  const [player, opponent] = state.players
+  const handUnit = entry(state, 'emp-guard')
+  const opponentUnit = entry(state, 'emp-guard')
+  const deckSpell = entry(state, 'emp-volley')
+  const secondUnit = { ...entry(state, 'emp-guard'), statBonus: { attack: 2, health: 3 } }
+  const drawnUnit = entry(state, 'emp-guard')
+  const cast = { type: 'cast', instanceId: player.hand[0].instanceId }
+  const text = getGameText()
+  const card = cardsById.get(totalWar)
+
+  assert.ok(parseCatalogSource('card', card, text.cards[totalWar]))
+  assert.equal(text.cards[totalWar].text, '내 덱에 남은 모든 하수인에게 +1/+1 부여한다.')
+  player.hand.push(handUnit)
+  player.deck = [deckSpell, secondUnit, drawnUnit]
+  opponent.deck = [opponentUnit]
+
+  const result = applyBattleAction(state, 0, cast)
+  const [own, enemy] = result.players
+
+  assert.equal(own.mana, 5)
+  assert.deepEqual(own.hand, [handUnit])
+  assert.deepEqual(enemy.deck, [opponentUnit])
+  assert.deepEqual(own.deck, [deckSpell, { ...secondUnit, statBonus: { attack: 3, health: 4 } },
+    { ...drawnUnit, statBonus: { attack: 1, health: 1 } }])
+  drawCards(result, 0, 1)
+  own.deck.push(entry(result, 'emp-guard'))
+  drawCards(result, 0, 1)
+  assert.deepEqual(own.hand[1].statBonus, { attack: 1, health: 1 })
+  assert.equal(own.hand[2].statBonus, undefined)
+
+  const play = legalBattleActions(result, 0).find(action => action.instanceId === drawnUnit.instanceId && action.slot === 0)
+  const unit = applyBattleAction(result, 0, play).players[0].board[0]
+
+  assert.deepEqual([unit.attack, unit.health], [3, 5])
 })

@@ -10,7 +10,7 @@ import { BOARD_EVENTS, boardEventFor, isBoardEvent } from '../../../constants/ba
 import { createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility } from '../../../data/workshop/effects/abilities.ts'
 import { DRAFT_CARD_TYPES } from '../../../data/workshop/cardDraft.ts'
 import { RuleParameters } from './RuleParameters.tsx'
-import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, isHandBuffTarget } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
@@ -213,7 +213,7 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
       <SelectField label={labels.effect} value={rule.type} options={Object.keys(specs)} names={labels.names}
         onChange={type => onChange({ ...newRule(type, rule.trigger), activeZone: rule.activeZone, playedCardType: rule.playedCardType, conditions: rule.conditions })} />
       {!!spec?.targets.length && <SelectField label={labels.target} value={rule.target} options={availableTargets(spec.targets, rule.trigger, cardType, rule)} names={labels.targets}
-        onChange={target => changeRule({ target, optionalTarget: undefined, ...(rule.type === EFFECT.BUFF && isHandBuffTarget(target) && { duration: undefined }),
+        onChange={target => changeRule({ target, optionalTarget: undefined, ...(rule.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }),
           targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
       {rule.targetKey && <label className="workshop-effects__optional">
         <input type="checkbox" checked={rule.optionalTarget ?? false} onChange={event => changeRule({ optionalTarget: event.currentTarget.checked })} />

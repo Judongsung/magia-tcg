@@ -1,7 +1,7 @@
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { CARD_ZONE, CONDITION, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, isHandBuffTarget } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, CONDITION, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import { validEffectTree } from '../../../game/cards/validateEffect.ts'
 import { officialCardsById } from '../../cards/index.ts'
@@ -69,7 +69,7 @@ function validDraftFields(rule: CardEffect, references: CardReferences, cardType
 
   return (rule.type === EFFECT.ADD_VALUE_MODIFIER || rule.modifier === undefined)
     && (rule.activeZone === undefined || rule.trigger === TRIGGER.FRIENDLY_UNIT_DEATH && (rule.activeZone === CARD_ZONE.HAND || rule.activeZone === CARD_ZONE.BOARD))
-    && !(rule.type === EFFECT.BUFF && isHandBuffTarget(rule.target) && rule.duration != null)
+    && !(rule.type === EFFECT.BUFF && cardBuffZone(rule.target) && rule.duration != null)
     && (rule.type !== EFFECT.BUFF || rule.duration == null || Number.isSafeInteger(rule.duration) && rule.duration > 0)
     && (rule.playedCardType === undefined || rule.trigger === TRIGGER.FRIENDLY_CARD_PLAYED && Object.values(CARD_TYPES).includes(rule.playedCardType))
     && (modifiers?.flags ?? []).every(key => rule[key] === undefined || typeof rule[key] === 'boolean')

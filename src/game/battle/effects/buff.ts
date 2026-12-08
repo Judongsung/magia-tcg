@@ -1,5 +1,5 @@
 import { applyStatBuff } from '../board/auras.ts'
-import { EFFECT_TARGET, isHandBuffTarget } from '../../../constants/cards/effects.ts'
+import { EFFECT_TARGET, cardBuffZone } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { cardsById } from '../../../data/cards/index.ts'
 import type { StatBonus } from '../../cards/definition.ts'
@@ -20,14 +20,15 @@ export const buff: EffectHandler = {
   apply(context) {
     const { state, owner, effect, source } = context
     const { attack = 0, health = 0, duration } = effect
+    const zone = cardBuffZone(effect.target)
 
-    if (isHandBuffTarget(effect.target)) {
-      if (duration != null) throw new Error('A hand stat buff cannot have a duration')
+    if (zone) {
+      if (duration != null) throw new Error('A stat buff on a card outside the board cannot have a duration')
 
       const ids = resolvedIds(context)
       const gain = statBuffGain(state, owner, attack, health)
 
-      for (const card of state.players[owner].hand) {
+      for (const card of state.players[owner][zone]) {
         if (!ids.includes(card.instanceId) || cardsById.get(card.cardId)?.type !== CARD_TYPES.UNIT) continue
         if (effect.target === EFFECT_TARGET.SELF_CARD && card.cardId !== source.cardId) continue
 

@@ -145,6 +145,7 @@ export const EFFECT_TARGET = {
   RANDOM_HAND_UNIT: 'randomFriendlyHandUnit',
   CHOSEN_HAND_CARD: 'chosenFriendlyHandCard',
   HAND_UNITS: 'allFriendlyHandUnits',
+  DECK_UNITS: 'allFriendlyDeckUnits',
   OTHER_FRIENDLY_UNIT: 'chosenOtherFriendlyUnit',
   ENEMY_OR_DAMAGED_HERO: 'chosenEnemyUnitOrDamagedFriendlyHero',
   RECOVERABLE_FRIENDLY: 'chosenRecoverableFriendlyUnit',
@@ -174,7 +175,14 @@ export const EFFECT_TARGET = {
   CHOSEN_ENEMY: 'chosenEnemy',
 } as const
 
-export function isHandBuffTarget(target?: string) {
-  return target === EFFECT_TARGET.SELF_CARD || target === EFFECT_TARGET.HAND_UNITS || target === EFFECT_TARGET.RANDOM_HAND_UNIT
+const CARD_BUFF_ZONES: Partial<Record<string, typeof CARD_ZONE.HAND | typeof CARD_ZONE.DECK>> = {
+  [EFFECT_TARGET.SELF_CARD]: CARD_ZONE.HAND,
+  [EFFECT_TARGET.HAND_UNITS]: CARD_ZONE.HAND,
+  [EFFECT_TARGET.RANDOM_HAND_UNIT]: CARD_ZONE.HAND,
+  [EFFECT_TARGET.DECK_UNITS]: CARD_ZONE.DECK,
+}
+
+export function cardBuffZone(target?: string) {
+  return target && Object.hasOwn(CARD_BUFF_ZONES, target) ? CARD_BUFF_ZONES[target] : undefined
 }
 export const COST_OPERATION = { ADD: 'add', SET: 'set' } as const

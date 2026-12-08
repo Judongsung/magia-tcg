@@ -135,6 +135,7 @@
     "allEnemyUnits": "모든 적 하수인",
     "allFriendlyUnits": "모든 아군 하수인",
     "allFriendlyHandUnits": "내 패의 모든 하수인",
+    "allFriendlyDeckUnits": "내 덱에 남은 모든 하수인",
     "friendlyHero": "내 영웅",
     "enemyHero": "상대 영웅",
     "self": "자신",

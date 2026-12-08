@@ -58,7 +58,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.CAST_SOURCE_FROM_HAND]: simple,
   [EFFECT.DRAW_TO_HAND_LIMIT]: simple,
   [EFFECT.GAIN_EMPTY_MANA_CRYSTAL]: { ...simple, numbers: [F.AMOUNT] },
-  [EFFECT.BUFF]: { optionalNumbers: true, targets: [...UNIT_TARGETS, T.HAND_UNITS, T.RANDOM_HAND_UNIT], numbers: [F.ATTACK, F.HEALTH] },
+  [EFFECT.BUFF]: { optionalNumbers: true, targets: [...UNIT_TARGETS, T.HAND_UNITS, T.RANDOM_HAND_UNIT, T.DECK_UNITS], numbers: [F.ATTACK, F.HEALTH] },
   [EFFECT.APPLY_STATUS]: { optionalNumbers: true, targets: CHARACTERS, numbers: [F.STACKS], params: [P.STATUS] },
   [EFFECT.CREATE_CARD]: { ...count, referencesCard: true, params: [P.ZONE, P.SIDE] },
   [EFFECT.CREATE_ADJUSTED_CARD]: { ...count, referencesCard: true, params: [P.ZONE, P.SIDE, P.CARD_SOURCE] },

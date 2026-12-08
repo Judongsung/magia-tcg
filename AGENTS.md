@@ -27,6 +27,7 @@ This file defines stable agent behavior, independent of task progress. Modify it
 ## Design and Contracts
 
 - Keep UI/UX, system logic, and data definitions separate.
+- Consult [the text style guide](docs/text-style-guide.md) when writing or editing in-game text.
 - Let the engine determine legal actions and resolve their effects. The UI presents available choices and returns the player's selection.
 - Preserve card identities and battle outcomes when porting existing mechanics. Document intentional changes to those contracts.
 - Define values that represent game rules or tuning parameters in the constants or settings file for the feature that owns them. Use the named definition wherever the rule applies, including comparisons.
