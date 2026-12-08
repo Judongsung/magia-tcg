@@ -17,7 +17,7 @@
       "trigger": "onCombatSurvived",
       "type": "damage",
       "target": "eventSourceUnit",
-      "amount": 2
+      "amount": 3
     }
   ],
   "artUrl": "assets/cards/principia-building-fortress.webp",

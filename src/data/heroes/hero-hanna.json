@@ -4,7 +4,7 @@
   "opponentOnly": true,
   "maxHealth": 30,
   "power": {
-    "cost": 5,
+    "cost": 4,
     "effects": [
       {
         "type": "moveCard",
@@ -12,7 +12,7 @@
         "to": "board",
         "filter": {
           "type": "unit",
-          "maxCost": 6
+          "maxCost": 4
         },
         "allowExileRecovery": true
       }

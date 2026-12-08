@@ -3,7 +3,7 @@
   "faction": "principia",
   "type": "unit",
   "cost": 2,
-  "attack": 3,
+  "attack": 2,
   "health": 2,
   "tags": [
     "principia",
@@ -14,7 +14,12 @@
     "set-v085"
   ],
   "effects": [],
-  "positionBonuses": [{ "attack": 1, "tag": "rush" }],
+  "positionBonuses": [
+    {
+      "attack": 1,
+      "tag": "rush"
+    }
+  ],
   "engineerHeartSlot": 2,
   "artUrl": "assets/cards/principia-engineer-heart-spark.webp",
   "artCrop": {

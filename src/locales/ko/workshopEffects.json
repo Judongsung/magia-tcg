@@ -102,7 +102,6 @@
     "transformZoneCards": "영역의 카드 변신",
     "transformSelfIntoTarget": "자신을 대상으로 변신",
     "absorbFriendlyUnits": "아군 하수인 흡수",
-    "directionalBlessing": "방향별 축복",
     "buffAllByEngineerHeartCount": "엔지니어 하트 강화",
     "temporaryExileFacingEngineerHearts": "엔지니어 하트 맞은편 임시 유폐",
     "engineerHeartCodeCycle": "엔지니어 하트 코드 순환",
@@ -119,10 +118,7 @@
     "multiplier": "중첩당 피해",
     "offerCount": "제시할 카드 수",
     "baseAmount": "기본 피해량",
-    "perCard": "카드 1장당 추가 피해",
-    "leftAttack": "왼쪽 하수인 공격력 증가",
-    "rightHealth": "오른쪽 하수인 생명력 증가",
-    "coolingDuration": "냉각 지속 턴"
+    "perCard": "카드 1장당 추가 피해"
   },
   "targets": {
     "randomFriendlyUnit": "무작위 아군 하수인",
@@ -149,6 +145,9 @@
     "chosenOtherFriendlyUnit": "선택한 다른 아군 하수인",
     "chosenOtherUnit": "선택한 다른 하수인",
     "allOtherFriendlyUnits": "다른 모든 아군 하수인",
+    "leftFriendlyUnit": "바로 왼쪽 칸의 아군 하수인",
+    "rightFriendlyUnit": "바로 오른쪽 칸의 아군 하수인",
+    "facingEnemyUnit": "정면 칸의 적 하수인",
     "allConnectedFriendlyUnits": "연결된 아군 하수인",
     "allDamagedFriendlyUnits": "상처 입은 모든 아군 하수인",
     "chosenDamagedFriendlyUnit": "선택한 상처 입은 아군 하수인",
@@ -269,7 +268,6 @@
     "transformZoneCards": "{trigger}: {condition}지정한 영역의 카드를 {toCard} 카드로 {transform}시킨다.",
     "transformSelfIntoTarget": "{trigger}: {condition}이 하수인을 {target}의 기본 모습으로 {transform}시킨다.",
     "absorbFriendlyUnits": "{trigger}: {condition}다른 아군 하수인을 {absorbFriendlyUnits}한다.",
-    "directionalBlessing": "{trigger}: {condition}왼쪽 아군에게 {shield}과 공격력 +{leftAttack}, 오른쪽 아군에게 {taunt}과 생명력 +{rightHealth} 부여한다. 마주 보는 적을 {coolingDuration}턴 {cooling}한다.",
     "buffAllByEngineerHeartCount": "{trigger}: {condition}아군 엔지니어 하트를 강화한다.",
     "temporaryExileFacingEngineerHearts": "{trigger}: {condition}아군 엔지니어 하트와 마주 보는 적 하수인을 {temporary-exile}한다.",
     "engineerHeartCodeCycle": "{trigger}: {condition}지정 칸의 엔지니어 하트 조건을 충족하면 카드를 뽑고 버린다.",

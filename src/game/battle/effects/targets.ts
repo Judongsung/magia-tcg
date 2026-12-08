@@ -1,5 +1,7 @@
 import { opponent } from '../players.ts'
 import { calculateBoardAuras } from '../board/calculateBoardAuras.ts'
+import { unitAtSlot } from '../board/board.ts'
+import { offsetBoardSlot } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
@@ -38,7 +40,7 @@ function targetQuery(
   const friendly = eligible(allies)
   const enemy = eligible(enemies).filter(unit => !isChosenTarget(selector) || !unit.tags.includes(COMBAT_TAGS.STEALTH))
 
-  return { state, sourceId, context, player, friendly, enemy, enemies, eligible, selector, effect }
+  return { state, owner, sourceId, context, player, friendly, enemy, enemies, eligible, selector, effect }
 }
 
 type TargetQuery = ReturnType<typeof targetQuery>
@@ -72,6 +74,16 @@ const otherFriendlyUnits: TargetFinder = ({ friendly, sourceId }) => ids(friendl
 const enemyUnits: TargetFinder = ({ enemy }) => ids(enemy)
 const enemyCharacters: TargetFinder = ({ enemy }) => [...ids(enemy), HERO_TARGET]
 const woundedAllies: TargetFinder = ({ friendly }) => ids(friendly.filter(wounded))
+
+function unitAtRelativePosition({ state, owner, player, sourceId, eligible }: TargetQuery, targetOwner: PlayerIndex, offset: number) {
+  const sourceSlot = player.board.findIndex(unit => unit?.instanceId === sourceId)
+
+  if (sourceSlot < 0) return []
+
+  const unit = unitAtSlot(state.players[targetOwner].board, offsetBoardSlot(owner, sourceSlot, offset))
+
+  return unit && unit.instanceId !== sourceId && unit.health > 0 ? ids(eligible([unit])) : []
+}
 
 const weakerEnemyUnits: TargetFinder = ({ state, sourceId, enemy, effect }) => {
   const source = boardUnit(state, sourceId)
@@ -127,6 +139,9 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT]: friendlyUnits,
   [EFFECT_TARGET.OTHER_FRIENDLY_UNIT]: otherFriendlyUnits,
   [EFFECT_TARGET.OTHER_FRIENDLY_UNITS]: otherFriendlyUnits,
+  [EFFECT_TARGET.LEFT_FRIENDLY_UNIT]: query => unitAtRelativePosition(query, query.owner, -1),
+  [EFFECT_TARGET.RIGHT_FRIENDLY_UNIT]: query => unitAtRelativePosition(query, query.owner, 1),
+  [EFFECT_TARGET.FACING_ENEMY_UNIT]: query => unitAtRelativePosition(query, opponent(query.owner), 0),
   [EFFECT_TARGET.ENEMY_UNITS]: enemyUnits,
   [EFFECT_TARGET.CHOSEN_ENEMY_UNIT]: enemyUnits,
   [EFFECT_TARGET.CHOSEN_WEAKER_ENEMY_UNIT]: weakerEnemyUnits,

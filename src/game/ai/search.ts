@@ -3,8 +3,6 @@ import { heroAttackVictoryProgress } from '../battle/combat/combat.ts'
 import { opponent } from '../battle/players.ts'
 import { AI_SETTINGS as SCORE } from '../../constants/battle/ai.ts'
 import { BATTLE_ACTION, HERO_TARGET } from '../../constants/battle/rules.ts'
-import { CARD_TAG } from '../../constants/cards/definition.ts'
-import { TRIGGER } from '../../constants/cards/effects.ts'
 import { battleCards } from '../battle/cardCatalog.ts'
 import { actionAt, actionGroupSize, type BattleActionGroup } from '../battle/actions.ts'
 import { previewBattleAction, previewBattleActions } from '../battle/index.ts'
@@ -26,23 +24,7 @@ export function* searchPreviews(state: BattleState, owner: PlayerIndex, actions:
   }
 }
 
-const DEFENDER_TRIGGERS = new Set<string>([
-  TRIGGER.ATTACK_TARGETED,
-  TRIGGER.ATTACK_RESOLVED,
-  TRIGGER.ATTACK_SURVIVED,
-  TRIGGER.KILLED_BY_ATTACK,
-])
-
-export function holdsPosition(state: BattleState, unit: BattleUnit) {
-  if (unit.concealedCost !== undefined) return true
-
-  const card = battleCards(state).get(unit.cardId)
-
-  return card?.tags.includes(CARD_TAG.UNIDENTIFIED) &&
-    card.effects.some(effect => effect.trigger !== undefined && DEFENDER_TRIGGERS.has(effect.trigger))
-}
-
-export function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions: BattleAction[], holding: Set<number>,
+export function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions: BattleAction[],
   budget?: PreviewBudget, reservedPreviews = 0) {
   const ready = actions.flatMap(action =>
     action.type === BATTLE_ACTION.ATTACK && action.target === HERO_TARGET ? [action.attackerId] : [])
@@ -61,8 +43,7 @@ export function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions
   if (!finisher && maxDamage < view.players[defender].health) return
   if (budget && budget.limit - budget.used - reservedPreviews < attackers.length) return
 
-  attackers.sort((left, right) => comboBonus(left) - comboBonus(right) ||
-    Number(holding.has(left.instanceId)) - Number(holding.has(right.instanceId)))
+  attackers.sort((left, right) => comboBonus(left) - comboBonus(right))
   if (heroCanPreventDamage(view, defender)) {
     const smallest = attackers.reduce((best, unit) => unit.attack < best.attack ? unit : best)
 

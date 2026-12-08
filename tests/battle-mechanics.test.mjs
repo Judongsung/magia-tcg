@@ -77,26 +77,43 @@ test('네온과 로즈의 진형 보너스는 양쪽 전장에서 지정 칸과 
       return board[slot(number)]
     }
     const neon = place('principia-engineer-heart-neon', 1)
+    const neighbor = place('principia-engineer-heart-code', 2)
     const rose = place('principia-engineer-heart-rose', 6)
     const offPosition = place('principia-engineer-heart-spark', 3)
     const ordinary = place('emp-recruit', 4)
 
     refreshAuras(state)
 
-    for (const unit of [neon, rose, offPosition, ordinary]) {
+    for (const unit of [neon, neighbor, rose, offPosition, ordinary]) {
       const base = cardsById.get(unit.cardId)
       const inFormation = unit === neon || unit === rose
 
-      assert.equal(unit.attack, base.attack + Number(unit !== ordinary) + Number(inFormation))
+      assert.equal(unit.attack, base.attack + Number(inFormation || unit === neighbor) + Number(unit === neon), unit.cardId)
       assert.equal(unit.maxHealth, base.health + Number(inFormation))
     }
 
+    board[slot(2)] = null
     board[slot(6)] = null
     board[slot(5)] = rose
     refreshAuras(state)
 
+    assert.equal(neon.attack, cardsById.get(neon.cardId).attack + 1)
+    assert.equal(offPosition.attack, cardsById.get(offPosition.cardId).attack)
+
+    board[slot(4)] = null
+    board[slot(2)] = ordinary
+    refreshAuras(state)
+
+    assert.equal(ordinary.attack, cardsById.get(ordinary.cardId).attack)
     assert.equal(rose.maxHealth, cardsById.get(rose.cardId).health)
     assert.equal(neon.attack, cardsById.get(neon.cardId).attack + 1)
+
+    board[slot(1)] = null
+    board[slot(4)] = neon
+    refreshAuras(state)
+
+    assert.equal(neon.attack, cardsById.get(neon.cardId).attack)
+    assert.equal(rose.attack, cardsById.get(rose.cardId).attack)
   }
 })
 

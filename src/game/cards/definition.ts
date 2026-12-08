@@ -137,9 +137,6 @@ export interface CardEffect extends CardRule {
   perCard?: number
   offerCount?: number
   multiplier?: number
-  leftAttack?: number
-  rightHealth?: number
-  coolingDuration?: number
   ifTargetHasStatus?: { status: string; applyStatus: string; stacks?: number; duration?: number | null }
   drawIfTargetAlreadyHasStatus?: { status: string; amount: number }
   choiceId?: string

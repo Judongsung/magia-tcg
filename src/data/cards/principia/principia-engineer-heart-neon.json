@@ -14,7 +14,8 @@
   ],
   "effects": [],
   "engineerHeartSlot": 1,
-  "formationBonuses": [{ "target": "atOrAfterSource", "attack": 1, "filter": { "tag": "engineer-heart" } }],
+  "positionBonuses": [{ "attack": 1 }],
+  "formationBonuses": [{ "target": "nextSlot", "attack": 1, "filter": { "tag": "engineer-heart" } }],
   "artUrl": "assets/cards/principia-engineer-heart-neon.webp",
   "artCrop": {
     "x": 0.444,

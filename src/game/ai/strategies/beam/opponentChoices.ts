@@ -18,7 +18,7 @@ export function resolveOpponentChoices(start: BattleState, owner: PlayerIndex, t
     if (state.result || state.turn !== turn || actor === owner || !(state.pendingSummon || state.pendingChoice)) {
       const canAttack = !state.result && state.turn === turn && state.active === owner && !state.pendingChoice && !state.pendingSummon
       const winning = state.result?.winner === owner ||
-        (canAttack && Boolean(winningHeroAttack(state, owner, attackActions(state, owner), new Set(), budget)))
+        (canAttack && Boolean(winningHeroAttack(state, owner, attackActions(state, owner), budget)))
       const value = winning ? Infinity : evaluate(state)
 
       if (!worst || value < lowest) {

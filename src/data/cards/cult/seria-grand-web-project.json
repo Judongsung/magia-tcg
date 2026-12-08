@@ -2,7 +2,7 @@
   "id": "seria-grand-web-project",
   "faction": "cult",
   "type": "project",
-  "cost": 2,
+  "cost": 1,
   "project": {
     "stat": "linksCreated",
     "goal": 3

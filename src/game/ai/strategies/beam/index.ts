@@ -8,7 +8,7 @@ import { opponent } from '../../../battle/players.ts'
 import { evaluatePosition } from '../../evaluate.ts'
 import { chooseMulligan } from '../../mulligan.ts'
 import { planningPosition } from '../../planning.ts'
-import { decisionOwner, holdsPosition, searchPreviews, winningHeroAttack, type PreviewBudget } from '../../search.ts'
+import { decisionOwner, searchPreviews, winningHeroAttack, type PreviewBudget } from '../../search.ts'
 import { strategyFor } from '../../strategy.ts'
 import { BASIC_BEAM, type BeamPolicy } from './config.ts'
 import { LEAF, type Leaf } from './followups.ts'
@@ -32,10 +32,7 @@ interface Branch {
 }
 
 function selectableGroups(state: BattleState, owner: PlayerIndex) {
-  const defenders = new Set(state.players[owner].board.flatMap(unit => unit && holdsPosition(state, unit) ? [unit.instanceId] : []))
-
-  return [...battleActionGroups(state, owner, action => action.type !== BATTLE_ACTION.SURRENDER &&
-    (action.type !== BATTLE_ACTION.ATTACK || !defenders.has(action.attackerId)))].filter(group => actionGroupSize(group))
+  return [...battleActionGroups(state, owner, action => action.type !== BATTLE_ACTION.SURRENDER)].filter(group => actionGroupSize(group))
 }
 
 // Six placements of a single minion should not displace every other opening from the beam.
@@ -77,19 +74,15 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
   if (decisionOwner(state) !== owner) return
 
   const own = state.players[owner]
-  const holding = new Set(own.board.flatMap(unit => unit && holdsPosition(state, unit) ? [unit.instanceId] : []))
   const root = selectableGroups(state, owner)
   const endTurn = root.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
   const fallback = endTurn ?? (root[0] && actionAt(root[0], 0n))
 
-  if (!holding.size && root.length === 1 && actionGroupSize(root[0]) === 1n) return fallback
+  if (root.length === 1 && actionGroupSize(root[0]) === 1n) return fallback
 
   const { view } = planningPosition(state, owner)
-  const attackGroups = holding.size
-    ? [...battleActionGroups(state, owner, action => action.type === BATTLE_ACTION.ATTACK)]
-    : root.filter(group => group.actions[0].type === BATTLE_ACTION.ATTACK)
-  const attacks = attackGroups.flatMap(group => group.actions)
-  const win = winningHeroAttack(view, owner, attacks, holding, budget, AI_SETTINGS.ORDINARY_PLAY_MIN_PREVIEWS)
+  const attacks = root.filter(group => group.actions[0].type === BATTLE_ACTION.ATTACK).flatMap(group => group.actions)
+  const win = winningHeroAttack(view, owner, attacks, budget, AI_SETTINGS.ORDINARY_PLAY_MIN_PREVIEWS)
 
   if (win) return win
 
@@ -206,7 +199,7 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
   if (policy.tauntFinish && attacks.length && budget.used < budget.limit) {
     const limit = Math.min(AI_SETTINGS.TAUNT_CLEAR_MAX_PREVIEWS, budget.limit - budget.used)
     const probe = { used: 0, limit }
-    const winningTrade = winningAttackThroughTaunt(view, owner, attacks, holding, probe)
+    const winningTrade = winningAttackThroughTaunt(view, owner, attacks, probe)
 
     budget.used += probe.used
     if (winningTrade) return winningTrade

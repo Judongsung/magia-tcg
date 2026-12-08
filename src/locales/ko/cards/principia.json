@@ -48,7 +48,7 @@
   },
   "principia-alley-pursuer": {
     "name": "정밀타격 드론",
-    "text": "{charge}.\n{turnEnd}: 내 전장에 {unidentified} 하수인이 존재하면 {stealth}을 얻는다."
+    "text": "{charge}.\n내 전장에 {unidentified} 하수인이 존재하는 동안 {stealth}을 얻는다."
   },
   "principia-accelerator-cannon": {
     "name": "고속 연산포",
@@ -135,7 +135,7 @@
   },
   "principia-engineer-heart-neon": {
     "name": "엔지니어 하트 네온",
-    "text": "{engineerHeartSlot}번 칸에 있는 동안, 자신과 자신의 오른쪽에 있는 다른 아군 엔지니어 하트는 공격력 +{formationBonuses.0.attack} 얻는다."
+    "text": "{engineerHeartSlot}번 칸에 있는 동안 자신은 공격력 +{positionBonuses.0.attack}, 바로 오른쪽 칸의 아군 엔지니어 하트는 공격력 +{formationBonuses.0.attack} 얻는다."
   },
   "principia-engineer-heart-one-heart": {
     "name": "하나로 뛰는 심장",
@@ -217,7 +217,7 @@
   },
   "principia-missionary-joshua": {
     "name": "선교사 조슈아",
-    "text": "{onPlay}: 이 하수인의 조종자 기준 바로 왼쪽 아군에게 {shield}과 공격력 +{effects.directionalBlessing.leftAttack}, 바로 오른쪽 아군에게 {taunt}과 생명력 +{effects.directionalBlessing.rightHealth} 부여하고, 마주 보는 적 하수인에게 {cooling}을 부여한다."
+    "text": "{onPlay}: 이 하수인의 조종자 기준 바로 왼쪽 아군에게 {shield}과 공격력 +{effects.buffLeftAttack.attack}, 바로 오른쪽 아군에게 {taunt}과 생명력 +{effects.buffRightHealth.health} 부여하고, 마주 보는 적 하수인에게 {cooling}을 부여한다."
   },
   "principia-modular-frame": {
     "name": "모듈식 외골격",

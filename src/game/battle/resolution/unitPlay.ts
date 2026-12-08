@@ -1,4 +1,4 @@
-import { EFFECT, TRIGGER } from '../../../constants/cards/effects.ts'
+import { EFFECT, TRIGGER, isBoardPositionTarget } from '../../../constants/cards/effects.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { isChosenTarget, targetCandidates } from '../effects/targets.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../types.ts'
@@ -13,7 +13,7 @@ export interface PreparedPlayEffect extends CardEffect {
 export function prepareUnitPlay(state: BattleState, owner: PlayerIndex, source: BattleCard,
   effects: CardEffect[], deferred: boolean): PreparedPlayEffect[] {
   function targets(selector: string | undefined, effect: CardEffect) {
-    if (selector && !isChosenTarget(selector)) return targetCandidates(state, owner, source.instanceId, selector, effect)
+    if (selector && !isChosenTarget(selector) && !isBoardPositionTarget(selector)) return targetCandidates(state, owner, source.instanceId, selector, effect)
   }
 
   function prepare(rules: CardEffect[], root: boolean, captureTargets: boolean): PreparedPlayEffect[] {

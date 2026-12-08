@@ -13,6 +13,7 @@ import { CardFrame } from '../shared/cards/CardFrame.tsx'
 import { CardArtworkField } from '../workshop/CardArtworkField.tsx'
 import { CardBasics, HeroBasics } from '../workshop/EditorBasics.tsx'
 import { ConditionFields } from '../workshop/effects/ConditionFields.tsx'
+import { EquipmentFields } from './EquipmentFields.tsx'
 import { STAT } from '../../constants/battle/stats.ts'
 import { EFFECT_TARGET } from '../../constants/cards/effects.ts'
 import { editableCatalogAura } from '../../data/workshop/catalogAbilities.ts'
@@ -73,6 +74,8 @@ function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
         <ConditionFields label={`${index + 1}. ${text.development.auraCondition}`} conditions={aura.conditions} text={text}
           onChange={conditions => update({ auras: definition.auras?.map(item => item === aura ? { ...item, conditions } : item) })} />
       </div>)}
+      {definition.type === CARD_TYPES.EQUIPMENT && definition.equip && <EquipmentFields equip={definition.equip}
+        preventLethalOnce={definition.preventLethalOnce} text={text} onChange={update} />}
       <CatalogAbilityFields source={source} text={text} onChange={onChange} />
       <label className="card-workshop__wide">{text.workshopEffects.effectDescription}<textarea value={copy.text}
         onChange={event => onChange({ ...source, copy: { ...copy, text: event.currentTarget.value } })} /></label>

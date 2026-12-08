@@ -21,8 +21,7 @@ function tauntAttacks(state: BattleState, owner: PlayerIndex, attacks: BattleAct
     .sort((left, right) => attackById.get(left.attackerId)! - attackById.get(right.attackerId)!)
 }
 
-export function winningAttackThroughTaunt(view: BattleState, owner: PlayerIndex, attacks: BattleAction[],
-  holding: Set<number>, budget: PreviewBudget) {
+export function winningAttackThroughTaunt(view: BattleState, owner: PlayerIndex, attacks: BattleAction[], budget: PreviewBudget) {
   let frontier = tauntAttacks(view, owner, attacks).map(action => ({ state: view, action, first: action }))
 
   // Try single trades before two-hit clears. Only an engine-confirmed victory promotes the opening.
@@ -41,7 +40,7 @@ export function winningAttackThroughTaunt(view: BattleState, owner: PlayerIndex,
 
       const legal = attackActions(next, owner)
 
-      if (winningHeroAttack(next, owner, legal, holding, budget)) return first
+      if (winningHeroAttack(next, owner, legal, budget)) return first
       if (depth < AI_SETTINGS.TAUNT_CLEAR_MAX_ATTACKS) {
         for (const followup of tauntAttacks(next, owner, legal)) followups.push({ state: next, action: followup, first })
       }

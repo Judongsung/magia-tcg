@@ -31,7 +31,7 @@ function blockedAttack() {
 function probe(state, budget = { used: 0, limit: 24 }) {
   const { view } = planningPosition(state, 0)
 
-  return winningAttackThroughTaunt(view, 0, attackActions(state, 0), new Set(), budget)
+  return winningAttackThroughTaunt(view, 0, attackActions(state, 0), budget)
 }
 
 test('도발을 두 번 공격한 뒤 영웅을 처치하는 첫 수가 탐색 후보에 남는다', () => {
@@ -74,21 +74,20 @@ test('도발 제거와 영웅 공격에 정확히 필요한 프리뷰 두 회만
   assert.equal(budget.used, budget.limit)
 })
 
-test('공격 보류 하수인의 비치명 공격은 프리뷰를 쓰지 않고 최초 탐색의 일반 행동 예산을 보존한다', () => {
+test('영웅 처치 검사는 피해가 부족하면 프리뷰를 쓰지 않고 일반 행동에 필요한 예산을 남긴다', () => {
   const state = scenario('emp-recruit')
   const unit = addUnit(state, 0, 'principia-mana-absorber')
   const ampleBudget = { used: 0, limit: AI_SETTINGS.MAX_PREVIEWS }
   const budget = { used: 2, limit: 3 }
   const ready = attackActions(state, 0)
-  const holding = new Set([unit.instanceId])
 
-  assert.equal(winningHeroAttack(state, 0, ready, holding, ampleBudget), undefined)
+  assert.equal(winningHeroAttack(state, 0, ready, ampleBudget), undefined)
   assert.equal(ampleBudget.used, 0)
 
   state.players[1].health = unit.attack
-  assert.equal(winningHeroAttack(state, 0, ready, holding, budget, AI_SETTINGS.ORDINARY_PLAY_MIN_PREVIEWS), undefined)
+  assert.equal(winningHeroAttack(state, 0, ready, budget, AI_SETTINGS.ORDINARY_PLAY_MIN_PREVIEWS), undefined)
   assert.equal(budget.used, 2)
-  assert.deepEqual(winningHeroAttack(state, 0, ready, holding, budget),
+  assert.deepEqual(winningHeroAttack(state, 0, ready, budget),
     { type: 'attack', attackerId: unit.instanceId, target: 'hero' })
   assert.equal(budget.used, 3)
 })
@@ -99,21 +98,20 @@ test('일반 하수인이 게헨나의 마지막 공격을 할 수 있으면 그
   const carrier = addUnit(state, 0, 'emp-recruit')
   const weapon = { cardId: 'neutral-golden-sword-gehenna', instanceId: state.nextInstanceId++, heroAttackCount: 1 }
   const budget = { used: 0, limit: 1 }
-  const holding = new Set()
 
   carrier.equipment = [weapon]
   const ready = attackActions(state, 0)
 
-  assert.equal(winningHeroAttack(state, 0, ready, holding, budget), undefined)
+  assert.equal(winningHeroAttack(state, 0, ready, budget), undefined)
   assert.equal(budget.used, 0)
   weapon.heroAttackCount++
   carrier.attacked = true
-  assert.equal(winningHeroAttack(state, 0, attackActions(state, 0), holding, budget), undefined)
+  assert.equal(winningHeroAttack(state, 0, attackActions(state, 0), budget), undefined)
   assert.equal(budget.used, 0)
 
   carrier.attacked = false
   const expected = { type: 'attack', attackerId: carrier.instanceId, target: 'hero' }
-  const action = winningHeroAttack(state, 0, ready, holding, budget)
+  const action = winningHeroAttack(state, 0, ready, budget)
 
   assert.deepEqual(action, expected)
   assert.equal(budget.used, 1)

@@ -11,6 +11,7 @@ import { addUnit } from './scenario.mjs'
 import { AI_SETTINGS, DEFAULT_AI_STRATEGY } from '../src/constants/battle/ai.ts'
 import { MANA_TOKEN_ID } from '../src/constants/battle/rules.ts'
 import { evaluatePosition } from '../src/game/ai/evaluate.ts'
+import { chooseDefaultAction } from '../src/game/ai/gameplay.ts'
 
 function projectOpening() {
   const pair = ['deck-empire', 'hellfire-joshua'].map(id => decks.find(deck => deck.id === id))
@@ -61,14 +62,16 @@ test('빔 탐색은 1마나에서 동전 이후의 소환을 비교하고, 쓸 �
   assert.deepEqual(chooseBeamAction(state, 1), { type: 'start-project', instanceId: project.instanceId })
 })
 
-test('정체불명 수비 하수인은 보존하고 처치가 확정되면 공격한다', () => {
+test('실전 빔 탐색이 비공개 정체불명 하수인의 일반 공격을 선택한다', () => {
   const state = projectOpening()
   const attacker = addUnit(state, 1, 'principia-guardian-heracles')
 
+  state.players[1].hand = []
+  state.players[1].powerUsed = true
   attacker.concealedCost = 6
-  assert.notEqual(chooseBeamAction(state, 1).type, 'attack')
-  state.players[0].health = attacker.attack
-  assert.deepEqual(chooseBeamAction(state, 1), { type: 'attack', attackerId: attacker.instanceId, target: 'hero' })
+
+  assert.ok(state.players[0].health > attacker.attack)
+  assert.deepEqual(chooseDefaultAction(state, 1), { type: 'attack', attackerId: attacker.instanceId, target: 'hero' })
 })
 
 test('빔 탐색은 실제 숨은 패·정체·난수에 의존하지 않으며 두 전략 모두 미리보기 상한을 지킨다', () => {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_ACTION, COMBAT_TAGS, HERO_TARGET } from '../src/constants/battle/rules.ts'
+import { STATUS } from '../src/constants/battle/mechanics.ts'
 import { decks } from '../src/data/decks/index.ts'
 import { findHero, playableOfficialHeroes } from '../src/data/heroes/index.ts'
 import { startAdventureRewards } from '../src/game/adventure/rewards.ts'
@@ -16,7 +17,7 @@ const joshua = findHero('hero-joshua')
 const playerDeck = decks.find(deck => deck.id === 'deck-empire')
 const opposingDeck = decks.find(deck => deck.id === 'hellfire-joshua')
 
-test('골목의 추격자는 돌진하고 아군 정체불명이 있으면 내 턴 종료 시 은신을 얻는다', () => {
+test('정밀타격 드론은 돌진하고 아군 정체불명 하수인이 있는 동안 은신을 얻는다', () => {
   const start = scenario('principia-alley-pursuer')
   const absorber = 'principia-mana-absorber'
   const endTurn = { type: BATTLE_ACTION.END_TURN }
@@ -30,23 +31,28 @@ test('골목의 추격자는 돌진하고 아군 정체불명이 있으면 내 �
 
   assert.ok(legalBattleActions(state, 0).some(action => action.type === BATTLE_ACTION.ATTACK
     && action.attackerId === pursuer.instanceId && action.target === HERO_TARGET))
-  assert.ok(!stealth(applyBattleAction(state, 0, endTurn)))
-
-  placeUnit(state, 0, 1, { cardId: absorber, instanceId: state.nextInstanceId++ })
-
   assert.ok(!stealth(state))
-  assert.ok(!stealth(applyBattleAction({ ...state, active: 1 }, 1, endTurn)))
-  assert.ok(stealth(applyBattleAction(state, 0, endTurn)))
 
-  revealUnit(state, 0, state.players[0].board[1])
-  const hidden = applyBattleAction(state, 0, endTurn)
+  const ally = { cardId: absorber, instanceId: state.nextInstanceId++ }
+  state.players[0].hand.push(ally)
+  const summonAlly = legalBattleActions(state, 0).find(action => action.type === BATTLE_ACTION.SUMMON && action.slot === 1)
+  const protectedState = applyBattleAction(state, 0, summonAlly)
 
-  assert.ok(stealth(hidden))
+  assert.ok(stealth(protectedState))
 
-  const nextTurn = applyBattleAction(hidden, 1, endTurn)
+  revealUnit(protectedState, 0, protectedState.players[0].board[1])
   const attack = { type: BATTLE_ACTION.ATTACK, attackerId: pursuer.instanceId, target: HERO_TARGET }
+  const afterAttack = applyBattleAction(protectedState, 0, attack)
 
-  assert.ok(!stealth(applyBattleAction(nextTurn, 0, attack)))
+  assert.ok(stealth(afterAttack))
+
+  const opponentTurn = applyBattleAction(afterAttack, 0, endTurn)
+  const attacker = opponentTurn.players[1].board[0]
+  attacker.attack = opponentTurn.players[0].board[1].health
+  const afterLoss = applyBattleAction(opponentTurn, 1, { ...attack, attackerId: attacker.instanceId, target: ally.instanceId })
+
+  assert.equal(afterLoss.players[0].board[1], null)
+  assert.ok(!stealth(afterLoss))
 })
 
 test('선교사 조슈아는 상대 편으로만 전투에 들어갈 수 있다', () => {
@@ -61,6 +67,57 @@ test('선교사 조슈아는 상대 편으로만 전투에 들어갈 수 있다'
   const state = createBattle([playerDeck, opposingDeck], { seed: 44 })
 
   assert.equal(state.players[1].heroId, joshua.id)
+})
+
+test('선교사 조슈아 카드는 양쪽 진영에서 배치된 칸을 기준으로 출전 효과를 적용한다', () => {
+  const cardId = 'principia-missionary-joshua'
+  const sourceSlot = 2
+
+  for (const owner of [0, 1]) {
+    for (const blocked of [false, true]) {
+      const state = scenario(cardId)
+      const enemy = 1 - owner
+      const direction = owner === 0 ? 1 : -1
+      const leftSlot = sourceSlot - direction
+      const rightSlot = sourceSlot + direction
+      const distantSlot = leftSlot - direction
+      const place = (side, slot, tag) => {
+        const entry = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
+
+        placeUnit(state, side, slot, entry, tag && { grantTags: [tag] })
+
+        return state.players[side].board[slot]
+      }
+
+      state.active = owner
+      state.players[owner].mana = 10
+      state.players[owner].hand = [{ cardId, instanceId: state.nextInstanceId++ }]
+
+      const left = blocked ? null : place(owner, leftSlot)
+      const right = place(owner, rightSlot, blocked ? COMBAT_TAGS.IMMUNE : undefined)
+      const distant = place(owner, distantSlot)
+      place(enemy, sourceSlot, COMBAT_TAGS.STEALTH)
+      place(enemy, rightSlot)
+
+      const summon = legalBattleActions(state, owner).find(action => action.type === BATTLE_ACTION.SUMMON && action.slot === sourceSlot)
+
+      assert.ok(summon)
+      const next = applyBattleAction(state, owner, summon)
+      const allies = next.players[owner].board
+      const enemies = next.players[enemy].board
+
+      assert.equal(allies[distantSlot].attack, distant.attack)
+      assert.ok(!allies[distantSlot].tags.includes(COMBAT_TAGS.SHIELD))
+      if (left) {
+        assert.equal(allies[leftSlot].attack, left.attack + 4)
+        assert.ok(allies[leftSlot].tags.includes(COMBAT_TAGS.SHIELD))
+      }
+      assert.equal(allies[rightSlot].health, right.health + (blocked ? 0 : 6))
+      assert.equal(allies[rightSlot].tags.includes(COMBAT_TAGS.TAUNT), !blocked)
+      assert.equal(enemies[sourceSlot].statuses[STATUS.COOLING].duration, 2)
+      assert.equal(enemies[rightSlot].statuses?.[STATUS.COOLING], undefined)
+    }
+  }
 })
 
 test('엄호는 아군이 있으면 조슈아를 공격에서 보호하고 마지막 아군이 쓰러지면 즉시 해제된다', () => {

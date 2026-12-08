@@ -16,11 +16,37 @@
   ],
   "effects": [
     {
+      "id": "buffLeftAttack",
       "trigger": "onPlay",
-      "type": "directionalBlessing",
-      "leftAttack": 4,
-      "rightHealth": 6,
-      "coolingDuration": 2
+      "type": "buff",
+      "target": "leftFriendlyUnit",
+      "attack": 4
+    },
+    {
+      "trigger": "onPlay",
+      "type": "grantTag",
+      "target": "leftFriendlyUnit",
+      "tag": "shield"
+    },
+    {
+      "id": "buffRightHealth",
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "rightFriendlyUnit",
+      "health": 6
+    },
+    {
+      "trigger": "onPlay",
+      "type": "grantTag",
+      "target": "rightFriendlyUnit",
+      "tag": "taunt"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "applyStatus",
+      "target": "facingEnemyUnit",
+      "status": "cooling",
+      "duration": 2
     }
   ],
   "artUrl": "assets/cards/principia-missionary-joshua.webp",

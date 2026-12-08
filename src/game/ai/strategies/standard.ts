@@ -11,7 +11,7 @@ import { chooseMulligan } from '../mulligan.ts'
 import { planningPosition } from '../planning.ts'
 import { winningAttackThroughTaunt } from '../tauntLethal.ts'
 import { strategyFor, type Strategy } from '../strategy.ts'
-import { decisionOwner, holdsPosition, searchPreviews, shortlist, winningHeroAttack, type PreviewBudget } from '../search.ts'
+import { decisionOwner, searchPreviews, shortlist, winningHeroAttack, type PreviewBudget } from '../search.ts'
 
 export { decisionOwner } from '../search.ts'
 
@@ -56,16 +56,13 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
   if (decisionOwner(state) !== owner) return
 
   const own = state.players[owner]
-  const holding = new Set(own.board.flatMap(unit => unit && holdsPosition(state, unit) ? [unit.instanceId] : []))
-  const groups = [...battleActionGroups(state, owner)].filter(group => actionGroupSize(group))
-  const attacks = groups.flatMap(group => group.actions.filter(action => action.type === BATTLE_ACTION.ATTACK))
+  const legal = [...battleActionGroups(state, owner, action => action.type !== BATTLE_ACTION.SURRENDER)].filter(group => actionGroupSize(group))
+  const attacks = legal.filter(group => group.actions[0].type === BATTLE_ACTION.ATTACK).flatMap(group => group.actions)
   const { view } = planningPosition(state, owner)
-  const winningAttack = winningHeroAttack(view, owner, attacks, holding, budget, SCORE.ORDINARY_PLAY_MIN_PREVIEWS)
+  const winningAttack = winningHeroAttack(view, owner, attacks, budget, SCORE.ORDINARY_PLAY_MIN_PREVIEWS)
 
   if (winningAttack) return winningAttack
 
-  const legal = groups.filter(({ actions: [action] }) => action.type !== BATTLE_ACTION.SURRENDER &&
-    (action.type !== BATTLE_ACTION.ATTACK || !holding.has(action.attackerId)))
   const profile = profileOverride ?? strategyFor(own.strategyId ?? own.deckId)
   const previews = [...battleActionGroups(view, owner)]
   let best = legal.find(group => group.actions[0].type === BATTLE_ACTION.END_TURN)?.actions[0]
@@ -78,7 +75,7 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
 
   if (attacks.length && spare > 0) {
     const probe = { used: 0, limit: Math.min(spare, SCORE.TAUNT_CLEAR_MAX_PREVIEWS) }
-    const winningTrade = winningAttackThroughTaunt(view, owner, attacks, holding, probe)
+    const winningTrade = winningAttackThroughTaunt(view, owner, attacks, probe)
 
     budget.used += probe.used
     if (winningTrade) return winningTrade

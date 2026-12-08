@@ -18,7 +18,7 @@ export const SUMMON_STAT_BONUS_FROM_SACRIFICE = 'sacrificedStats'
 
 export const AURA_TYPE = { STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_SOURCE: 'setAttackFromSource', STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack' } as const
 export const AURA_ATTACK_SOURCE = 'source'
-export const FORMATION_TARGET = { AT_OR_AFTER_SOURCE: 'atOrAfterSource', IN_FORMATION: 'inFormation' } as const
+export const FORMATION_TARGET = { NEXT_SLOT: 'nextSlot', IN_FORMATION: 'inFormation' } as const
 
 export const EFFECT = {
   REACT_THIS_TURN: 'reactThisTurn',
@@ -68,7 +68,6 @@ export const EFFECT = {
   TRANSFORM_ZONE_CARDS: 'transformZoneCards',
   TRANSFORM_SELF_INTO_TARGET: 'transformSelfIntoTarget',
   ABSORB_FRIENDLY_UNITS: 'absorbFriendlyUnits',
-  DIRECTIONAL_BLESSING: 'directionalBlessing',
   BUFF_ALL_BY_ENGINEER_HEART_COUNT: 'buffAllByEngineerHeartCount',
   TEMPORARY_EXILE_FACING_ENGINEER_HEARTS: 'temporaryExileFacingEngineerHearts',
   ENGINEER_HEART_CODE_CYCLE: 'engineerHeartCodeCycle',
@@ -131,7 +130,18 @@ export const EFFECT_SIDE = {
   ENEMY: 'enemy',
 } as const
 
+export const BOARD_POSITION_TARGET = {
+  LEFT_FRIENDLY_UNIT: 'leftFriendlyUnit',
+  RIGHT_FRIENDLY_UNIT: 'rightFriendlyUnit',
+  FACING_ENEMY_UNIT: 'facingEnemyUnit',
+} as const
+
+export function isBoardPositionTarget(target?: string) {
+  return Object.values(BOARD_POSITION_TARGET).some(position => position === target)
+}
+
 export const EFFECT_TARGET = {
+  ...BOARD_POSITION_TARGET,
   SELF_CARD: 'selfCard',
   EQUIPPED_HOST: 'equippedHost',
   EVENT_SOURCE_UNIT: 'eventSourceUnit',

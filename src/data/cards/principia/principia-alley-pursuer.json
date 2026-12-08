@@ -10,9 +10,8 @@
     "charge",
     "machine"
   ],
-  "effects": [
+  "auras": [
     {
-      "trigger": "turnEnd",
       "type": "grantTag",
       "target": "self",
       "tag": "stealth",
@@ -20,12 +19,10 @@
         {
           "type": "unitCount",
           "side": "friendly",
-          "min": 1,
-          "filter": {
-            "tag": "unidentified"
-          }
+          "filter": { "tag": "unidentified" }
         }
       ]
     }
-  ]
+  ],
+  "effects": []
 }

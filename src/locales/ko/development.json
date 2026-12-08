@@ -21,6 +21,8 @@
   "editCards": "카드 편집",
   "pickCardFromCatalog": "카드 도감에서 선택",
   "auraCondition": "지속 효과 조건",
+  "equipmentEffects": "장착 효과",
+  "equipmentPreventLethal": "장비를 소모해 장착 하수인의 사망 방지",
   "conditionMaximum": "최댓값",
   "conditionDamaged": "피해를 입은 상태",
   "conditionEquipped": "장비 장착 상태",

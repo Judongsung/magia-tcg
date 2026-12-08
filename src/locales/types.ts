@@ -38,6 +38,7 @@ export interface GameText {
     editCards: string; pickCardFromCatalog: string; editHeroes: string; editNpc: string; backup: string
     editStartingDecks: string; startingDeckMinimumSize: string
     auraCondition: string; conditionMaximum: string; conditionDamaged: string; conditionEquipped: string
+    equipmentEffects: string; equipmentPreventLethal: string
     conditionConnected: string; conditionYes: string; conditionNo: string
     backingUp: string; backupSaved: string; backupError: string
     catalogLoadError: string; catalogInvalid: string; definitionJson: string; translationJson: string; editSource: string

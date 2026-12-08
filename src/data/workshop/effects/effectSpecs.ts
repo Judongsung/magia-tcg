@@ -1,5 +1,5 @@
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
+import { BOARD_POSITION_TARGET, CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_TARGET, TRIGGER, isBoardPositionTarget } from '../../../constants/cards/effects.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
@@ -13,9 +13,10 @@ export const WORKSHOP_CONDITIONS = Object.values(CONDITION)
 export const WORKSHOP_TAGS = [...new Set(officialCards.flatMap(card => card.tags))].sort()
 export const WORKSHOP_STATS = Object.values(STAT)
 const CARD_SOURCE_EFFECTS = new Set<string>([EFFECT.CAST_SOURCE_FROM_HAND, EFFECT.CONSUME_SOURCE_CARD, EFFECT.TRANSFORM_SELF_INTO_TARGET,
-  EFFECT.ABSORB_FRIENDLY_UNITS, EFFECT.DESTROY_WEAKER_ENEMY, EFFECT.DIRECTIONAL_BLESSING,
+  EFFECT.ABSORB_FRIENDLY_UNITS, EFFECT.DESTROY_WEAKER_ENEMY,
   EFFECT.ENGINEER_HEART_CODE_CYCLE, EFFECT.ENGINEER_HEART_UNITED_STAR])
-const CARD_SOURCE_TARGETS = new Set<string>([T.SELF, T.SELF_CARD, T.EVENT_SOURCE_UNIT, T.EQUIPPED_HOST, T.CONNECTED_ALLIES])
+const CARD_SOURCE_TARGETS = new Set<string>([T.SELF, T.SELF_CARD, T.EVENT_SOURCE_UNIT, T.EQUIPPED_HOST, T.CONNECTED_ALLIES,
+  ...Object.values(BOARD_POSITION_TARGET)])
 export const HERO_EFFECT_SPECS: typeof EFFECT_SPECS = Object.fromEntries(Object.entries(EFFECT_SPECS)
   .filter(([id]) => !CARD_SOURCE_EFFECTS.has(id))
   .map(([id, spec]) => [id, { ...spec, targets: spec.targets.filter(target => !CARD_SOURCE_TARGETS.has(target)) }]))
@@ -42,12 +43,16 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
 
 const SOURCE_EVENTS = new Set<string>([TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED, TRIGGER.ATTACK_SURVIVED,
   TRIGGER.COMBAT_RESOLVED, TRIGGER.COMBAT_SURVIVED, TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH, TRIGGER.TAKE_DAMAGE])
+const OFF_BOARD_TRIGGERS = new Set<string>([TRIGGER.DRAW, TRIGGER.EXILE, TRIGGER.DEATH, TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH])
 
 export function availableTargets(targets: readonly string[], trigger?: string, cardType?: CardDefinition['type'], rule?: CardEffect) {
   const handBuff = rule?.type === EFFECT.BUFF && rule.activeZone === CARD_ZONE.HAND && trigger === TRIGGER.FRIENDLY_UNIT_DEATH
   const candidates = handBuff ? [...targets.filter(target => target !== T.SELF), T.SELF_CARD] : targets
+  const boardSource = (!cardType || cardType === CARD_TYPES.UNIT) && rule?.activeZone !== CARD_ZONE.HAND
+    && (trigger === undefined || !OFF_BOARD_TRIGGERS.has(trigger))
 
   return candidates.filter(target => (target !== T.SELF || !cardType || cardType === CARD_TYPES.UNIT)
+    && (boardSource || !isBoardPositionTarget(target))
     && (target !== T.EVENT_SOURCE_UNIT || SOURCE_EVENTS.has(trigger ?? ''))
     && (target !== T.EQUIPPED_HOST || trigger === TRIGGER.EQUIP || trigger === TRIGGER.UNEQUIP))
 }

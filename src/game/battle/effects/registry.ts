@@ -33,7 +33,6 @@ import { createCardIfTargetSurvives } from './createCardIfTargetSurvives.ts'
 import { damageFromStatus } from './damageFromStatus.ts'
 import { destroyEquipment } from './destroyEquipment.ts'
 import { destroyWeakerEnemy } from './destroyWeakerEnemy.ts'
-import { directionalBlessing } from './directionalBlessing.ts'
 import { discoverCard } from './discoverCard.ts'
 import { engineerHeartCodeCycle } from './engineerHeartCodeCycle.ts'
 import { engineerHeartUnitedStar } from './engineerHeartUnitedStar.ts'
@@ -103,7 +102,6 @@ const EFFECT_HANDLERS = {
   [EFFECT.TRANSFORM_ZONE_CARDS]: transformZoneCards,
   [EFFECT.TRANSFORM_SELF_INTO_TARGET]: transformSelfIntoTarget,
   [EFFECT.ABSORB_FRIENDLY_UNITS]: absorbFriendlyUnits,
-  [EFFECT.DIRECTIONAL_BLESSING]: directionalBlessing,
   [EFFECT.BUFF_ALL_BY_ENGINEER_HEART_COUNT]: buffAllByEngineerHeartCount,
   [EFFECT.TEMPORARY_EXILE_FACING_ENGINEER_HEARTS]: temporaryExileFacingEngineerHearts,
   [EFFECT.ENGINEER_HEART_CODE_CYCLE]: engineerHeartCodeCycle,

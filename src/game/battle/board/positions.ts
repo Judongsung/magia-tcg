@@ -1,10 +1,15 @@
 import { battleCards } from '../cardCatalog.ts'
+import { PLAYER_INDEX } from '../../../constants/battle/rules.ts'
 import { FORMATION_TARGET } from '../../../constants/cards/effects.ts'
 import type { FormationBonus } from '../../cards/definition.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export function boardPosition(owner: PlayerIndex, slot: number, boardSize: number) {
   return owner === 0 ? slot + 1 : boardSize - slot
+}
+
+export function offsetBoardSlot(owner: PlayerIndex, slot: number, offset: number) {
+  return owner === PLAYER_INDEX.PLAYER ? slot + offset : slot - offset
 }
 
 export function designatedSlot(state: BattleState, owner: PlayerIndex, cardId: string) {
@@ -20,12 +25,11 @@ export function inFormation(state: BattleState, owner: PlayerIndex, unit: Battle
 }
 
 export const FORMATION_TARGET_MATCH = {
-  [FORMATION_TARGET.AT_OR_AFTER_SOURCE](state, owner, unit, source) {
+  [FORMATION_TARGET.NEXT_SLOT](state, owner, unit, source) {
     const board = state.players[owner].board
-    const sourcePosition = boardPosition(owner, board.indexOf(source), board.length)
-    const targetPosition = boardPosition(owner, board.indexOf(unit), board.length)
+    const sourceSlot = board.indexOf(source)
 
-    return targetPosition >= sourcePosition
+    return board[offsetBoardSlot(owner, sourceSlot, 1)] === unit
   },
   [FORMATION_TARGET.IN_FORMATION]: inFormation,
 } satisfies Record<FormationBonus['target'], (state: BattleState, owner: PlayerIndex, unit: BattleUnit, source: BattleUnit) => boolean>

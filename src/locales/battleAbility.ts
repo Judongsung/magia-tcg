@@ -38,10 +38,6 @@ function displayEffect(state: BattleState, owner: PlayerIndex, effect: CardEffec
     if (effect.attack !== undefined) display.attack = buffAmount(state, owner, BATTLE_VALUE.BUFF_ATTACK, effect.attack)
     if (effect.health !== undefined) display.health = buffAmount(state, owner, BATTLE_VALUE.BUFF_HEALTH, effect.health)
   }
-  if (effect.type === EFFECT.DIRECTIONAL_BLESSING) {
-    if (effect.leftAttack !== undefined) display.leftAttack = buffAmount(state, owner, BATTLE_VALUE.BUFF_ATTACK, effect.leftAttack)
-    if (effect.rightHealth !== undefined) display.rightHealth = buffAmount(state, owner, BATTLE_VALUE.BUFF_HEALTH, effect.rightHealth)
-  }
   const child = (rule: CardEffect) => displayEffect(state, owner, rule)
 
   if (effect.effects) display.effects = effect.effects.map(rule => displayEffect(state, effectOwner(owner, effect.side), rule))
