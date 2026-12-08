@@ -81,6 +81,9 @@ export interface CardEffectOption extends CardRule {
 
 export interface CardEffect extends CardRule {
   sourceInFormation?: boolean
+  slot?: number
+  originFilter?: CardFilter
+  includeImmune?: boolean
   eventFilter?: CardFilter
   turnLimit?: { count: number; upgrade?: { conditions: CardCondition[]; count: number } }
   effects?: CardEffect[]
@@ -174,7 +177,8 @@ export interface ProjectRule {
   retroactive?: boolean
   boardUnitLimit?: number
   grantTagsToFriendlyUnits?: string[]
-  engineerHeartProject?: boolean
+  uniqueSummons?: { filter: CardFilter; firstPerTurnStatus: { status: string; stacks: number } }
+  completionConditions?: CardCondition[]
 }
 
 export interface CardDefinition {

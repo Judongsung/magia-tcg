@@ -1,5 +1,5 @@
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { EFFECT, cardBuffZone } from '../../../constants/cards/effects.ts'
+import { EFFECT, EFFECT_TARGET, cardBuffZone } from '../../../constants/cards/effects.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { CARD_DRAFT_LIMITS, MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
 import { EFFECT_MODIFIERS } from '../../../data/workshop/effects/modifiers.ts'
@@ -37,6 +37,11 @@ export function RuleModifiers({ rule, text, onChange }: {
       </label>}
       {(rule.type === EFFECT.APPLY_STATUS || (rule.type === EFFECT.BUFF && !cardBuffZone(rule.target))) && <label>{labels.params.duration}<input type="number" min={1} value={rule.duration ?? ''}
         placeholder={labels.defaultValue} onChange={event => onChange({ duration: event.currentTarget.value ? Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1) : undefined })} /></label>}
+      {rule.target === EFFECT_TARGET.ENEMIES_FACING_ALLIES && <label>{labels.params.originFilterTag}<select value={rule.originFilter?.tag ?? ''}
+        onChange={event => onChange({ originFilter: event.currentTarget.value ? { tag: event.currentTarget.value } : undefined })}>
+        <option value="">{labels.any}</option>
+        {TAGS.map(tag => <option key={tag} value={tag}>{text.cardFrame.tags[tag] ?? tag}</option>)}
+      </select></label>}
       {spec?.filter && <>
         <label>{labels.params.filterType}<select value={rule.filter?.type ?? ''} onChange={event => filter({ type: event.currentTarget.value || undefined })}>
           <option value="">{labels.any}</option>

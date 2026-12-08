@@ -1,10 +1,7 @@
-import { statusStacks } from '../values.ts'
 import { opponent } from '../players.ts'
 import { HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { MECHANICS, STATUS } from '../../../constants/battle/mechanics.ts'
-import { STAT } from '../../../constants/battle/stats.ts'
-import { addStat } from '../resolution/conditions.ts'
 import { boardUnit } from '../effects/targets.ts'
 import type { BattleState, PlayerIndex, StatusStore } from '../types.ts'
 
@@ -35,17 +32,6 @@ export function addStatus(store: StatusStore, id: string, applier: PlayerIndex, 
   store[id] = { applier, sourceId, stacks: count, duration: turns === null || previous?.duration === null ? null : Math.max(turns, previous?.duration ?? 0) }
 
   return count - (previous?.stacks ?? 0)
-}
-
-export function gainTechnology(state: BattleState, owner: PlayerIndex, sourceId: number) {
-  const player = state.players[owner]
-  const amount = statusStacks(state, owner, STATUS.TECHNOLOGY, MECHANICS.FORMATION_TECH_GAIN)
-
-  if (!amount) return
-
-  const gain = addStatus(player.statuses, STATUS.TECHNOLOGY, owner, sourceId, amount)
-
-  addStat(player, STAT.TECHNOLOGY, gain)
 }
 
 export function tickStatus(store: StatusStore | undefined, key: string) {

@@ -30,13 +30,13 @@ export function boardUnit(state: BattleState, id: string | number | undefined) {
 
 function targetQuery(
   state: BattleState, owner: PlayerIndex, sourceId: number, selector: string,
-  effect?: Pick<CardEffect, 'filter' | 'comparison'>, context?: TriggerContext,
+  effect?: Pick<CardEffect, 'filter' | 'comparison' | 'originFilter' | 'includeImmune'>, context?: TriggerContext,
 ) {
   const player = state.players[owner]
   const allies = player.board.filter(unit => unit && unit.health > 0) as BattleUnit[]
   const enemies = state.players[opponent(owner)].board.filter(unit => unit && unit.health > 0) as BattleUnit[]
   const eligible = (units: BattleUnit[]) => units.filter(unit =>
-    (unit.instanceId === sourceId || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) && matchesUnit(state, unit, effect?.filter))
+    (unit.instanceId === sourceId || effect?.includeImmune || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) && matchesUnit(state, unit, effect?.filter))
   const friendly = eligible(allies)
   const enemy = eligible(enemies).filter(unit => !isChosenTarget(selector) || !unit.tags.includes(COMBAT_TAGS.STEALTH))
 
@@ -127,11 +127,22 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.SELF]: self,
   [EFFECT_TARGET.SELF_CARD]: self,
   [EFFECT_TARGET.EQUIPPED_HOST]: ({ context }) => context?.hostId === undefined ? [] : [context.hostId],
+  [EFFECT_TARGET.CHOSEN_ANY_ENEMY_UNIT]: ({ enemies }) => ids(enemies),
+  [EFFECT_TARGET.ENEMIES_FACING_ALLIES]({ player, state, owner, enemy, effect }) {
+    const opposing = state.players[opponent(owner)].board
+    const targets = player.board.flatMap((ally, slot) => {
+      const unit = unitAtSlot(opposing, slot)
+
+      return ally && matchesUnit(state, ally, effect?.originFilter) && unit && enemy.includes(unit) ? [unit.instanceId] : []
+    })
+
+    return [...new Set(targets)]
+  },
   [EFFECT_TARGET.ENEMY_FACING_ATTACKER]: ({ context }) => context?.facingId === undefined ? [] : [context.facingId],
-  [EFFECT_TARGET.EVENT_SOURCE_UNIT]({ state, context, sourceId }) {
+  [EFFECT_TARGET.EVENT_SOURCE_UNIT]({ state, context, sourceId, effect }) {
     const unit = boardUnit(state, context?.eventSourceId)
 
-    return unit && (unit.instanceId === sourceId || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) ? [unit.instanceId] : []
+    return unit && (unit.instanceId === sourceId || effect?.includeImmune || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) ? [unit.instanceId] : []
   },
   [EFFECT_TARGET.BRANCH_TARGET]: ({ context }) => context?.branchTarget === undefined ? [] : [context.branchTarget],
   [EFFECT_TARGET.FRIENDLY_HERO]: () => [EFFECT_TARGET.FRIENDLY_HERO],
@@ -177,7 +188,7 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
 
 export function targetCandidates(
   state: BattleState, owner: PlayerIndex, sourceId: number, selector?: string,
-  effect?: Pick<CardEffect, 'filter' | 'comparison'>, context?: TriggerContext,
+  effect?: Pick<CardEffect, 'filter' | 'comparison' | 'originFilter' | 'includeImmune'>, context?: TriggerContext,
 ): (number | string)[] {
   if (!selector) return []
   if (!Object.hasOwn(TARGET_FINDERS, selector)) throw new Error(`Unknown target selector '${selector}'`)
@@ -206,6 +217,6 @@ export function unitTargets(context: EffectContext, secondary = false) {
   return resolvedIds(context, secondary).flatMap(id => {
     const unit = boardUnit(context.state, id)
 
-    return unit && (id === context.source.instanceId || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) ? [unit] : []
+    return unit && (id === context.source.instanceId || context.effect.includeImmune || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) ? [unit] : []
   })
 }

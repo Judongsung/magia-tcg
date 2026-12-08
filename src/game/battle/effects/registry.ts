@@ -24,7 +24,7 @@ import { summon } from './summon.ts'
 import { absorbFriendlyUnits } from './absorbFriendlyUnits.ts'
 import { applyStatus } from './applyStatus.ts'
 import { branchByTargetKind } from './branchByTargetKind.ts'
-import { buffAllByEngineerHeartCount } from './buffAllByEngineerHeartCount.ts'
+import { readyAttackedUnits } from './readyAttackedUnits.ts'
 import { connect } from './connect.ts'
 import { consumeHandCard } from './consumeHandCard.ts'
 import { consumeHandFuelForDamage } from './consumeHandFuelForDamage.ts'
@@ -35,7 +35,7 @@ import { destroyEquipment } from './destroyEquipment.ts'
 import { destroyWeakerEnemy } from './destroyWeakerEnemy.ts'
 import { discoverCard } from './discoverCard.ts'
 import { discardFromHand } from './discardFromHand.ts'
-import { engineerHeartUnitedStar } from './engineerHeartUnitedStar.ts'
+import { effectAtSlot } from './effectAtSlot.ts'
 import { exile } from './exile.ts'
 import { extendStatus } from './extendStatus.ts'
 import { grantTag } from './grantTag.ts'
@@ -45,9 +45,8 @@ import { randomEffect } from './randomEffect.ts'
 import { reduceRandomHandCost } from './reduceRandomHandCost.ts'
 import { removeNegativeStatuses } from './removeNegativeStatuses.ts'
 import { removeStatus } from './removeStatus.ts'
-import { reviveEngineerHearts } from './reviveEngineerHearts.ts'
 import { sacrificeUnit } from './sacrificeUnit.ts'
-import { temporaryExileFacingEngineerHearts } from './temporaryExileFacingEngineerHearts.ts'
+import { summonToDesignatedSlots, reviveToDesignatedSlots } from './designatedSlotSummons.ts'
 import { transformSelfIntoTarget } from './transformSelfIntoTarget.ts'
 import { transformZoneCards } from './transformZoneCards.ts'
 import type { EffectHandler } from './types.ts'
@@ -102,11 +101,11 @@ const EFFECT_HANDLERS = {
   [EFFECT.TRANSFORM_ZONE_CARDS]: transformZoneCards,
   [EFFECT.TRANSFORM_SELF_INTO_TARGET]: transformSelfIntoTarget,
   [EFFECT.ABSORB_FRIENDLY_UNITS]: absorbFriendlyUnits,
-  [EFFECT.BUFF_ALL_BY_ENGINEER_HEART_COUNT]: buffAllByEngineerHeartCount,
-  [EFFECT.TEMPORARY_EXILE_FACING_ENGINEER_HEARTS]: temporaryExileFacingEngineerHearts,
+  [EFFECT.READY_ATTACKED_UNITS]: readyAttackedUnits,
+  [EFFECT.SUMMON_TO_DESIGNATED_SLOTS]: summonToDesignatedSlots,
   [EFFECT.DISCARD_FROM_HAND]: discardFromHand,
-  [EFFECT.REVIVE_ENGINEER_HEARTS]: reviveEngineerHearts,
-  [EFFECT.ENGINEER_HEART_UNITED_STAR]: engineerHeartUnitedStar,
+  [EFFECT.REVIVE_TO_DESIGNATED_SLOTS]: reviveToDesignatedSlots,
+  [EFFECT.EFFECT_AT_SLOT]: effectAtSlot,
 } satisfies Record<EffectKey, EffectHandler>
 
 export function getEffectHandler(key: string): EffectHandler | undefined {

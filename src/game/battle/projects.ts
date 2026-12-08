@@ -1,11 +1,10 @@
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import { activateAbilities, deactivateAbilities } from './hooks.ts'
-import { MECHANICS, STATUS } from '../../constants/battle/mechanics.ts'
 import { TRIGGER } from '../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { battleCards } from './cardCatalog.ts'
-import { statValue } from './resolution/conditions.ts'
+import { conditionsMet, statValue } from './resolution/conditions.ts'
 import { effectOwner } from './players.ts'
 import type { ProjectRule } from '../cards/definition.ts'
 import { cardSubject, recordBattleEvent } from './history.ts'
@@ -18,7 +17,7 @@ export function projectStatValue(state: BattleState, owner: PlayerIndex, rule: P
 export function startProject(state: BattleState, owner: PlayerIndex, entry: BattleCard) {
   const player = state.players[owner]
   const rule = battleCards(state).get(entry.cardId)!.project!
-  const baseline = rule.retroactive ? 0 : projectStatValue(state, owner, rule)
+  const baseline = rule.retroactive || rule.uniqueSummons ? 0 : projectStatValue(state, owner, rule)
 
   if (player.project) deactivateAbilities(state, player.project.instanceId)
   player.project = { ...entry, baseline, progress: 0, completed: false }
@@ -47,15 +46,10 @@ export function refreshProjects(state: BattleState) {
     if (!project || project.completed) continue
 
     const rule = battleCards(state).get(project.cardId)!.project!
-    let value = projectStatValue(state, owner, rule)
+    const value = rule.uniqueSummons ? project.members?.length ?? 0 : projectStatValue(state, owner, rule) - project.baseline
+    const maximum = conditionsMet(state, owner, rule.completionConditions) ? rule.goal : rule.goal - 1
+    const progress = Math.max(0, Math.min(maximum, value))
 
-    if (rule.engineerHeartProject) {
-      const members = project.members?.length ?? 0
-
-      value = (player.statuses[STATUS.TECHNOLOGY]?.stacks ?? 0) >= MECHANICS.FORMATION_TECHNOLOGY ? members : Math.min(members, rule.goal - 1)
-    }
-
-    const progress = Math.max(0, Math.min(rule.goal, value - project.baseline))
 
     if (progress > project.progress) recordBattleEvent(state, owner, { kind: BATTLE_EVENT.PROJECT_PROGRESS }, { source: cardSubject(owner, project) })
     project.progress = progress

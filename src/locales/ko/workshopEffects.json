@@ -102,13 +102,14 @@
     "transformZoneCards": "영역의 카드 변신",
     "transformSelfIntoTarget": "자신을 대상으로 변신",
     "absorbFriendlyUnits": "아군 하수인 흡수",
-    "buffAllByEngineerHeartCount": "엔지니어 하트 강화",
-    "temporaryExileFacingEngineerHearts": "엔지니어 하트 맞은편 임시 유폐",
+    "readyAttackedUnits": "추가 공격 기회",
+    "summonToDesignatedSlots": "덱에서 전용 칸에 소환",
     "discardFromHand": "패에서 선택해 버리기",
-    "reviveEngineerHearts": "엔지니어 하트 부활",
-    "engineerHeartUnitedStar": "엔지니어 하트 합동기"
+    "reviveToDesignatedSlots": "전용 칸에 선택 부활",
+    "effectAtSlot": "지정 칸에서 효과 발동"
   },
   "fields": {
+    "slot": "전장 칸 번호",
     "amount": "수량",
     "attack": "공격력 변화",
     "health": "생명력 변화",
@@ -159,6 +160,8 @@
     "chosenPoisonedFriendlyUnit": "선택한 중독된 아군 하수인",
     "chosenPoisonedEnemyUnit": "선택한 중독된 적 하수인",
     "chosenConnectedEnemyUnit": "선택한 연결된 적 하수인",
+    "chosenAnyEnemyUnit": "은신·면역을 포함한 적 하수인",
+    "allEnemiesFacingAllies": "조건에 맞는 아군과 마주 보는 적 하수인",
     "enemyFacingAttacker": "공격한 아군과 마주 보는 적 하수인",
     "eventSourceUnit": "공격 또는 피해를 준 하수인",
     "equippedHost": "장착한 하수인",
@@ -272,11 +275,11 @@
     "transformZoneCards": "{trigger}: {condition}지정한 영역의 카드를 {toCard} 카드로 {transform}시킨다.",
     "transformSelfIntoTarget": "{trigger}: {condition}이 하수인을 {target}의 기본 모습으로 {transform}시킨다.",
     "absorbFriendlyUnits": "{trigger}: {condition}다른 아군 하수인을 {absorbFriendlyUnits}한다.",
-    "buffAllByEngineerHeartCount": "{trigger}: {condition}아군 엔지니어 하트를 강화한다.",
-    "temporaryExileFacingEngineerHearts": "{trigger}: {condition}아군 엔지니어 하트와 마주 보는 적 하수인을 {temporary-exile}한다.",
+    "readyAttackedUnits": "{trigger}: 이미 공격한 {target}에게 추가 공격 기회를 부여한다.",
+    "summonToDesignatedSlots": "{trigger}: 전용 칸이 빈 무작위 하수인 최대 {amount}장을 내 덱에서 소환한다.",
     "discardFromHand": "{trigger}: {condition}내 패에서 카드 1장을 선택해 버린다.",
-    "reviveEngineerHearts": "{trigger}: {condition}내 무덤에서 엔지니어 하트 최대 {amount}장을 전용 칸에 소환한다.",
-    "engineerHeartUnitedStar": "{trigger}: {condition}출전한 전장 칸에 해당하는 합동기를 발동한다."
+    "reviveToDesignatedSlots": "{trigger}: 전용 칸이 빈 하수인 최대 {amount}장을 무덤에서 선택하여 부활시킨다.",
+    "effectAtSlot": "{trigger}: {slot}번 칸에 있으면 다음 효과를 발동한다."
   },
   "addOption": "+ 선택지 추가",
   "removeOption": "선택지 삭제",
@@ -286,6 +289,7 @@
   "advanced": "세부 설정",
   "defaultValue": "기본값",
   "params": {
+    "originFilterTag": "마주 보는 아군의 태그", "includeImmune": "면역 하수인도 대상에 포함",
     "attackerTag": "공격한 하수인의 태그", "turnLimit": "턴당 발동 횟수", "upgradedLimit": "조건 충족 시 턴당 횟수",
     "limitCondition": "횟수 변경 조건", "unitsInFormation": "전용 칸에 있는 하수인만 집계",
     "designatedSlot": "전용 칸", "sourceInFormation": "자신이 전용 칸에 있는 동안", "damageReduction": "받는 피해 감소",

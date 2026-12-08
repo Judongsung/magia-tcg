@@ -6,7 +6,12 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "temporaryExileFacingEngineerHearts"
+      "type": "exile",
+      "target": "allEnemiesFacingAllies",
+      "originFilter": {
+        "tag": "engineer-heart"
+      },
+      "temporaryExile": true
     }
   ],
   "tags": [

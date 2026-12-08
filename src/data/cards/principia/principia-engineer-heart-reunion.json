@@ -6,8 +6,11 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "reviveEngineerHearts",
-      "amount": 2
+      "type": "reviveToDesignatedSlots",
+      "amount": 3,
+      "filter": {
+        "tag": "engineer-heart"
+      }
     }
   ],
   "tags": [

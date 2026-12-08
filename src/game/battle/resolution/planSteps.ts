@@ -45,7 +45,8 @@ export function planSteps(state: BattleState, event: TriggerStep, choices: Effec
       continue
     }
     steps.push({ kind: RESOLUTION_STEP.EFFECT, owner, source, trigger, choices, effect, path, targetIds, secondaryIds, context })
-    if (trigger !== TRIGGER.ENTER) steps.push({ kind: RESOLUTION_STEP.DEATHS })
+    // Combat collects deaths after all reactions to the same attack.
+    if (trigger !== TRIGGER.ENTER && trigger !== TRIGGER.FRIENDLY_UNIT_ATTACK) steps.push({ kind: RESOLUTION_STEP.DEATHS })
   }
   if (trigger === TRIGGER.ENTER) steps.push({ kind: RESOLUTION_STEP.DEATHS })
 

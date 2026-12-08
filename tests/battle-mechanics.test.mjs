@@ -6,6 +6,7 @@ import { DAMAGE_KIND, STATUS } from '../src/constants/battle/mechanics.ts'
 import { STAT } from '../src/constants/battle/stats.ts'
 import { decks } from '../src/data/index.ts'
 import { playableOfficialHeroes } from '../src/data/heroes/index.ts'
+import { leaveBoard } from '../src/game/battle/board/zones.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { revealUnit } from '../src/game/battle/board/concealment.ts'
 import { refreshAuras } from '../src/game/battle/board/auras.ts'
@@ -765,6 +766,72 @@ test('코드의 2장 드로우는 버릴 카드 선택 후 재개해도 한 번�
   const next = applyBattleAction(structuredClone(pending), 0, legalBattleActions(pending, 0)[0])
   assert.equal(next.players[0].deck.length, before - 2)
   assert.equal(next.players[0].hand.length, player.hand.length + 1)
+})
+
+test('유나이티드 스타는 출전한 칸의 효과만 적용한다', () => {
+  for (let slot = 0; slot < 6; slot++) {
+    let state = scenario('principia-engineer-heart-united-star')
+    const player = state.players[0]
+    player.health = 15
+    player.deck = ['spark', 'anchor', 'rose'].map(name => ({
+      cardId: 'principia-engineer-heart-' + name, instanceId: state.nextInstanceId++,
+    }))
+    const enemy = addUnit(state, 1, 'emp-guard', ['stealth'])
+    enemy.health = enemy.maxHealth = 12
+    if (slot === 5) {
+      placeUnit(state, 0, 0, { cardId: 'principia-engineer-heart-beat', instanceId: state.nextInstanceId++ })
+      player.board[0].attacked = true
+    }
+
+    state = play(state, player.hand[0].instanceId, slot)
+    if (state.pendingChoice) {
+      assert.equal(slot, 1)
+      const pick = legalBattleActions(state, 0).find(action => Object.values(action.choices ?? {}).includes(enemy.instanceId))
+      assert.ok(pick)
+      state = applyBattleAction(state, 0, pick)
+    }
+
+    const next = state.players[0]
+    const star = next.board[slot]
+    assert.equal(next.health, slot === 2 ? 20 : 15)
+    assert.equal(state.players[1].board[0].health, slot === 1 ? 4 : slot === 3 ? 8 : 12)
+    assert.equal(next.hand.length, slot === 4 ? 3 : 0)
+    assert.equal(star.tags.includes(COMBAT_TAGS.SHIELD), slot === 2)
+    assert.equal(star.tags.includes(COMBAT_TAGS.CHARGE), slot === 5)
+    assert.equal(star.attack, slot === 5 ? 9 : 7)
+    if (slot === 0) assert.equal(next.board.filter(Boolean).length, 3)
+    if (slot === 5) assert.equal(next.board[0].attacked, false)
+  }
+})
+
+test('무대 프로젝트는 지정 칸의 서로 다른 멤버를 기록하고 처음 기록한 멤버로 턴당 한 번 기술 단계를 올린다', () => {
+  const state = play(scenario('principia-engineer-heart-stage'))
+  const player = state.players[0]
+  function summon(name, slot) {
+    const cardId = 'principia-engineer-heart-' + name
+    if (player.board[slot]) leaveBoard(state, 0, slot)
+    placeUnit(state, 0, slot, { cardId, instanceId: state.nextInstanceId++ })
+    refreshProjects(state)
+  }
+
+  summon('neon', 5)
+  assert.equal(player.project.progress, 0)
+  summon('neon', 0)
+  summon('spark', 1)
+  assert.equal(player.project.progress, 2)
+  assert.equal(player.statuses[STATUS.TECHNOLOGY].stacks, 1)
+  state.turn += 2
+  summon('neon', 0)
+  assert.equal(player.statuses[STATUS.TECHNOLOGY].stacks, 1)
+  summon('anchor', 2)
+  summon('beat', 3)
+  summon('code', 4)
+  assert.equal(player.project.members.length, 5)
+  assert.equal(player.project.completed, false)
+  state.turn += 2
+  summon('rose', 5)
+  assert.equal(player.statuses[STATUS.TECHNOLOGY].stacks, 3)
+  assert.equal(player.project.completed, true)
 })
 
 test('모여라 엔지니어 하트는 서로 다른 지정 칸을 채우고 선택 종료 후 일괄 등장한다', () => {

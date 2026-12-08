@@ -244,33 +244,38 @@ export function publishFriendlyAttack(state: BattleState, owner: PlayerIndex, at
   const subscribers = hooksFor(state)[trigger]
   if (!subscribers?.length) return
 
-  const board = state.players[owner].board
+  const reactions: TriggerStep[] = []
+  const player = state.players[owner]
+  const board = player.board
   const facing = unitAtSlot(state.players[opponent(owner)].board, board.indexOf(attacker))
 
   for (const sub of subscribers) {
-    if (sub.owner !== owner || sub.slot === HERO_SLOT) continue
+    if (sub.owner !== owner) continue
     const source = board[sub.slot]
-    if (!source || source.instanceId !== sub.source.instanceId) continue
+    if (sub.slot !== HERO_SLOT && source?.instanceId !== sub.source.instanceId) continue
+    const rules = source ? battleCards(state).get(source.cardId)!.effects : heroPassive(sub.source.cardId)!.effects
+    const counter = source ?? player
 
-    for (const [index, effect] of battleCards(state).get(source.cardId)!.effects.entries()) {
+    for (const [index, effect] of rules.entries()) {
       if (effect.trigger !== trigger || !matchesUnit(state, attacker, effect.eventFilter)) continue
-      if (effect.sourceInFormation && !inFormation(state, owner, source)) continue
+      if (effect.sourceInFormation && (!source || !inFormation(state, owner, source))) continue
       if (effect.target === EFFECT_TARGET.ENEMY_FACING_ATTACKER && !facing) continue
       if (!conditionsMet(state, owner, effect.conditions)) continue
       if (effect.turnLimit) {
         const { count, upgrade } = effect.turnLimit
         const limit = upgrade && conditionsMet(state, owner, upgrade.conditions) ? upgrade.count : count
-        const previous = source.triggerUses?.[index]
+        const previous = counter.triggerUses?.[index]
         const used = previous?.turn === state.turn ? previous.count : 0
 
         if (used >= limit) continue
-        source.triggerUses ??= {}
-        source.triggerUses[index] = { turn: state.turn, count: used + 1 }
+        counter.triggerUses ??= {}
+        counter.triggerUses[index] = { turn: state.turn, count: used + 1 }
       }
-      state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source: sub.source, trigger, effects: [effect],
+      reactions.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source: sub.source, trigger, effects: [effect],
         context: { eventSourceId: attacker.instanceId, facingId: facing?.instanceId } })
     }
   }
+  state.events.unshift(...reactions)
 }
 
 export function publishBoardEvent(state: BattleState, owner: PlayerIndex, event: typeof TRIGGER.TURN_START | typeof TRIGGER.TURN_END) {

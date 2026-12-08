@@ -6,7 +6,23 @@
   "project": {
     "stat": "engineerHeartFormation",
     "goal": 5,
-    "engineerHeartProject": true
+    "uniqueSummons": {
+      "filter": {
+        "tag": "engineer-heart",
+        "inFormation": true
+      },
+      "firstPerTurnStatus": {
+        "status": "technologyProgress",
+        "stacks": 1
+      }
+    },
+    "completionConditions": [
+      {
+        "type": "heroStatus",
+        "status": "technologyProgress",
+        "min": 3
+      }
+    ]
   },
   "effects": [
     {

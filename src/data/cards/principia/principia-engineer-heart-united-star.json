@@ -17,7 +17,101 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "engineerHeartUnitedStar"
+      "type": "effectAtSlot",
+      "slot": 1,
+      "effects": [
+        {
+          "type": "summonToDesignatedSlots",
+          "amount": 2,
+          "filter": {
+            "tag": "engineer-heart"
+          }
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "effectAtSlot",
+      "slot": 2,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "chosenAnyEnemyUnit",
+          "amount": 8
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "effectAtSlot",
+      "slot": 3,
+      "effects": [
+        {
+          "type": "grantTag",
+          "target": "allFriendlyUnits",
+          "tag": "shield",
+          "includeImmune": true
+        },
+        {
+          "type": "heal",
+          "target": "friendlyHero",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "effectAtSlot",
+      "slot": 4,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "allEnemyUnits",
+          "amount": 4,
+          "includeImmune": true
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "effectAtSlot",
+      "slot": 5,
+      "effects": [
+        {
+          "type": "draw",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "effectAtSlot",
+      "slot": 6,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "allFriendlyUnits",
+          "filter": {
+            "tag": "engineer-heart"
+          },
+          "attack": 2,
+          "health": 2,
+          "includeImmune": true
+        },
+        {
+          "type": "readyAttackedUnits",
+          "target": "allFriendlyUnits",
+          "filter": {
+            "tag": "engineer-heart"
+          },
+          "includeImmune": true
+        },
+        {
+          "type": "grantTag",
+          "target": "self",
+          "tag": "charge"
+        }
+      ]
     }
   ],
   "artUrl": "assets/cards/principia-engineer-heart-united-star.webp"

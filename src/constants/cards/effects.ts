@@ -67,11 +67,11 @@ export const EFFECT = {
   TRANSFORM_ZONE_CARDS: 'transformZoneCards',
   TRANSFORM_SELF_INTO_TARGET: 'transformSelfIntoTarget',
   ABSORB_FRIENDLY_UNITS: 'absorbFriendlyUnits',
-  BUFF_ALL_BY_ENGINEER_HEART_COUNT: 'buffAllByEngineerHeartCount',
-  TEMPORARY_EXILE_FACING_ENGINEER_HEARTS: 'temporaryExileFacingEngineerHearts',
+  READY_ATTACKED_UNITS: 'readyAttackedUnits',
+  SUMMON_TO_DESIGNATED_SLOTS: 'summonToDesignatedSlots',
   DISCARD_FROM_HAND: 'discardFromHand',
-  REVIVE_ENGINEER_HEARTS: 'reviveEngineerHearts',
-  ENGINEER_HEART_UNITED_STAR: 'engineerHeartUnitedStar',
+  REVIVE_TO_DESIGNATED_SLOTS: 'reviveToDesignatedSlots',
+  EFFECT_AT_SLOT: 'effectAtSlot',
 } as const
 
 export const CARD_ZONE = {
@@ -145,6 +145,8 @@ export const EFFECT_TARGET = {
   ...BOARD_POSITION_TARGET,
   SELF_CARD: 'selfCard',
   EQUIPPED_HOST: 'equippedHost',
+  ENEMIES_FACING_ALLIES: 'allEnemiesFacingAllies',
+  CHOSEN_ANY_ENEMY_UNIT: 'chosenAnyEnemyUnit',
   ENEMY_FACING_ATTACKER: 'enemyFacingAttacker',
   EVENT_SOURCE_UNIT: 'eventSourceUnit',
   BRANCH_TARGET: 'branchTarget',

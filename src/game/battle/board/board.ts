@@ -1,10 +1,10 @@
-import { inFormation, WHOLE_BOARD_ANCHOR } from './positions.ts'
+import { WHOLE_BOARD_ANCHOR } from './positions.ts'
 import { CARD_TAG } from '../../../constants/cards/definition.ts'
 import { initialConcealment } from './concealment.ts'
 import { activateAbilities } from '../hooks.ts'
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
-import { gainTechnology } from './status.ts'
+import { recordProjectSummon } from '../projectSummons.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { battleCards } from '../cardCatalog.ts'
@@ -102,14 +102,5 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
     unit.maxHealth += reserve
     player.stats[STAT.ARMOR_RESERVE] = 0
   }
-  if (count && project && !project.completed && battleCards(state).get(project.cardId)?.project?.engineerHeartProject && inFormation(state, owner, unit)) {
-    project.members ??= []
-    if (!project.members.includes(card.id)) {
-      project.members.push(card.id)
-      if (project.techTurn !== state.turn) {
-        gainTechnology(state, owner, project.instanceId)
-        project.techTurn = state.turn
-      }
-    }
-  }
+  if (count && project && !project.completed) recordProjectSummon(state, owner, project, unit)
 }

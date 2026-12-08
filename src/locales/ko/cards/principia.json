@@ -139,11 +139,11 @@
   },
   "principia-engineer-heart-one-heart": {
     "name": "하나로 뛰는 심장",
-    "text": "{technologyProgress} {conditions.heroStatus.min} 이상이고 아군 엔지니어 하트가 있을 때만 사용할 수 있다.\n모든 아군 엔지니어 하트에게 +{rules.heartBuff:buffAttack}/+{rules.heartBuff:buffHealth} 부여한다."
+    "text": "{technologyProgress} {conditions.heroStatus.min} 이상이고 아군 엔지니어 하트가 있을 때만 사용할 수 있다.\n모든 아군 엔지니어 하트에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
   },
   "principia-engineer-heart-reunion": {
     "name": "극적인 재결합",
-    "text": "내 무덤에서 서로 다른 엔지니어 하트 최대 {effects.reviveEngineerHearts.amount}장을 선택해 각각의 전용 칸에 소환한다. 그 하수인은 이번 턴에 공격할 수 없다."
+    "text": "내 무덤에서 서로 다른 엔지니어 하트 최대 {effects.reviveToDesignatedSlots.amount}장을 선택해 각각의 전용 칸에 소환한다. 그 하수인은 이번 턴에 공격할 수 없다."
   },
   "principia-engineer-heart-roar": {
     "name": "무대를 뒤덮는 굉음",
@@ -159,14 +159,14 @@
   },
   "principia-engineer-heart-stage": {
     "name": "엔지니어 하트 메인 스테이지",
-    "text": "진행 중 턴마다 처음으로, 이전에 기록하지 않은 엔지니어 하트를 전용 칸에 소환하면 {technologyProgress}가 {rules.formationTechGain} 상승한다.\n{projectStart} 후 {technologyProgress} {rules.formationTechnology} 이상을 달성하고 서로 다른 멤버 {project.goal}장을 전용 칸에 소환하면 {onProjectComplete}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다.",
+    "text": "진행 중 턴마다 처음으로, 이전에 기록하지 않은 엔지니어 하트를 전용 칸에 소환하면 {technologyProgress}가 {project.uniqueSummons.firstPerTurnStatus.stacks} 상승한다.\n{projectStart} 후 {technologyProgress} {project.completionConditions.0.min} 이상을 달성하고 서로 다른 멤버 {project.goal}장을 전용 칸에 소환하면 {onProjectComplete}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다.",
     "project": {
       "name": "정위치 멤버"
     }
   },
   "principia-engineer-heart-united-star": {
     "name": "하나된 별 엔지니어 하트",
-    "text": "{onPlay}: 사용한 칸에 따라 다음 효과를 발동한다. {rules.starSlots.summon}번: 전용 칸이 빈 무작위 엔지니어 하트 최대 {rules.starSummons}장을 내 덱에서 소환한다. {rules.starSlots.damage}번: 선택한 적 하수인에게 {rules.starDamage:effectDamage} 피해를 준다. {rules.starSlots.protect}번: 모든 아군 하수인에게 {shield}을 부여하고 내 영웅을 {rules.starHealing} {repair}한다. {rules.starSlots.areaDamage}번: 모든 적 하수인에게 {rules.starAreaDamage:effectDamage} 피해를 준다. {rules.starSlots.draw}번: 카드를 {rules.starDraw}장 뽑는다. {rules.starSlots.rally}번: 모든 아군 엔지니어 하트에게 +{rules.heartBuff:buffAttack}/+{rules.heartBuff:buffHealth} 부여하고, 이미 공격한 멤버에게 추가 공격 기회를 부여하며, 이 하수인은 {charge}을 얻는다."
+    "text": "{onPlay}: 사용한 칸에 따라 다음 효과를 발동한다. {effects.0.slot}번: 전용 칸이 빈 무작위 엔지니어 하트 최대 {effects.0.effects.0.amount}장을 내 덱에서 소환한다. {effects.1.slot}번: 선택한 적 하수인에게 {effects.1.effects.0.amount} 피해를 준다. {effects.2.slot}번: 모든 아군 하수인에게 {shield}을 부여하고 내 영웅을 {effects.2.effects.1.amount} {repair}한다. {effects.3.slot}번: 모든 적 하수인에게 {effects.3.effects.0.amount} 피해를 준다. {effects.4.slot}번: 카드를 {effects.4.effects.0.amount}장 뽑는다. {effects.5.slot}번: 모든 아군 엔지니어 하트에게 +{effects.5.effects.0.attack}/+{effects.5.effects.0.health} 부여하고, 이미 공격한 멤버에게 추가 공격 기회를 부여하며, 이 하수인은 {charge}을 얻는다."
   },
   "principia-escaped-yokai-subject": {
     "name": "탈출한 요괴 개조체",
