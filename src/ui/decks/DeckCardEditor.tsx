@@ -6,7 +6,7 @@ import { canBuildWith, changeCardCount, deckIssue } from '../../game/decks/rules
 import type { GameText } from '../../locales/types.ts'
 import { CardLibrary } from '../collection/CardLibrary.tsx'
 import { DeckSidebar } from './DeckSidebar.tsx'
-import '../free-battle/free-battle.css'
+import './free-battle.css'
 
 interface DeckCardEditorProps {
   deck: BattleDeck

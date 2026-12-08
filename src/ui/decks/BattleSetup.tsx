@@ -21,7 +21,7 @@ import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
 import { FilterTabs } from '../shared/FilterTabs.tsx'
 import { TitlePanel } from '../title/TitlePanel.tsx'
 import { deckName } from '../decks/deckName.ts'
-import '../free-battle/free-battle.css'
+import './free-battle.css'
 
 const DECK_SIDE = {
   PLAYER: 'player',
