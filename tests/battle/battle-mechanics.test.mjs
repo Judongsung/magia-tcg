@@ -6,7 +6,7 @@ import { decks } from '../../src/data/index.ts'
 import { playableOfficialHeroes } from '../../src/data/heroes/index.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../../src/game/battle/index.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
-import { play, pass } from '../helpers/actions.mjs'
+import { play, pass, place } from '../helpers/actions.mjs'
 
 test('카스투노바 대공은 자신이 놓일 칸이 있으면 출전하고 조건을 충족한 만큼 부활시킨다', () => {
   for (const [openSlots, healing, candidates, revived] of [
@@ -76,6 +76,25 @@ test('프리셋 덱 대전이 합법 행동만으로 종료되고 카드 ID와 �
       }
     }
   }
+})
+
+test('아우렐리오의 현장 조립은 마지막 빈칸에도 소환하고 전장이 가득 차면 비활성화된다', () => {
+  const deck = decks.find(candidate => candidate.heroId === 'hero-aurelio')
+  const state = scenario('emp-recruit', [deck, deck])
+  const lastSlot = BATTLE_RULES.BOARD_SLOTS - 1
+  const power = () => legalBattleActions(state, 0).find(action => action.type === 'hero-power')
+
+  for (let i = 0; i < lastSlot; i++) addUnit(state, 0, 'emp-recruit')
+  state.players[0].mana = 2
+  assert.ok(power())
+
+  const done = place(applyBattleAction(state, 0, power()), lastSlot)
+
+  assert.equal(done.players[0].board[lastSlot].cardId, 'principia-field-helper')
+  assert.equal(done.players[0].mana, 0)
+
+  addUnit(state, 0, 'emp-recruit')
+  assert.equal(power(), undefined)
 })
 
 test('영웅 10명의 능력을 사용하고 비용과 턴당 사용 한도를 확인한다', () => {

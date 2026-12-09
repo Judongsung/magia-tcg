@@ -4,14 +4,6 @@
   "maxHealth": 30,
   "power": {
     "cost": 2,
-    "conditions": [
-      {
-        "type": "unitCount",
-        "side": "friendly",
-        "min": 5,
-        "not": true
-      }
-    ],
     "effects": [
       {
         "type": "summon",
