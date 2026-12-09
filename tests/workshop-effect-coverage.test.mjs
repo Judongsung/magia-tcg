@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { CREATED_CARD_SOURCE, EFFECT, EFFECT_TARGET, TRIGGER, CARD_ZONE } from '../src/constants/cards/effects.ts'
 import { CARD_TYPES } from '../src/constants/cards/definition.ts'
+import { BATTLE_RULES } from '../src/constants/battle/rules.ts'
+import { DEVELOPMENT_UPDATE } from '../src/constants/development.ts'
+import { parseCatalogSource } from '../src/data/developmentCatalog.ts'
 import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
 import { createCardDraft, draftCardDefinition } from '../src/data/workshop/cardDraft.ts'
 import { EFFECT_SPECS } from '../src/data/workshop/effects/effectSpecs.ts'
@@ -14,6 +17,23 @@ import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.
 import { placeUnit } from '../src/game/battle/board/board.ts'
 import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
+
+test('공방과 개발자 도구는 전장에 존재하는 칸 번호만 허용한다', () => {
+  const last = BATTLE_RULES.BOARD_SLOTS
+  const card = cardsById.get('emp-recruit')
+  const valid = fields => Boolean(parseCatalogSource(DEVELOPMENT_UPDATE.CARD, { ...card, ...fields }, { name: 'test', text: '' }))
+
+  assert.equal(EFFECT_SPECS[EFFECT.EFFECT_AT_SLOT].maxCount, last)
+  for (const slot of [1, last, 0, last + 1, 1.5, '1']) {
+    const expected = slot === 1 || slot === last
+    const rule = { ...newRule(EFFECT.EFFECT_AT_SLOT), slot }
+
+    assert.equal(validDraftEffects([{ id: 'position', rule }], CARD_TYPES.UNIT), expected)
+    assert.equal(valid({ effects: [rule] }), expected)
+    assert.equal(valid({ designatedSlot: slot }), expected)
+    assert.equal(valid({ positionBonuses: [{ slot, attack: 1 }] }), expected)
+  }
+})
 
 test('등록된 모든 효과를 개별 제작하고 조건·템플릿·기본 실행을 검증한다', () => {
   const text = getGameText()

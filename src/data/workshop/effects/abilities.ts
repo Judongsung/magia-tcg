@@ -1,7 +1,8 @@
 import { validValueModifier, type ValueModifier } from '../../../game/cards/valueModifier.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { isBoardEvent } from '../../../constants/battle/hooks.ts'
-import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
+import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
+import { validBoardPosition } from '../../../game/cards/validateEffect.ts'
 import { AURA_TYPE, CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, PositionBonus } from '../../../game/cards/definition.ts'
 import { validConditions, type CardReferences, validDraftEffects } from './effectValidation.ts'
@@ -95,7 +96,7 @@ export function validAbilities(value: unknown, cardType: CardDefinition['type'],
     if (row.kind === ABILITY_KIND.POSITION) {
       const bonus = row.bonus
 
-      return !!bonus && Number.isInteger(bonus.slot) && bonus.slot >= 1 && bonus.slot <= BATTLE_RULES.BOARD_SLOTS
+      return !!bonus && validBoardPosition(bonus.slot)
         && [bonus.attack, bonus.adjacentReduction].every(value => value === undefined || Number.isSafeInteger(value) && value >= 0)
         && [bonus.tag, bonus.afterAttackTag].every(tag => tag === undefined || Object.values(COMBAT_TAGS).includes(tag))
         && Boolean(bonus.attack || bonus.tag || bonus.adjacentReduction || bonus.afterAttackTag)

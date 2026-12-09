@@ -1,4 +1,5 @@
 import type { CardEffect } from './definition.ts'
+import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import { BOARD_POSITION_TARGET, CARD_ZONE, EFFECT, EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../constants/workshop.ts'
 
@@ -94,7 +95,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.SUMMON_TO_DESIGNATED_SLOTS]: count,
   [EFFECT.DISCARD_FROM_HAND]: simple,
   [EFFECT.REVIVE_TO_DESIGNATED_SLOTS]: count,
-  [EFFECT.EFFECT_AT_SLOT]: { ...simple, numbers: [F.SLOT], params: [P.EFFECTS] },
+  [EFFECT.EFFECT_AT_SLOT]: { ...simple, numbers: [F.SLOT], maxCount: BATTLE_RULES.BOARD_SLOTS, params: [P.EFFECTS] },
 }
 export const EFFECT_SPECS: Record<string, EffectSpec> = definitions
 

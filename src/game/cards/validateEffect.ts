@@ -1,5 +1,5 @@
 import { STATUS } from '../../constants/battle/mechanics.ts'
-import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
+import { BATTLE_RULES, COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
 import { BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones } from './effectSpecs.ts'
 import type { CardEffect } from './definition.ts'
@@ -43,6 +43,10 @@ const PARAMETER_CHECKS: Partial<Record<RuleParam, (rule: CardEffect) => boolean>
   [RULE_PARAM.REACTION_TRIGGER]: rule => TURN_REACTION_TRIGGERS.some(event => event === rule.reactionTrigger),
 }
 
+export function validBoardPosition(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= BATTLE_RULES.BOARD_SLOTS
+}
+
 function validFields(rule: CardEffect) {
   const spec = EFFECT_SPECS[rule.type]
   const params = spec.params ?? []
@@ -68,6 +72,7 @@ function validFields(rule: CardEffect) {
   }
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false
+  if (rule.type === EFFECT.EFFECT_AT_SLOT && !validBoardPosition(rule.slot)) return false
   if (rule.type === EFFECT.ADD_VALUE_MODIFIER && !validValueModifier(rule.modifier)) return false
   if (spec.targets.length && !(rule.type === EFFECT.REDUCE_RANDOM_HAND_COST && rule.target === undefined)
     && !Object.values(EFFECT_TARGET).some(target => target === rule.target)) return false

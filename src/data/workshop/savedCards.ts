@@ -1,6 +1,6 @@
 import { createDraftLibrary } from './draftLibrary.ts'
 import { migrateWorkshopEffects } from './effects/migrateWorkshopEffects.ts'
-import { BATTLE_RULES } from '../../constants/battle/rules.ts'
+import { validBoardPosition } from '../../game/cards/validateEffect.ts'
 import { ART_ZOOM } from '../../constants/artwork.ts'
 import { isBoardEvent } from '../../constants/battle/hooks.ts'
 import { EFFECT_SIDE } from '../../constants/cards/effects.ts'
@@ -76,7 +76,7 @@ function isCardDraft(value: unknown): value is CardDraft {
   const card = value as Partial<CardDraft>
 
   return typeof card.id === 'string' && Boolean(card.id)
-    && (card.designatedSlot === undefined || Number.isInteger(card.designatedSlot) && card.designatedSlot >= 1 && card.designatedSlot <= BATTLE_RULES.BOARD_SLOTS)
+    && (card.designatedSlot === undefined || validBoardPosition(card.designatedSlot))
     && typeof card.name === 'string' && typeof card.effectText === 'string'
     && (card.collectible === undefined || typeof card.collectible === 'boolean')
     && (card.includedInGame === undefined || typeof card.includedInGame === 'boolean')

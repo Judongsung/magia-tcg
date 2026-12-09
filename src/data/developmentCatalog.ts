@@ -3,7 +3,7 @@ import { AURA_TYPE, CONDITION, EFFECT_SIDE, EFFECT_TARGET } from '../constants/c
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
-import { validEffectTree } from '../game/cards/validateEffect.ts'
+import { validBoardPosition, validEffectTree } from '../game/cards/validateEffect.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
 import type { GameText } from '../locales/types.ts'
@@ -59,14 +59,17 @@ function validProject(rule: unknown) {
 }
 
 function validModifierLists(source: Record<string, unknown>) {
-  return [source.valueModifiers, source.costModifiers, source.positionBonuses].every(entries =>
+  return [source.valueModifiers, source.costModifiers].every(entries =>
     entries === undefined || (Array.isArray(entries) && entries.every(isRecord)))
+    && (source.positionBonuses === undefined || (Array.isArray(source.positionBonuses) && source.positionBonuses.every(bonus =>
+      isRecord(bonus) && validBoardPosition(bonus.slot ?? source.designatedSlot))))
 }
 
 function validCardShape(definition: Record<string, unknown>, copy: Record<string, unknown>) {
   return typeof definition.type === 'string' && TYPES.has(definition.type) && isWholeNumber(definition.cost, CARD_DRAFT_LIMITS.MIN_COST)
     && Array.isArray(definition.tags) && definition.tags.every(tag => typeof tag === 'string')
     && (definition.artUrl === undefined || typeof definition.artUrl === 'string')
+    && (definition.designatedSlot === undefined || validBoardPosition(definition.designatedSlot))
     && (definition.type !== CARD_TYPES.UNIT || (isWholeNumber(definition.attack, CARD_DRAFT_LIMITS.MIN_ATTACK)
       && isWholeNumber(definition.health, CARD_DRAFT_LIMITS.MIN_HEALTH)))
     && (definition.type !== CARD_TYPES.EQUIPMENT || (isRecord(definition.equip) && typeof definition.equip.target === 'string'))
