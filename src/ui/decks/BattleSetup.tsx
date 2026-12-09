@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { DECK_DIFFICULTY, DECK_SELECTION_KEY } from '../../constants/decks.ts'
 import { cardsById } from '../../data/cards/index.ts'
 import { findHero } from '../../data/heroes/index.ts'
@@ -54,15 +54,15 @@ export function BattleSetup({ text: baseText, heading, challengeOpponents, initi
   initialSelection?: DeckSelection
   onStart: (decks: BattleDecks, cards: IncludedWorkshopCards) => void
 }) {
-  const [battleCards] = useState(() => loadIncludedWorkshopCards(baseText))
-  const [workshopCardIds] = useState(() => new Set(battleCards.customCards.map(card => card.id)))
-  const [definitions] = useState(() => {
+  const battleCards = useMemo(() => loadIncludedWorkshopCards(baseText), [baseText])
+  const workshopCardIds = useMemo(() => new Set(battleCards.customCards.map(card => card.id)), [battleCards])
+  const definitions = useMemo(() => {
     const merged = new Map(cardsById)
 
     for (const card of battleCards.customCards) merged.set(card.id, card)
 
     return merged
-  })
+  }, [battleCards])
   const text = battleCards.text
   const labels = text.freeBattle
   const [{ library, loadFailed }, setLibrary] = useState(() =>

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { DECK_MODE } from './constants/decks.ts'
 import { CHALLENGE_MODE, PLAYER_INDEX } from './constants/battle/rules.ts'
 import { SAMPLE_SCENE, type SampleScene } from './constants/battle/samples.ts'
@@ -26,7 +26,7 @@ const DevelopmentCatalog = import.meta.env.DEV ? lazy(() => import('./ui/develop
 const BattleScreen = lazy(() => import('./ui/battle/BattleScreen.tsx').then(module => ({ default: module.BattleScreen })))
 const AdventureScreen = lazy(() => import('./ui/adventure/AdventureScreen.tsx'))
 const initialLanguage = loadLanguage()
-const initialText = withWorkshopHeroes(getGameText(initialLanguage))
+const initialText = getGameText(initialLanguage)
 
 const SAMPLE_QUERY_KEY = 'sample'
 const WORKSHOP_MENU = 'menu'
@@ -40,12 +40,16 @@ document.documentElement.lang = initialLanguage
 document.title = initialText.title.name
 
 export default function App() {
-  const [{ language, text }, setLocalization] = useState({ language: initialLanguage, text: initialText })
+  const [language, setLanguage] = useState(initialLanguage)
   const [adventuring, setAdventuring] = useState(false)
   const [battleSetup, setBattleSetup] = useState<BattleSetupView | null>(null)
   const [adventureSave, setAdventureSave] = useState(() => ({ ...loadAdventureSave(), saveFailed: false }))
   const adventureToken = useRef(adventureSave.token)
   const [workshop, setWorkshop] = useState<WorkshopEditor | typeof WORKSHOP_MENU | null>(null)
+
+  // React refresh preserves state. Derive the descriptions again when Vite replaces the catalog.
+  const text = useMemo(() => withWorkshopHeroes(language === initialLanguage ? initialText : getGameText(language)), [language, workshop])
+
   const [development, setDevelopment] = useState<WorkshopEditor | null>(() => {
     const saved = window.history.state?.[DEVELOPMENT_HISTORY.EDITOR]
 
@@ -105,18 +109,13 @@ export default function App() {
     setBattle({ mode: CHALLENGE_MODE, challenge, library: cards })
   }
 
-  function leaveWorkshop(next: typeof WORKSHOP_MENU | null) {
-    setLocalization({ language, text: withWorkshopHeroes(getGameText(language)) })
-    setWorkshop(next)
-  }
-
   function changeLanguage(next: string) {
     const base = getGameText(next)
 
     saveLanguage(next)
     document.documentElement.lang = next
     document.title = base.title.name
-    setLocalization({ language: next, text: withWorkshopHeroes(base) })
+    setLanguage(next)
   }
 
   function openDevelopment(editor: WorkshopEditor | null, closeMenu = false) {
@@ -162,8 +161,8 @@ export default function App() {
 
   if (workshop && workshop !== WORKSHOP_MENU) {
     return <Suspense fallback={<p role="status">{text.title.workshop}</p>}>
-      <WorkshopScreen text={text} editor={workshop} onBack={() => leaveWorkshop(WORKSHOP_MENU)}
-        onBackToTitle={() => leaveWorkshop(null)} />
+      <WorkshopScreen text={text} editor={workshop} onBack={() => setWorkshop(WORKSHOP_MENU)}
+        onBackToTitle={() => setWorkshop(null)} />
     </Suspense>
   }
 
