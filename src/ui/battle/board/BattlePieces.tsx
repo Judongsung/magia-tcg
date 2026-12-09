@@ -177,7 +177,7 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
 
       if (!hidden && unit?.links?.length) activeTags.push(LINK_KEYWORD)
 
-      const keywords = FIELD_KEYWORDS.filter(tag => activeTags.includes(tag) && (tag !== COMBAT_TAGS.SHIELD || !unrevealed))
+      const keywords = FIELD_KEYWORDS.filter(tag => activeTags.includes(tag))
       const marks: KeywordMarkId[] = unrevealed ? [CARD_TAG.UNIDENTIFIED, ...keywords] : keywords
 
       return <button type="button" key={index} className={'arena-slot' + (wholeBoard ? ' arena-slot--whole-board' : '')} aria-disabled={!available}
