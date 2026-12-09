@@ -13,7 +13,8 @@ import {
 
 export function validConditions(value: unknown, references: CardReferences = officialCardsById): boolean {
   return value === undefined || (Array.isArray(value) && value.every(c => c && WORKSHOP_CONDITIONS.some(type => type === c.type)
-    && Object.values(EFFECT_SIDE).includes(c.side) && Number.isSafeInteger(c.min) && c.min >= 1
+    && Object.values(EFFECT_SIDE).includes(c.side) && Number.isSafeInteger(c.min) && c.min >= 0
+    && (c.max === undefined || (Number.isSafeInteger(c.max) && c.max >= c.min))
     && (c.template === undefined || typeof c.template === 'string')
     && (c.not === undefined || typeof c.not === 'boolean')
     && (c.filter === undefined || (c.filter && typeof c.filter === 'object' && (c.filter.tag === undefined || typeof c.filter.tag === 'string')))

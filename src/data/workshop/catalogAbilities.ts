@@ -1,12 +1,15 @@
 import { AURA_TYPE, CARD_ZONE, COST_OPERATION, EFFECT_SIDE } from '../../constants/cards/effects.ts'
 import { isBoardEvent } from '../../constants/battle/hooks.ts'
 import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
-import { ABILITY_KIND, CONTINUOUS_EFFECT, WORKSHOP_AURA_TARGETS, WORKSHOP_AURA_TYPES } from '../../constants/workshop.ts'
+import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, WORKSHOP_AURA_TARGETS, WORKSHOP_AURA_TYPES } from '../../constants/workshop.ts'
 import type { CardDefinition, CardEffect, CostModifier } from '../../game/cards/definition.ts'
 import type { AbilityText } from '../../locales/types.ts'
-import type { CatalogSource } from '../developmentCatalog.ts'
-import { DRAFT_CARD_TYPES, draftAuras, draftCostModifiers, draftValueModifiers } from './cardDraft.ts'
-import { hasEffectRule, type DraftAbility } from './effects/abilities.ts'
+import type { CardSource, HeroSource, CatalogSource } from '../developmentCatalog.ts'
+import { DRAFT_CARD_TYPES, draftCardDefinition, type CardDraft } from './cardDraft.ts'
+import { heroDefinition, type HeroDraft } from './heroDraft.ts'
+import { CENTERED_ART } from '../../constants/artwork.ts'
+import { CARD_TYPES } from '../../constants/cards/definition.ts'
+import type { DraftAbility } from './effects/abilities.ts'
 
 type Aura = NonNullable<CardDefinition['auras']>[number]
 
@@ -90,12 +93,34 @@ function replaceEditable<T>(original: T[] | undefined, edited: T[], editable: (i
   return original || merged.length ? merged : undefined
 }
 
-export function applyCatalogAbilities(source: CatalogSource, rows: DraftAbility[], optionLabel: (index: number) => string): CatalogSource {
-  const card = source.type === DEVELOPMENT_UPDATE.CARD ? source.definition : undefined
-  const hero = source.type === DEVELOPMENT_UPDATE.HERO ? source.definition.power : undefined
+export function catalogCardDraft(source: CardSource): CardDraft {
+  const { definition: card, copy } = source
+
+  return {
+    id: card.id, name: copy.name, type: card.type, cost: card.cost, faction: card.faction, tags: card.tags,
+    attack: card.attack ?? CARD_DRAFT_LIMITS.MIN_ATTACK, health: card.health ?? CARD_DRAFT_LIMITS.MIN_HEALTH,
+    collectible: card.collectible, designatedSlot: card.designatedSlot, conditions: card.conditions,
+    admissionConditions: card.admissionConditions, equip: card.equip, preventLethalOnce: card.preventLethalOnce,
+    projectGoal: card.project?.goal, projectStat: card.project?.stat,
+    artwork: card.artUrl ? { url: card.artUrl, crop: card.artCrop ?? CENTERED_ART } : undefined,
+    effectText: '', description: copy.text, abilities: catalogAbilities(source),
+  }
+}
+
+export function catalogHeroDraft(source: HeroSource): HeroDraft {
+  const { definition: hero, copy } = source
+
+  return {
+    id: hero.id, name: copy.name, faction: hero.faction, cost: hero.power.cost,
+    powerName: copy.power.name, description: copy.power.text, passiveDescription: copy.power.passiveText,
+    dialogues: copy.dialogues, conditions: hero.power.conditions ?? [], abilities: catalogAbilities(source),
+    artwork: hero.portraitUrl ? { url: hero.portraitUrl, crop: hero.portraitCrop ?? CENTERED_ART } : undefined,
+  }
+}
+
+function catalogTranslations(source: CatalogSource, optionLabel: (index: number) => string) {
   const originalCopy = source.type === DEVELOPMENT_UPDATE.CARD ? source.copy : source.copy.power
   const translations: NonNullable<AbilityText['effects']> = {}
-  const persistent = card ?? hero?.passive
 
   function serialize(rule: CardEffect): CardEffect {
     const key = rule.textKey ?? rule.choiceId
@@ -110,39 +135,53 @@ export function applyCatalogAbilities(source: CatalogSource, rows: DraftAbility[
       ...(rule.branches && { branches: rule.branches.map(branch => ({ ...branch, effects: branch.effects.map(serialize) })) }) }
   }
 
-  const rules = rows.filter(hasEffectRule)
-  const effects = rules.filter(row => card || row.kind === ABILITY_KIND.TRIGGERED).map(row => {
-    const rule = serialize(row.rule)
+  return { serialize, copy: () => originalCopy.effects || Object.keys(translations).length ? translations : undefined }
+}
 
-    if (hero) delete rule.trigger
-
-    return rule
-  })
-  const valueModifiers = draftValueModifiers(rows)
-  const modifiers = {
-    valueModifiers: valueModifiers.length || persistent?.valueModifiers ? valueModifiers : undefined,
-    costModifiers: replaceEditable(persistent?.costModifiers, draftCostModifiers(rows), cost => Boolean(editableCost(cost))),
+export function applyCardDraft(source: CardSource, draft: CardDraft, optionLabel: (index: number) => string): CardSource {
+  const { definition: original, copy } = source
+  const card = draftCardDefinition(draft)
+  const labels = catalogTranslations(source, optionLabel)
+  const unit = card.type === CARD_TYPES.UNIT
+  const sameType = original.type === card.type
+  const definition: CardDefinition = {
+    ...original, ...card, effects: card.effects.map(labels.serialize),
+    attack: card.attack, health: card.health, designatedSlot: card.designatedSlot,
+    equip: card.equip, preventLethalOnce: sameType ? draft.preventLethalOnce : card.preventLethalOnce,
+    admissionConditions: card.admissionConditions,
+    project: card.project && { ...original.project, ...card.project },
+    artCrop: draft.artwork && draft.artwork.crop !== (original.artCrop ?? CENTERED_ART) ? card.artCrop : original.artCrop,
+    auras: replaceEditable(sameType ? original.auras : undefined, card.auras ?? [], editableCatalogAura),
+    positionBonuses: replaceEditable(sameType ? original.positionBonuses : undefined, card.positionBonuses ?? [], bonus => bonus.slot !== undefined),
+    costModifiers: replaceEditable(sameType ? original.costModifiers : undefined, card.costModifiers ?? [], cost => Boolean(editableCost(cost))),
+    valueModifiers: card.valueModifiers ?? (sameType && original.valueModifiers ? [] : undefined),
+    deathReplacement: card.deathReplacement ?? (unit && original.deathReplacement !== CARD_ZONE.EXILE ? original.deathReplacement : undefined),
   }
 
-  if (source.type === DEVELOPMENT_UPDATE.CARD) {
-    const definition = source.definition
-    const auras = draftAuras(rows)
-    const positions = rows.flatMap(row => row.kind === ABILITY_KIND.POSITION ? [row.bonus] : [])
-    const replacement = rows.find(row => row.kind === ABILITY_KIND.REPLACEMENT)
+  return { ...source, definition, copy: { ...copy, name: draft.name, text: draft.description ?? copy.text,
+    project: card.project ? copy.project ?? { name: draft.name } : undefined, effects: labels.copy() } }
+}
 
-    return { ...source, definition: { ...definition, ...modifiers, effects,
-      auras: replaceEditable(definition.auras, auras, editableCatalogAura),
-      positionBonuses: replaceEditable(definition.positionBonuses, positions, bonus => bonus.slot !== undefined),
-      deathReplacement: replacement?.destination ?? (definition.deathReplacement !== CARD_ZONE.EXILE ? definition.deathReplacement : undefined) },
-      copy: { ...source.copy, effects: originalCopy.effects || Object.keys(translations).length ? translations : undefined } }
+export function applyHeroDraft(source: HeroSource, draft: HeroDraft, optionLabel: (index: number) => string): HeroSource {
+  const { definition: original, copy } = source
+  const hero = heroDefinition(draft)
+  const labels = catalogTranslations(source, optionLabel)
+  const effects = hero.power.effects.map(labels.serialize)
+  const previous = original.power.passive
+  const edited = hero.power.passive
+  const passive = {
+    ...previous, effects: (edited?.effects ?? []).map(labels.serialize),
+    costModifiers: replaceEditable(previous?.costModifiers, edited?.costModifiers ?? [], cost => Boolean(editableCost(cost))),
+    valueModifiers: edited?.valueModifiers ?? (previous?.valueModifiers ? [] : undefined),
   }
+  const { effects: _effects, costModifiers: _cost, valueModifiers: _values, ...other } = previous ?? {}
+  const hasPassive = passive.effects.length || passive.costModifiers?.length || passive.valueModifiers?.length || Object.keys(other).length
+  const conditions = original.power.conditions || draft.conditions.length ? hero.power.conditions : undefined
 
-  const power = source.definition.power
-  const passiveEffects = rules.filter(row => row.kind === ABILITY_KIND.CONTINUOUS).map(row => serialize(row.rule))
-  const passive = { ...power.passive, ...modifiers, effects: passiveEffects }
-  const { effects: _effects, costModifiers: _cost, valueModifiers: _values, ...passiveRules } = power.passive ?? {}
-  const hasPassive = passiveEffects.length || passive.costModifiers?.length || passive.valueModifiers?.length || Object.keys(passiveRules).length
-
-  return { ...source, definition: { ...source.definition, power: { ...power, effects, passive: hasPassive ? passive : undefined } },
-    copy: { ...source.copy, power: { ...source.copy.power, effects: originalCopy.effects || Object.keys(translations).length ? translations : undefined } } }
+  return { ...source, definition: { ...original, faction: hero.faction,
+    portraitUrl: hero.portraitUrl, portraitCrop: draft.artwork && draft.artwork.crop !== CENTERED_ART ? hero.portraitCrop : original.portraitCrop,
+    power: { ...original.power, cost: hero.power.cost, effects, conditions, passive: hasPassive ? passive : undefined } },
+    copy: { ...copy, name: draft.name, dialogues: draft.dialogues,
+      power: { ...copy.power, name: draft.powerName, text: draft.description ?? copy.power.text,
+        passiveText: draft.passiveDescription, effects: labels.copy() } } }
 }

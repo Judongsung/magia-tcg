@@ -67,12 +67,12 @@ export function ConditionFields({ label, conditions = [], previews, text, onChan
           <option value={0}>{condition.max === undefined ? labels.atLeast : labels.withinRange}</option>
           <option value={1}>{condition.max === undefined ? labels.below : labels.outsideRange}</option>
         </select></label>
-        <label>{labels.minimum}<input type="number" min={DEFAULT_CONDITION_MINIMUM} max={condition.max ?? Number.MAX_SAFE_INTEGER}
+        <label>{labels.minimum}<input type="number" min={0} max={condition.max ?? Number.MAX_SAFE_INTEGER}
           value={condition.min ?? DEFAULT_CONDITION_MINIMUM}
           onChange={event => {
-            const value = Math.trunc(event.currentTarget.valueAsNumber) || DEFAULT_CONDITION_MINIMUM
+            const value = Math.trunc(event.currentTarget.valueAsNumber) || 0
 
-            change(index, { ...condition, min: Math.min(condition.max ?? Number.MAX_SAFE_INTEGER, Math.max(DEFAULT_CONDITION_MINIMUM, value)) })
+            change(index, { ...condition, min: Math.min(condition.max ?? Number.MAX_SAFE_INTEGER, Math.max(0, value)) })
           }} /></label>
         <ConditionParameters condition={condition} text={text} onChange={next => change(index, next)} />
       </div>

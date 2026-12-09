@@ -15,7 +15,7 @@ import { statLabel } from '../../../locales/battleText.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
 import { CARD_FORMAT, appendPassiveAbilities, renderRuleText } from '../../../locales/abilityTemplate.ts'
 import type { AbilityText, GameText, RuleTextPart } from '../../../locales/types.ts'
-import { validCardAbilities, draftCardDefinition, type CardDraft } from '../cardDraft.ts'
+import { supportsAbility, validCardAbilities, draftCardDefinition, type CardDraft } from '../cardDraft.ts'
 
 const CONDITIONS_PLACEHOLDER = '{conditions}'
 const EXTEND_POISON_TEMPLATE = 'extendPoison'
@@ -113,7 +113,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
   rules: Parameters<typeof renderRuleText>[1], text: GameText) {
   const labels = text.workshopEffects
   const heroPower = draft.type === undefined
-  const supportsContinuous = heroPower || draft.type === CARD_TYPES.UNIT
+  const supportsContinuous = draft.type === undefined || supportsAbility(draft.type, ABILITY_KIND.CONTINUOUS)
   const ids = new Set<string>()
   const choices: NonNullable<AbilityText['effects']> = {}
 

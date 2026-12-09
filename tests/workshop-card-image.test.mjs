@@ -85,3 +85,17 @@ test('전투 등록 여부는 공방 목록·PNG의 공식 ID 충돌 판정에 �
   const collision = await writeWorkshopCardImage(new Blob([PIXEL_PNG]), { ...draft, id: 'emp-recruit' })
   await assert.rejects(readWorkshopCardImage(collision), /built-in card ID/)
 })
+
+test('장비의 대상 제한, 강화, 사망 방지와 지속 효과는 이미지 복원 후에도 전투에 적용된다', async () => {
+  const draft = { ...createCardDraft(), type: 'equipment', name: '연습 장비', preventLethalOnce: true,
+    equip: { target: 'chosenFriendlyUnit', filter: { tag: 'machine' }, attack: 2, health: 3 },
+    abilities: [createAbility.continuous('cost')] }
+  const image = await writeWorkshopCardImage(new Blob([PIXEL_PNG]), draft)
+  const restored = await readWorkshopCardImage(image)
+  const card = draftCardDefinition(restored)
+
+  assert.deepEqual(card.equip, draft.equip)
+  assert.equal(card.preventLethalOnce, true)
+  assert.equal(card.costModifiers[0].amount, -1)
+  assert.equal(workshopBattleLibrary(getGameText(), [restored]).customCards.length, 1)
+})

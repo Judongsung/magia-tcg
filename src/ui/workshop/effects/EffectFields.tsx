@@ -8,7 +8,7 @@ import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, WORKSHOP_AURA_TYPES, WORKSHOP_AURA_TARGETS, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { BOARD_EVENTS, boardEventFor, isBoardEvent } from '../../../constants/battle/hooks.ts'
 import { createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility } from '../../../data/workshop/effects/abilities.ts'
-import { DRAFT_CARD_TYPES } from '../../../data/workshop/cardDraft.ts'
+import { DRAFT_CARD_TYPES, supportsAbility } from '../../../data/workshop/cardDraft.ts'
 import { RuleParameters } from './RuleParameters.tsx'
 import { AURA_TYPE, CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
@@ -103,7 +103,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
           onToggle={() => setOpened(previous => toggleSetting(previous, row.id))}
           onRemove={() => remove(row.id)} removeLabel={labels.remove}
           drag={{ id: row.id, label: labels.reorder, target: row.id === reorder.targetId }}>
-          {row.kind === ABILITY_KIND.CONTINUOUS && <SelectField label={labels.activationCondition}
+          {row.kind === ABILITY_KIND.CONTINUOUS && cardType === CARD_TYPES.UNIT && <SelectField label={labels.activationCondition}
             value={hasEffectRule(row) ? boardEventFor(row.rule.trigger) : ALWAYS_ACTIVE}
             options={CONTINUOUS_CONDITIONS} names={{ ...labels.triggers, [ALWAYS_ACTIVE]: heroPower ? text.workshop.heroAlways : labels.alwaysActive }} onChange={trigger => {
               if (trigger === ALWAYS_ACTIVE) update(createAbility.continuous(row.id))
@@ -184,7 +184,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
     <button type="button" className="menu-button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>{labels.addAbility}</button>
     {choosing && <div className="workshop-setting__inputs">
       {Object.values(ABILITY_KIND).filter(kind => !heroPower || (kind !== ABILITY_KIND.REPLACEMENT && kind !== ABILITY_KIND.AURA && kind !== ABILITY_KIND.POSITION)).map(kind => <button type="button" key={kind} onClick={() => add(kind)}
-        disabled={(kind !== ABILITY_KIND.TRIGGERED && cardType !== CARD_TYPES.UNIT)
+        disabled={!supportsAbility(cardType, kind)
           || (kind === ABILITY_KIND.REPLACEMENT && rows.some(row => row.kind === kind))}>{labels.kinds[kind]}</button>)}
     </div>}
   </section>

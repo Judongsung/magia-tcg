@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { catalogAbilities, applyCatalogAbilities } from '../src/data/workshop/catalogAbilities.ts'
+import { catalogAbilities, catalogCardDraft, catalogHeroDraft, applyCardDraft, applyHeroDraft } from '../src/data/workshop/catalogAbilities.ts'
 import { developCatalog } from '../scripts/development/catalog.node.ts'
 import { DEVELOPMENT_CATALOG_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_UPDATE, OFFICIAL_CARD_ID_PREFIX } from '../src/constants/development.ts'
 import { officialCatalogId, parseCatalogSource, reidentifyCatalogSource } from '../src/data/developmentCatalog.ts'
@@ -160,6 +160,12 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   assert.equal(existsSync(starterPath), false)
 })
 
+function roundTrip(source, changes = {}) {
+  return source.type === DEVELOPMENT_UPDATE.CARD
+    ? applyCardDraft(source, { ...catalogCardDraft(source), ...changes }, String)
+    : applyHeroDraft(source, { ...catalogHeroDraft(source), ...changes }, String)
+}
+
 test('공용 능력 편집기로 모든 공식 카드와 영웅을 열고 저장해도 정의와 번역이 보존된다', () => {
   const json = path => JSON.parse(readFileSync(path, 'utf8'))
   const cards = Object.assign({}, ...readdirSync('src/locales/ko/cards').filter(name => name.endsWith('.json'))
@@ -174,13 +180,12 @@ test('공용 능력 편집기로 모든 공식 카드와 영웅을 열고 저장
       const source = { type, definition, copy: translations[definition.id] }
       assert.ok(parseCatalogSource(type, definition, source.copy), definition.id)
       const original = structuredClone(source)
-      const result = applyCatalogAbilities(source, catalogAbilities(source), String)
+      const result = roundTrip(source)
 
       assert.deepEqual(JSON.parse(JSON.stringify(result)), original, definition.id)
       assert.deepEqual(source, original, definition.id)
 
-      const renamed = { ...source, copy: { ...source.copy, name: '이름 변경' } }
-      const edited = applyCatalogAbilities(renamed, catalogAbilities(renamed), String)
+      const edited = roundTrip(source, { name: '이름 변경' })
 
       assert.deepEqual(JSON.parse(JSON.stringify(edited)), { ...original, copy: { ...original.copy, name: '이름 변경' } }, definition.id)
     }
@@ -197,7 +202,7 @@ test('퐁듀 경의 도발 오라는 편집 행으로 열리며 대상을 변경
   assert.equal(rows[0].kind, 'aura')
   assert.equal(rows[0].tag, 'taunt')
   assert.equal(rows[0].target, 'allOtherFriendlyUnits')
-  const edited = applyCatalogAbilities(source, [{ ...rows[0], target: 'self' }], String)
+  const edited = roundTrip(source, { abilities: [{ ...rows[0], target: 'self' }] })
 
   assert.deepEqual(edited.definition.auras, [{ ...definition.auras[0], target: 'self' }])
   assert.equal(catalogAbilities(edited)[0].target, 'self')
@@ -213,7 +218,7 @@ test('공식 선택 효과의 수치와 이름을 수정하면 해당 규칙과 
   option.effects[0].amount = 4
   option.name = '새 전술'
 
-  const result = applyCatalogAbilities(source, rows, String)
+  const result = roundTrip(source, { abilities: rows })
   const expected = structuredClone(source)
 
   expected.definition.effects[0].options[0].effects[0].amount = 4

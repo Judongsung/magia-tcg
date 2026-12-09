@@ -27,6 +27,8 @@ export interface HeroDraft {
   faction: string
   artwork?: CardDraftArtwork
   powerName: string
+  description?: string
+  passiveDescription?: string
   cost: number
   conditions: DraftCondition[]
   abilities: DraftAbility[]
@@ -59,6 +61,8 @@ export function validHero(value: unknown): value is HeroDraft {
 
   return typeof hero.id === 'string' && !!hero.id && !officialHeroes.some(entry => entry.id === hero.id)
     && typeof hero.name === 'string' && !!hero.name.trim() && typeof hero.powerName === 'string' && !!hero.powerName.trim()
+    && (hero.description === undefined || typeof hero.description === 'string')
+    && (hero.passiveDescription === undefined || typeof hero.passiveDescription === 'string')
     && (hero.includedInGame === undefined || typeof hero.includedInGame === 'boolean')
     && FACTION_ORDER.includes(hero.faction ?? '') && Number.isSafeInteger(hero.cost) && hero.cost! >= 0
     && (hero.artwork === undefined || isArtwork(hero.artwork)) && Array.isArray(hero.conditions) && validConditions(hero.conditions)

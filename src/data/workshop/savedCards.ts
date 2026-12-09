@@ -3,7 +3,7 @@ import { migrateWorkshopEffects } from './effects/migrateWorkshopEffects.ts'
 import { validBoardPosition } from '../../game/cards/validateEffect.ts'
 import { ART_ZOOM } from '../../constants/artwork.ts'
 import { isBoardEvent } from '../../constants/battle/hooks.ts'
-import { EFFECT_SIDE } from '../../constants/cards/effects.ts'
+import { EFFECT_SIDE, EFFECT_TARGET } from '../../constants/cards/effects.ts'
 import { createAbility, validAbilities } from './effects/abilities.ts'
 import { WORKSHOP_STATS } from './effects/effectSpecs.ts'
 import { validConditions, validDraftEffects } from './effects/effectValidation.ts'
@@ -78,6 +78,14 @@ function isCardDraft(value: unknown): value is CardDraft {
   return typeof card.id === 'string' && Boolean(card.id)
     && (card.designatedSlot === undefined || validBoardPosition(card.designatedSlot))
     && typeof card.name === 'string' && typeof card.effectText === 'string'
+    && (card.description === undefined || typeof card.description === 'string')
+    && validConditions(card.admissionConditions, null)
+    && (card.preventLethalOnce === undefined || typeof card.preventLethalOnce === 'boolean')
+    && (card.equip === undefined || (card.equip?.target === EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT
+      && [card.equip.attack, card.equip.health].every(stat => stat === undefined || Number.isSafeInteger(stat))
+      && (card.equip.filter === undefined || (card.equip.filter && typeof card.equip.filter === 'object'
+        && (card.equip.filter.tag === undefined || typeof card.equip.filter.tag === 'string')))
+      && (card.equip.grantTags === undefined || (Array.isArray(card.equip.grantTags) && card.equip.grantTags.every(tag => typeof tag === 'string')))))
     && (card.collectible === undefined || typeof card.collectible === 'boolean')
     && (card.includedInGame === undefined || typeof card.includedInGame === 'boolean')
     && card.type !== undefined && DRAFT_CARD_TYPES.includes(card.type)
