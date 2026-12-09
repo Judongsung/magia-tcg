@@ -46,6 +46,8 @@
     "test": "node --test tests/**/*.test.mjs",
     "dev": "vite",
     "build": "tsc -b && npm run check:locales && vite build",
+    "check:workshop": "node scripts/workshop/check.mjs",
+    "check:workshop:strict": "node scripts/workshop/check.mjs --strict",
     "check:locales": "node scripts/check-locales.ts",
     "lint": "oxlint",
     "preview": "vite preview"
