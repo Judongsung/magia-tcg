@@ -4,7 +4,7 @@
 
 ## 현재 엔진의 구현 범위
 
-두 덱을 `createBattle([deckA, deckB], { seed, startingPlayer })`에 전달하면 시작 패를 받은 상태가 반환된다. `legalBattleActions(state, player)`에서 가능한 행동을 조회하고, `applyBattleAction(state, player, action)`으로 다음 상태를 얻는다. 개별 카드는 `instanceId`로 지정한다. 잘못된 행동은 오류를 발생시키며 입력 상태는 보존한다. [전투 엔진](../src/game/battle/index.ts) · [재현 테스트](../tests/battle.test.mjs)
+두 덱을 `createBattle([deckA, deckB], { seed, startingPlayer })`에 전달하면 시작 패를 받은 상태가 반환된다. `legalBattleActions(state, player)`에서 가능한 행동을 조회하고, `applyBattleAction(state, player, action)`으로 다음 상태를 얻는다. 개별 카드는 `instanceId`로 지정한다. 잘못된 행동은 오류를 발생시키며 입력 상태는 보존한다. [전투 엔진](../src/game/battle/index.ts) · [재현 테스트](../tests/battle/battle.test.mjs)
 
 전투 엔진은 하수인·주문·장비·프로젝트와 영웅 능력을 처리한다. 엔진은 비용, 입장 조건, 대상, 이전 선택, 전장 점유 상태를 검사해 사용 가능한 행동을 반환한다. 장비 장착은 `equip`, 프로젝트 착수는 `start-project`, 영웅 능력은 `hero-power` 행동으로 실행한다. 능력 사용 횟수는 자기 턴 시작에 초기화한다. [행동 정의](../src/game/battle/types.ts) · [효과 목록](../src/game/battle/effects/registry.ts)
 
@@ -27,15 +27,15 @@
 
 생성은 새 개별 ID를 발급하고, 탐색과 영역 이동은 기존 ID를 보존한다. 덱·무덤·유폐 공간의 탐색 순서와 목적지는 카드 정의를 따른다. 영구 할인과 다음 사용 할인을 구분해 비용을 계산한다. 발견 후보는 중복 없이 시드 난수로 뽑는다. 기존 중립 카드의 `discoveryOrder`는 원본 후보 순서를 보존하며, 순서가 지정되지 않은 새 카드는 ID 순으로 그 뒤에 배치한다. [탐색](../src/game/battle/effects/cards/searchCard.ts) · [비용 계산](../src/game/battle/cardCost.ts)
 
-하나의 행동에 필요한 선택은 `choices`로 전달한다. 선택 모드는 `choiceId → 옵션 ID`, 직접 지정 대상은 `targetKey → 개별 ID`로 기록한다. 별도의 대상 키가 없는 효과에는 배열 내 경로를 쓴다. 엔진은 지불 전에 선택 조합을 검사한다. 카드 데이터의 효과 배열 순서대로 처리하며, 앞선 효과로 승패가 확정되면 후속 효과를 중단한다. 예를 들어 피의 서약의 자해로 패배하면 뒤의 드로우는 발생하지 않는다. [선택지와 대상 판정](../src/game/battle/resolution/effectPlan.ts) · [공통 효과 처리](../src/game/battle/resolution/runEffects.ts) · [실제 카드 재현 테스트](../tests/effects.test.mjs)
+하나의 행동에 필요한 선택은 `choices`로 전달한다. 선택 모드는 `choiceId → 옵션 ID`, 직접 지정 대상은 `targetKey → 개별 ID`로 기록한다. 별도의 대상 키가 없는 효과에는 배열 내 경로를 쓴다. 엔진은 지불 전에 선택 조합을 검사한다. 카드 데이터의 효과 배열 순서대로 처리하며, 앞선 효과로 승패가 확정되면 후속 효과를 중단한다. 예를 들어 피의 서약의 자해로 패배하면 뒤의 드로우는 발생하지 않는다. [선택지와 대상 판정](../src/game/battle/resolution/effectPlan.ts) · [공통 효과 처리](../src/game/battle/resolution/runEffects.ts) · [실제 카드 재현 테스트](../tests/battle/effects.test.mjs)
 
 소환 위치는 카드 사용이 확정된 뒤 정한다. `pendingSummon`이 있으면 효과의 조종자(`controller`)가 배치할 전장(`boardOwner`)의 빈칸 중 하나를 `place-summon` 행동으로 선택한다. 플레이어 0은 상대 차례에 발생한 자신의 죽음 효과도 직접 선택한다. 부활할 하수인이나 버릴 카드 등 추가 선택은 `pendingChoice`에서 조회하고 `select-effect`로 확정한다. 자유 대전에서는 표준 AI가 플레이어 1의 행동, 효과 대상과 소환 위치를 선택한다. 결정권이 플레이어 0에게 넘어오면 그 선택을 확정할 때까지 AI가 대기한다. 엔진을 단독으로 호출할 때는 기존 시드 기반 자동 선택이 기본이며, 게임 화면은 `deferOpponentChoices` 옵션으로 양측의 선택을 명시적으로 제출한다. 한 효과로 여러 체를 소환하면 한 체씩 빈칸을 고르고, 전장이 차면 그만둔다. 배치가 끝나면 같은 묶음의 등장 효과를 전장 인덱스 순으로 대기열에 등록한다. 효과로 소환된 하수인에게는 출전 효과가 발동하지 않는다. [소환 효과](../src/game/battle/effects/board/summon.ts) · [효과 처리 순서](../src/game/battle/resolution/runEffects.ts)
 
 **정체불명과 도발.** 비공개 하수인의 도발은 정체가 공개된 시점부터 적용한다. **하수인 전투.** 피해 처리가 끝나면 공격 피해 또는 반격 피해로 사망한 하수인의 전투 사망 효과를 발동한다. 사망 처리 뒤 전장에 남은 공격자와 방어자는 각각 전투 생존 효과를 한 번씩 발동한다. 공격을 받고 생존할 때의 효과는 방어자에게만 발동한다. 하수인 전투 후 효과는 사망 여부와 관계없이 공격자와 방어자 모두에게 발동한다. [공개 판정](../src/game/battle/board/concealment.ts) · [공격 판정](../src/game/battle/combat/combat.ts) · [사망 처리](../src/game/battle/combat/deaths.ts)
 
-**요새의 감시자들의 조건부 은신.** 아군 전장에 정체불명 하수인이 있는 동안 공개 여부와 관계없이 감시자들에게 은신을 부여한다. 감시자들이 공격해도 조건을 충족하는 동안 은신이 유지되며, 마지막 정체불명 하수인이 전장을 이탈하면 해제된다. 광역 피해와 인피의 금서의 무작위 연속 공격은 은신 중에도 적용된다. [카드 정의](../src/data/cards/principia/principia-bewildering-phantom.json) · [조슈아 대전 테스트](../tests/joshua.test.mjs)
+**요새의 감시자들의 조건부 은신.** 아군 전장에 정체불명 하수인이 있는 동안 공개 여부와 관계없이 감시자들에게 은신을 부여한다. 감시자들이 공격해도 조건을 충족하는 동안 은신이 유지되며, 마지막 정체불명 하수인이 전장을 이탈하면 해제된다. 광역 피해와 인피의 금서의 무작위 연속 공격은 은신 중에도 적용된다. [카드 정의](../src/data/cards/principia/principia-bewildering-phantom.json) · [조슈아 대전 테스트](../tests/cards/joshua.test.mjs)
 
-**인피의 금서의 연속 공격.** 금서가 하수인 전투에서 사망하면 치명 피해를 준 하수인이 연속 공격한다. 매 공격 직전에 공격자의 일반 하수인 공격 조건을 확인하며, 이번 턴에 이미 공격했는지만 무시한다. 공격력이 0이 되거나 냉각되면 다음 공격을 시작하지 않는다. 대상은 양쪽 전장의 다른 살아 있는 하수인 중 무작위로 정한다. 매 공격의 피해·반격·사망·피격 효과를 모두 해결한 뒤 다음 공격을 판정한다. 같은 상태에서 남은 대상 모두를 공격해도 하수인·영웅·카드·자원 상태가 그대로면 연속 공격을 끝낸다. 공격 횟수와 기록만 늘어난 것은 변화에서 제외한다. [금서 전투 테스트](../tests/infi-forbidden-tome.test.mjs)
+**인피의 금서의 연속 공격.** 금서가 하수인 전투에서 사망하면 치명 피해를 준 하수인이 연속 공격한다. 매 공격 직전에 공격자의 일반 하수인 공격 조건을 확인하며, 이번 턴에 이미 공격했는지만 무시한다. 공격력이 0이 되거나 냉각되면 다음 공격을 시작하지 않는다. 대상은 양쪽 전장의 다른 살아 있는 하수인 중 무작위로 정한다. 매 공격의 피해·반격·사망·피격 효과를 모두 해결한 뒤 다음 공격을 판정한다. 같은 상태에서 남은 대상 모두를 공격해도 하수인·영웅·카드·자원 상태가 그대로면 연속 공격을 끝낸다. 공격 횟수와 기록만 늘어난 것은 변화에서 제외한다. [금서 전투 테스트](../tests/cards/infi-forbidden-tome.test.mjs)
 
 **거미모신 세리아의 오라**는 세리아가 전장에 있는 동안 아군 또는 적 하수인과 연결된 다른 아군 하수인에게 +1/+1을 부여한다. 원본은 연결 후 다음 오라 재계산까지 강화를 미뤘다. 새 엔진은 연결 효과가 끝나는 즉시 오라를 갱신한다. 따라서 세리아의 출전으로 연결된 아군은 이어지는 봉합과 드로우 전에 강화된다. [연결 효과](../src/game/battle/effects/status/connect.ts) · [오라 판정](../src/game/battle/board/auras.ts)
 

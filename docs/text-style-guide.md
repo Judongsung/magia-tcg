@@ -95,7 +95,7 @@
 
 ## 검증 절차
 
-텍스트나 템플릿을 수정한 뒤에는 아래 검사를 모두 통과해야 한다. [번역 검증 스크립트](../scripts/check-locales.ts) · [템플릿 테스트](../tests/ability-templates.test.mjs)
+텍스트나 템플릿을 수정한 뒤에는 아래 검사를 모두 통과해야 한다. [번역 검증 스크립트](../scripts/check-locales.ts) · [템플릿 테스트](../tests/ui/ability-templates.test.mjs)
 
 ```bash
 npm run check:locales

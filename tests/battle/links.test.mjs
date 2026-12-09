@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { COMBAT_TAGS } from '../../src/constants/battle/rules.ts'
+import { dealDamage } from '../../src/game/battle/combat/damage.ts'
+import { DAMAGE_KIND } from '../../src/constants/battle/mechanics.ts'
+import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
+import { scenario, addUnit } from '../helpers/scenario.mjs'
+import { play, pass } from '../helpers/actions.mjs'
+
+test('세리아 출전 직후 연결된 신병은 2/3이 되고 곧바로 2피해를 준다', () => {
+  const state = scenario('seria-goddess')
+  const recruit = addUnit(state, 0, 'emp-recruit')
+  const summoned = play(state)
+  const [ally, seria] = summoned.players[0].board
+
+  assert.deepEqual(ally.links, [seria.instanceId])
+  assert.deepEqual([ally.attack, ally.health, ally.maxHealth], [2, 3, 3])
+  assert.deepEqual([seria.attack, seria.maxHealth], [5, 9])
+
+  const attacked = applyBattleAction(summoned, 0, { type: 'attack', attackerId: recruit.instanceId, target: 'hero' })
+
+  assert.equal(attacked.players[1].health, summoned.players[1].health - 2)
+})
+
+test('세리아 출전 후 적과 연결된 아군도 즉시 강화되며 세리아가 죽으면 강화가 해제된다', () => {
+  const state = scenario('seria-duel-web')
+  const seria = addUnit(state, 0, 'seria-goddess', ['taunt'])
+  const ally = addUnit(state, 0, 'emp-recruit')
+  const enemy = addUnit(state, 1, 'emp-recruit')
+  const guard = addUnit(state, 1, 'emp-guard')
+
+  seria.health = 1
+
+  const web = legalBattleActions(state, 0).find(action => action.type === 'cast'
+    && action.choices.ally === ally.instanceId && action.choices.enemy === enemy.instanceId)
+  const linked = applyBattleAction(state, 0, web)
+  const linkedAlly = linked.players[0].board[1]
+
+  assert.deepEqual([linkedAlly.attack, linkedAlly.maxHealth], [2, 3])
+  assert.deepEqual([linked.players[1].board[0].attack, linked.players[1].board[0].maxHealth], [1, 2])
+
+  const after = applyBattleAction(pass(linked), 1, { type: 'attack', attackerId: guard.instanceId, target: seria.instanceId })
+  const survivingAlly = after.players[0].board[1]
+
+  assert.equal(after.players[0].board[0], null)
+  assert.deepEqual(survivingAlly.links, [enemy.instanceId])
+  assert.deepEqual([survivingAlly.attack, survivingAlly.health, survivingAlly.maxHealth], [1, 2, 2])
+})
+
+test('연결은 원래 대상이 죽는 피해도 분산하고 사망한 하수인의 연결을 제거한다', () => {
+  const state = scenario('neutral-missile')
+  const guard = addUnit(state, 1, 'emp-guard')
+  const ally = addUnit(state, 1, 'emp-guard')
+
+  guard.links = [ally.instanceId]
+  ally.links = [guard.instanceId]
+
+  const action = legalBattleActions(state, 0).find(action => action.choices?.['effects/0'] === guard.instanceId)
+  const spread = applyBattleAction(state, 0, action)
+
+  assert.deepEqual(spread.players[1].board.slice(0, 2).map(unit => unit.health), [3, 3])
+  guard.health = 1
+
+  const lethal = applyBattleAction(state, 0, action)
+
+  assert.equal(lethal.players[1].board[0], null)
+  assert.equal(lethal.players[1].board[1].health, 3)
+  assert.deepEqual(lethal.players[1].board[1].links, [])
+})
+
+test('연결은 피해를 균등하게 나누고 현재 생명력과 화면 칸 순서로 나머지를 배정한다', () => {
+  const state = scenario('neutral-missile')
+  const target = addUnit(state, 1, 'emp-guard')
+  const leftAlly = addUnit(state, 1, 'emp-guard')
+  const rightAlly = addUnit(state, 1, 'emp-guard')
+  const indirect = addUnit(state, 1, 'emp-guard')
+  const enemy = addUnit(state, 0, 'emp-guard')
+
+  target.links = [rightAlly.instanceId, leftAlly.instanceId]
+  leftAlly.links = [target.instanceId, indirect.instanceId]
+  rightAlly.links = [target.instanceId, enemy.instanceId]
+  indirect.links = [leftAlly.instanceId]
+  enemy.links = [rightAlly.instanceId]
+  target.health = 2
+  leftAlly.health = leftAlly.maxHealth = 5
+  rightAlly.health = 3
+  rightAlly.maxHealth = 6
+
+  function hit(amount, change = () => {}, spread = true, recipient = target) {
+    const next = structuredClone(state)
+
+    change(next.players[1].board)
+    dealDamage(next, 0, enemy.instanceId, recipient.instanceId, amount, DAMAGE_KIND.EFFECT, spread)
+
+    return [...next.players[1].board.slice(0, 4), next.players[0].board[0]].map(unit => unit.health)
+  }
+
+  assert.deepEqual(hit(1), [2, 4, 3, 4, 4])
+  assert.deepEqual(hit(2), [2, 4, 2, 4, 4])
+  assert.deepEqual(hit(3), [1, 4, 2, 4, 4])
+  assert.deepEqual(hit(5), [1, 3, 1, 4, 4])
+  assert.deepEqual(hit(1, board => { board[2].health = 5 }), [2, 4, 5, 4, 4])
+  assert.deepEqual(hit(1, board => { board[0].health = board[0].maxHealth = 6 }), [5, 5, 3, 4, 4])
+  assert.deepEqual(hit(2, undefined, true, rightAlly), [1, 5, 2, 4, 4])
+  assert.deepEqual(hit(2, board => { board[0].tags.push(COMBAT_TAGS.SHIELD) }), [2, 5, 3, 4, 4])
+  assert.deepEqual(hit(2, undefined, false), [0, 5, 3, 4, 4])
+})
