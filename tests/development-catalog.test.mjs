@@ -173,9 +173,16 @@ test('공용 능력 편집기로 모든 공식 카드와 영웅을 열고 저장
       const definition = json(join(directory, file))
       const source = { type, definition, copy: translations[definition.id] }
       assert.ok(parseCatalogSource(type, definition, source.copy), definition.id)
+      const original = structuredClone(source)
       const result = applyCatalogAbilities(source, catalogAbilities(source), String)
 
-      assert.deepEqual(JSON.parse(JSON.stringify(result)), source, definition.id)
+      assert.deepEqual(JSON.parse(JSON.stringify(result)), original, definition.id)
+      assert.deepEqual(source, original, definition.id)
+
+      const renamed = { ...source, copy: { ...source.copy, name: '이름 변경' } }
+      const edited = applyCatalogAbilities(renamed, catalogAbilities(renamed), String)
+
+      assert.deepEqual(JSON.parse(JSON.stringify(edited)), { ...original, copy: { ...original.copy, name: '이름 변경' } }, definition.id)
     }
   }
 })
