@@ -16,7 +16,7 @@ const FILTER_CARD_TYPES = [CARD_TYPES.PROJECT, CARD_TYPES.SPELL, CARD_TYPES.EQUI
 const WORKSHOP_TAB = 'workshop'
 
 type CardLibraryProps = {
-  cards: CardDefinition[]
+  cards: readonly CardDefinition[]
   text: GameText
   workshopCardIds?: ReadonlySet<string>
   workshopLoadFailed?: boolean

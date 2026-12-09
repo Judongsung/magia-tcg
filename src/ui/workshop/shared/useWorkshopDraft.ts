@@ -5,8 +5,8 @@ export function useWorkshopDraft<T extends object>(create: () => T | null) {
   const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null)
   const baseline = useRef(draft)
 
-  const open = useCallback((next: T | null) => {
-    baseline.current = next
+  const open = useCallback((next: T | null, unsaved = false) => {
+    baseline.current = unsaved ? null : next
     setDraft(next)
   }, [])
 

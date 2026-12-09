@@ -1,7 +1,9 @@
+import { CardPicker } from '../../collection/CardPicker.tsx'
+import { copyOfficialCard } from '../../../data/workshop/catalogAbilities.ts'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { WorkshopCardReferences } from '../effects/cardReferences.ts'
 import { workshopBattleLibrary, workshopReferenceText } from '../../../data/workshop/includedCards.ts'
-import { officialCards } from '../../../data/cards/index.ts'
+import { officialCards, officialCardsById } from '../../../data/cards/index.ts'
 import { ImageImportButton } from '../shared/ImageImportButton.tsx'
 import { GameInclusionCheckbox } from '../shared/GameInclusionCheckbox.tsx'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
@@ -18,7 +20,6 @@ import { CardHoverPreview } from '../../shared/cards/hover/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../../shared/cards/hover/cardHoverTarget.ts'
 import { CardList } from '../../shared/cards/list/CardList.tsx'
 import { CardEditor } from './CardEditor.tsx'
-import { OFFICIAL_CARD_FACTIONS } from '../../../constants/factions.ts'
 import { CardWorkshopDialog } from '../shared/CardWorkshopDialog.tsx'
 import { OfficialIdField } from '../shared/OfficialIdField.tsx'
 import { useWorkshopDraft } from '../shared/useWorkshopDraft.ts'
@@ -50,6 +51,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     }
   })
   const { draft: selected, open, edit, navigate, pendingNavigation, cancelNavigation, confirmNavigation } = useWorkshopDraft(createCardDraft)
+  const [pickingCard, setPickingCard] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [transferringImage, setTransferringImage] = useState(false)
   const { persist, publishing } = useWorkshopSave(publish)
@@ -229,6 +231,8 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     <div className="card-workshop__layout" inert={busy}>
       <div className="card-workshop__rail">
         <button type="button" className="menu-button" onClick={() => guardNavigation(() => openDraft(createCardDraft()))}>{labels.addCard}</button>
+        {!publish && <button type="button" className="menu-button" aria-haspopup="dialog"
+          onClick={() => setPickingCard(true)}>{labels.copyOfficialCard}</button>}
         <ImageImportButton label={labels.importCardImage} onPick={file => guardNavigation(() => { void importImage(file) })} />
         {!publish && <aside className="card-workshop__sidebar" aria-labelledby="workshop-card-list">
           <h2 id="workshop-card-list">{labels.cardList}</h2>
@@ -253,7 +257,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       {selected ? <section key={selected.id} className="card-workshop__editor" aria-label={labels.editCard}>
         <CardEditor draft={selected} definition={draftCardDefinition(selected)} text={text} preview={preview ?? undefined}
           copy={preview?.copy ?? { name: draftName(selected), text: selected.effectText }} update={update}
-          factions={publish ? OFFICIAL_CARD_FACTIONS : DRAFT_CARD_FACTIONS} previewRef={cardPreview}
+          factions={DRAFT_CARD_FACTIONS} previewRef={cardPreview}
           previewAction={<button type="button" className="menu-button" disabled={!preview?.valid} onClick={exportImage}>{labels.exportImage}</button>}
           idField={prefix && <OfficialIdField prefix={prefix} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />}>
           {preview && !preview.valid && <p role="alert">{text.workshopEffects.invalid}</p>}
@@ -269,6 +273,14 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       </section> : <p className="card-workshop__empty">{labels.selectCard}</p>}
     </div>
     {hovered && <CardHoverPreview findCard={id => catalog.find(card => card.id === id)} {...hovered} onDismiss={dismissCardPreview} />}
+    {pickingCard && !publish && <CardPicker cards={officialCards} text={baseText} heading={labels.copyOfficialCard}
+      onClose={() => setPickingCard(false)} onPick={id => {
+        setPickingCard(false)
+        guardNavigation(() => {
+          clearMessage()
+          open(copyOfficialCard(officialCardsById.get(id)!, baseText.cardTemplates?.[id] ?? baseText.cards[id]), true)
+        })
+      }} />}
     {selected && pendingNavigation && <CardWorkshopDialog
       title={labels.confirmSave.replace(CARD_NAME_PLACEHOLDER, () => draftName(selected))}
       message={!preview?.valid ? text.workshopEffects.invalid : storage.message} onCancel={() => { if (!publishing) cancelNavigation() }}>
