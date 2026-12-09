@@ -14,6 +14,7 @@ export const BATTLE_HOOK = {
 } as const
 
 export const BOARD_EVENTS = [BATTLE_HOOK.CARD_PLAYED, BATTLE_HOOK.TURN_START, BATTLE_HOOK.TURN_END, BATTLE_HOOK.FRIENDLY_UNIT_DEATH, BATTLE_HOOK.FRIENDLY_UNIT_ATTACK] as const
+export const LIVE_SOURCE_TRIGGERS = [TRIGGER.TURN_START, TRIGGER.TURN_END] as const
 
 // Older workshop cards stored the spell filter in the trigger name.
 export function boardEventFor(trigger?: string) {

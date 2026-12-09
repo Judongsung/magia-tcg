@@ -15,7 +15,7 @@ import { finishSacrifice } from '../effects/sacrificeUnit.ts'
 import { damageHero } from '../combat/damage.ts'
 import { effectSelections } from './effectPlan.ts'
 import { selectionAt } from './choicePlan.ts'
-import { queueTrigger } from './events.ts'
+import { prepareReaction, queueTrigger } from './events.ts'
 import { getEffectHandler } from '../effects/registry.ts'
 import { placeSummonedUnit, resolveSummonTransform } from '../effects/summon.ts'
 import { advanceProject, refreshProjects } from '../projects.ts'
@@ -134,10 +134,11 @@ const STEP_HANDLERS: StepHandlers = {
     queue.unshift({ kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source, trigger: TRIGGER.PLAY, effects: option.effects, context: step.context },
       { ...step, count: step.count - 1 })
   },
-  [RESOLUTION_STEP.TRIGGER](state, step, queue) {
-    const effects = step.effects ?? battleCards(state).get(step.source.cardId)!.effects
-    const plans = effectSelections(state, step.owner, step.source.instanceId, effects,
-      step.effects ? undefined : step.trigger, step.context, true, step.path)
+  [RESOLUTION_STEP.TRIGGER](state, queued, queue) {
+    const step = prepareReaction(state, queued)
+    if (!step?.effects) return
+
+    const plans = effectSelections(state, step.owner, step.source.instanceId, step.effects, undefined, step.context, true, step.path)
     const automatic = usesAutomaticChoices(state, step.owner)
     const first = selectionAt(plans, 0n) ?? {}
 

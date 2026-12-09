@@ -6,12 +6,155 @@ import { cardsById, registerBattleTestCard } from '../src/data/cards/index.ts'
 import { createCardDraft, draftCardDefinition } from '../src/data/workshop/cardDraft.ts'
 import { newRule } from '../src/data/workshop/effects/effectDraft.ts'
 import { placeUnit } from '../src/game/battle/board/board.ts'
-import { publishCardPlayed, deathDestination } from '../src/game/battle/hooks.ts'
+import { publishBoardEvent, publishCardPlayed, deathDestination, updateBoardHookSlots } from '../src/game/battle/hooks.ts'
 import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
 import { leaveBoard, moveCard, returnExiles } from '../src/game/battle/board/zones.ts'
+import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
+import { dealDamage } from '../src/game/battle/combat/damage.ts'
+import { queueTrigger } from '../src/game/battle/resolution/events.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 import { applyBattleAction, legalBattleActions } from '../src/game/battle/index.ts'
 import { createTestBattle, TEST_BATTLE_DECKS } from '../src/game/battle/testBattle.ts'
+import { scenario } from './scenario.mjs'
+
+test('등장 효과는 대기 중에 충족된 조건도 실행 시점에 판정한다', () => {
+  const source = { ...cardsById.get('emp-recruit'), id: 'test-enter-condition', effects: [
+    { trigger: 'onEnter', type: 'damage', target: 'enemyHero', amount: 1, conditions: [{ type: 'unitCount', min: 2 }] },
+  ] }
+  const state = scenario('emp-recruit', undefined, [source])
+  const health = state.players[1].health
+
+  placeUnit(state, 0, 0, { cardId: source.id, instanceId: state.nextInstanceId++ })
+  queueTrigger(state, 0, state.players[0].board[0], 'onEnter')
+  placeUnit(state, 0, 1, { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+  runEffects(state)
+
+  assert.equal(state.players[1].health, health - 1)
+})
+
+test('피해 반응도 지정 칸과 턴당 발동 횟수를 함께 검사한다', () => {
+  const source = { ...cardsById.get('emp-guard'), id: 'test-damage-position', designatedSlot: 1, effects: [
+    { trigger: 'onTakeDamage', type: 'damage', target: 'enemyHero', amount: 1, sourceInFormation: true, turnLimit: { count: 1 } },
+  ] }
+  const state = scenario('emp-recruit', undefined, [source])
+  const health = state.players[1].health
+
+  for (const slot of [0, 1]) {
+    const entry = { cardId: source.id, instanceId: state.nextInstanceId++ }
+    placeUnit(state, 0, slot, entry)
+    dealDamage(state, 1, 0, entry.instanceId, 1)
+    dealDamage(state, 1, 0, entry.instanceId, 1)
+  }
+  runEffects(state)
+
+  assert.equal(state.players[1].health, health - 1)
+})
+
+test('턴 시작 효과는 실행할 때의 위치와 일반 조건을 검사한다', () => {
+  const source = { ...cardsById.get('emp-recruit'), id: 'test-start-position', designatedSlot: 1, effects: [
+    { trigger: 'turnStart', type: 'damage', target: 'enemyHero', amount: 1, sourceInFormation: true,
+      conditions: [{ type: 'unitCount', min: 2 }] },
+  ] }
+
+  for (const [slot, damage] of [[0, 0], [1, 1]]) {
+    const state = scenario('emp-recruit', undefined, [source])
+    const board = state.players[0].board
+    const health = state.players[1].health
+    placeUnit(state, 0, slot, { cardId: source.id, instanceId: state.nextInstanceId++ })
+    if (slot === 0) placeUnit(state, 0, 2, { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+    publishBoardEvent(state, 0, BATTLE_HOOK.TURN_START)
+
+    board[1 - slot] = board[slot]
+    board[slot] = null
+    updateBoardHookSlots(state, 0)
+    if (slot === 1) placeUnit(state, 0, 2, { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+    runEffects(state)
+
+    assert.equal(state.players[1].health, health - damage)
+  }
+})
+
+test('카드 사용 반응은 태그가 일치하는 카드만 세고 다음 턴에 한도를 초기화한다', () => {
+  const watcher = { ...cardsById.get('emp-recruit'), id: 'test-card-limit', effects: [
+    { trigger: 'onFriendlyCardPlayed', type: 'damage', target: 'enemyHero', amount: 1,
+      eventFilter: { tag: 'engineer-heart' }, turnLimit: { count: 1 } },
+  ] }
+  const state = scenario('emp-recruit', undefined, [watcher])
+  const health = state.players[1].health
+  placeUnit(state, 0, 0, { cardId: watcher.id, instanceId: state.nextInstanceId++ })
+
+  for (const cardId of ['emp-recruit', 'principia-engineer-heart-spark', 'principia-engineer-heart-neon']) {
+    publishCardPlayed(state, 0, { cardId, instanceId: state.nextInstanceId++ })
+  }
+  runEffects(state)
+  assert.equal(state.players[1].health, health - 1)
+
+  state.turn += 2
+  publishCardPlayed(state, 0, { cardId: 'principia-engineer-heart-spark', instanceId: state.nextInstanceId++ })
+  runEffects(state)
+  assert.equal(state.players[1].health, health - 2)
+})
+
+test('턴 종료 대기 중 코드가 유폐되면 정위치 멤버가 셋 남아도 뽑거나 버리지 않는다', () => {
+  const source = { ...cardsById.get('emp-recruit'), id: 'test-end-exile', effects: [
+    { trigger: 'turnEnd', type: 'exile', target: 'rightFriendlyUnit' },
+  ] }
+  const state = scenario('emp-recruit', undefined, [source])
+  const cards = ['neon', 'spark', 'anchor'].map(name => 'principia-engineer-heart-' + name)
+  cards.push(source.id, 'principia-engineer-heart-code')
+  cards.forEach((cardId, slot) => placeUnit(state, 0, slot, { cardId, instanceId: state.nextInstanceId++ }))
+
+  const next = applyBattleAction(state, 0, { type: 'end-turn' })
+
+  assert.equal(next.players[0].exile[0].cardId, 'principia-engineer-heart-code')
+  assert.equal(next.players[0].deck.length, state.players[0].deck.length)
+  assert.equal(next.pendingChoice, null)
+})
+
+test('아군 공격 반응은 직접 대상을 선택하고 재개 후 같은 턴의 발동 한도를 지킨다', () => {
+  const source = { ...cardsById.get('emp-recruit'), id: 'test-attack-choice', effects: [
+    { trigger: 'onFriendlyUnitAttack', type: 'damage', target: 'chosenEnemyUnit', targetKey: 'enemy', amount: 1, turnLimit: { count: 1 } },
+  ] }
+  let state = scenario('emp-recruit', undefined, [source])
+  for (const slot of [0, 1, 2]) {
+    placeUnit(state, 0, slot, { cardId: slot ? 'emp-recruit' : source.id, instanceId: state.nextInstanceId++ })
+    state.players[0].board[slot].summonedTurn--
+  }
+  const [first, second, third] = state.players[0].board
+  const attack = unit => ({ type: 'attack', attackerId: unit.instanceId, target: 'hero' })
+
+  state = applyBattleAction(state, 0, attack(first))
+  assert.equal(state.pendingChoice, null)
+  for (const slot of [0, 1]) placeUnit(state, 1, slot, { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+  const target = state.players[1].board[1]
+
+  state = applyBattleAction(state, 0, attack(second))
+  const choices = legalBattleActions(state, 0).filter(action => action.type === 'select-effect')
+  assert.equal(choices.length, 2)
+  state = applyBattleAction(structuredClone(state), 0, choices.find(action => action.choices.enemy === target.instanceId))
+  assert.equal(state.players[1].board[1].health, target.health - 1)
+  state = applyBattleAction(state, 0, attack(third))
+  assert.equal(state.pendingChoice, null)
+  assert.equal(state.players[1].board[1].health, target.health - 1)
+})
+
+test('아군 사망 반응에서 동시에 사망한 수와 관계없이 효과별 한도를 적용한다', () => {
+  const source = { ...cardsById.get('emp-recruit'), id: 'test-death-limit', effects: [
+    { trigger: 'onFriendlyUnitDeath', type: 'damage', target: 'enemyHero', amount: 1, turnLimit: { count: 1 } },
+    { trigger: 'onFriendlyUnitDeath', type: 'damage', target: 'enemyHero', amount: 2, turnLimit: { count: 2 } },
+  ] }
+  const state = scenario('emp-recruit', undefined, [source])
+  const before = state.players[1].health
+  placeUnit(state, 0, 0, { cardId: source.id, instanceId: state.nextInstanceId++ })
+  for (const slot of [1, 2, 3]) {
+    placeUnit(state, 0, slot, { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+    state.players[0].board[slot].health = 0
+  }
+  collectDeaths(state)
+  runEffects(state)
+
+  assert.equal(state.players[1].health, before - 5)
+})
 
 test('임시 유폐와 복귀 시 하수인 규칙을 해제·재등록하고 장비 할인은 해제된다', () => {
   const state = createTestBattle(TEST_BATTLE_DECKS)

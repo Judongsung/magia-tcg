@@ -27,6 +27,7 @@ export interface TriggerContext {
 
 export interface TriggerStep {
   kind: typeof RESOLUTION_STEP.TRIGGER
+  candidates?: { rule: CardEffect; index: number }[]
   effects?: CardEffect[]
   path?: string
   owner: PlayerIndex
