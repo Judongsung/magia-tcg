@@ -1,7 +1,7 @@
 import { effectOwner } from '../players.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, TARGET_PREFIX, CHOICE_SUFFIX, isBoardPositionTarget } from '../../../constants/cards/effects.ts'
-import { chooseOne } from '../effects/chooseOne.ts'
+import { chooseOne } from '../effects/control/chooseOne.ts'
 import { battleCards } from '../cardCatalog.ts'
 import { emptySlots } from '../board/board.ts'
 import { conditionsMet } from './conditions.ts'

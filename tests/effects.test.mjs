@@ -15,7 +15,7 @@ import { getGameText } from '../src/locales/index.ts'
 import { optionText } from '../src/locales/battleText.ts'
 import { cardsById } from '../src/data/cards/index.ts'
 import { effectiveCardCost } from '../src/game/battle/cardCost.ts'
-import { setCardCost } from '../src/game/battle/effects/setCardCost.ts'
+import { setCardCost } from '../src/game/battle/effects/resources/setCardCost.ts'
 import { collectDeaths } from '../src/game/battle/combat/deaths.ts'
 import { runEffects } from '../src/game/battle/resolution/runEffects.ts'
 
