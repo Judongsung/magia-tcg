@@ -7,7 +7,7 @@
     {
       "trigger": "onPlay",
       "type": "reviveToDesignatedSlots",
-      "amount": 3,
+      "amount": 2,
       "filter": {
         "tag": "engineer-heart"
       }

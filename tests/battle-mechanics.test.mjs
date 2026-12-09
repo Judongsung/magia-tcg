@@ -834,10 +834,10 @@ test('무대 프로젝트는 지정 칸의 서로 다른 멤버를 기록하고 
   assert.equal(player.project.completed, true)
 })
 
-test('모여라 엔지니어 하트는 서로 다른 지정 칸을 채우고 선택 종료 후 일괄 등장한다', () => {
+test('극적인 재결합은 부활 후보가 세 장이어도 최대 두 장까지만 선택한다', () => {
   const state = scenario('principia-engineer-heart-reunion')
   const player = state.players[0]
-  const cards = ['principia-engineer-heart-spark', 'principia-engineer-heart-anchor']
+  const cards = ['principia-engineer-heart-spark', 'principia-engineer-heart-anchor', 'principia-engineer-heart-rose']
 
   player.graveyard.push(...cards.map(cardId => ({ cardId, instanceId: state.nextInstanceId++ })))
 
@@ -856,6 +856,7 @@ test('모여라 엔지니어 하트는 서로 다른 지정 칸을 채우고 선
 
   assert.equal(stopped.players[0].board.filter(Boolean).length, 1)
   assert.equal(completed.players[0].board[2].cardId, cards[1])
+  assert.ok(completed.players[0].graveyard.some(entry => entry.cardId === cards[2]))
   assert.equal(completed.pendingChoice, null)
 })
 
