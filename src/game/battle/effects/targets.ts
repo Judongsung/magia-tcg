@@ -5,16 +5,12 @@ import { adjacentAllies, inFormation } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
-import { DEFAULT_UNIT_STAT_COMPARISON, EFFECT_TARGET, TARGET_PREFIX, CHOICE_SUFFIX, UNIT_STAT, type UnitStat } from '../../../constants/cards/effects.ts'
+import { DEFAULT_UNIT_STAT_COMPARISON, EFFECT_TARGET, isChosenTarget, CHOICE_SUFFIX, UNIT_STAT, type UnitStat } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { matchesCard, matchesUnit } from '../resolution/conditions.ts'
 import type { BattleCard, BattleState, BattleUnit, PlayerIndex, TriggerContext } from '../types.ts'
 import type { EffectContext } from './types.ts'
-
-export function isChosenTarget(selector: string) {
-  return selector.startsWith(TARGET_PREFIX.CHOSEN) && selector !== EFFECT_TARGET.FRIENDLY_EMPTY_SLOT
-}
 
 export function effectTargetKey(effect: CardEffect, path: string) {
   return effect.targetKey ?? path

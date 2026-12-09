@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DEVELOPMENT_HISTORY, DEVELOPMENT_UPDATE } from '../../../constants/development.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../../constants/workshop.ts'
-import { canSaveCatalogSource, parseCatalogSource, reidentifyCatalogSource,
+import { validCatalogLinks, canSaveCatalogSource, parseCatalogSource, reidentifyCatalogSource,
   type CatalogEntry, type CatalogSource, type DevelopmentCatalog as Catalog } from '../../../data/developmentCatalog.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { CardList } from '../../shared/cards/list/CardList.tsx'
@@ -59,7 +59,8 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
   const preview = source && (source.type === DEVELOPMENT_UPDATE.CARD
     ? descriptionPreview(source.copy, source.definition, text, source.definition.id)
     : descriptionPreview(source.copy.power, source.definition.power, text, source.definition.id))
-  const canSave = source && canSaveCatalogSource(source) && preview?.valid && !draft?.invalidDescription
+  const linksValid = source && validCatalogLinks(source, catalog?.cards ?? [])
+  const canSave = source && linksValid && canSaveCatalogSource(source) && preview?.valid && !draft?.invalidDescription
   const entries: CatalogEntry[] = (cardEditor ? catalog?.cards : catalog?.heroes) ?? []
   const search = query.trim().toLocaleLowerCase()
   const rows = entries.filter(({ definition, copy }) => `${copy.name} ${definition.id}`.toLocaleLowerCase().includes(search))
@@ -209,6 +210,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
           <label>{labels.translationJson}<textarea rows={7} spellCheck={false} value={draft.copy} onChange={event => edit({ copy: event.currentTarget.value, invalidDescription: undefined })} /></label>
         </details>
         {preview && (!preview.valid || draft.invalidDescription) && <p role="alert">{text.workshopEffects.invalid} {preview.error}</p>}
+        {source && !linksValid && <p role="alert">{labels.invalidLinks}</p>}
         {(!source || !canSaveCatalogSource(source)) && <p role="alert">{source ? labels.missingCatalogNames : labels.invalidJson}</p>}
         <div className="card-workshop__preview">
           <button type="button" className="menu-button" disabled={!canSave || saving} onClick={startTest}>{text.workshopEffects.test}</button>

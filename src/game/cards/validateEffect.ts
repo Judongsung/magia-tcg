@@ -1,7 +1,7 @@
-import { CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
+import { CARD_DRAFT_LIMITS, MAX_EFFECT_CARD_COUNT } from '../../constants/workshop.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../constants/battle/rules.ts'
-import { CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
+import { isChosenTarget, CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
 import { BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsHandStatBonus, supportsSummonTransform } from './effectSpecs.ts'
 import type { CardCondition, CardEffect, StatBonus } from './definition.ts'
 import { validValueModifier } from './valueModifier.ts'
@@ -21,6 +21,10 @@ function identifiers(value: unknown): boolean {
 
 type RuleParam = (typeof RULE_PARAM)[keyof typeof RULE_PARAM]
 
+function validStatus(value: unknown) {
+  return Object.values(STATUS).some(id => id === value)
+}
+
 function validSourceZones(rule: CardEffect) {
   const allowed = sourceZones(rule.type)
 
@@ -31,7 +35,7 @@ function validSourceZones(rule: CardEffect) {
 const PARAMETER_CHECKS: Partial<Record<RuleParam, (rule: CardEffect) => boolean>> = {
   [RULE_PARAM.CARDS]: rule => identifiers(rule.cardIds),
   [RULE_PARAM.TO_CARD]: rule => identifier(rule.toCardId),
-  [RULE_PARAM.STATUS]: rule => Object.values(STATUS).some(id => id === rule.status),
+  [RULE_PARAM.STATUS]: rule => validStatus(rule.status),
   [RULE_PARAM.TAG]: rule => Object.values(COMBAT_TAGS).some(id => id === rule.tag),
   [RULE_PARAM.SECONDARY]: rule => rule.secondaryTarget === undefined
     ? EFFECT_SPECS[rule.type].optionalSecondary === true
@@ -84,6 +88,32 @@ function validSummonTransform(rule: CardEffect) {
     && (statBonus === undefined || statBonus === SUMMON_STAT_BONUS_FROM_SACRIFICE || validStatBonus(statBonus))
 }
 
+export function canRequireTarget(source: CardEffect, rule: CardEffect) {
+  return source.trigger === rule.trigger && source.activeZone === rule.activeZone && isChosenTarget(source.target)
+}
+
+export function validTargetLinks(effects: CardEffect[]) {
+  return effects.every((rule, index) => rule.requiresTargetKey === undefined || effects.slice(0, index).some(source =>
+    canRequireTarget(source, rule) && source.targetKey === rule.requiresTargetKey))
+}
+
+function validStatusOptions(rule: CardEffect) {
+  const damage = rule.amountIfTargetHasStatus
+  const replacement = rule.ifTargetHasStatus
+  const draw = rule.drawIfTargetAlreadyHasStatus
+
+  if (damage !== undefined && (rule.type !== EFFECT.DAMAGE || !validStatus(damage?.status)
+    || !Number.isSafeInteger(damage.amount) || damage.amount < 1)) return false
+  if (rule.type !== EFFECT.APPLY_STATUS) return replacement === undefined && draw === undefined && rule.applierSide === undefined
+  if (rule.applierSide !== undefined && !Object.values(EFFECT_SIDE).some(side => side === rule.applierSide)) return false
+  if (draw !== undefined && (!validStatus(draw?.status) || !Number.isSafeInteger(draw.amount)
+    || draw.amount < 1 || draw.amount > MAX_EFFECT_CARD_COUNT)) return false
+
+  return replacement === undefined || (validStatus(replacement?.status) && validStatus(replacement.applyStatus)
+    && (replacement.stacks === undefined || (Number.isSafeInteger(replacement.stacks) && replacement.stacks >= 1))
+    && (replacement.duration == null || (Number.isSafeInteger(replacement.duration) && replacement.duration >= 1)))
+}
+
 function validFields(rule: CardEffect) {
   const spec = EFFECT_SPECS[rule.type]
   const params = spec.params ?? []
@@ -95,7 +125,7 @@ function validFields(rule: CardEffect) {
   if (spec.referencesCard && !filteredSearch && !copiesSource && !identifier(rule.cardId)) return false
   if (rule.cardSource !== undefined && !params.includes(RULE_PARAM.CARD_SOURCE)) return false
   if (rule.cardIds !== undefined && !params.includes(RULE_PARAM.CARDS) && !identifiers(rule.cardIds)) return false
-  if (!validSummonTransform(rule)) return false
+  if (!validSummonTransform(rule) || !validStatusOptions(rule)) return false
   if (rule.handStatBonus !== undefined && (!supportsHandStatBonus(rule) || !validStatBonus(rule.handStatBonus))) return false
   if (rule.comparison !== undefined && (!params.includes(RULE_PARAM.COMPARISON) || !rule.comparison
     || !Object.values(UNIT_STAT).includes(rule.comparison.source) || !Object.values(UNIT_STAT).includes(rule.comparison.target))) return false
@@ -109,6 +139,8 @@ function validFields(rule: CardEffect) {
   if (rule.secondaryTarget !== undefined && !params.includes(RULE_PARAM.SECONDARY)) return false
   if (rule.optionalSecondaryTarget !== undefined && (!rule.secondaryTarget || typeof rule.optionalSecondaryTarget !== 'boolean')) return false
   if (rule.distinctSecondaryTarget !== undefined && (!rule.secondaryTarget || typeof rule.distinctSecondaryTarget !== 'boolean')) return false
+  if (rule.oncePerGameKey !== undefined && !identifier(rule.oncePerGameKey)) return false
+  if (rule.requiresTargetKey !== undefined && !identifier(rule.requiresTargetKey)) return false
   if (rule.targetKey !== undefined && !identifier(rule.targetKey)) return false
   if (rule.secondaryTargetKey !== undefined && !identifier(rule.secondaryTargetKey)) return false
   if (rule.optionalTarget !== undefined && typeof rule.optionalTarget !== 'boolean') return false

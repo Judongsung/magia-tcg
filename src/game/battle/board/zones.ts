@@ -7,7 +7,7 @@ import { BATTLE_RULES, PLAYER_INDICES } from '../../../constants/battle/rules.ts
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardSubject, historySubject, recordBattleEvent } from '../history.ts'
-import { CARD_ZONE, TRIGGER } from '../../../constants/cards/effects.ts'
+import { DESTROY_ON_EXILE, CARD_ZONE, TRIGGER } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { applyCardCostAdjustment } from '../cards/cardCost.ts'
@@ -16,7 +16,6 @@ import { canLeaveBoardByEffect, canReceiveEffect, canReplaceUnit, emptySlots, pl
 import { addStat, conditionsMet } from '../resolution/conditions.ts'
 import type { BattleCard, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
-const DESTROY_ON_EXILE = 'destroy'
 
 export const PILES = [CARD_ZONE.HAND, CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE] as const
 export type Pile = (typeof PILES)[number]

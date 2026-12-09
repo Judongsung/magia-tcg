@@ -2,8 +2,8 @@ import { validValueModifier, type ValueModifier } from '../../../game/cards/valu
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { isBoardEvent } from '../../../constants/battle/hooks.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
-import { validBoardPosition } from '../../../game/cards/validateEffect.ts'
-import { AURA_TYPE, CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
+import { validBoardPosition, validTargetLinks } from '../../../game/cards/validateEffect.ts'
+import { AURA_ATTACK_SOURCE, AURA_TYPE, CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, PositionBonus } from '../../../game/cards/definition.ts'
 import { validConditions, type CardReferences, validDraftEffects } from './effectValidation.ts'
 import { type DraftCondition, newRule, type DraftEffect } from './effectDraft.ts'
@@ -48,6 +48,10 @@ export interface AuraAbility {
   health?: number
   reduction?: number
   filterTag?: string
+  connected?: boolean
+  attackFrom?: typeof AURA_ATTACK_SOURCE
+  attackScale?: number
+  healthScale?: number
   sourceInFormation?: boolean
   includeImmune?: boolean
   target?: string
@@ -105,10 +109,14 @@ export function validAbilities(value: unknown, cardType: CardDefinition['type'],
     if (row.kind === ABILITY_KIND.AURA) {
       const type = row.auraType ?? AURA_TYPE.GRANT_TAG
       const validEffect = type === AURA_TYPE.STAT ? [row.attack, row.health].every(n => n === undefined || Number.isSafeInteger(n))
+        : type === AURA_TYPE.STAT_FROM_SOLE_ENEMY_ATTACK ? [row.attackScale, row.healthScale].every(n => n === undefined || Number.isSafeInteger(n))
+        : type === AURA_TYPE.SET_ATTACK_FROM_SOURCE ? true
         : type === AURA_TYPE.DAMAGE_REDUCTION ? Number.isSafeInteger(row.reduction) && row.reduction >= 0
         : type === AURA_TYPE.GRANT_TAG && Object.values(COMBAT_TAGS).includes(row.tag)
 
       return validEffect && (row.filterTag === undefined || typeof row.filterTag === 'string')
+      && (row.connected === undefined || typeof row.connected === 'boolean')
+      && (row.attackFrom === undefined || type === AURA_TYPE.STAT && row.attackFrom === AURA_ATTACK_SOURCE)
       && (row.includeImmune === undefined || typeof row.includeImmune === 'boolean')
       && (row.sourceInFormation === undefined || typeof row.sourceInFormation === 'boolean')
       && (row.target === undefined || WORKSHOP_AURA_TARGETS.includes(row.target))
@@ -128,5 +136,5 @@ export function validAbilities(value: unknown, cardType: CardDefinition['type'],
     hasReplacement = true
 
     return true
-  })
+  }) && validTargetLinks(value.filter(hasEffectRule).map(row => row.rule))
 }

@@ -10,8 +10,7 @@
       "target": "chosenFriendlyUnit",
       "targetKey": "offering",
       "filter": {
-        "tag": "bloodline",
-        "excludeCardId": "bloodline-natalia"
+        "tag": "bloodline"
       }
     },
     {

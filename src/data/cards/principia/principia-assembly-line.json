@@ -8,17 +8,13 @@
       "trigger": "onPlay",
       "type": "summon",
       "cardId": "principia-utility-drone",
-      "amount": 1,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor"
+      "amount": 1
     },
     {
       "trigger": "onPlay",
       "type": "summon",
       "cardId": "principia-utility-drone",
       "amount": 1,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor",
       "conditions": [
         {
           "type": "heroStatus",

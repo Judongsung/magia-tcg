@@ -15,8 +15,6 @@
       "type": "summon",
       "cardId": "principia-prototype-drone",
       "amount": 1,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "recoveryAnchor",
       "optionalTarget": true
     }
   ],

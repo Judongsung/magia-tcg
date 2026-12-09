@@ -21,7 +21,6 @@
       "options": [
         {
           "id": "feed-ember",
-          "aiScore": 6,
           "conditions": [
             {
               "type": "handCard",
@@ -48,7 +47,6 @@
         },
         {
           "id": "keep-ember",
-          "aiScore": 0.8,
           "effects": [
             {
               "type": "buff",

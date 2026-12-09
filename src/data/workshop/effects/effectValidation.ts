@@ -21,7 +21,7 @@ export function validConditions(value: unknown, references: CardReferences = off
     && (c.type !== CONDITION.GAME_STAT || WORKSHOP_STATS.some(id => id === c.stat)))
 }
 
-export type CardReferences = ReadonlyMap<string, Pick<CardDefinition, 'type'>> | null
+export type CardReferences = ReadonlyMap<string, Pick<CardDefinition, 'type' | 'project'>> | null
 
 export function validDraftEffects(value: unknown, cardType: CardDefinition['type'], references: CardReferences = officialCardsById): boolean {
   if (value === undefined) return true

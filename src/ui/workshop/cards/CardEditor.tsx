@@ -1,3 +1,4 @@
+import { CardRuleFields } from './CardRuleFields.tsx'
 import { useRef, type ReactNode, type Ref } from 'react'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
@@ -43,6 +44,7 @@ export function CardEditor({ draft, definition, copy, text, factions, update, pr
       <CardArtworkField artwork={draft.artwork} frame={frame} name={copy.name} text={text} onChange={artwork => update({ artwork })} />
       <CardBasics selected={draft} text={text} factions={factions} update={update} idField={idField}
         changeType={type => update(changeCardType(draft, type))} />
+      <CardRuleFields draft={draft} text={text} update={update} />
       <div className="card-workshop__wide">
         <ConditionFields label={labels.useCondition} conditions={draft.conditions} previews={manual ? undefined : preview?.conditions}
           text={text} onChange={conditions => update({ conditions })} />

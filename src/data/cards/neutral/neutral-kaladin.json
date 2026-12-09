@@ -22,7 +22,6 @@
       "options": [
         {
           "id": "wandering-para",
-          "aiScore": 7.2,
           "effects": [
             {
               "type": "createCard",
@@ -35,7 +34,6 @@
         },
         {
           "id": "mercator-skull",
-          "aiScore": 4.8,
           "effects": [
             {
               "type": "createCard",
@@ -48,7 +46,6 @@
         },
         {
           "id": "golden-sword-gehenna",
-          "aiScore": 6.8,
           "effects": [
             {
               "type": "createCard",

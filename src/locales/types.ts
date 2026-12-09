@@ -39,7 +39,7 @@ export interface GameText {
     editStartingDecks: string; startingDeckMinimumSize: string
     backingUp: string; backupSaved: string; backupError: string
     catalogLoadError: string; catalogInvalid: string; definitionJson: string; translationJson: string; editSource: string
-    unsaved: string; selectEntry: string; opponentOnly: string; invalidJson: string; searchEntry: string
+    unsaved: string; selectEntry: string; opponentOnly: string; invalidJson: string; invalidLinks: string; searchEntry: string
     simulation: {
       title: string; target: string; search: string; group: string; groups: Record<string, string>; selectVisible: string; clear: string
       targetDifficulty: string; incompleteTarget: string

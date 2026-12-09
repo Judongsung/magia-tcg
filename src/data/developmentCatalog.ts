@@ -1,9 +1,10 @@
+import { validProjectChain } from '../game/cards/projectLinks.ts'
 import { CARD_TYPES } from '../constants/cards/definition.ts'
 import { AURA_TYPE, EFFECT_SIDE, EFFECT_TARGET } from '../constants/cards/effects.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
-import { validBoardPosition, validConditionRows, validEffectTree } from '../game/cards/validateEffect.ts'
+import { validBoardPosition, validConditionRows, validEffectTree, validTargetLinks } from '../game/cards/validateEffect.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
 import type { GameText } from '../locales/types.ts'
@@ -26,7 +27,7 @@ const CATALOG_ID = /^[a-z0-9][a-z0-9-]{0,95}$/
 const ID_SUFFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const TYPES = new Set<string>(Object.values(CARD_TYPES))
 const CARD_FACTIONS = new Set(OFFICIAL_CARD_FACTIONS)
-const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId', 'nextProjectId'])
+const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId', 'nextProjectId', 'evolvesOnDeathTo'])
 const CARD_REFERENCE_LIST = 'cardIds'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -98,6 +99,20 @@ export function parseCatalogSource(type: unknown, definition: unknown, copy: unk
     : type === DEVELOPMENT_UPDATE.HERO && validHeroShape(definition, copy)
 
   if (valid) return { type, definition, copy } as CatalogSource
+}
+
+// Keep incomplete drafts editable while preventing broken references from reaching a battle.
+export function validCatalogLinks(source: CatalogSource, cards: DevelopmentCatalog['cards']) {
+  if (source.type === DEVELOPMENT_UPDATE.HERO) {
+    const { power } = source.definition
+
+    return validTargetLinks(power.effects) && validTargetLinks(power.passive?.effects ?? [])
+  }
+  const card = source.definition
+  const nextId = card.project?.nextProjectId
+
+  return validTargetLinks(card.effects) && (nextId === undefined
+    || validProjectChain(card.id, nextId, new Map(cards.map(entry => [entry.definition.id, entry.definition]))))
 }
 
 export function canSaveCatalogSource(source: CatalogSource) {

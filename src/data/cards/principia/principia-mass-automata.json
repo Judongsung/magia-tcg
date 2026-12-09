@@ -8,9 +8,7 @@
       "trigger": "onPlay",
       "type": "summon",
       "cardId": "principia-clockwork-doll",
-      "amount": 3,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "massAnchor"
+      "amount": 3
     },
     {
       "trigger": "onPlay",

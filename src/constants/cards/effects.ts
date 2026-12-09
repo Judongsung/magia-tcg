@@ -1,3 +1,4 @@
+export const DESTROY_ON_EXILE = 'destroy'
 export const CHOICE_SUFFIX = {
   SECONDARY: '/secondary',
   DISCARD: '/discard',
@@ -201,3 +202,7 @@ export function cardBuffZone(target?: string) {
   return target && Object.hasOwn(CARD_BUFF_ZONES, target) ? CARD_BUFF_ZONES[target] : undefined
 }
 export const COST_OPERATION = { ADD: 'add', SET: 'set' } as const
+
+export function isChosenTarget(selector?: string) {
+  return Boolean(selector?.startsWith(TARGET_PREFIX.CHOSEN) && selector !== EFFECT_TARGET.FRIENDLY_EMPTY_SLOT)
+}

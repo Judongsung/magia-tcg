@@ -11,8 +11,6 @@
       "cardId": "association-field-agent",
       "amount": 1,
       "bypassAdmission": true,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor",
       "optionalTarget": true,
       "conditions": [
         {
@@ -30,8 +28,6 @@
       "cardId": "association-specialist",
       "amount": 1,
       "bypassAdmission": true,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor",
       "optionalTarget": true,
       "conditions": [
         {
@@ -49,8 +45,6 @@
       "cardId": "association-field-agent",
       "amount": 1,
       "bypassAdmission": true,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor",
       "optionalTarget": true,
       "summonTransform": {
         "baseAttack": 4,
@@ -71,8 +65,6 @@
       "cardId": "association-specialist",
       "amount": 1,
       "bypassAdmission": true,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor",
       "optionalTarget": true,
       "summonTransform": {
         "baseAttack": 4,
@@ -92,8 +84,6 @@
       "type": "summon",
       "cardId": "association-field-staff-token",
       "amount": 1,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor",
       "optionalTarget": true,
       "summonTransform": {
         "baseAttack": 2,

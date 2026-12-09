@@ -16,8 +16,7 @@
       "trigger": "onPlay",
       "type": "connect",
       "target": "self",
-      "secondaryTarget": "allOtherFriendlyUnits",
-      "optionalSecondaryTarget": true
+      "secondaryTarget": "allOtherFriendlyUnits"
     },
     {
       "trigger": "onPlay",

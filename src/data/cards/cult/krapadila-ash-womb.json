@@ -11,7 +11,6 @@
       "options": [
         {
           "id": "one-ember",
-          "aiScore": 4.5,
           "conditions": [
             {
               "type": "handCard",
@@ -32,8 +31,6 @@
               "type": "summon",
               "cardId": "krapadila-dragon-child",
               "amount": 1,
-              "target": "chosenFriendlyEmptySlot",
-              "targetKey": "dragonChildSlot",
               "summonTransform": {
                 "baseAttack": 3,
                 "baseHealth": 3
@@ -43,7 +40,6 @@
         },
         {
           "id": "two-embers",
-          "aiScore": 7.2,
           "conditions": [
             {
               "type": "handCard",
@@ -64,8 +60,6 @@
               "type": "summon",
               "cardId": "krapadila-dragon-child",
               "amount": 1,
-              "target": "chosenFriendlyEmptySlot",
-              "targetKey": "dragonChildSlot",
               "summonTransform": {
                 "baseAttack": 5,
                 "baseHealth": 5,
@@ -78,7 +72,6 @@
         },
         {
           "id": "three-embers",
-          "aiScore": 10.4,
           "conditions": [
             {
               "type": "handCard",
@@ -99,8 +92,6 @@
               "type": "summon",
               "cardId": "krapadila-dragon-child",
               "amount": 1,
-              "target": "chosenFriendlyEmptySlot",
-              "targetKey": "dragonChildSlot",
               "summonTransform": {
                 "baseAttack": 7,
                 "baseHealth": 7,

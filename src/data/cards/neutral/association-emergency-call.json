@@ -9,9 +9,7 @@
       "trigger": "onPlay",
       "type": "summon",
       "cardId": "association-examiner",
-      "amount": 1,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor"
+      "amount": 1
     }
   ],
   "tags": [

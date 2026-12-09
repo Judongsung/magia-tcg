@@ -1,7 +1,7 @@
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { BOARD_POSITION_TARGET, CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_TARGET, TRIGGER, isBoardPositionTarget } from '../../../constants/cards/effects.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
-import { STAT } from '../../../constants/battle/stats.ts'
+import { STAT, UNIQUE_SUMMONS_STAT } from '../../../constants/battle/stats.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import { officialCards } from '../../cards/index.ts'
 import { EFFECT_FIELD as F, EFFECT_SPECS, UNIT_TARGETS, type NumericField } from '../../../game/cards/effectSpecs.ts'
@@ -12,6 +12,7 @@ export const WORKSHOP_STATUSES = Object.values(STATUS)
 export const WORKSHOP_CONDITIONS = Object.values(CONDITION)
 export const WORKSHOP_TAGS = [...new Set(officialCards.flatMap(card => card.tags))].sort()
 export const WORKSHOP_STATS = Object.values(STAT)
+export const WORKSHOP_PROJECT_STATS = [...WORKSHOP_STATS, UNIQUE_SUMMONS_STAT]
 const CARD_SOURCE_EFFECTS = new Set<string>([EFFECT.CAST_SOURCE_FROM_HAND, EFFECT.CONSUME_SOURCE_CARD, EFFECT.TRANSFORM_SELF_INTO_TARGET,
   EFFECT.ABSORB_FRIENDLY_UNITS, EFFECT.DESTROY_WEAKER_ENEMY,
   EFFECT.EFFECT_AT_SLOT])

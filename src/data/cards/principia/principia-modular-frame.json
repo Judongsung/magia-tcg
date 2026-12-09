@@ -17,7 +17,6 @@
       "options": [
         {
           "id": "assault",
-          "aiScore": 4.4,
           "effects": [
             {
               "type": "buff",
@@ -45,7 +44,6 @@
         },
         {
           "id": "bulwark",
-          "aiScore": 4.8,
           "effects": [
             {
               "type": "buff",
@@ -73,7 +71,6 @@
         },
         {
           "id": "repair",
-          "aiScore": 4.2,
           "effects": [
             {
               "type": "repair",

@@ -1,6 +1,6 @@
-import { EFFECT, TRIGGER, isBoardPositionTarget } from '../../../constants/cards/effects.ts'
+import { isChosenTarget, EFFECT, TRIGGER, isBoardPositionTarget } from '../../../constants/cards/effects.ts'
 import type { CardEffect } from '../../cards/definition.ts'
-import { isChosenTarget, targetCandidates } from '../effects/targets.ts'
+import { targetCandidates } from '../effects/targets.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../types.ts'
 import { conditionsMet } from './conditions.ts'
 

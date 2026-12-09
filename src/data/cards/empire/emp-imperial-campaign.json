@@ -9,8 +9,6 @@
       "type": "summon",
       "cardId": "emp-guard",
       "amount": 2,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor",
       "optionalTarget": true
     },
     {

@@ -1,3 +1,5 @@
+import { officialCards } from '../cards/index.ts'
+import { validCardRules } from './cardRules.ts'
 import { createDraftLibrary } from './draftLibrary.ts'
 import { migrateWorkshopEffects } from './effects/migrateWorkshopEffects.ts'
 import { validBoardPosition } from '../../game/cards/validateEffect.ts'
@@ -5,7 +7,7 @@ import { ART_ZOOM } from '../../constants/artwork.ts'
 import { isBoardEvent } from '../../constants/battle/hooks.ts'
 import { EFFECT_SIDE, EFFECT_TARGET } from '../../constants/cards/effects.ts'
 import { createAbility, validAbilities } from './effects/abilities.ts'
-import { WORKSHOP_STATS } from './effects/effectSpecs.ts'
+import { WORKSHOP_PROJECT_STATS } from './effects/effectSpecs.ts'
 import { validConditions, validDraftEffects } from './effects/effectValidation.ts'
 import type { DraftEffect } from './effects/effectDraft.ts'
 import { INLINE_ART_PREFIX } from '../../constants/assets.ts'
@@ -13,6 +15,7 @@ import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, WORKSHOP_ABILITY_FIELD } from '../../constants/workshop.ts'
 import { validCardAbilities, workshopCardReferences, DRAFT_CARD_FACTIONS, DRAFT_CARD_TYPES, type CardDraft, type CardDraftArtwork } from './cardDraft.ts'
 
+const OFFICIAL_ART = new Set(officialCards.flatMap(card => card.artUrl ? [card.artUrl] : []))
 const STORAGE_KEY = `${GAME_STORAGE_PREFIX}workshop.cards`
 const STORED_FIELD = { KIND: 'kind', LEGACY_DELTA: 'delta', ABILITIES: 'abilities' } as const
 
@@ -57,13 +60,13 @@ function migrateCard(value: unknown): unknown {
   return { ...fields, abilities }
 }
 
-export function isArtwork(value: unknown): boolean {
+export function isArtwork(value: unknown, allowOfficialCard = false): boolean {
   if (typeof value !== 'object' || value === null) return false
 
   const artwork = value as Partial<CardDraftArtwork>
   const crop = artwork.crop
 
-  return typeof artwork.url === 'string' && artwork.url.startsWith(INLINE_ART_PREFIX)
+  return typeof artwork.url === 'string' && (artwork.url.startsWith(INLINE_ART_PREFIX) || allowOfficialCard && OFFICIAL_ART.has(artwork.url))
     && typeof crop === 'object' && crop !== null
     && Number.isFinite(crop.x) && crop.x >= 0 && crop.x <= 1
     && Number.isFinite(crop.y) && crop.y >= 0 && crop.y <= 1
@@ -95,9 +98,10 @@ function isCardDraft(value: unknown): value is CardDraft {
     && card.health !== undefined && Number.isInteger(card.health) && card.health >= CARD_DRAFT_LIMITS.MIN_HEALTH
     && Array.isArray(card.tags) && card.tags.every(tag => typeof tag === 'string' && tag.length > 0)
     && new Set(card.tags).size === card.tags.length
-    && (card.artwork === undefined || isArtwork(card.artwork))
-    && (card.projectStat === undefined || WORKSHOP_STATS.some(stat => stat === card.projectStat))
+    && (card.artwork === undefined || isArtwork(card.artwork, true))
+    && (card.projectStat === undefined || WORKSHOP_PROJECT_STATS.some(stat => stat === card.projectStat))
     && (card.projectGoal === undefined || (Number.isSafeInteger(card.projectGoal) && card.projectGoal >= 1))
+    && validCardRules(card as CardDraft, null)
     && validConditions(card.conditions, null) && validAbilities(card.abilities, card.type, null)
 }
 

@@ -1,10 +1,11 @@
-import { AURA_TYPE, CARD_ZONE, COST_OPERATION, EFFECT_SIDE, TRIGGER } from '../../constants/cards/effects.ts'
+import { cardTraits, projectOptions } from './cardRules.ts'
+import { AURA_ATTACK_SOURCE, AURA_TYPE, CARD_ZONE, COST_OPERATION, EFFECT_SIDE, TRIGGER } from '../../constants/cards/effects.ts'
 import { isBoardEvent } from '../../constants/battle/hooks.ts'
 import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, WORKSHOP_AURA_TARGETS, WORKSHOP_AURA_TYPES } from '../../constants/workshop.ts'
 import type { CardDefinition, CardEffect, CostModifier } from '../../game/cards/definition.ts'
 import type { AbilityText } from '../../locales/types.ts'
-import type { CardSource, HeroSource, CatalogSource } from '../developmentCatalog.ts'
+import { reidentifyCatalogSource, type CardSource, type HeroSource, type CatalogSource } from '../developmentCatalog.ts'
 import { DRAFT_CARD_TYPES, draftCardDefinition, type CardDraft } from './cardDraft.ts'
 import { heroDefinition, type HeroDraft } from './heroDraft.ts'
 import { CENTERED_ART } from '../../constants/artwork.ts'
@@ -13,12 +14,16 @@ import type { DraftAbility } from './effects/abilities.ts'
 
 type Aura = NonNullable<CardDefinition['auras']>[number]
 
-export function editableCatalogAura({ type, target, tag, attack, health, reduction, sourceInFormation, includeImmune, filter, conditions, ...extra }: Aura) {
+export function editableCatalogAura({ type, target, tag, attack, health, attackFrom, attackScale, healthScale, reduction, sourceInFormation, includeImmune, filter, conditions, ...extra }: Aura) {
+  const { tag: filterTag, connected, ...otherFilters } = filter ?? {}
+
   return WORKSHOP_AURA_TYPES.includes(type) && WORKSHOP_AURA_TARGETS.includes(target)
     && (type !== AURA_TYPE.GRANT_TAG || Boolean(tag))
-    && [attack, health, reduction].every(n => n === undefined || Number.isSafeInteger(n))
+    && (attackFrom === undefined || type === AURA_TYPE.STAT && attackFrom === AURA_ATTACK_SOURCE)
+    && [attack, health, reduction, attackScale, healthScale].every(n => n === undefined || Number.isSafeInteger(n))
     && (includeImmune === undefined || typeof includeImmune === 'boolean')
-    && (!filter || (Boolean(filter.tag) && Object.keys(filter).length === 1)) && (!sourceInFormation || sourceInFormation === true)
+    && (filterTag === undefined || Boolean(filterTag)) && (connected === undefined || typeof connected === 'boolean')
+    && !Object.keys(otherFilters).length && (sourceInFormation === undefined || typeof sourceInFormation === 'boolean')
     && (!conditions || conditions.length > 0) && !Object.keys(extra).length
 }
 
@@ -68,7 +73,8 @@ export function catalogAbilities(source: CatalogSource) {
   for (const aura of card?.auras ?? []) {
     if (editableCatalogAura(aura)) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.AURA, target: aura.target,
       auraType: aura.type, tag: aura.tag, attack: aura.attack, health: aura.health, reduction: aura.reduction,
-      filterTag: aura.filter?.tag, includeImmune: aura.includeImmune, sourceInFormation: aura.sourceInFormation, conditions: aura.conditions ?? [] })
+      filterTag: aura.filter?.tag, connected: aura.filter?.connected, attackFrom: aura.attackFrom,
+      attackScale: aura.attackScale, healthScale: aura.healthScale, includeImmune: aura.includeImmune, sourceInFormation: aura.sourceInFormation, conditions: aura.conditions ?? [] })
   }
   for (const bonus of card?.positionBonuses ?? []) {
     if (bonus.slot !== undefined) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.POSITION, bonus: { ...bonus, slot: bonus.slot } })
@@ -101,10 +107,25 @@ export function catalogCardDraft(source: CardSource): CardDraft {
     attack: card.attack ?? CARD_DRAFT_LIMITS.MIN_ATTACK, health: card.health ?? CARD_DRAFT_LIMITS.MIN_HEALTH,
     collectible: card.collectible, designatedSlot: card.designatedSlot, conditions: card.conditions,
     admissionConditions: card.admissionConditions, equip: card.equip, preventLethalOnce: card.preventLethalOnce,
+    traits: cardTraits(card), projectOptions: projectOptions(card.project),
     projectGoal: card.project?.goal, projectStat: card.project?.stat,
     artwork: card.artUrl ? { url: card.artUrl, crop: card.artCrop ?? CENTERED_ART } : undefined,
     effectText: '', description: copy.text, abilities: catalogAbilities(source),
   }
+}
+
+export function copyOfficialCard(definition: CardDefinition, copy: CardSource['copy']): CardDraft {
+  const source = reidentifyCatalogSource({ type: DEVELOPMENT_UPDATE.CARD, definition, copy }, crypto.randomUUID())
+
+  if (source.type !== DEVELOPMENT_UPDATE.CARD) throw new Error('Expected a card source')
+
+  const draft = catalogCardDraft(source)
+
+  for (const row of draft.abilities) {
+    if ('rule' in row && row.rule.oncePerGameKey) row.rule.oncePerGameKey = crypto.randomUUID()
+  }
+
+  return draft
 }
 
 export function catalogHeroDraft(source: HeroSource): HeroDraft {
@@ -149,7 +170,7 @@ export function applyCardDraft(source: CardSource, draft: CardDraft, optionLabel
     attack: card.attack, health: card.health, designatedSlot: card.designatedSlot,
     equip: card.equip, preventLethalOnce: sameType ? draft.preventLethalOnce : card.preventLethalOnce,
     admissionConditions: card.admissionConditions,
-    project: card.project && { ...original.project, ...card.project },
+    project: card.project,
     artCrop: draft.artwork && draft.artwork.crop !== (original.artCrop ?? CENTERED_ART) ? card.artCrop : original.artCrop,
     auras: replaceEditable(sameType ? original.auras : undefined, card.auras ?? [], editableCatalogAura),
     positionBonuses: replaceEditable(sameType ? original.positionBonuses : undefined, card.positionBonuses ?? [], bonus => bonus.slot !== undefined),

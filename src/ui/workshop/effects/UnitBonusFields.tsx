@@ -1,3 +1,4 @@
+import { OptionalNumber } from './SettingPanel.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { SUMMON_STAT_BONUS_FROM_SACRIFICE } from '../../../constants/cards/effects.ts'
 import { CARD_DRAFT_LIMITS } from '../../../constants/workshop.ts'
@@ -29,17 +30,6 @@ export function GrantedTagsField({ tags = [], text, onChange }: {
   </fieldset>
 }
 
-function NumberField({ label, value, min, onChange }: {
-  label: string; value?: number; min?: number; onChange: (value?: number) => void
-}) {
-  return <label>{label}<input type="number" min={min} value={value ?? ''} onChange={event => {
-    const input = event.currentTarget
-
-    if (!input.value) onChange(undefined)
-    else if (Number.isSafeInteger(input.valueAsNumber)) onChange(Math.max(min ?? Number.MIN_SAFE_INTEGER, input.valueAsNumber))
-  }} /></label>
-}
-
 function BonusFields({ bonus, attackLabel, healthLabel, onChange }: {
   bonus?: StatBonus; attackLabel: string; healthLabel: string; onChange: (bonus?: StatBonus) => void
 }) {
@@ -48,8 +38,8 @@ function BonusFields({ bonus, attackLabel, healthLabel, onChange }: {
   }
 
   return <>
-    <NumberField label={attackLabel} value={bonus?.attack} onChange={attack => update(attack, bonus?.health)} />
-    <NumberField label={healthLabel} value={bonus?.health} onChange={health => update(bonus?.attack, health)} />
+    <OptionalNumber min={Number.MIN_SAFE_INTEGER} label={attackLabel} value={bonus?.attack} onChange={attack => update(attack, bonus?.health)} />
+    <OptionalNumber min={Number.MIN_SAFE_INTEGER} label={healthLabel} value={bonus?.health} onChange={health => update(bonus?.attack, health)} />
   </>
 }
 
@@ -72,9 +62,9 @@ export function UnitBonusFields({ rule, text, afterSacrifice, onChange }: {
   }
 
   return <>
-    <NumberField label={labels.baseAttack} min={CARD_DRAFT_LIMITS.MIN_ATTACK} value={transform.baseAttack}
+    <OptionalNumber label={labels.baseAttack} min={CARD_DRAFT_LIMITS.MIN_ATTACK} value={transform.baseAttack}
       onChange={baseAttack => update({ baseAttack })} />
-    <NumberField label={labels.baseHealth} min={CARD_DRAFT_LIMITS.MIN_HEALTH} value={transform.baseHealth}
+    <OptionalNumber label={labels.baseHealth} min={CARD_DRAFT_LIMITS.MIN_HEALTH} value={transform.baseHealth}
       onChange={baseHealth => update({ baseHealth })} />
     {(afterSacrifice || inherit) && <label className="workshop-effects__optional">
       <input type="checkbox" checked={inherit} onChange={event => update({

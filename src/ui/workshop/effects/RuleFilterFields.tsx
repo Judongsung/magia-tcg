@@ -11,14 +11,14 @@ import { WorkshopCardReferences } from './cardReferences.ts'
 
 const COLLECTIBLE = { ANY: '', YES: 'true', NO: 'false' } as const
 
-export function FilterCardField({ text, label, value, unitsOnly, onChange }: {
-  text: GameText; label: string; value?: string; unitsOnly?: boolean; onChange: (id?: string) => void
+export function FilterCardField({ text, label, value, unitsOnly, projectsOnly, excludeId, onChange }: {
+  text: GameText; label: string; value?: string; unitsOnly?: boolean; projectsOnly?: boolean; excludeId?: string; onChange: (id?: string) => void
 }) {
   const cards = useContext(WorkshopCardReferences)
 
   return <label>{label}<select value={value ?? ''} onChange={event => onChange(event.currentTarget.value || undefined)}>
     <option value="">{text.workshopEffects.any}</option>
-    {cards.filter(card => !unitsOnly || card.type === CARD_TYPES.UNIT)
+    {cards.filter(card => card.id !== excludeId && (!unitsOnly || card.type === CARD_TYPES.UNIT) && (!projectsOnly || card.type === CARD_TYPES.PROJECT))
       .map(card => <option key={card.id} value={card.id}>{text.cards[card.id]?.name ?? card.id}</option>)}
   </select></label>
 }

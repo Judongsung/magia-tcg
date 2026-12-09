@@ -28,3 +28,5 @@ export const STAT = {
 export const TURN_STATS = [STAT.TURN_ATTACKS, STAT.TURN_SPELLS, STAT.TURN_EMBERS, STAT.TURN_CLUES]
 
 export const PROJECT_PROGRESS_METRIC = 'project'
+
+export const UNIQUE_SUMMONS_STAT = 'engineerHeartFormation'

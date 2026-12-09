@@ -9,8 +9,6 @@
       "type": "summon",
       "cardId": "emp-martial-disciple",
       "amount": 2,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "tournamentAnchor",
       "optionalTarget": true
     },
     {

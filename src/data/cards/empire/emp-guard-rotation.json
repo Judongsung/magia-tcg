@@ -8,9 +8,7 @@
       "trigger": "onPlay",
       "type": "summon",
       "cardId": "emp-guard",
-      "amount": 1,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor"
+      "amount": 1
     },
     {
       "trigger": "onPlay",

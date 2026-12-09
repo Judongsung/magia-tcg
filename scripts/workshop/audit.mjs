@@ -5,7 +5,7 @@ import { catalogCardDraft } from '../../src/data/workshop/catalogAbilities.ts'
 import { DRAFT_CARD_FACTIONS, draftCardDefinition, validCardAbilities, workshopCardReferences } from '../../src/data/workshop/cardDraft.ts'
 import { validAbilities } from '../../src/data/workshop/effects/abilities.ts'
 import { draftPreview } from '../../src/data/workshop/effects/effectCopy.ts'
-import { WORKSHOP_STATS } from '../../src/data/workshop/effects/effectSpecs.ts'
+import { WORKSHOP_PROJECT_STATS } from '../../src/data/workshop/effects/effectSpecs.ts'
 import { validConditions } from '../../src/data/workshop/effects/effectValidation.ts'
 import { workshopReferenceText } from '../../src/data/workshop/includedCards.ts'
 import { parseWorkshopCard } from '../../src/data/workshop/savedCards.ts'
@@ -37,7 +37,7 @@ function invalidFields(draft, references) {
 
   if (!DRAFT_CARD_FACTIONS.includes(draft.faction)) invalid.push('faction')
   if (new Set(draft.tags).size !== draft.tags.length) invalid.push('tags')
-  if (draft.projectStat !== undefined && !WORKSHOP_STATS.includes(draft.projectStat)) invalid.push('projectStat')
+  if (draft.projectStat !== undefined && !WORKSHOP_PROJECT_STATS.includes(draft.projectStat)) invalid.push('projectStat')
   for (const key of ['conditions', 'admissionConditions']) {
     if (!validConditions(draft[key], references)) invalid.push(key)
   }

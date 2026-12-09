@@ -66,6 +66,7 @@ export async function withEditorControls(text, run) {
     const load = file => server.ssrLoadModule('/src/ui/workshop/' + file + '.tsx')
     const { AbilityFields } = await load('effects/EffectFields')
     const { ConditionFields } = await load('effects/ConditionFields')
+    const { CardRuleFields } = await load('cards/CardRuleFields')
     const { EquipmentFields } = await load('cards/EquipmentFields')
     const { WorkshopCardReferences } = await server.ssrLoadModule('/src/ui/workshop/effects/cardReferences.ts')
 
@@ -83,11 +84,18 @@ export async function withEditorControls(text, run) {
         createElement(WorkshopCardReferences, { value: catalog }, render(props)))
       const missing = []
 
+      const { traits, projectStat, projectGoal, projectOptions } = draft
+
+      if (traits && Object.keys(traits).length || projectStat !== undefined) {
+        missing.push(...probe({ traits, projectStat, projectGoal, projectOptions }, changes =>
+          createElement(CardRuleFields, { text, draft: { ...draft, ...changes } })))
+      }
       for (const [index, row] of draft.abilities.entries()) {
         if (row.kind === ABILITY_KIND.REPLACEMENT) continue
 
         const { kind, id, ...data } = row
-        const render = props => createElement(AbilityFields, { text, rows: [{ kind, id, ...props }], cardType: draft.type })
+        const preceding = row.rule?.requiresTargetKey ? draft.abilities.slice(0, index) : []
+        const render = props => createElement(AbilityFields, { text, rows: [...preceding, { kind, id, ...props }], cardType: draft.type })
 
         for (const path of probe(data, render)) missing.push(`abilities.${index}.${path}`)
       }

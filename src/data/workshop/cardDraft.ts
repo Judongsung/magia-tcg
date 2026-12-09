@@ -1,17 +1,18 @@
+import { cardTraits, validCardRules, type CardTraits, type ProjectOptions } from './cardRules.ts'
 import { CARD_TAG, CARD_TYPES } from '../../constants/cards/definition.ts'
 import { STAT } from '../../constants/battle/stats.ts'
 import { availableTriggers } from './effects/effectSpecs.ts'
 import { AURA_TYPE, TRIGGER, COST_OPERATION, EFFECT, EFFECT_TARGET } from '../../constants/cards/effects.ts'
 import { officialCardsById } from '../cards/index.ts'
 import { validAbilities, hasContinuousEffect, hasEffectRule, type DraftAbility } from './effects/abilities.ts'
-import { FACTION, FACTION_ORDER } from '../../constants/factions.ts'
+import { FACTION, OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, type ContinuousEffect } from '../../constants/workshop.ts'
 import type { CardArtCrop, CardDefinition } from '../../game/cards/definition.ts'
 import { validConditions, type CardReferences } from './effects/effectValidation.ts'
 import type { DraftCondition, DraftEffect } from './effects/effectDraft.ts'
 
 export const DRAFT_CARD_TYPES = Object.values(CARD_TYPES)
-export const DRAFT_CARD_FACTIONS = [...FACTION_ORDER, FACTION.SYSTEM]
+export const DRAFT_CARD_FACTIONS = OFFICIAL_CARD_FACTIONS
 
 export interface CardDraftArtwork {
   url: string
@@ -27,6 +28,8 @@ export interface CardDraft extends Pick<CardDefinition, 'id' | 'type' | 'faction
   admissionConditions?: DraftCondition[]
   conditions?: DraftCondition[]
   abilities: DraftAbility[]
+  traits?: CardTraits
+  projectOptions?: ProjectOptions
   projectStat?: string
   projectGoal?: number
   tags: string[]
@@ -52,9 +55,11 @@ export function createCardDraft(): CardDraft {
 }
 
 export function workshopCardReferences(drafts: readonly CardDraft[]) {
-  const references = new Map<string, Pick<CardDefinition, 'type'>>(officialCardsById)
+  const references = new Map<string, Pick<CardDefinition, 'type' | 'project'>>(officialCardsById)
 
-  for (const draft of drafts) references.set(draft.id, draft)
+  for (const draft of drafts) references.set(draft.id, {
+    type: draft.type, project: draftProject(draft),
+  })
 
   return references
 }
@@ -73,11 +78,11 @@ export function changeCardType(draft: CardDraft, type: CardDraft['type']): Parti
       ? row : { ...row, rule: { ...row.rule, trigger: TRIGGER.PLAY } })
 
   return {
-    type, abilities,
+    type, abilities, traits: undefined,
     tags: unit ? draft.tags : draft.tags.filter(tag => tag !== CARD_TAG.UNIDENTIFIED),
     ...(!unit && { admissionConditions: undefined, designatedSlot: undefined }),
     ...(type !== CARD_TYPES.EQUIPMENT && { equip: undefined, preventLethalOnce: undefined }),
-    ...(type !== CARD_TYPES.PROJECT && { projectStat: undefined, projectGoal: undefined }),
+    ...(type !== CARD_TYPES.PROJECT && { projectStat: undefined, projectGoal: undefined, projectOptions: undefined }),
   }
 }
 
@@ -86,9 +91,16 @@ export function validCardAbilities(draft: CardDraft, references?: CardReferences
     && (draft.type === CARD_TYPES.UNIT || row.kind !== ABILITY_KIND.CONTINUOUS || !hasEffectRule(row)))
   const host = draft.equip?.filter?.cardId
 
-  return compatible && (host === undefined || references === null || (references ?? officialCardsById).get(host)?.type === CARD_TYPES.UNIT)
+  return compatible && validCardRules(draft, references === undefined ? officialCardsById : references)
+    && (host === undefined || references === null || (references ?? officialCardsById).get(host)?.type === CARD_TYPES.UNIT)
     && validConditions(draft.conditions, references) && validConditions(draft.admissionConditions, references)
     && validAbilities(draft.abilities, draft.type, references)
+}
+
+function draftProject(draft: CardDraft) {
+  if (draft.type !== CARD_TYPES.PROJECT) return undefined
+
+  return { ...draft.projectOptions, stat: draft.projectStat ?? STAT.SPELLS, goal: draft.projectGoal ?? 1 }
 }
 
 export function draftCardDefinition(draft: CardDraft): CardDefinition {
@@ -98,6 +110,7 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
   const replacement = abilities.find(row => row.kind === ABILITY_KIND.REPLACEMENT)
 
   const card: CardDefinition = {
+    ...cardTraits(draft.traits ?? {}),
     id: draft.id,
     type: draft.type,
     faction: draft.faction,
@@ -112,7 +125,7 @@ export function draftCardDefinition(draft: CardDraft): CardDefinition {
       equip: draft.equip ?? { target: EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT },
       preventLethalOnce: draft.preventLethalOnce,
     }),
-    ...(draft.type === CARD_TYPES.PROJECT && { project: { stat: draft.projectStat ?? STAT.SPELLS, goal: draft.projectGoal ?? 1 } }),
+    ...(draft.type === CARD_TYPES.PROJECT && { project: draftProject(draft) }),
     ...(artwork && {
       artUrl: artwork.url,
       artCrop: { ...artwork.crop, origin: { x: artwork.crop.x, y: artwork.crop.y } },
@@ -158,7 +171,12 @@ export function draftAuras(abilities: DraftAbility[]) {
     ...(row.health !== undefined && { health: row.health }), ...(row.reduction !== undefined && { reduction: row.reduction }),
     ...(row.includeImmune !== undefined && { includeImmune: row.includeImmune }),
     ...(row.sourceInFormation !== undefined && { sourceInFormation: row.sourceInFormation }),
-    ...(row.filterTag && { filter: { tag: row.filterTag } }),
+    ...(row.attackFrom && { attackFrom: row.attackFrom }),
+    ...(row.attackScale !== undefined && { attackScale: row.attackScale }),
+    ...(row.healthScale !== undefined && { healthScale: row.healthScale }),
+    ...((row.filterTag || row.connected !== undefined) && { filter: {
+      ...(row.filterTag && { tag: row.filterTag }), ...(row.connected !== undefined && { connected: row.connected }),
+    } }),
     ...(row.conditions.length && { conditions: battleConditions(row.conditions) }),
   }] : [])
 }

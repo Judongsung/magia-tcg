@@ -12,7 +12,6 @@
       "options": [
         {
           "id": "pressure",
-          "aiScore": 4.6,
           "effects": [
             {
               "type": "damage",
@@ -23,7 +22,6 @@
         },
         {
           "id": "reinforce",
-          "aiScore": 4.4,
           "effects": [
             {
               "type": "buff",

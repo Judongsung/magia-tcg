@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { officialCards, officialCardsById } from '../../src/data/cards/index.ts'
+import { validCatalogLinks } from '../../src/data/developmentCatalog.ts'
+import { DEVELOPMENT_UPDATE } from '../../src/constants/development.ts'
+import { copyOfficialCard } from '../../src/data/workshop/catalogAbilities.ts'
+import { createCardDraft, draftCardDefinition, validCardAbilities, workshopCardReferences } from '../../src/data/workshop/cardDraft.ts'
+import { draftPreview } from '../../src/data/workshop/effects/effectCopy.ts'
+import { workshopReferenceText, workshopBattleLibrary } from '../../src/data/workshop/includedCards.ts'
+import { parseWorkshopCard } from '../../src/data/workshop/savedCards.ts'
+import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
+import { canBuildWith } from '../../src/game/decks/rules.ts'
+import { getGameText } from '../../src/locales/index.ts'
+import { addUnit, scenario } from '../helpers/scenario.mjs'
+
+const text = getGameText()
+const copy = id => copyOfficialCard(officialCardsById.get(id), text.cardTemplates[id])
+
+test('모든 공식 카드는 새 ID로 복사하고 공식 일러스트를 유지한 채 저장하고 복원할 수 있다', () => {
+  for (const card of officialCards) {
+    const draft = parseWorkshopCard(JSON.parse(JSON.stringify(copy(card.id))))
+    const preview = draftPreview(draft, workshopReferenceText(text, [draft]), workshopCardReferences([draft]))
+
+    assert.equal(officialCardsById.has(draft.id), false, card.id)
+    assert.equal(draft.artwork?.url, card.artUrl, card.id)
+    assert.equal(preview.valid, true, card.id)
+  }
+})
+
+test('공식 카드를 여러 번 가져와도 원본과 다른 복사본의 참조 및 대전당 제한을 공유하지 않는다', () => {
+  const first = copy('emp-emperor-martial')
+  const next = copy('emp-emperor-martial')
+
+  assert.notEqual(first.id, next.id)
+  assert.notEqual(first.abilities[0].rule.oncePerGameKey, next.abilities[0].rule.oncePerGameKey)
+  first.abilities[0].rule.amount = 4
+  assert.equal(next.abilities[0].rule.amount, 1)
+  assert.equal(officialCardsById.get('emp-emperor-martial').effects[0].amount, 1)
+  const self = copy('neutral-clue-record')
+
+  assert.equal(self.abilities[0].rule.filter.excludeCardId, self.id)
+  assert.throws(() => parseWorkshopCard({ ...self, artwork: { ...self.artwork, url: 'unknown.webp' } }))
+})
+
+test('NPC 카드는 일반 덱에 편성되지 않으며 프로젝트 교체는 순환하거나 존재하지 않는 참조를 거부한다', () => {
+  const first = copy('npc-iron-mountain-phase-1')
+  const second = copy('npc-iron-mountain-phase-2')
+
+  assert.equal(canBuildWith({ ...draftCardDefinition(first), collectible: true }, 'empire'), false)
+  first.projectOptions.nextProjectId = second.id
+  const valid = () => {
+    const local = validCardAbilities(first, workshopCardReferences([first, second]))
+    const official = validCatalogLinks({ type: DEVELOPMENT_UPDATE.CARD, definition: draftCardDefinition(first) },
+      [...officialCards, draftCardDefinition(second)].map(definition => ({ definition })))
+
+    assert.equal(official, local)
+
+    return local
+  }
+
+  assert.equal(valid(), true)
+  second.projectOptions.nextProjectId = first.id
+  assert.equal(valid(), false)
+  first.projectOptions.nextProjectId = 'missing'
+  assert.equal(valid(), false)
+  first.projectOptions.nextProjectId = 'emp-haran'
+  assert.equal(valid(), false)
+})
+
+test('대상 선택에 의존하는 후속 효과는 같은 시점의 앞선 효과를 참조해야 한다', () => {
+  const draft = copy('hanna-prison-merchant')
+
+  assert.equal(validCardAbilities(draft), true)
+  draft.abilities.reverse()
+  assert.equal(validCardAbilities(draft), false)
+  draft.abilities.reverse()
+  draft.abilities[0].rule.trigger = 'onPlay'
+  assert.equal(validCardAbilities(draft), false)
+  draft.abilities.shift()
+  assert.equal(validCardAbilities(draft), false)
+  delete draft.abilities[0].rule.requiresTargetKey
+  assert.equal(validCardAbilities(draft), true)
+})
+
+test('선행 대상을 선택한 경우에만 드로우하고, 대전당 한 번 제한된 소환은 두 번째 사용을 건너뛴다', () => {
+  const draft = { ...createCardDraft(), type: 'spell', abilities: [
+    { id: 'first', kind: 'triggered', rule: { type: 'damage', trigger: 'onPlay', amount: 1, target: 'chosenEnemyUnit', optionalTarget: true, targetKey: 'victim' } },
+    { id: 'second', kind: 'triggered', rule: { type: 'draw', trigger: 'onPlay', amount: 1, requiresTargetKey: 'victim' } },
+    { id: 'third', kind: 'triggered', rule: { type: 'summon', trigger: 'onPlay', amount: 1, cardId: 'emp-recruit', oncePerGameKey: 'firstSummon' } },
+  ] }
+  const library = workshopBattleLibrary(text, [draft])
+  let state = scenario(draft.id, undefined, library.customCards)
+
+  state.players[0].deck = [{ cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }]
+  const play = () => {
+    const action = legalBattleActions(state, 0).find(action => action.instanceId === state.players[0].hand[0].instanceId)
+
+    state = applyBattleAction(state, 0, action)
+  }
+  play()
+  assert.equal(state.players[0].hand.length, 0)
+  state = applyBattleAction(state, 0, legalBattleActions(state, 0)[0])
+  addUnit(state, 1, 'emp-recruit')
+  state.players[0].hand.push({ cardId: draft.id, instanceId: state.nextInstanceId++ })
+  play()
+  assert.equal(state.players[0].hand[0].cardId, 'emp-recruit')
+  assert.equal(state.players[0].board.filter(Boolean).length, 1)
+  assert.equal(state.pendingSummon, null)
+})
+
+test('핏빛 재초대장은 나탈리아도 희생 대상으로 선택할 수 있다', () => {
+  const state = scenario('bloodline-reinvitation')
+  const natalia = addUnit(state, 0, 'bloodline-natalia', ['bloodline'])
+  const plays = legalBattleActions(state, 0).filter(action => action.instanceId === state.players[0].hand[0].instanceId)
+
+  assert.ok(plays.some(play => Object.values(play.choices).includes(natalia.instanceId)))
+})

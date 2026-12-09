@@ -226,3 +226,68 @@ test('공방은 목적지와 맞지 않는 보정과 잘못된 소환 능력치,
 
   assert.equal(draftPreview(draft({ filter: { excludeCardId: 'missing' } }), text).valid, false)
 })
+
+test('공방의 조건부 피해는 대상의 기존 상태에 따라 기본 피해와 대체 피해 중 하나만 적용한다', () => {
+  const rule = { type: 'damage', trigger: 'onPlay', target: 'allEnemyUnits', amount: 2,
+    amountIfTargetHasStatus: { status: 'poison', amount: 3 } }
+  const draft = parseWorkshopCard({ ...createCardDraft(), type: 'spell', abilities: [{ kind: 'triggered', id: 'damage', rule }] })
+  const library = workshopBattleLibrary(text, [draft])
+
+  assert.match(library.text.cards[draft.id].text, /2 피해.*중독 상태라면 대신 3 피해/)
+  const state = scenario(draft.id, undefined, library.customCards)
+  const normal = addUnit(state, 1, 'emp-recruit')
+  const poisoned = addUnit(state, 1, 'emp-recruit')
+
+  for (const unit of [normal, poisoned]) unit.health = unit.maxHealth = 6
+  poisoned.statuses = { poison: { applier: 0, sourceId: 1, stacks: 1, duration: null } }
+
+  const play = legalBattleActions(state, 0).find(action => action.instanceId === state.players[0].hand[0].instanceId)
+  const next = applyBattleAction(state, 0, play)
+
+  assert.deepEqual(next.players[1].board.slice(0, 2).map(unit => unit.health), [4, 3])
+})
+
+test('상태 대체와 추가 드로우는 부여 전 상태로 판단하고 부여 주체와 지속 시간을 보존한다', () => {
+  const rule = { type: 'applyStatus', trigger: 'onPlay', target: 'allEnemyUnits', status: 'poison', stacks: 1,
+    applierSide: 'enemy', ifTargetHasStatus: { status: 'poison', applyStatus: 'cooling', duration: 3, stacks: 1 },
+    drawIfTargetAlreadyHasStatus: { status: 'poison', amount: 2 } }
+  const draft = parseWorkshopCard({ ...createCardDraft(), type: 'spell', abilities: [{ kind: 'triggered', id: 'status', rule }] })
+  const library = workshopBattleLibrary(text, [draft])
+
+  assert.match(library.text.cards[draft.id].text, /대신 냉각.*3턴 뒤.*상대가 부여.*2장 더/)
+  for (const alreadyPoisoned of [false, true]) {
+    const state = scenario(draft.id, undefined, library.customCards)
+
+    state.players[0].deck = Array.from({ length: 3 }, () => ({ cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }))
+    for (let index = 0; index < 2; index++) {
+      const unit = addUnit(state, 1, 'emp-recruit')
+
+      if (alreadyPoisoned) unit.statuses = { poison: { applier: 0, sourceId: 1, stacks: 1, duration: null } }
+    }
+    const play = legalBattleActions(state, 0).find(action => action.instanceId === state.players[0].hand[0].instanceId)
+    const next = applyBattleAction(state, 0, play)
+    const statuses = next.players[1].board[0].statuses
+
+    assert.equal(next.players[0].hand.length, alreadyPoisoned ? 2 : 0)
+    assert.equal(statuses.poison.stacks, 1)
+    assert.equal(statuses.cooling?.duration, alreadyPoisoned ? 3 : undefined)
+    assert.equal((statuses.cooling ?? statuses.poison).applier, 1)
+  }
+})
+
+test('상태 조건이 잘못된 효과는 중첩 효과에서도 거부한다', () => {
+  const draft = changes => {
+    const effect = { type: 'applyStatus', target: 'enemyHero', status: 'poison', ...changes }
+    const rule = { type: 'scheduleTurnStart', trigger: 'onPlay', effects: [effect] }
+
+    return { ...createCardDraft(), abilities: [{ kind: 'triggered', id: 'timer', rule }] }
+  }
+
+  assert.doesNotThrow(() => parseWorkshopCard(draft({ ifTargetHasStatus: { status: 'poison', applyStatus: 'cooling' } })))
+  for (const changes of [
+    { ifTargetHasStatus: { status: 'missing', applyStatus: 'cooling' } },
+    { ifTargetHasStatus: { status: 'poison', applyStatus: 'cooling', duration: 0 } },
+    { drawIfTargetAlreadyHasStatus: { status: 'poison', amount: -1 } },
+    { amountIfTargetHasStatus: { status: 'poison', amount: 1 } }, { applierSide: 'missing' },
+  ]) assert.throws(() => parseWorkshopCard(draft(changes)))
+})

@@ -1,7 +1,7 @@
 import type { ValueModifier } from '../../../game/cards/valueModifier.ts'
 import { BATTLE_VALUE } from '../../../constants/battle/values.ts'
 import { CONTINUOUS_EFFECT } from '../../../constants/workshop.ts'
-import { STAT } from '../../../constants/battle/stats.ts'
+import { STAT, UNIQUE_SUMMONS_STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD, EFFECT_SPECS, WORKSHOP_STATS } from './effectSpecs.ts'
@@ -60,7 +60,24 @@ export function effectTemplate(row: DraftEffect, text: GameText) {
   const template = rule.type === EFFECT.EXTEND_STATUS && rule.status === STATUS.POISON
     ? EXTEND_POISON_TEMPLATE : rule.type
 
-  return row.template ?? text.workshopEffects.templates[template]
+  if (row.template !== undefined) return row.template
+
+  const labels = text.workshopEffects
+  let description = labels.templates[template]
+
+  if (rule.oncePerGameKey) description += labels.params.oncePerGameText
+  if (rule.amountIfTargetHasStatus) description += labels.params.alternateDamageText
+  if (rule.ifTargetHasStatus) {
+    description += labels.params.alternateStatusText
+    if (rule.ifTargetHasStatus.applyStatus === STATUS.COOLING) {
+      if (rule.ifTargetHasStatus.duration === null) description += labels.params.permanentCoolingText
+      else if (rule.ifTargetHasStatus.duration !== undefined) description += labels.params.timedCoolingText
+    }
+  }
+  if (rule.applierSide === EFFECT_SIDE.ENEMY) description += labels.params.enemyApplierText
+  if (rule.drawIfTargetAlreadyHasStatus) description += labels.params.extraDrawText
+
+  return description
 }
 
 export function abilityTemplate(row: DraftAbility, text: GameText) {
@@ -76,7 +93,14 @@ export function abilityTemplate(row: DraftAbility, text: GameText) {
 
     return row.template ?? parts.join(' ')
   }
-  if (row.kind === ABILITY_KIND.AURA && row.auraType === AURA_TYPE.STAT) return row.template ?? text.workshopEffects.params.auraStats
+  if (row.kind === ABILITY_KIND.AURA && row.auraType === AURA_TYPE.STAT_FROM_SOLE_ENEMY_ATTACK) return row.template ?? text.workshopEffects.params.auraSoleEnemy
+  if (row.kind === ABILITY_KIND.AURA && row.auraType === AURA_TYPE.SET_ATTACK_FROM_SOURCE) return row.template ?? text.workshopEffects.params.auraCopy
+  if (row.kind === ABILITY_KIND.AURA && row.auraType === AURA_TYPE.STAT) {
+    const labels = text.workshopEffects.params
+    const fixed = !row.attackFrom || row.attack || row.health ? labels.auraStats : ''
+
+    return row.template ?? [fixed, row.attackFrom && labels.auraSource].filter(Boolean).join(' ')
+  }
   if (row.kind === ABILITY_KIND.AURA && row.auraType === AURA_TYPE.DAMAGE_REDUCTION) return row.template ?? text.workshopEffects.params.auraReduction
   if (row.kind === ABILITY_KIND.AURA && (row.sourceInFormation || row.filterTag || row.target && ![EFFECT_TARGET.SELF, EFFECT_TARGET.OTHER_FRIENDLY_UNITS].some(t => t === row.target))) return row.template ?? text.workshopEffects.params.auraKeyword
   if (row.kind === ABILITY_KIND.AURA) return row.template ?? (row.target === EFFECT_TARGET.OTHER_FRIENDLY_UNITS
@@ -236,6 +260,9 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       if (row.kind === ABILITY_KIND.AURA) {
         tokens.condition = joinConditions(conditions)
         tokens.target = labels.targets[row.target ?? EFFECT_TARGET.SELF]
+        tokens.attackScale = String(row.attackScale ?? 0)
+        tokens.healthScale = String(row.healthScale ?? 0)
+        if (row.connected !== undefined) tokens.target += ' (' + (row.connected ? labels.params.connectedTarget : labels.params.unconnectedTarget) + ')'
         if (row.filterTag) tokens.target += ' (' + (text.cardFrame.tags[row.filterTag] ?? row.filterTag) + ')'
         if (row.sourceInFormation) tokens.condition += labels.params.sourceInFormation + ' '
         tokens.attack = String(row.attack ?? 0)
@@ -275,7 +302,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     const tokens: Record<string, string> = {
       trigger: triggerText,
       reaction: labels.triggers[rule.reactionTrigger!] ?? '',
-      condition: condition ? condition + ' ' : '',
+      condition: (rule.requiresTargetKey ? labels.params.requiresTargetText : '') + (condition ? condition + ' ' : ''),
       target: labels.targets[rule.target ?? spec?.defaultTarget ?? ''] ?? '', card: rule.cardId ? `{${path}.cardId:${CARD_FORMAT}}` : labels.any,
       zone: labels.zones[rule.zone!] ?? '', status: rule.status ? '{' + rule.status + '}' : '',
       to: labels.zones[rule.to!] ?? '', toCard: rule.toCardId ? `{${path}.toCardId:${CARD_FORMAT}}` : '',
@@ -294,6 +321,22 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     }
     if (rule.type === EFFECT.SET_CARD_COST && rule.operation === COST_OPERATION.ADD) tokens.amount = `{${path}.amount:abs}`
 
+    if (rule.amountIfTargetHasStatus) {
+      tokens.damageStatus = `{${rule.amountIfTargetHasStatus.status}}`
+      tokens.alternateDamage = `{${path}.amountIfTargetHasStatus.amount}`
+    }
+    if (rule.ifTargetHasStatus) {
+      const alternate = rule.ifTargetHasStatus
+
+      tokens.priorStatus = `{${alternate.status}}`
+      tokens.alternateStatus = `{${alternate.applyStatus}}`
+      tokens.alternateStacks = alternate.stacks === undefined ? '1' : `{${path}.ifTargetHasStatus.stacks}`
+      if (alternate.duration != null) tokens.alternateDuration = `{${path}.ifTargetHasStatus.duration}`
+    }
+    if (rule.drawIfTargetAlreadyHasStatus) {
+      tokens.drawStatus = `{${rule.drawIfTargetAlreadyHasStatus.status}}`
+      tokens.extraDraw = `{${path}.drawIfTargetAlreadyHasStatus.amount}`
+    }
     if (rule.amountPerFriendlyUnit?.tag) {
       const tag = rule.amountPerFriendlyUnit.tag
 
@@ -330,7 +373,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
   })
 
   const projectStat = draft.projectStat ?? STAT.SPELLS
-  const projectName = draft.type === CARD_TYPES.PROJECT && (WORKSHOP_STATS.some(stat => stat === projectStat)
+  const projectName = draft.type === CARD_TYPES.PROJECT && (projectStat === UNIQUE_SUMMONS_STAT ? labels.params.uniqueSummons : WORKSHOP_STATS.some(stat => stat === projectStat)
     ? statLabel(text, projectStat) : text.cards[draft.id]?.project?.name)
 
   const copy: AbilityText & { keywordIds: string[]; project?: { name: string } } = {

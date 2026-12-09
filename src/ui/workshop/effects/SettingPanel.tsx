@@ -52,3 +52,14 @@ export function DescriptionField({ label, source, edited, preview, text, onChang
     {preview.error ? <p role="alert">{labels.invalid} {preview.error}</p> : <output><KeywordText {...preview} /></output>}
   </>
 }
+
+export function OptionalNumber({ label, value, min = 1, max = Number.MAX_SAFE_INTEGER, onChange }: {
+  label: string; value?: number; min?: number; max?: number; onChange: (value?: number) => void
+}) {
+  return <label>{label}<input type="number" min={min} max={max} value={value ?? ''} onChange={event => {
+    const input = event.currentTarget
+
+    if (!input.value) onChange(undefined)
+    else if (Number.isSafeInteger(input.valueAsNumber)) onChange(Math.min(max, Math.max(min, input.valueAsNumber)))
+  }} /></label>
+}

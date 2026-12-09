@@ -1,3 +1,4 @@
+import { StatusRuleFields } from './StatusRuleFields.tsx'
 import { RuleFilterFields } from './RuleFilterFields.tsx'
 import { UnitBonusFields } from './UnitBonusFields.tsx'
 import { EFFECT, EFFECT_TARGET, cardBuffZone } from '../../../constants/cards/effects.ts'
@@ -27,6 +28,12 @@ export function RuleModifiers({ rule, text, afterSacrifice, onChange }: {
         <option value="">{labels.params.fixedAmount}</option>
         {TAGS.map(tag => <option key={tag} value={tag}>{labels.params.unitCountAmount.replace('{tag}', text.keywords[tag]?.name ?? text.cardFrame.tags[tag] ?? tag)}</option>)}
       </select></label>}
+      {rule.type === EFFECT.SUMMON && <label className="workshop-effects__optional">
+        <input type="checkbox" checked={Boolean(rule.oncePerGameKey)}
+          onChange={event => onChange({ oncePerGameKey: event.currentTarget.checked ? crypto.randomUUID() : undefined })} />
+        {labels.params.oncePerGame}
+      </label>}
+      <StatusRuleFields rule={rule} text={text} onChange={onChange} />
       {affectsUnits && <label className="workshop-effects__optional">
         <input type="checkbox" checked={rule.includeImmune ?? false} onChange={event => onChange({ includeImmune: event.currentTarget.checked || undefined })} />
         {labels.params.includeImmune}</label>}

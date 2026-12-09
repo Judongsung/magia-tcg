@@ -9,25 +9,19 @@
       "trigger": "onPlay",
       "type": "summon",
       "cardId": "association-apprentice",
-      "amount": 1,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor"
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "association-field-staff-token",
+      "amount": 1
     },
     {
       "trigger": "onPlay",
       "type": "summon",
       "cardId": "association-field-staff-token",
       "amount": 1,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor"
-    },
-    {
-      "trigger": "onPlay",
-      "type": "summon",
-      "cardId": "association-field-staff-token",
-      "amount": 1,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor",
       "conditions": [
         {
           "type": "gameStat",

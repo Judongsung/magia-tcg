@@ -8,7 +8,7 @@ import {
 } from '../../src/constants/development.ts'
 import { BASE_LOCALE } from '../../src/constants/locales.ts'
 import {
-  canSaveCatalogSource, officialCatalogId, parseCatalogSource,
+  validCatalogLinks, canSaveCatalogSource, officialCatalogId, parseCatalogSource,
   type CardCopy, type CatalogEntry, type CatalogSource, type DevelopmentCatalog, type HeroCopy,
 } from '../../src/data/developmentCatalog.ts'
 import { readJsonFiles } from '../../src/data/readJsonFiles.node.ts'
@@ -218,6 +218,8 @@ export function developCatalog(): Plugin {
 
           const { id, faction } = source.definition
           const catalog = readCatalog(root)
+          if (!validCatalogLinks(source, catalog.cards)) return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
+
           const entries = source.type === DEVELOPMENT_UPDATE.CARD ? catalog.cards : catalog.heroes
           const previous = entries.find(entry => entry.definition.id === id)
 

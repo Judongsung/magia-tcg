@@ -9,8 +9,6 @@
       "type": "summon",
       "cardId": "seria-silk-token",
       "amount": 2,
-      "target": "chosenFriendlyEmptySlot",
-      "targetKey": "summonAnchor",
       "optionalTarget": true
     },
     {

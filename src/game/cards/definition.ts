@@ -76,7 +76,6 @@ export interface CardEffectOption extends CardRule {
   id: string
   effects: CardEffect[]
   conditions?: CardCondition[]
-  aiScore?: number
 }
 
 export interface CardEffect extends CardRule {

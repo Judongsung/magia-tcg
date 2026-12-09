@@ -12,7 +12,6 @@
       "options": [
         {
           "id": "stand",
-          "aiScore": 5.4,
           "effects": [
             {
               "type": "buff",
@@ -25,7 +24,6 @@
         },
         {
           "id": "retreat",
-          "aiScore": 5.2,
           "effects": [
             {
               "type": "moveCard",

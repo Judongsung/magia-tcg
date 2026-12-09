@@ -12,7 +12,6 @@
       "options": [
         {
           "id": "break",
-          "aiScore": 5.2,
           "effects": [
             {
               "type": "destroyEquipment",
@@ -22,7 +21,6 @@
         },
         {
           "id": "recover",
-          "aiScore": 4.8,
           "effects": [
             {
               "type": "moveCard",

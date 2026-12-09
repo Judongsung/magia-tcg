@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
-import { STAT } from '../../../constants/battle/stats.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../../../constants/workshop.ts'
 import { DRAFT_CARD_TYPES, type CardDraft } from '../../../data/workshop/cardDraft.ts'
-import { WORKSHOP_STATS } from '../../../data/workshop/effects/effectSpecs.ts'
-import { statLabel } from '../../../locales/battleText.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { CardTagFields } from '../cards/CardTagFields.tsx'
 
-type CardValues = Pick<CardDraft, 'name' | 'collectible' | 'cost' | 'faction' | 'type' | 'tags' | 'attack' | 'health' | 'projectGoal' | 'projectStat' | 'designatedSlot'>
+type CardValues = Pick<CardDraft, 'name' | 'collectible' | 'cost' | 'faction' | 'type' | 'tags' | 'attack' | 'health' | 'designatedSlot'>
 type HeroValues = { name: string; faction: string; powerName: string; cost: number }
 
 export function CardBasics({ selected, text, factions, update, changeType, idField }: {
@@ -48,15 +45,6 @@ export function CardBasics({ selected, text, factions, update, changeType, idFie
       </select>
     </label>
     <CardTagFields unit={selected.type === CARD_TYPES.UNIT} tags={selected.tags} text={text} onChange={tags => update({ tags })} />
-    {selected.type === CARD_TYPES.PROJECT && <label>{text.workshopEffects.stat}
-      <select value={selected.projectStat ?? STAT.SPELLS} onChange={event => update({ projectStat: event.currentTarget.value })}>
-        {WORKSHOP_STATS.map(stat => <option key={stat} value={stat}>{statLabel(text, stat)}</option>)}
-      </select>
-    </label>}
-    {selected.type === CARD_TYPES.PROJECT && <label>{text.workshopEffects.projectGoal}
-      <input type="number" min={1} value={selected.projectGoal ?? 1}
-        onChange={event => update({ projectGoal: readCardNumber(event.currentTarget, 1) })} />
-    </label>}
     {selected.type === CARD_TYPES.UNIT && <>
       <label>{text.workshopEffects.params.designatedSlot}
         <select value={selected.designatedSlot ?? ''} onChange={event => update({ designatedSlot: Number(event.currentTarget.value) || undefined })}>
