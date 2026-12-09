@@ -3,7 +3,7 @@ import type { CardCondition, CardDefinition, CardEffect, CardFilter } from '../c
 
 export interface HeroPowerDefinition {
   passive?: Pick<CardDefinition, 'effects' | 'costModifiers' | 'valueModifiers'> & {
-    auras?: { type: typeof AURA_TYPE.GRANT_TAG; target: typeof EFFECT_TARGET.FRIENDLY_UNITS; tag: string; filter?: CardFilter; conditions?: CardCondition[] }[]
+    auras?: { type: typeof AURA_TYPE.GRANT_TAG; target: typeof EFFECT_TARGET.FRIENDLY_UNITS; tag: string; filter?: CardFilter; conditions?: CardCondition[]; includeImmune?: boolean }[]
     preventHeroAttackWhile?: CardCondition[]
     preventFirstDamageEachEnemyTurn?: boolean
   }

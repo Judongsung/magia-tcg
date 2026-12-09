@@ -1,6 +1,6 @@
 import { opponent } from '../players.ts'
 import { calculateBoardAuras } from '../board/calculateBoardAuras.ts'
-import { unitAtSlot } from '../board/board.ts'
+import { canReceiveEffect, unitAtSlot } from '../board/board.ts'
 import { adjacentAllies, inFormation } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
@@ -35,8 +35,7 @@ function targetQuery(
   const player = state.players[owner]
   const allies = player.board.filter(unit => unit && unit.health > 0) as BattleUnit[]
   const enemies = state.players[opponent(owner)].board.filter(unit => unit && unit.health > 0) as BattleUnit[]
-  const eligible = (units: BattleUnit[]) => units.filter(unit =>
-    (unit.instanceId === sourceId || effect?.includeImmune || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) && matchesUnit(state, unit, effect?.filter))
+  const eligible = (units: BattleUnit[]) => units.filter(unit => canReceiveEffect(unit, effect) && matchesUnit(state, unit, effect?.filter))
   const friendly = eligible(allies)
   const enemy = eligible(enemies).filter(unit => !isChosenTarget(selector) || !unit.tags.includes(COMBAT_TAGS.STEALTH))
 
@@ -66,7 +65,11 @@ function unitCardIds(state: BattleState, cards: BattleCard[], filter?: CardEffec
   }).map(entry => entry.instanceId)
 }
 
-const self: TargetFinder = ({ sourceId }) => [sourceId]
+const self: TargetFinder = ({ state, sourceId, effect }) => {
+  const unit = boardUnit(state, sourceId)
+
+  return !unit || canReceiveEffect(unit, effect) ? [sourceId] : []
+}
 const friendlyUnits: TargetFinder = ({ friendly }) => ids(friendly)
 const handCards: TargetFinder = ({ player, sourceId }) => player.hand.filter(card => card.instanceId !== sourceId).map(card => card.instanceId)
 const handUnits: TargetFinder = ({ state, player, context, effect }) => unitCardIds(state, player.hand, effect?.filter, context?.handAtEvent)
@@ -127,7 +130,7 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   [EFFECT_TARGET.SELF]: self,
   [EFFECT_TARGET.SELF_CARD]: self,
   [EFFECT_TARGET.EQUIPPED_HOST]: ({ context }) => context?.hostId === undefined ? [] : [context.hostId],
-  [EFFECT_TARGET.CHOSEN_ANY_ENEMY_UNIT]: ({ enemies }) => ids(enemies),
+  [EFFECT_TARGET.CHOSEN_ANY_ENEMY_UNIT]: ({ enemies, eligible }) => ids(eligible(enemies)),
   [EFFECT_TARGET.ENEMIES_FACING_ALLIES]({ player, state, owner, enemy, effect }) {
     const opposing = state.players[opponent(owner)].board
     const targets = player.board.flatMap((ally, slot) => {
@@ -138,11 +141,11 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
 
     return [...new Set(targets)]
   },
-  [EFFECT_TARGET.ENEMY_FACING_ATTACKER]: ({ context }) => context?.facingId === undefined ? [] : [context.facingId],
-  [EFFECT_TARGET.EVENT_SOURCE_UNIT]({ state, context, sourceId, effect }) {
+  [EFFECT_TARGET.ENEMY_FACING_ATTACKER]: ({ context, enemy }) => ids(enemy.filter(unit => unit.instanceId === context?.facingId)),
+  [EFFECT_TARGET.EVENT_SOURCE_UNIT]({ state, context, effect }) {
     const unit = boardUnit(state, context?.eventSourceId)
 
-    return unit && (unit.instanceId === sourceId || effect?.includeImmune || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) ? [unit.instanceId] : []
+    return unit && canReceiveEffect(unit, effect) ? [unit.instanceId] : []
   },
   [EFFECT_TARGET.BRANCH_TARGET]: ({ context }) => context?.branchTarget === undefined ? [] : [context.branchTarget],
   [EFFECT_TARGET.FRIENDLY_HERO]: () => [EFFECT_TARGET.FRIENDLY_HERO],
@@ -198,7 +201,7 @@ export function targetCandidates(
   return TARGET_FINDERS[selector as TargetKey](query)
 }
 
-export function resolvedIds(context: EffectContext, secondary = false) {
+function selectedIds(context: EffectContext, secondary: boolean) {
   const { state, owner, source, effect, path, choices } = context
   const selector = secondary ? effect.secondaryTarget : effect.target
   const planned = secondary ? context.secondaryIds : context.targetIds
@@ -213,10 +216,18 @@ export function resolvedIds(context: EffectContext, secondary = false) {
   return targetCandidates(state, owner, source.instanceId, selector, effect, context.context)
 }
 
-export function unitTargets(context: EffectContext, secondary = false) {
-  return resolvedIds(context, secondary).flatMap(id => {
+export function resolvedIds(context: EffectContext, secondary = false) {
+  return selectedIds(context, secondary).filter(id => {
     const unit = boardUnit(context.state, id)
 
-    return unit && (id === context.source.instanceId || context.effect.includeImmune || !unit.tags.includes(COMBAT_TAGS.IMMUNE)) ? [unit] : []
+    return !unit || canReceiveEffect(unit, context.effect)
+  })
+}
+
+export function unitTargets(context: EffectContext, secondary = false) {
+  return selectedIds(context, secondary).flatMap(id => {
+    const unit = boardUnit(context.state, id)
+
+    return unit && canReceiveEffect(unit, context.effect) ? [unit] : []
   })
 }

@@ -159,6 +159,8 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
             <SelectField label={labels.effect} value={row.auraType ?? AURA_TYPE.GRANT_TAG} options={WORKSHOP_AURA_TYPES} names={labels.params}
               onChange={auraType => update({ ...row, auraType, attack: auraType === AURA_TYPE.STAT ? 1 : undefined, health: undefined,
                 reduction: auraType === AURA_TYPE.DAMAGE_REDUCTION ? 1 : undefined, tag: auraType === AURA_TYPE.GRANT_TAG ? COMBAT_TAGS.STEALTH : undefined })} />
+            <label className="workshop-effects__optional"><input type="checkbox" checked={row.includeImmune ?? false}
+              onChange={e => update({ ...row, includeImmune: e.currentTarget.checked || undefined })} />{labels.params.includeImmune}</label>
             <label className="workshop-effects__optional"><input type="checkbox" checked={row.sourceInFormation ?? false}
               onChange={e => update({ ...row, sourceInFormation: e.currentTarget.checked || undefined })} />{labels.params.sourceInFormation}</label>
             <SelectField label={labels.params.filterTag} value={row.filterTag ?? ''} options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': labels.any }}

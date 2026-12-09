@@ -67,8 +67,7 @@
         {
           "type": "damage",
           "target": "allEnemyUnits",
-          "amount": 4,
-          "includeImmune": true
+          "amount": 4
         }
       ]
     },

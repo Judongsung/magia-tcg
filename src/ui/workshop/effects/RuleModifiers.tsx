@@ -2,6 +2,7 @@ import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { EFFECT, EFFECT_TARGET, cardBuffZone } from '../../../constants/cards/effects.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { CARD_DRAFT_LIMITS, MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
+import { UNIT_TARGETS } from '../../../game/cards/effectSpecs.ts'
 import { EFFECT_MODIFIERS } from '../../../data/workshop/effects/modifiers.ts'
 import { WORKSHOP_TAGS as TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
 import type { CardEffect, CardFilter } from '../../../game/cards/definition.ts'
@@ -13,7 +14,11 @@ export function RuleModifiers({ rule, text, onChange }: {
   const spec = EFFECT_MODIFIERS[rule.type]
   const labels = text.workshopEffects
 
-  if (!spec && rule.type !== EFFECT.APPLY_STATUS) return null
+  const affectsUnits = UNIT_TARGETS.some(target => target === rule.target || target === rule.secondaryTarget)
+    || rule.target === EFFECT_TARGET.CHOSEN_ENEMY || rule.target === EFFECT_TARGET.RANDOM_ENEMY
+    || rule.replaceIfBoardFull || rule.target === EFFECT_TARGET.BRANCH_TARGET || rule.type === EFFECT.SHUFFLE_BOARD || rule.type === EFFECT.ABSORB_FRIENDLY_UNITS
+
+  if (!spec && !affectsUnits && rule.type !== EFFECT.APPLY_STATUS) return null
 
   function filter(changes: Partial<CardFilter>) {
     onChange({ filter: { ...rule.filter, ...changes } })
@@ -26,6 +31,9 @@ export function RuleModifiers({ rule, text, onChange }: {
         <option value="">{labels.params.fixedAmount}</option>
         {TAGS.map(tag => <option key={tag} value={tag}>{labels.params.unitCountAmount.replace('{tag}', text.keywords[tag]?.name ?? text.cardFrame.tags[tag] ?? tag)}</option>)}
       </select></label>}
+      {affectsUnits && <label className="workshop-effects__optional">
+        <input type="checkbox" checked={rule.includeImmune ?? false} onChange={event => onChange({ includeImmune: event.currentTarget.checked || undefined })} />
+        {labels.params.includeImmune}</label>}
       {spec?.flags?.map(key => <label className="workshop-effects__optional" key={key}>
         <input type="checkbox" checked={rule[key] ?? false} onChange={event => onChange({ [key]: event.currentTarget.checked })} />
         {labels.params[key]}</label>)}

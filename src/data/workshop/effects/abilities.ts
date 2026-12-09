@@ -49,6 +49,7 @@ export interface AuraAbility {
   reduction?: number
   filterTag?: string
   sourceInFormation?: boolean
+  includeImmune?: boolean
   target?: string
   conditions: DraftCondition[]
   template?: string
@@ -108,6 +109,7 @@ export function validAbilities(value: unknown, cardType: CardDefinition['type'],
         : type === AURA_TYPE.GRANT_TAG && Object.values(COMBAT_TAGS).includes(row.tag)
 
       return validEffect && (row.filterTag === undefined || typeof row.filterTag === 'string')
+      && (row.includeImmune === undefined || typeof row.includeImmune === 'boolean')
       && (row.sourceInFormation === undefined || typeof row.sourceInFormation === 'boolean')
       && (row.target === undefined || WORKSHOP_AURA_TARGETS.includes(row.target))
       && Array.isArray(row.conditions) && validConditions(row.conditions, references)

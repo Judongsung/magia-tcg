@@ -160,7 +160,7 @@
     "chosenPoisonedFriendlyUnit": "선택한 중독된 아군 하수인",
     "chosenPoisonedEnemyUnit": "선택한 중독된 적 하수인",
     "chosenConnectedEnemyUnit": "선택한 연결된 적 하수인",
-    "chosenAnyEnemyUnit": "은신·면역을 포함한 적 하수인",
+    "chosenAnyEnemyUnit": "은신을 포함한 적 하수인",
     "allEnemiesFacingAllies": "조건에 맞는 아군과 마주 보는 적 하수인",
     "enemyFacingAttacker": "공격한 아군과 마주 보는 적 하수인",
     "eventSourceUnit": "공격 또는 피해를 준 하수인",

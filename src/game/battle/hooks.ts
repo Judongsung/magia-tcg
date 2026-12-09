@@ -4,7 +4,7 @@ import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import { BATTLE_HOOK, BOARD_EVENTS, boardEventFor } from '../../constants/battle/hooks.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { CARD_ZONE, EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
+import { CARD_ZONE, TRIGGER } from '../../constants/cards/effects.ts'
 import { battleCards } from './cardCatalog.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
 import { unitAtSlot } from './board/positions.ts'
@@ -183,7 +183,6 @@ function matchesEvent(state: BattleState, rule: CardEffect, trigger: BoardTrigge
 
     return (!type || type === event.playedCard.type) && matchesCard(event.playedCard, rule.eventFilter)
   }
-  if (rule.target === EFFECT_TARGET.ENEMY_FACING_ATTACKER && event.context?.facingId === undefined) return false
 
   return !rule.eventFilter || Boolean(event.unit && matchesUnit(state, event.unit, rule.eventFilter))
 }

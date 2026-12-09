@@ -1,5 +1,6 @@
 import { WHOLE_BOARD_ANCHOR } from './positions.ts'
 import { CARD_TAG } from '../../../constants/cards/definition.ts'
+import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { initialConcealment } from './concealment.ts'
 import { activateAbilities } from '../hooks.ts'
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
@@ -20,6 +21,10 @@ export function usesWholeBoard(card: Pick<CardDefinition, 'tags'>) {
 
 export function canLeaveBoardByEffect(unit: BattleUnit) {
   return !unit.tags.includes(CARD_TAG.IRON_MOUNTAIN)
+}
+
+export function canReceiveEffect(unit: BattleUnit, rule?: { includeImmune?: boolean }) {
+  return rule?.includeImmune === true || !unit.tags.includes(COMBAT_TAGS.IMMUNE)
 }
 
 export function summonCapacity(state: BattleState, player: BattlePlayer) {
@@ -43,9 +48,13 @@ export function unitPlacementSlots(state: BattleState, player: BattlePlayer, car
   return open.length === player.board.length ? [WHOLE_BOARD_ANCHOR] : []
 }
 
+export function canReplaceUnit(unit: BattleUnit, cardId: string, effect: { includeImmune?: boolean }) {
+  return unit.cardId !== cardId && canLeaveBoardByEffect(unit) && canReceiveEffect(unit, effect)
+}
+
 export function pendingSummonSlots(state: BattleState, player: BattlePlayer, pending: PendingSummon) {
   if (pending.replace) return player.board.flatMap((unit, slot) =>
-    unit && unit.cardId !== pending.cardId && canLeaveBoardByEffect(unit) ? [slot] : [])
+    unit && canReplaceUnit(unit, pending.cardId, pending) ? [slot] : [])
 
   return unitPlacementSlots(state, player, battleCards(state).get(pending.cardId)!)
 }

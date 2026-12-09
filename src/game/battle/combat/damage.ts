@@ -6,8 +6,10 @@ import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
-import { EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
+import { EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
 import { addStat } from '../resolution/conditions.ts'
+import { canReceiveEffect } from '../board/board.ts'
+import type { EffectContext } from '../effects/types.ts'
 import { boardUnit } from '../effects/targets.ts'
 import { cardSubject, heroSubject, historySubject, recordBattleEvent } from '../history.ts'
 import { heroCanPreventDamage } from '../hooks.ts'
@@ -78,14 +80,21 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
   return applyDamage(state, owner, sourceId, target, resolved, kind, spread)
 }
 
+export function dealCardDamage({ state, owner, source, effect }: EffectContext, target: string | number, amount: number) {
+  const area = effect.target?.startsWith(TARGET_PREFIX.ALL) ?? false
+  const resolved = effectDamage(state, owner, amount)
+
+  return applyDamage(state, owner, source.instanceId, target, resolved, DAMAGE_KIND.EFFECT, !area, { area, includeImmune: effect.includeImmune })
+}
+
 export function dealAreaDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number, amount: number) {
   const resolved = effectDamage(state, owner, amount)
 
-  return applyDamage(state, owner, sourceId, target, resolved, DAMAGE_KIND.EFFECT, false, true)
+  return applyDamage(state, owner, sourceId, target, resolved, DAMAGE_KIND.EFFECT, false, { area: true })
 }
 
 function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
-  amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND], spread: boolean, area = false): number {
+  amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND], spread: boolean, options?: { area?: boolean; includeImmune?: boolean }): number {
   if (amount <= 0) return 0
 
   const source = historySubject(state, owner, sourceId)
@@ -98,7 +107,7 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
 
   const unit = boardUnit(state, target)
 
-  if (!unit || unit.health <= 0) return 0
+  if (!unit || unit.health <= 0 || (kind !== DAMAGE_KIND.COMBAT && !canReceiveEffect(unit, options))) return 0
 
   const side = state.players[owner].board.includes(unit) ? owner : opponent(owner)
   const board = state.players[side].board
@@ -107,7 +116,7 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
   if (spread && unit.links?.length && !unit.tags.includes(COMBAT_TAGS.SHIELD)) {
     const linked = unit.links
     const recipients = board.filter((ally): ally is BattleUnit => ally !== null && ally.health > 0
-      && (ally === unit || linked.includes(ally.instanceId)))
+      && (ally === unit || linked.includes(ally.instanceId)) && (kind === DAMAGE_KIND.COMBAT || canReceiveEffect(ally, options)))
     const share = Math.floor(amount / recipients.length)
     const remainder = amount % recipients.length
     // Stable sorting keeps the leftmost slot first when current health is tied.
@@ -119,14 +128,13 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
       let dealt = 0
 
       recordBattleEvent(state, side, { kind: BATTLE_EVENT.LINK_SPREAD }, { source: cardSubject(side, unit), targets: allies.map(ally => cardSubject(side, ally)) })
-      for (const ally of allies) dealt += applyDamage(state, owner, sourceId, ally.instanceId, damageShare(ally), kind, false)
+      for (const ally of allies) dealt += applyDamage(state, owner, sourceId, ally.instanceId, damageShare(ally), kind, false, options)
 
-      return dealt + applyDamage(state, owner, sourceId, target, damageShare(unit), kind, false)
+      return dealt + applyDamage(state, owner, sourceId, target, damageShare(unit), kind, false, options)
     }
   }
-  if (kind !== DAMAGE_KIND.COMBAT && unit.tags.includes(COMBAT_TAGS.IMMUNE)) return 0
 
-  const impact = area && unit.occupiesWholeBoard ? amount * board.length : amount
+  const impact = options?.area && unit.occupiesWholeBoard ? amount * board.length : amount
 
   if (unit.tags.includes(COMBAT_TAGS.SHIELD)) {
     loseTag(unit, COMBAT_TAGS.SHIELD)
@@ -136,7 +144,7 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
   }
 
   const slot = board.indexOf(unit)
-  const protections = [board[slot - 1], board[slot + 1]].flatMap(ally =>
+  const protections = !canReceiveEffect(unit) ? [] : [board[slot - 1], board[slot + 1]].flatMap(ally =>
     ally ? activePositionBonuses(state, side, ally).map(bonus => bonus.adjacentReduction ?? 0) : [])
   const reduction = Math.max(unit.damageReduction ?? 0, ...protections)
   const dealt = Math.min(unit.health, Math.max(0, impact - reduction))

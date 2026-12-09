@@ -77,7 +77,7 @@ function validCardShape(definition: Record<string, unknown>, copy: Record<string
     && (definition.collectible === undefined || typeof definition.collectible === 'boolean')
     && validModifierLists(definition) && validConditionRows(definition.conditions) && validConditionRows(definition.admissionConditions)
     && (definition.auras === undefined || Array.isArray(definition.auras)
-      && definition.auras.every(aura => isRecord(aura) && validConditionRows(aura.conditions)))
+      && definition.auras.every(aura => isRecord(aura) && (aura.includeImmune === undefined || typeof aura.includeImmune === 'boolean') && validConditionRows(aura.conditions)))
     && validEffects(definition.effects) && typeof copy.text === 'string'
 }
 
@@ -91,7 +91,7 @@ function validHeroShape(definition: Record<string, unknown>, copy: Record<string
       && (power.passive.auras === undefined || Array.isArray(power.passive.auras) && power.passive.auras.every(aura =>
         isRecord(aura) && aura.type === AURA_TYPE.GRANT_TAG && aura.target === EFFECT_TARGET.FRIENDLY_UNITS
         && typeof aura.tag === 'string' && Boolean(aura.tag) && (aura.filter === undefined || isRecord(aura.filter))
-        && validConditionRows(aura.conditions)))))
+        && (aura.includeImmune === undefined || typeof aura.includeImmune === 'boolean') && validConditionRows(aura.conditions)))))
     && (definition.opponentOnly === undefined || typeof definition.opponentOnly === 'boolean')
     && (definition.portraitUrl === undefined || typeof definition.portraitUrl === 'string')
     && isRecord(powerCopy) && typeof powerCopy.name === 'string' && typeof powerCopy.text === 'string'

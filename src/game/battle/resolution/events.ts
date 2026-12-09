@@ -1,7 +1,7 @@
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { LIVE_SOURCE_TRIGGERS } from '../../../constants/battle/hooks.ts'
 import { CARD_ZONE } from '../../../constants/cards/effects.ts'
-import { isChosenTarget, targetCandidates } from '../effects/targets.ts'
+import { targetCandidates } from '../effects/targets.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { battleCards } from '../cardCatalog.ts'
 import { inFormation } from '../board/positions.ts'
@@ -44,7 +44,7 @@ export function prepareReaction(state: BattleState, step: TriggerStep): TriggerS
     if (!conditionsMet(state, owner, rule.conditions)) continue
 
     if (rule.turnLimit) {
-      if (rule.target && isChosenTarget(rule.target) && !rule.optionalTarget
+      if (rule.target && !rule.optionalTarget
         && !targetCandidates(state, owner, source.instanceId, rule.target, rule, step.context).length) continue
 
       const counter = rule.activeZone === CARD_ZONE.HAND ? player.hand.find(entry => entry.instanceId === source.instanceId)

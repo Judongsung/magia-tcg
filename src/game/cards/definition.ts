@@ -212,6 +212,7 @@ export interface CardDefinition {
     conditions?: CardCondition[]
     filter?: CardFilter
     sourceInFormation?: boolean
+    includeImmune?: boolean
     reduction?: number
     attackScale?: number
     healthScale?: number

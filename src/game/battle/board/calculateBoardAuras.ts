@@ -16,14 +16,16 @@ function auraTargets(state: BattleState, owner: PlayerIndex, aura: NonNullable<C
   if (!conditionsMet(state, owner, aura.conditions)) return []
   if (aura.sourceInFormation && (!source || !inFormation(state, owner, source))) return []
 
-  if (aura.target === EFFECT_TARGET.SELF) return source && matchesUnit(state, source, aura.filter) ? [source] : []
-  if (isAdjacentTarget(aura.target)) {
-    return source ? adjacentAllies(state, owner, source.instanceId, aura.target).filter(unit => matchesUnit(state, unit, aura.filter)) : []
-  }
-  if (aura.target === EFFECT_TARGET.ALLIES_IN_FORMATION) return friendly.filter(unit => inFormation(state, owner, unit) && matchesUnit(state, unit, aura.filter))
-  if (aura.target === EFFECT_TARGET.FRIENDLY_UNITS) return friendly.filter(unit => matchesUnit(state, unit, aura.filter))
+  const matches = (unit: BattleUnit) => matchesUnit(state, unit, aura.filter)
 
-  return friendly.filter(unit => unit !== source && !unit.tags.includes(COMBAT_TAGS.IMMUNE) && matchesUnit(state, unit, aura.filter))
+  if (aura.target === EFFECT_TARGET.SELF) return source && matches(source) ? [source] : []
+  if (isAdjacentTarget(aura.target)) {
+    return source ? adjacentAllies(state, owner, source.instanceId, aura.target).filter(matches) : []
+  }
+  if (aura.target === EFFECT_TARGET.ALLIES_IN_FORMATION) return friendly.filter(unit => inFormation(state, owner, unit) && matches(unit))
+  if (aura.target === EFFECT_TARGET.FRIENDLY_UNITS) return friendly.filter(matches)
+
+  return friendly.filter(unit => unit !== source && matches(unit))
 }
 
 export function calculateBoardAuras(state: BattleState) {
@@ -31,74 +33,89 @@ export function calculateBoardAuras(state: BattleState) {
   const copies = new Map<BattleUnit, BattleUnit>()
   const attackSources = new Map<BattleUnit, BattleUnit[]>()
   const duels: { target: BattleUnit; enemy: BattleUnit; attack: number; health: number }[] = []
-
-  for (const owner of PLAYER_INDICES) {
-    const player = state.players[owner]
-
-    for (const unit of player.board) {
-      if (!unit) continue
-
-      const options = { tags: unit.intrinsicTags ?? battleCards(state).get(unit.cardId)!.tags }
-      const attack = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, options)
-      const health = valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, options)
-      const bonus = { attack, health, damageReduction: 0, tags: new Set<string>(), maxHealth: unit.maxHealth, currentHealth: unit.maxHealth - unitDamageTaken(unit) }
-
-      for (const buff of unit.temporaryBuffs ?? []) {
-        bonus.attack += buff.attack
-        bonus.health += buff.health
-      }
-      for (const entry of unit.equipment ?? []) {
-        const equip = battleCards(state).get(entry.cardId)!.equip!
-
-        bonus.attack += equip.attack ?? 0
-        bonus.health += equip.health ?? 0
-        for (const tag of equip.grantTags ?? []) bonus.tags.add(tag)
-      }
-      if (player.project) {
-        for (const tag of battleCards(state).get(player.project.cardId)?.project?.grantTagsToFriendlyUnits ?? []) bonus.tags.add(tag)
-      }
-      bonuses.set(unit, bonus)
-    }
-  }
+  const catalog = battleCards(state)
 
   for (const owner of PLAYER_INDICES) {
     const player = state.players[owner]
     const friendly = player.board.filter(unit => unit !== null)
     const enemies = state.players[opponent(owner)].board.filter(unit => unit !== null)
+    const projectTags = player.project ? catalog.get(player.project.cardId)?.project?.grantTagsToFriendlyUnits ?? [] : []
+    const immune = new Set<BattleUnit>()
+    const active: { aura: NonNullable<CardDefinition['auras']>[number]; targets: BattleUnit[]; source?: BattleUnit }[] = []
 
-    for (const aura of findHero(player.heroId)?.power.passive?.auras ?? []) {
-      for (const unit of auraTargets(state, owner, aura, friendly)) bonuses.get(unit)!.tags.add(aura.tag)
+    // Resolve immunity first so the result is independent of aura order and the previous refresh.
+    function collect(auras: CardDefinition['auras'], source?: BattleUnit) {
+      for (const aura of auras ?? []) {
+        const targets = auraTargets(state, owner, aura, friendly, source)
+
+        if (aura.type === AURA_TYPE.GRANT_TAG && aura.tag === COMBAT_TAGS.IMMUNE) {
+          for (const unit of targets) immune.add(unit)
+        } else active.push({ aura, targets, source })
+      }
     }
-    for (const source of friendly) {
-      const card = battleCards(state).get(source.cardId)!
 
-      for (const aura of source.suppressIntrinsicAuras ? [] : card.auras ?? []) {
-        for (const unit of auraTargets(state, owner, aura, friendly, source)) {
-          const bonus = bonuses.get(unit)!
+    collect(findHero(player.heroId)?.power.passive?.auras)
+    for (const unit of friendly) {
+      if (!unit.suppressIntrinsicAuras) collect(catalog.get(unit.cardId)!.auras, unit)
+    }
 
-          if (aura.type === AURA_TYPE.DAMAGE_REDUCTION) bonus.damageReduction = Math.max(bonus.damageReduction, aura.reduction ?? 0)
-          if (aura.type === AURA_TYPE.STAT) {
-            bonus.attack += aura.attack ?? 0
-            bonus.health += aura.health ?? 0
-            if (aura.attackFrom === AURA_ATTACK_SOURCE) {
-              const sources = attackSources.get(unit) ?? []
+    for (const unit of friendly) {
+      const tags = unit.intrinsicTags ?? catalog.get(unit.cardId)!.tags
+      const nativeImmune = unit.tags.includes(COMBAT_TAGS.IMMUNE) && (!unit.auraTags?.includes(COMBAT_TAGS.IMMUNE)
+        || tags.includes(COMBAT_TAGS.IMMUNE) || unit.permanentTags?.includes(COMBAT_TAGS.IMMUNE))
+      const equipment = (unit.equipment ?? []).map(entry => catalog.get(entry.cardId)!.equip!)
+      const positions = activePositionBonuses(state, owner, unit)
+      const grantsImmunity = immune.has(unit) || projectTags.includes(COMBAT_TAGS.IMMUNE)
+        || equipment.some(equip => equip.grantTags?.includes(COMBAT_TAGS.IMMUNE)) || positions.some(bonus => bonus.tag === COMBAT_TAGS.IMMUNE)
+      const bonus = { attack: 0, health: 0, damageReduction: 0, tags: new Set<string>(), maxHealth: unit.maxHealth, currentHealth: unit.maxHealth - unitDamageTaken(unit) }
 
-              sources.push(source)
-              attackSources.set(unit, sources)
-            }
-          }
-          if (aura.type === AURA_TYPE.GRANT_TAG) bonus.tags.add(aura.tag!)
-          if (aura.type === AURA_TYPE.SET_ATTACK_FROM_SOURCE) copies.set(unit, source)
-          if (aura.type === AURA_TYPE.STAT_FROM_SOLE_ENEMY_ATTACK && enemies.length === 1) {
-            duels.push({ target: unit, enemy: enemies[0], attack: aura.attackScale ?? 0, health: aura.healthScale ?? 0 })
+      bonuses.set(unit, bonus)
+      for (const buff of unit.temporaryBuffs ?? []) {
+        bonus.attack += buff.attack
+        bonus.health += buff.health
+      }
+      if (grantsImmunity) bonus.tags.add(COMBAT_TAGS.IMMUNE)
+      if (nativeImmune || grantsImmunity) immune.add(unit)
+
+      const options = { tags, immune: immune.has(unit) }
+
+      bonus.attack += valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, options)
+      bonus.health += valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, options)
+      if (options.immune) continue
+
+      for (const equip of equipment) {
+        bonus.attack += equip.attack ?? 0
+        bonus.health += equip.health ?? 0
+        for (const tag of equip.grantTags ?? []) bonus.tags.add(tag)
+      }
+      for (const tag of projectTags) bonus.tags.add(tag)
+      for (const position of positions) {
+        bonus.attack += position.attack ?? 0
+        if (position.tag) bonus.tags.add(position.tag)
+      }
+    }
+
+    for (const { aura, targets, source } of active) {
+      for (const unit of targets) {
+        if (immune.has(unit) && aura.includeImmune !== true) continue
+        const bonus = bonuses.get(unit)!
+
+        if (aura.type === AURA_TYPE.GRANT_TAG) bonus.tags.add(aura.tag!)
+        if (aura.type === AURA_TYPE.DAMAGE_REDUCTION) bonus.damageReduction = Math.max(bonus.damageReduction, aura.reduction ?? 0)
+        if (aura.type === AURA_TYPE.STAT) {
+          bonus.attack += aura.attack ?? 0
+          bonus.health += aura.health ?? 0
+          if (source && aura.attackFrom === AURA_ATTACK_SOURCE) {
+            const sources = attackSources.get(unit) ?? []
+
+            sources.push(source)
+            attackSources.set(unit, sources)
           }
         }
-      }
-      const own = bonuses.get(source)!
-
-      for (const bonus of activePositionBonuses(state, owner, source)) {
-        own.attack += bonus.attack ?? 0
-        if (bonus.tag) own.tags.add(bonus.tag)
+        if (source && aura.type === AURA_TYPE.SET_ATTACK_FROM_SOURCE) copies.set(unit, source)
+        if (aura.type === AURA_TYPE.STAT_FROM_SOLE_ENEMY_ATTACK && enemies.length === 1) {
+          duels.push({ target: unit, enemy: enemies[0], attack: aura.attackScale ?? 0, health: aura.healthScale ?? 0 })
+        }
       }
     }
   }

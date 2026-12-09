@@ -72,6 +72,7 @@ function validFields(rule: CardEffect) {
   }
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false
+  if (rule.includeImmune !== undefined && typeof rule.includeImmune !== 'boolean') return false
   if (rule.type === EFFECT.EFFECT_AT_SLOT && !validBoardPosition(rule.slot)) return false
   if (rule.type === EFFECT.ADD_VALUE_MODIFIER && !validValueModifier(rule.modifier)) return false
   if (spec.targets.length && !(rule.type === EFFECT.REDUCE_RANDOM_HAND_COST && rule.target === undefined)

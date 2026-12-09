@@ -10,10 +10,11 @@ import { hasEffectRule, type DraftAbility } from './effects/abilities.ts'
 
 type Aura = NonNullable<CardDefinition['auras']>[number]
 
-export function editableCatalogAura({ type, target, tag, attack, health, reduction, sourceInFormation, filter, conditions, ...extra }: Aura) {
+export function editableCatalogAura({ type, target, tag, attack, health, reduction, sourceInFormation, includeImmune, filter, conditions, ...extra }: Aura) {
   return WORKSHOP_AURA_TYPES.includes(type) && WORKSHOP_AURA_TARGETS.includes(target)
     && (type !== AURA_TYPE.GRANT_TAG || Boolean(tag))
     && [attack, health, reduction].every(n => n === undefined || Number.isSafeInteger(n))
+    && (includeImmune === undefined || typeof includeImmune === 'boolean')
     && (!filter || (Boolean(filter.tag) && Object.keys(filter).length === 1)) && (!sourceInFormation || sourceInFormation === true)
     && (!conditions || conditions.length > 0) && !Object.keys(extra).length
 }
@@ -64,7 +65,7 @@ export function catalogAbilities(source: CatalogSource) {
   for (const aura of card?.auras ?? []) {
     if (editableCatalogAura(aura)) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.AURA, target: aura.target,
       auraType: aura.type, tag: aura.tag, attack: aura.attack, health: aura.health, reduction: aura.reduction,
-      filterTag: aura.filter?.tag, sourceInFormation: aura.sourceInFormation, conditions: aura.conditions ?? [] })
+      filterTag: aura.filter?.tag, includeImmune: aura.includeImmune, sourceInFormation: aura.sourceInFormation, conditions: aura.conditions ?? [] })
   }
   for (const bonus of card?.positionBonuses ?? []) {
     if (bonus.slot !== undefined) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.POSITION, bonus: { ...bonus, slot: bonus.slot } })

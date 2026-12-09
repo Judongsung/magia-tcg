@@ -12,7 +12,7 @@ import { battleCards } from '../cardCatalog.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { applyCardCostAdjustment } from '../cardCost.ts'
 import { refreshAuras } from './auras.ts'
-import { canLeaveBoardByEffect, emptySlots, placeUnit, unitPlacementSlots, usesWholeBoard } from './board.ts'
+import { canLeaveBoardByEffect, canReceiveEffect, canReplaceUnit, emptySlots, placeUnit, unitPlacementSlots, usesWholeBoard } from './board.ts'
 import { addStat, conditionsMet } from '../resolution/conditions.ts'
 import type { BattleCard, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
@@ -68,7 +68,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     const entry = unit ?? host?.equipment?.find(card => card.instanceId === id) ?? (from && player[from].find(card => card.instanceId === id))
 
     if (!entry) continue
-    if (unit && !canLeaveBoardByEffect(unit)) return false
+    if (unit && (!canLeaveBoardByEffect(unit) || !canReceiveEffect(unit, effect))) return false
     if (from === effect.to || (from === CARD_ZONE.EXILE && !effect.allowExileRecovery)) return false
     if (effect.to === CARD_ZONE.HAND && player.hand.length >= BATTLE_RULES.HAND_LIMIT) return false
 
@@ -81,11 +81,11 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
 
       if (card.type !== CARD_TYPES.UNIT || (!replace && !open.length) || !conditionsMet(state, owner, card.admissionConditions)) return false
       if (fixed !== undefined && !open.includes(fixed)) return false
-      if (replace && !player.board.some(existing => existing && existing.cardId !== entry.cardId && canLeaveBoardByEffect(existing))) return false
+      if (replace && !player.board.some(existing => existing && canReplaceUnit(existing, entry.cardId, effect))) return false
 
       applyCardCostAdjustment(entry, effect)
       state.pendingSummon = { controller, boardOwner: owner, cardId: card.id, remaining: 1, placedSlots: [],
-        entry, transform: effect.summonTransform, replace, ...(effect.autoPlace && { autoPlace: true }) }
+        entry, transform: effect.summonTransform, replace, includeImmune: effect.includeImmune, ...(effect.autoPlace && { autoPlace: true }) }
 
       return true
     }
