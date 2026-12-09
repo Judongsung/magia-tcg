@@ -18,7 +18,7 @@ import { loadCatalog, saveCatalog } from './catalogRequests.ts'
 import '../workshop/card-workshop.css'
 import './development.css'
 
-type EditorDraft = { entry: CatalogEntry; definition: string; copy: string }
+type EditorDraft = { entry: CatalogEntry; definition: string; copy: string; invalidDescription?: boolean }
 
 function format(value: unknown) {
   return JSON.stringify(value, null, 2)
@@ -61,7 +61,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
   const preview = source && (source.type === DEVELOPMENT_UPDATE.CARD
     ? descriptionPreview(source.copy, source.definition, text, source.definition.id)
     : descriptionPreview(source.copy.power, source.definition.power, text, source.definition.id))
-  const canSave = source && canSaveCatalogSource(source) && preview?.valid
+  const canSave = source && canSaveCatalogSource(source) && preview?.valid && !draft?.invalidDescription
   const entries: CatalogEntry[] = (cardEditor ? catalog?.cards : catalog?.heroes) ?? []
   const search = query.trim().toLocaleLowerCase()
   const rows = entries.filter(({ definition, copy }) => `${copy.name} ${definition.id}`.toLocaleLowerCase().includes(search))
@@ -203,13 +203,15 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
       </div>
       {draft ? <section className="card-workshop__editor" key={draft.entry.definition.id}>
         <small>{labels.officialId} <code>{draft.entry.definition.id}</code></small>
-        {source && preview && <CatalogEditor source={source} copy={preview.copy} text={text} onChange={changed => edit({ definition: format(changed.definition), copy: format(changed.copy) })} />}
+        {source && preview && <CatalogEditor source={source} copy={preview.copy} text={text} onChange={(changed, valid) => edit({
+          definition: format(changed.definition), copy: format(changed.copy), invalidDescription: valid === false || undefined,
+        })} />}
         <details className="card-workshop__fields development-catalog__source" open={!source || undefined}>
           <summary>{labels.editSource}</summary>
-          <label>{labels.definitionJson}<textarea rows={13} spellCheck={false} value={draft.definition} onChange={event => edit({ definition: event.currentTarget.value })} /></label>
-          <label>{labels.translationJson}<textarea rows={7} spellCheck={false} value={draft.copy} onChange={event => edit({ copy: event.currentTarget.value })} /></label>
+          <label>{labels.definitionJson}<textarea rows={13} spellCheck={false} value={draft.definition} onChange={event => edit({ definition: event.currentTarget.value, invalidDescription: undefined })} /></label>
+          <label>{labels.translationJson}<textarea rows={7} spellCheck={false} value={draft.copy} onChange={event => edit({ copy: event.currentTarget.value, invalidDescription: undefined })} /></label>
         </details>
-        {preview && !preview.valid && <p role="alert">{text.workshopEffects.invalid} {preview.error}</p>}
+        {preview && (!preview.valid || draft.invalidDescription) && <p role="alert">{text.workshopEffects.invalid} {preview.error}</p>}
         {(!source || !canSaveCatalogSource(source)) && <p role="alert">{source ? labels.missingCatalogNames : labels.invalidJson}</p>}
         <div className="card-workshop__preview">
           <button type="button" className="menu-button" disabled={!canSave || saving} onClick={startTest}>{text.workshopEffects.test}</button>

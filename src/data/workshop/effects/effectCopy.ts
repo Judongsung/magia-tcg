@@ -4,7 +4,7 @@ import { CONTINUOUS_EFFECT } from '../../../constants/workshop.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { BASE_LOCALE } from '../../../constants/locales.ts'
-import { EFFECT_FIELD } from './effectSpecs.ts'
+import { EFFECT_FIELD, WORKSHOP_STATS } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
 import { AURA_TYPE, CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
@@ -324,13 +324,17 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     return { ...preview, conditions: effectConditions.map(item => item.preview) }
   })
 
+  const projectStat = draft.projectStat ?? STAT.SPELLS
+  const projectName = draft.type === CARD_TYPES.PROJECT && (WORKSHOP_STATS.some(stat => stat === projectStat)
+    ? statLabel(text, projectStat) : text.cards[draft.id]?.project?.name)
+
   const copy: AbilityText & { keywordIds: string[]; project?: { name: string } } = {
     name: draft.name.trim() || text.workshop.newCard,
     text: parts.map(part => typeof part === 'string' ? part : part.name).join(''),
     textParts: parts,
     keywordIds: [...ids],
     effects: choices,
-    ...(draft.type === CARD_TYPES.PROJECT && { project: { name: statLabel(text, draft.projectStat ?? STAT.SPELLS) } }),
+    ...(projectName && { project: { name: projectName } }),
   }
   const conditionPreviews = conditions.map(item => item.preview)
 

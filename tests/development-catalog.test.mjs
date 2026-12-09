@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { catalogAbilities, catalogCardDraft, catalogHeroDraft, applyCardDraft, applyHeroDraft } from '../src/data/workshop/catalogAbilities.ts'
+import { abilityPreview, descriptionPreview } from '../src/data/workshop/effects/effectCopy.ts'
+import { getGameText } from '../src/locales/index.ts'
 import { developCatalog } from '../scripts/development/catalog.node.ts'
 import { DEVELOPMENT_CATALOG_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_UPDATE, OFFICIAL_CARD_ID_PREFIX } from '../src/constants/development.ts'
 import { officialCatalogId, parseCatalogSource, reidentifyCatalogSource } from '../src/data/developmentCatalog.ts'
@@ -171,6 +173,7 @@ test('공용 능력 편집기로 모든 공식 카드와 영웅을 열고 저장
   const cards = Object.assign({}, ...readdirSync('src/locales/ko/cards').filter(name => name.endsWith('.json'))
     .map(name => json(join('src/locales/ko/cards', name))))
   const heroes = json('src/locales/ko/heroes.json')
+  const text = getGameText()
 
   for (const [type, directory, translations] of [
     [DEVELOPMENT_UPDATE.CARD, 'src/data/cards', cards], [DEVELOPMENT_UPDATE.HERO, 'src/data/heroes', heroes],
@@ -179,6 +182,13 @@ test('공용 능력 편집기로 모든 공식 카드와 영웅을 열고 저장
       const definition = json(join(directory, file))
       const source = { type, definition, copy: translations[definition.id] }
       assert.ok(parseCatalogSource(type, definition, source.copy), definition.id)
+      const draft = definition.power ? catalogHeroDraft(source) : catalogCardDraft(source)
+      const rules = definition.power ?? definition
+      const template = definition.power ? source.copy.power : source.copy
+
+      assert.equal(descriptionPreview(template, rules, text, definition.id).valid, true, definition.id)
+      assert.doesNotThrow(() => abilityPreview(draft, rules, text), definition.id)
+
       const original = structuredClone(source)
       const result = roundTrip(source)
 

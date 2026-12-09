@@ -7,7 +7,7 @@ import { DEVELOPMENT_HISTORY } from './constants/development.ts'
 import { TITLE_MENU } from './constants/title.ts'
 import { loadAdventureSave, writeAdventureSave, type AdventureCheckpoint } from './data/adventure/save.ts'
 import { loadLanguage, saveLanguage } from './data/settings/language.ts'
-import { withWorkshopHeroes } from './data/workshop/heroDraft.ts'
+import { loadIncludedHeroes, withWorkshopHeroes } from './data/workshop/heroDraft.ts'
 import type { IncludedWorkshopCards } from './data/workshop/includedCards.ts'
 import type { BattleDecks } from './game/decks/definition.ts'
 import type { prepareChallenge } from './game/challenges/battle.ts'
@@ -47,8 +47,11 @@ export default function App() {
   const adventureToken = useRef(adventureSave.token)
   const [workshop, setWorkshop] = useState<WorkshopEditor | typeof WORKSHOP_MENU | null>(null)
 
+  const [includedHeroes, setIncludedHeroes] = useState(loadIncludedHeroes)
+
   // React refresh preserves state. Derive the descriptions again when Vite replaces the catalog.
-  const text = useMemo(() => withWorkshopHeroes(language === initialLanguage ? initialText : getGameText(language)), [language, workshop])
+  const text = useMemo(() => withWorkshopHeroes(language === initialLanguage ? initialText : getGameText(language), includedHeroes),
+    [language, includedHeroes])
 
   const [development, setDevelopment] = useState<WorkshopEditor | null>(() => {
     const saved = window.history.state?.[DEVELOPMENT_HISTORY.EDITOR]
@@ -109,6 +112,11 @@ export default function App() {
     setBattle({ mode: CHALLENGE_MODE, challenge, library: cards })
   }
 
+  function leaveWorkshop(next: typeof WORKSHOP_MENU | null) {
+    if (workshop === WORKSHOP_EDITOR.HERO) setIncludedHeroes(loadIncludedHeroes())
+    setWorkshop(next)
+  }
+
   function changeLanguage(next: string) {
     const base = getGameText(next)
 
@@ -161,8 +169,8 @@ export default function App() {
 
   if (workshop && workshop !== WORKSHOP_MENU) {
     return <Suspense fallback={<p role="status">{text.title.workshop}</p>}>
-      <WorkshopScreen text={text} editor={workshop} onBack={() => setWorkshop(WORKSHOP_MENU)}
-        onBackToTitle={() => setWorkshop(null)} />
+      <WorkshopScreen text={text} editor={workshop} onBack={() => leaveWorkshop(WORKSHOP_MENU)}
+        onBackToTitle={() => leaveWorkshop(null)} />
     </Suspense>
   }
 

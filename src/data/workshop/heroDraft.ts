@@ -158,9 +158,18 @@ export function heroPowerPreview(draft: HeroDraft, text: GameText) {
   return { ...preview, ...descriptionPreview(source, power, text, draft.id), source }
 }
 
-export function withWorkshopHeroes(base: GameText) {
+export function loadIncludedHeroes() {
   try {
-    const drafts = loadHeroDrafts().entries.filter(hero => hero.includedInGame !== false)
+    return loadHeroDrafts().entries.filter(hero => hero.includedInGame !== false)
+  } catch (error) {
+    console.error('Could not load workshop heroes', error)
+
+    return []
+  }
+}
+
+export function withWorkshopHeroes(base: GameText, drafts = loadIncludedHeroes()) {
+  try {
     const localized = heroEditorText(base)
     const included = drafts.flatMap(hero => {
       try {
