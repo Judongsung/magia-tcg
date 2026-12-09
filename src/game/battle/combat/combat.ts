@@ -8,7 +8,7 @@ import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.
 import { BATTLE_ACTION, COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { STATUS, DAMAGE_KIND } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
-import { battleCards } from '../cardCatalog.ts'
+import { battleCards } from '../cards/cardCatalog.ts'
 import { grantTag } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'

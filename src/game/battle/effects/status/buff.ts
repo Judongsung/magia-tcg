@@ -1,7 +1,7 @@
 import { applyStatBuff } from '../../board/auras.ts'
 import { EFFECT_TARGET, cardBuffZone } from '../../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../../constants/cards/definition.ts'
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import type { StatBonus } from '../../../cards/definition.ts'
 import type { BattleCard } from '../../types.ts'
 import { statBuffGain } from '../../values.ts'

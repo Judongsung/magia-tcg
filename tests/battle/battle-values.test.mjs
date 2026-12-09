@@ -17,7 +17,7 @@ import { placeUnit } from '../../src/game/battle/board/board.ts'
 import { leaveBoard } from '../../src/game/battle/board/zones.ts'
 import { applyStatBuff, refreshAuras } from '../../src/game/battle/board/auras.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
-import { createTestBattle, TEST_BATTLE_DECKS } from '../../src/game/battle/testBattle.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../../src/game/battle/setup/testBattle.ts'
 
 function summon(state, owner, slot, cardId) {
   placeUnit(state, owner, slot, { cardId, instanceId: state.nextInstanceId++ })

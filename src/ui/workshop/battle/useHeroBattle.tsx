@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { decks } from '../../../data/decks/index.ts'
 import { registerTestHero } from '../../../data/heroes/index.ts'
-import { createTestBattle, TEST_BATTLE_DECKS } from '../../../game/battle/testBattle.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../../../game/battle/setup/testBattle.ts'
 import type { BattleDecks } from '../../../game/decks/definition.ts'
 import type { HeroDefinition } from '../../../game/heroes/definition.ts'
 import type { GameText } from '../../../locales/types.ts'

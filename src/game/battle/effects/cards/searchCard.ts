@@ -1,6 +1,6 @@
 import { CARD_ZONE } from '../../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../../constants/cards/definition.ts'
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import type { CardEffect } from '../../../cards/definition.ts'
 import { emptySlots, unitPlacementSlots, usesWholeBoard } from '../../board/board.ts'
 import { matchesCard } from '../../resolution/conditions.ts'

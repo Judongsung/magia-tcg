@@ -1,5 +1,5 @@
 import { CARD_ZONE } from '../../../../constants/cards/effects.ts'
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import { matchesCard } from '../../resolution/conditions.ts'
 import type { EffectHandler } from '../types.ts'
 

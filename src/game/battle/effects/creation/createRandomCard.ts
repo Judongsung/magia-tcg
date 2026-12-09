@@ -1,4 +1,4 @@
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import type { BattleState } from '../../types.ts'
 import type { CardEffect } from '../../../cards/definition.ts'
 import { randomIndex } from '../../random.ts'

@@ -1,4 +1,4 @@
-import { battleCards } from '../cardCatalog.ts'
+import { battleCards } from '../cards/cardCatalog.ts'
 import { statBuffGain } from '../values.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 import { calculateBoardAuras } from './calculateBoardAuras.ts'

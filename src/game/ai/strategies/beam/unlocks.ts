@@ -1,6 +1,6 @@
 import { BEAM_SETTINGS } from '../../../../constants/battle/ai.ts'
 import { CONDITION, TRIGGER } from '../../../../constants/cards/effects.ts'
-import { battleCards } from '../../../battle/cardCatalog.ts'
+import { battleCards } from '../../../battle/cards/cardCatalog.ts'
 import { conditionsMet } from '../../../battle/resolution/conditions.ts'
 import type { BattleState, PlayerIndex } from '../../../battle/types.ts'
 

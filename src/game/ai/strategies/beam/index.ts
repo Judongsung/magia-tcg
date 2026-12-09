@@ -1,7 +1,7 @@
 import { AI_SETTINGS, BEAM_SETTINGS, type EvaluationWeights } from '../../../../constants/battle/ai.ts'
 import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE } from '../../../../constants/battle/rules.ts'
 import { actionAt, actionGroupSize, actionIndex, battleActionGroups } from '../../../battle/actions.ts'
-import { battleCards } from '../../../battle/cardCatalog.ts'
+import { battleCards } from '../../../battle/cards/cardCatalog.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
 import { hasActiveTaunt } from '../../../battle/board/concealment.ts'
 import { opponent } from '../../../battle/players.ts'

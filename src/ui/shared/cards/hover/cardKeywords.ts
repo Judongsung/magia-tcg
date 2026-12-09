@@ -1,8 +1,8 @@
-import { CARD_TAG, CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
-import type { CardDefinition } from '../../../game/cards/definition.ts'
-import type { GameText } from '../../../locales/types.ts'
-import { deckTagIds } from './cardTagNames.ts'
+import { CARD_TAG, CARD_TYPES } from '../../../../constants/cards/definition.ts'
+import { COMBAT_TAGS } from '../../../../constants/battle/rules.ts'
+import type { CardDefinition } from '../../../../game/cards/definition.ts'
+import type { GameText } from '../../../../locales/types.ts'
+import { deckTagIds } from '../cardTagNames.ts'
 
 const INTRINSIC_KEYWORDS = [CARD_TAG.UNIDENTIFIED, CARD_TAG.IRON_MOUNTAIN,
   COMBAT_TAGS.INSCRUTABLE, COMBAT_TAGS.OVERWHELM, COMBAT_TAGS.CLEAVE]

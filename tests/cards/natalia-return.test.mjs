@@ -5,7 +5,7 @@ import { applyStatBuff, refreshAuras } from '../../src/game/battle/board/auras.t
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { BATTLE_ACTION } from '../../src/constants/battle/rules.ts'
 import { cardsById } from '../../src/data/cards/index.ts'
-import { effectiveCardCost } from '../../src/game/battle/cardCost.ts'
+import { effectiveCardCost } from '../../src/game/battle/cards/cardCost.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'
 import { runEffects } from '../../src/game/battle/resolution/runEffects.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'

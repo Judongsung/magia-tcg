@@ -1,7 +1,7 @@
-import { CARD_TYPE_ORDER } from '../../../constants/cards/definition.ts'
-import type { CardDefinition } from '../../../game/cards/definition.ts'
-import type { GameText } from '../../../locales/types.ts'
-import { BASE_LOCALE } from '../../../locales/index.ts'
+import { CARD_TYPE_ORDER } from '../../../../constants/cards/definition.ts'
+import type { CardDefinition } from '../../../../game/cards/definition.ts'
+import type { GameText } from '../../../../locales/types.ts'
+import { BASE_LOCALE } from '../../../../locales/index.ts'
 
 export function cardOrder(names: GameText['cards'], language: string = BASE_LOCALE) {
   const byName = new Intl.Collator(language || BASE_LOCALE)

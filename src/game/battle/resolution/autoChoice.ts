@@ -1,7 +1,7 @@
 import { opponent } from '../players.ts'
 import { PLACEMENT_SCORE } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
-import { battleCards } from '../cardCatalog.ts'
+import { battleCards } from '../cards/cardCatalog.ts'
 import { pendingSummonSlots, unitAtSlot } from '../board/board.ts'
 import { randomChoiceIndex, randomIndex } from '../random.ts'
 import type { BattleState, PendingSummon, PlayerIndex } from '../types.ts'

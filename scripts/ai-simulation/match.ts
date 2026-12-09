@@ -9,7 +9,7 @@ import { ACTION_STRATEGIES, chooseDefaultAction } from '../../src/game/ai/strate
 import { decisionBudget } from '../../src/game/ai/gameplay.ts'
 import type { DeckDifficulty } from '../../src/constants/decks.ts'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
-import { createSimulationBattle } from '../../src/game/battle/setup.ts'
+import { createSimulationBattle } from '../../src/game/battle/setup/setup.ts'
 import type { BattleAction, BattleResult, BattleState, PlayerIndex } from '../../src/game/battle/types.ts'
 import type { BattleDecks } from '../../src/game/decks/definition.ts'
 import type { CardDefinition } from '../../src/game/cards/definition.ts'

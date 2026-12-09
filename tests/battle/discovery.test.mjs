@@ -3,7 +3,7 @@ import test from 'node:test'
 import { decks } from '../../src/data/index.ts'
 import { cardsById, officialCards, registerBattleCards } from '../../src/data/cards/index.ts'
 import { applyBattleAction, legalBattleActions, previewBattleAction } from '../../src/game/battle/index.ts'
-import { battleCards } from '../../src/game/battle/cardCatalog.ts'
+import { battleCards } from '../../src/game/battle/cards/cardCatalog.ts'
 import { scenario } from '../helpers/scenario.mjs'
 import { play } from '../helpers/actions.mjs'
 

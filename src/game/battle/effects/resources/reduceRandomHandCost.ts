@@ -1,7 +1,7 @@
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import { EFFECT_TARGET } from '../../../../constants/cards/effects.ts'
 import { resolvedIds } from '../targets.ts'
-import { effectiveCardCost } from '../../cardCost.ts'
+import { effectiveCardCost } from '../../cards/cardCost.ts'
 import { randomIndex } from '../../random.ts'
 import type { EffectHandler } from '../types.ts'
 

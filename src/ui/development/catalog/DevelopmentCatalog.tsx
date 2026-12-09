@@ -4,7 +4,7 @@ import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../../constants/worksho
 import { canSaveCatalogSource, parseCatalogSource, reidentifyCatalogSource,
   type CardSource, type CatalogEntry, type CatalogSource, type DevelopmentCatalog as Catalog } from '../../../data/developmentCatalog.ts'
 import type { GameText } from '../../../locales/types.ts'
-import { CardList } from '../../shared/cards/CardList.tsx'
+import { CardList } from '../../shared/cards/list/CardList.tsx'
 import { CardWorkshop } from '../../workshop/cards/CardWorkshop.tsx'
 import { CardWorkshopDialog } from '../../workshop/shared/CardWorkshopDialog.tsx'
 import { HeroWorkshop } from '../../workshop/heroes/HeroWorkshop.tsx'

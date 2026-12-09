@@ -1,5 +1,5 @@
 import { COMBAT_TAGS } from '../../../../constants/battle/rules.ts'
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import { leaveBoard } from '../../board/zones.ts'
 import { canLeaveBoardByEffect, canReceiveEffect, enterBoard, unitPlacementSlots, usesWholeBoard } from '../../board/board.ts'
 import { boardUnit, unitTargets } from '../targets.ts'

@@ -1,10 +1,10 @@
-import { effectOwner } from './players.ts'
-import { PROJECT_PROGRESS_METRIC } from '../../constants/battle/stats.ts'
-import { CONDITION } from '../../constants/cards/effects.ts'
-import type { CardCondition, CardDefinition, CardEffect } from '../cards/definition.ts'
-import { conditionValue } from './resolution/conditions.ts'
-import { projectStatValue } from './projects.ts'
-import type { BattleState, PlayerIndex } from './types.ts'
+import { effectOwner } from '../players.ts'
+import { PROJECT_PROGRESS_METRIC } from '../../../constants/battle/stats.ts'
+import { CONDITION } from '../../../constants/cards/effects.ts'
+import type { CardCondition, CardDefinition, CardEffect } from '../../cards/definition.ts'
+import { conditionValue } from '../resolution/conditions.ts'
+import { projectStatValue } from '../projects/projects.ts'
+import type { BattleState, PlayerIndex } from '../types.ts'
 
 export interface CardProgress {
   metric: string

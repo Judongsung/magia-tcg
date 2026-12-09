@@ -12,8 +12,8 @@ import { validDraftEffects } from '../../src/data/workshop/effects/effectValidat
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
 import { getEffectHandler } from '../../src/game/battle/effects/registry.ts'
 import { getGameText } from '../../src/locales/index.ts'
-import { createTestBattle, TEST_BATTLE_DECKS } from '../../src/game/battle/testBattle.ts'
-import { effectiveCardCost } from '../../src/game/battle/cardCost.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../../src/game/battle/setup/testBattle.ts'
+import { effectiveCardCost } from '../../src/game/battle/cards/cardCost.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'
 import { statLabel } from '../../src/locales/battleText.ts'
 

@@ -5,7 +5,7 @@ import { addHeroDraft, createHeroDraft, deleteHeroDraft, hasActivePower, heroDef
 import { readWorkshopHeroImage, writeWorkshopHeroImage } from '../../../data/workshop/images/heroImage.ts'
 import { downloadPreviewPng } from '../../../images/downloadImage.ts'
 import type { GameText } from '../../../locales/types.ts'
-import { CardList } from '../../shared/cards/CardList.tsx'
+import { CardList } from '../../shared/cards/list/CardList.tsx'
 import { ImageImportButton } from '../shared/ImageImportButton.tsx'
 import { GameInclusionCheckbox } from '../shared/GameInclusionCheckbox.tsx'
 import { CardWorkshopDialog } from '../shared/CardWorkshopDialog.tsx'

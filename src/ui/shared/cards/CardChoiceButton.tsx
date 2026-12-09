@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { CardFrame } from './CardFrame.tsx'
-import { CardHoverPreview } from './CardHoverPreview.tsx'
+import { CardHoverPreview } from './hover/CardHoverPreview.tsx'
 
 export function CardChoiceButton({ card, text, selected, unavailable, onPick }: {
   card: CardDefinition; text: GameText; selected?: boolean; unavailable?: boolean; onPick: () => void

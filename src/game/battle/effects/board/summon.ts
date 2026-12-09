@@ -1,6 +1,6 @@
 import { effectOwner } from '../../players.ts'
 import { designatedSlot } from '../../board/positions.ts'
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import { conditionsMet } from '../../resolution/conditions.ts'
 import { BATTLE_ACTION } from '../../../../constants/battle/rules.ts'
 import { PILES } from '../../board/zones.ts'

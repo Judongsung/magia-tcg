@@ -5,7 +5,7 @@ import { activePositionBonuses, inFormation, adjacentAllies, isAdjacentTarget } 
 import { AURA_ATTACK_SOURCE, AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
 import { COMBAT_TAGS, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
-import { battleCards } from '../cardCatalog.ts'
+import { battleCards } from '../cards/cardCatalog.ts'
 import { findHero } from '../../../data/heroes/index.ts'
 import type { CardDefinition } from '../../cards/definition.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'

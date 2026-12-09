@@ -2,7 +2,7 @@ import { EFFECT } from '../constants/cards/effects.ts'
 import { BATTLE_MESSAGE_KEY } from '../constants/battle/messages.ts'
 import { PROJECT_PROGRESS_METRIC } from '../constants/battle/stats.ts'
 import type { CardEffect } from '../game/cards/definition.ts'
-import type { CardProgress } from '../game/battle/cardProgress.ts'
+import type { CardProgress } from '../game/battle/cards/cardProgress.ts'
 import type { PlayerIndex } from '../game/battle/types.ts'
 import type { AbilityText, GameText } from './types.ts'
 

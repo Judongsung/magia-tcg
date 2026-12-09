@@ -1,6 +1,6 @@
 import { designatedSlot } from '../../board/positions.ts'
 import { emptySlots, placeUnit } from '../../board/board.ts'
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import { matchesCard } from '../../resolution/conditions.ts'
 import { randomIndex } from '../../random.ts'
 import { queueTrigger } from '../../resolution/events.ts'

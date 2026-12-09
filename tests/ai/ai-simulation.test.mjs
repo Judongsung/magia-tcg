@@ -5,7 +5,7 @@ import { pairedResults, parseVariants, validationSeeds } from '../../scripts/ai-
 import { NONZERO_SEED } from '../../src/game/battle/random.ts'
 import { decks } from '../../src/data/decks/index.ts'
 import { officialCardsById } from '../../src/data/cards/index.ts'
-import { createBattle } from '../../src/game/battle/setup.ts'
+import { createBattle } from '../../src/game/battle/setup/setup.ts'
 import { pairedGames } from '../../scripts/ai-simulation/fixtures.ts'
 import { simulateSeries } from '../../scripts/ai-simulation/series.ts'
 

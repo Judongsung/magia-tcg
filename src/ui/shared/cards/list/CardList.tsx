@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { GameText } from '../../../locales/types.ts'
-import { AssetImage } from '../artwork/AssetImage.tsx'
+import type { GameText } from '../../../../locales/types.ts'
+import { AssetImage } from '../../artwork/AssetImage.tsx'
 import { CardCountBadge } from './CardCountBadge.tsx'
 import './card-list.css'
 

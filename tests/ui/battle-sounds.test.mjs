@@ -3,7 +3,7 @@ import test from 'node:test'
 import { soundForEvent } from '../../src/audio/battleSounds.ts'
 import { renderCue } from '../../src/audio/soundCues.ts'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
-import { battleCards } from '../../src/game/battle/cardCatalog.ts'
+import { battleCards } from '../../src/game/battle/cards/cardCatalog.ts'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
 
 test('공격은 실제 공격력의 소리로 시작하고 보호막은 일반 피격음을 대체한다', () => {

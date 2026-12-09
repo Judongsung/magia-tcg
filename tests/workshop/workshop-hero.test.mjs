@@ -8,8 +8,8 @@ import { createAbility } from '../../src/data/workshop/effects/abilities.ts'
 import { cardsById } from '../../src/data/cards/index.ts'
 import { registerTestHero } from '../../src/data/heroes/index.ts'
 import { createBattle, applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
-import { effectiveCardCost } from '../../src/game/battle/cardCost.ts'
-import { TEST_BATTLE_DECKS } from '../../src/game/battle/testBattle.ts'
+import { effectiveCardCost } from '../../src/game/battle/cards/cardCost.ts'
+import { TEST_BATTLE_DECKS } from '../../src/game/battle/setup/testBattle.ts'
 
 test('양쪽 제작 영웅의 지속 효과는 소유자의 턴에만 발동하며 사용 능력과 비용을 공유하지 않는다', () => {
   const active = { ...createAbility.triggered('active'), rule: { trigger: TRIGGER.PLAY, type: EFFECT.DAMAGE, target: EFFECT_TARGET.ENEMY_HERO, amount: 3 } }

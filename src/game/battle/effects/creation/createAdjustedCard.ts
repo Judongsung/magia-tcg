@@ -1,6 +1,6 @@
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import { CREATED_CARD_SOURCE } from '../../../../constants/cards/effects.ts'
-import { applyCardCostAdjustment } from '../../cardCost.ts'
+import { applyCardCostAdjustment } from '../../cards/cardCost.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../../types.ts'
 import type { CardEffect } from '../../../cards/definition.ts'
 import { addCreatedCards } from './createCard.ts'

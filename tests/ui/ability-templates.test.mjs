@@ -4,7 +4,7 @@ import { localeFiles } from '#locale-files'
 import { cardsById } from '../../src/data/cards/index.ts'
 import { resolveAbilityText } from '../../src/locales/abilityTemplate.ts'
 import { getGameText } from '../../src/locales/index.ts'
-import { cardKeywords } from '../../src/ui/shared/cards/cardKeywords.ts'
+import { cardKeywords } from '../../src/ui/shared/cards/hover/cardKeywords.ts'
 
 const text = getGameText('ko')
 

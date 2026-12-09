@@ -7,14 +7,14 @@ import { createCardDraft, draftCardDefinition } from '../../src/data/workshop/ca
 import { newRule } from '../../src/data/workshop/effects/effectDraft.ts'
 import { placeUnit } from '../../src/game/battle/board/board.ts'
 import { publishBoardEvent, publishCardPlayed, deathDestination, updateBoardHookSlots } from '../../src/game/battle/hooks.ts'
-import { effectiveCardCost } from '../../src/game/battle/cardCost.ts'
+import { effectiveCardCost } from '../../src/game/battle/cards/cardCost.ts'
 import { leaveBoard, moveCard, returnExiles } from '../../src/game/battle/board/zones.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { queueTrigger } from '../../src/game/battle/resolution/events.ts'
 import { runEffects } from '../../src/game/battle/resolution/runEffects.ts'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
-import { createTestBattle, TEST_BATTLE_DECKS } from '../../src/game/battle/testBattle.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../../src/game/battle/setup/testBattle.ts'
 import { scenario } from '../helpers/scenario.mjs'
 
 test('등장 효과는 대기 중에 충족된 조건도 실행 시점에 판정한다', () => {

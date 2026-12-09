@@ -1,6 +1,6 @@
 import { ABSORPTION_STATUS_SCORE, STATUS } from '../../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../../../constants/battle/rules.ts'
-import { battleCards } from '../../cardCatalog.ts'
+import { battleCards } from '../../cards/cardCatalog.ts'
 import { canLeaveBoardByEffect, canReceiveEffect } from '../../board/board.ts'
 import { buffUnit, grantTag } from '../../board/auras.ts'
 import { leaveBoard } from '../../board/zones.ts'

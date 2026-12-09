@@ -4,7 +4,7 @@ import { getChallenge } from '../data/challenges/index.ts'
 import { applyBattleAction } from '../game/battle/index.ts'
 import { placeUnit } from '../game/battle/board/board.ts'
 import { prepareChallenge } from '../game/challenges/battle.ts'
-import { finishTestBattle, finishTestMulligan, TEST_BATTLE_SEED, TEST_BATTLE_DECKS } from '../game/battle/testBattle.ts'
+import { finishTestBattle, finishTestMulligan, TEST_BATTLE_SEED, TEST_BATTLE_DECKS } from '../game/battle/setup/testBattle.ts'
 
 export const ironMountainPreview = prepareChallenge(getChallenge(SAMPLE_SCENE.IRON_MOUNTAIN), TEST_BATTLE_DECKS[PLAYER_INDEX.PLAYER])
 

@@ -12,7 +12,7 @@ import { newRule, searchCardReferences, searchCardSelection } from '../../src/da
 import { validDraftEffects } from '../../src/data/workshop/effects/effectValidation.ts'
 import { draftPreview } from '../../src/data/workshop/effects/effectCopy.ts'
 import { getGameText } from '../../src/locales/index.ts'
-import { createTestBattle, TEST_BATTLE_DECKS } from '../../src/game/battle/testBattle.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../../src/game/battle/setup/testBattle.ts'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
 import { placeUnit } from '../../src/game/battle/board/board.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'

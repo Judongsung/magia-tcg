@@ -1,6 +1,6 @@
-import { cardsById, officialCardsById } from '../../data/cards/index.ts'
-import type { CardDefinition } from '../cards/definition.ts'
-import type { BattleState } from './types.ts'
+import { cardsById, officialCardsById } from '../../../data/cards/index.ts'
+import type { CardDefinition } from '../../cards/definition.ts'
+import type { BattleState } from '../types.ts'
 
 const catalogs = new WeakMap<readonly CardDefinition[], ReadonlyMap<string, CardDefinition>>()
 

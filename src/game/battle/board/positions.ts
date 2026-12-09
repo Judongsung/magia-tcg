@@ -1,4 +1,4 @@
-import { battleCards } from '../cardCatalog.ts'
+import { battleCards } from '../cards/cardCatalog.ts'
 import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { PLAYER_INDEX } from '../../../constants/battle/rules.ts'
 import type { BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'

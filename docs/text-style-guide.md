@@ -57,7 +57,7 @@
 
 ### 키워드와 카드명 참조
 - 규칙 키워드는 `{taunt}`, `{shield}`, `{repair}`, `{poison}`, `{exile}`, `{discoverCard}`, `{transform}` 등 `src/locales/ko/keywords.json`의 키로 참조한다.
-- 특정 카드를 언급할 때는 별도 카드 키워드를 만들지 않고 `:card` 포맷터(`{effects.summon.cardId:card}`, `{cards.<id>:card}` 등)로 연결한다. `:card`는 자동으로 `‘카드명’`으로 감싸고 호버 시 연관 카드 미리보기를 연동한다. [연관 카드 프리뷰](../src/ui/shared/cards/CardHoverPreview.tsx)
+- 특정 카드를 언급할 때는 별도 카드 키워드를 만들지 않고 `:card` 포맷터(`{effects.summon.cardId:card}`, `{cards.<id>:card}` 등)로 연결한다. `:card`는 자동으로 `‘카드명’`으로 감싸고 호버 시 연관 카드 미리보기를 연동한다. [연관 카드 프리뷰](../src/ui/shared/cards/hover/CardHoverPreview.tsx)
 - 트리거 키워드는 **키워드 + 콜론**으로 통일한다: `{onPlay}:`, `{onEnter}:`, `{onDeath}:`, `{turnStart}:`, `{turnEnd}:`, `{combo}:`, `{admission}:`, `{projectStart}:`, `{onProjectComplete}:`.
 - 키워드가 없는 복합·특수 트리거(`피해를 받을 때`, `뽑을 때`, `하수인 전투에서 죽으면`, `죽거나 {exile}될 때` 등)는 가독성을 위해 자연스러운 문장형을 유지한다.
 
