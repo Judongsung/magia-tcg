@@ -2,6 +2,7 @@ import { BEAM_POLICIES } from '../../src/game/ai/strategies/beam/policies.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { decks } from '../../src/data/decks/index.ts'
+import { cardsById } from '../../src/data/cards/index.ts'
 import { SEARCH_POLICY } from '../../src/constants/battle/ai.ts'
 import { chooseBeamAction } from '../../src/game/ai/strategies/beam/index.ts'
 import { sampleCandidates } from '../../src/game/ai/strategies/beam/sampleCandidates.ts'
@@ -58,8 +59,10 @@ test('슬롯과 효과 대상을 제한된 수로 분산하고 예산이 충분�
   assert.deepEqual(all.map(action => JSON.stringify(action)).sort(), expected.sort())
 })
 
-test('야간 양산 뒤 세 번의 배치를 같은 깊이에서 해결하고 같은 최초 행동으로 턴 종료까지 비교한다', () => {
-  const state = scenario('principia-mass-automata')
+test('소환 주문 뒤 세 번의 배치를 같은 깊이에서 해결하고 같은 최초 행동으로 턴 종료까지 비교한다', () => {
+  const card = { ...cardsById.get('principia-mass-automata'), id: 'test-triple-summon' }
+  card.effects = [{ ...card.effects[0], amount: 3 }, card.effects[1]]
+  const state = scenario(card.id, undefined, [card])
 
   state.players[0].mana = 5
   state.players[0].powerUsed = true

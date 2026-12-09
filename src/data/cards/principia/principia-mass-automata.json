@@ -8,7 +8,7 @@
       "trigger": "onPlay",
       "type": "summon",
       "cardId": "principia-clockwork-doll",
-      "amount": 3
+      "amount": 2
     },
     {
       "trigger": "onPlay",

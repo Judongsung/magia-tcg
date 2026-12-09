@@ -109,26 +109,25 @@ test('야간 양산은 비용을 한 번 내고 각 자리를 선택한 뒤 새 
   assert.throws(() => applyBattleAction(pending, 0, { type: 'end-turn' }), /Illegal battle action/)
 
   const first = place(pending, 5)
-  const second = place(first, 2)
 
-  assert.equal(second.players[0].board[0].attack, doll.attack)
-  assert.throws(() => place(second, 2), /Illegal battle action/)
+  assert.equal(first.players[0].board[0].attack, doll.attack)
+  assert.throws(() => place(first, 5), /Illegal battle action/)
 
-  const done = place(second, 3)
+  const done = place(first, 2)
   const board = done.players[0].board
 
-  assert.deepEqual(place(JSON.parse(JSON.stringify(second)), 3), done)
+  assert.deepEqual(place(JSON.parse(JSON.stringify(first)), 2), done)
   assert.equal(done.pendingSummon, null)
   assert.equal(done.players[0].mana, 5)
   assert.deepEqual([board[0].attack, board[0].health], [doll.attack + 1, doll.health + 1])
   assert.deepEqual(board[1], recruit)
-  assert.equal(second.history.find(entry => entry.kind === 'play').targets, undefined)
+  assert.equal(first.history.find(entry => entry.kind === 'play').targets, undefined)
   const log = done.history.find(entry => entry.kind === 'play')
-  assert.deepEqual(log.targetIds, [0, 2, 3, 5].map(slot => board[slot].instanceId))
-  assert.deepEqual(log.targets.map(target => target.id), Array(4).fill(doll.cardId))
-  assert.deepEqual([5, 2, 3].map(slot => board[slot].instanceId), [0, 1, 2].map(i => state.nextInstanceId + i))
+  assert.deepEqual(log.targetIds, [0, 2, 5].map(slot => board[slot].instanceId))
+  assert.deepEqual(log.targets.map(target => target.id), Array(3).fill(doll.cardId))
+  assert.deepEqual([5, 2].map(slot => board[slot].instanceId), [state.nextInstanceId, state.nextInstanceId + 1])
 
-  for (const slot of [5, 2, 3]) {
+  for (const slot of [5, 2]) {
     assert.deepEqual([board[slot].cardId, board[slot].attack, board[slot].health], ['principia-clockwork-doll', 3, 3])
     assert.equal(board[slot].summonedTurn, state.turn)
   }
@@ -147,7 +146,7 @@ test('황제 친정과 천하 무인대회는 빈 전장에 소환한 하수인�
 
 test('무작위 강화는 마지막 소환이 끝난 뒤 한 번만 추첨하고 실제 대상만 기록한다', () => {
   const card = { ...cardsById.get('principia-mass-automata'), id: 'test-random-after-summon' }
-  card.effects = [card.effects[0], { ...card.effects[1], target: 'randomFriendlyUnit' }]
+  card.effects = [{ ...card.effects[0], amount: 3 }, { ...card.effects[1], target: 'randomFriendlyUnit' }]
   const state = scenario(card.id, undefined, [card])
   const pending = place(place(applyBattleAction(state, 0, plays(state)[0]), 0), 1)
   const expected = { randomState: state.randomState }
