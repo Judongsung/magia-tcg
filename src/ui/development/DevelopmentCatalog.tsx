@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { DEVELOPMENT_HISTORY, DEVELOPMENT_UPDATE } from '../../constants/development.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../constants/workshop.ts'
 import { canSaveCatalogSource, parseCatalogSource, reidentifyCatalogSource,
-  type CatalogEntry, type CatalogSource, type DevelopmentCatalog as Catalog } from '../../data/developmentCatalog.ts'
+  type CardSource, type CatalogEntry, type CatalogSource, type DevelopmentCatalog as Catalog } from '../../data/developmentCatalog.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardList } from '../shared/cards/CardList.tsx'
 import { CardWorkshop } from '../workshop/CardWorkshop.tsx'
@@ -11,7 +11,8 @@ import { HeroWorkshop } from '../workshop/HeroWorkshop.tsx'
 import { useWorkshopDraft } from '../workshop/useWorkshopDraft.ts'
 import { WorkshopBattle } from '../workshop/WorkshopBattle.tsx'
 import { descriptionPreview } from '../../data/workshop/effects/effectCopy.ts'
-import { CatalogFields } from './CatalogFields.tsx'
+import { CatalogEditor } from './CatalogEditor.tsx'
+import { useHeroBattle } from '../workshop/useHeroBattle.tsx'
 import { DevelopmentCardPicker } from './DevelopmentCardPicker.tsx'
 import { loadCatalog, saveCatalog } from './catalogRequests.ts'
 import '../workshop/card-workshop.css'
@@ -46,7 +47,8 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
 }) {
   const labels = text.development
   const [catalog, setCatalog] = useState<Catalog>()
-  const [testing, setTesting] = useState(false)
+  const { heroBattle, testHero } = useHeroBattle(text)
+  const [testCard, setTestCard] = useState<CardSource>()
   const [creating, setCreating] = useState(false)
   const [pickingCard, setPickingCard] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -56,7 +58,10 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
   const cardEditor = editor === WORKSHOP_EDITOR.CARD
   const heading = cardEditor ? labels.editCards : labels.editHeroes
   const source = draft ? parseDraft(draft) : undefined
-  const canSave = source && canSaveCatalogSource(source)
+  const preview = source && (source.type === DEVELOPMENT_UPDATE.CARD
+    ? descriptionPreview(source.copy, source.definition, text, source.definition.id)
+    : descriptionPreview(source.copy.power, source.definition.power, text, source.definition.id))
+  const canSave = source && canSaveCatalogSource(source) && preview?.valid
   const entries: CatalogEntry[] = (cardEditor ? catalog?.cards : catalog?.heroes) ?? []
   const search = query.trim().toLocaleLowerCase()
   const rows = entries.filter(({ definition, copy }) => `${copy.name} ${definition.id}`.toLocaleLowerCase().includes(search))
@@ -143,13 +148,26 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
     setCreating(false)
   }
 
-  if (testing && source?.type === DEVELOPMENT_UPDATE.CARD) {
-    const { definition, copy } = reidentifyCatalogSource(source, 'test-' + source.definition.id) as typeof source
+  function startTest() {
+    if (!source || !canSave || !preview) return
+
+    if (source.type === DEVELOPMENT_UPDATE.HERO) {
+      testHero(source.definition, { ...source.copy, power: preview.copy }, source.copy.power)
+      return
+    }
+    const test = reidentifyCatalogSource(source, crypto.randomUUID())
+
+    if (test.type === DEVELOPMENT_UPDATE.CARD) setTestCard(test)
+  }
+
+  if (heroBattle) return heroBattle
+  if (testCard) {
+    const { definition, copy } = testCard
     const preview = descriptionPreview(copy, definition, text, definition.id)
     const library = { ...text, cards: { ...text.cards, [definition.id]: preview.copy },
       cardTemplates: { ...text.cardTemplates, [definition.id]: copy } }
 
-    return <WorkshopBattle card={definition} customCards={[definition]} text={library} onBack={() => setTesting(false)} />
+    return <WorkshopBattle card={definition} customCards={[definition]} text={library} onBack={() => setTestCard(undefined)} />
   }
 
   if (creating) {
@@ -185,17 +203,16 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
       </div>
       {draft ? <section className="card-workshop__editor" key={draft.entry.definition.id}>
         <small>{labels.officialId} <code>{draft.entry.definition.id}</code></small>
-        {source && <CatalogFields source={source} text={text} onChange={changed => edit({ definition: format(changed.definition), copy: format(changed.copy) })} />}
+        {source && preview && <CatalogEditor source={source} copy={preview.copy} text={text} onChange={changed => edit({ definition: format(changed.definition), copy: format(changed.copy) })} />}
         <details className="card-workshop__fields development-catalog__source" open={!source || undefined}>
           <summary>{labels.editSource}</summary>
           <label>{labels.definitionJson}<textarea rows={13} spellCheck={false} value={draft.definition} onChange={event => edit({ definition: event.currentTarget.value })} /></label>
           <label>{labels.translationJson}<textarea rows={7} spellCheck={false} value={draft.copy} onChange={event => edit({ copy: event.currentTarget.value })} /></label>
         </details>
-        {!canSave && <p role="alert">{source ? labels.missingCatalogNames : labels.invalidJson}</p>}
+        {preview && !preview.valid && <p role="alert">{text.workshopEffects.invalid} {preview.error}</p>}
+        {(!source || !canSaveCatalogSource(source)) && <p role="alert">{source ? labels.missingCatalogNames : labels.invalidJson}</p>}
         <div className="card-workshop__preview">
-          {source?.type === DEVELOPMENT_UPDATE.CARD && <button type="button" className="menu-button"
-            disabled={!canSave || !descriptionPreview(source.copy, source.definition, text, source.definition.id).valid}
-            onClick={() => setTesting(true)}>{text.workshopEffects.test}</button>}
+          <button type="button" className="menu-button" disabled={!canSave || saving} onClick={startTest}>{text.workshopEffects.test}</button>
           <button type="button" className="menu-button" disabled={!canSave || saving} onClick={save}>{labels.save}</button>
         </div>
       </section> : <p className="card-workshop__empty">{catalog ? labels.selectEntry : notice || labels.loading}</p>}

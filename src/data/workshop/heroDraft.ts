@@ -12,7 +12,7 @@ import type { GameText } from '../../locales/types.ts'
 import { officialHeroes, setWorkshopHeroes } from '../heroes/index.ts'
 import { validAbilities, hasEffectRule, type DraftAbility } from './effects/abilities.ts'
 import { battleConditions, battleEffect, draftCostModifiers, draftValueModifiers, type CardDraftArtwork } from './cardDraft.ts'
-import { abilityPreview } from './effects/effectCopy.ts'
+import { abilityPreview, descriptionPreview } from './effects/effectCopy.ts'
 import { HERO_EFFECT_SPECS } from './effects/effectSpecs.ts'
 import { validConditions } from './effects/effectValidation.ts'
 import type { DraftCondition } from './effects/effectDraft.ts'
@@ -109,6 +109,10 @@ export function setWorkshopHeroIncluded(heroId: string, includedInGame: boolean)
   })
 }
 
+export function hasActivePower(hero: Pick<HeroDraft, 'abilities'>) {
+  return hero.abilities.some(row => row.kind === ABILITY_KIND.TRIGGERED)
+}
+
 export function heroDefinition(draft: HeroDraft): HeroDefinition {
   const effects = draft.abilities.filter(hasEffectRule)
   const passive = effects.filter(row => row.kind === ABILITY_KIND.CONTINUOUS).map(row => battleEffect(row.rule))
@@ -143,7 +147,15 @@ export function heroEditorText(base: GameText): GameText {
 }
 
 export function heroPowerPreview(draft: HeroDraft, text: GameText) {
-  return abilityPreview({ ...draft, name: draft.powerName || text.workshop.powerName }, heroDefinition(draft).power, text)
+  const power = heroDefinition(draft).power
+  const preview = abilityPreview({ ...draft, name: draft.powerName || text.workshop.powerName }, power, text)
+
+  if (draft.description === undefined && draft.passiveDescription === undefined) return preview
+
+  const source = { ...preview.source, text: draft.description ?? preview.source.text,
+    passiveText: draft.passiveDescription ?? preview.source.passiveText }
+
+  return { ...preview, ...descriptionPreview(source, power, text, draft.id), source }
 }
 
 export function withWorkshopHeroes(base: GameText) {
