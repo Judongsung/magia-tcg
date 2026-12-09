@@ -75,11 +75,11 @@ test('AI는 한나의 첫 피해 방어를 소모한 뒤 영웅을 처치할 수
   assert.equal(applyBattleAction(afterBlock, 0, second).result.winner, 0)
 })
 
-test('만화경은 마나 5로 비용 6 이하의 유폐된 아군 하수인을 빈 칸에 배치한다', () => {
+test('만화경은 마나 4로 비용 4 이하의 유폐된 아군 하수인을 빈 칸에 배치한다', () => {
   const state = applyBattleAction(scenario('emp-recruit', pair), 0, { type: BATTLE_ACTION.END_TURN })
   const player = state.players[1]
-  const ally = { cardId: 'hanna-trickster', instanceId: state.nextInstanceId++ }
-  const expensive = { cardId: 'principia-missionary-joshua', instanceId: state.nextInstanceId++ }
+  const ally = { cardId: 'hanna-cell-magician', instanceId: state.nextInstanceId++ }
+  const expensive = { cardId: 'hanna-empty-cell-warden', instanceId: state.nextInstanceId++ }
   const spell = { cardId: 'hanna-stage-door', instanceId: state.nextInstanceId++ }
   const enemy = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
   const powers = () => legalBattleActions(state, 1).filter(action => action.type === BATTLE_ACTION.POWER)
@@ -87,14 +87,14 @@ test('만화경은 마나 5로 비용 6 이하의 유폐된 아군 하수인을 
   state.deferOpponentChoices = true
   state.players[0].exile.push(enemy)
   player.exile.push(expensive, spell)
-  player.mana = 5
-  assert.deepEqual(powers(), [])
-
-  player.exile.push(ally)
   player.mana = 4
   assert.deepEqual(powers(), [])
 
-  player.mana = 5
+  player.exile.push(ally)
+  player.mana = 3
+  assert.deepEqual(powers(), [])
+
+  player.mana = 4
   const [action, ...otherActions] = powers()
 
   assert.deepEqual(otherActions, [])

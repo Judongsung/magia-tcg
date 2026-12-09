@@ -98,12 +98,12 @@ test('마나 흡수기는 공격과 방어 모두에서 피해 처리 후 상대
   }
 })
 
-test('자동방호기관은 공격과 방어에서 생존하면 상대 하수인에게 추가 피해를 준다', () => {
+test('자동방호기관은 공격과 방어에서 생존하면 상대 하수인에게 추가 피해 3을 준다', () => {
   for (const damage of [5, 6]) {
     const { state, action } = defense('principia-building-fortress', damage)
     const next = applyBattleAction(state, 0, action)
 
-    assert.equal(next.players[0].board[0].health, damage === 5 ? 8 : 10)
+    assert.equal(next.players[0].board[0].health, damage === 5 ? 7 : 10)
   }
 
   const { state, attacker } = defense('principia-building-fortress', 5)
@@ -120,7 +120,7 @@ test('자동방호기관은 공격과 방어에서 생존하면 상대 하수인
 
   assert.equal(heroAttack.players[0].health, state.players[0].health - 2)
   assert.equal(heroAttack.players[0].board[0].health, attacker.health)
-  assert.equal(combat.players[0].board[0].health, attacker.health - 4)
+  assert.equal(combat.players[0].board[0].health, attacker.health - 5)
 })
 
 test('인형의 거리는 공격과 방어 모두에서 전투 상대를 원래 비용으로 소유자의 패에 돌려보낸다', () => {
