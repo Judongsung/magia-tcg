@@ -2,17 +2,16 @@ import { useEffect, useState } from 'react'
 import { DEVELOPMENT_HISTORY, DEVELOPMENT_UPDATE } from '../../../constants/development.ts'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../../constants/workshop.ts'
 import { canSaveCatalogSource, parseCatalogSource, reidentifyCatalogSource,
-  type CardSource, type CatalogEntry, type CatalogSource, type DevelopmentCatalog as Catalog } from '../../../data/developmentCatalog.ts'
+  type CatalogEntry, type CatalogSource, type DevelopmentCatalog as Catalog } from '../../../data/developmentCatalog.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { CardList } from '../../shared/cards/list/CardList.tsx'
 import { CardWorkshop } from '../../workshop/cards/CardWorkshop.tsx'
 import { CardWorkshopDialog } from '../../workshop/shared/CardWorkshopDialog.tsx'
 import { HeroWorkshop } from '../../workshop/heroes/HeroWorkshop.tsx'
 import { useWorkshopDraft } from '../../workshop/shared/useWorkshopDraft.ts'
-import { WorkshopBattle } from '../../workshop/battle/WorkshopBattle.tsx'
 import { descriptionPreview } from '../../../data/workshop/effects/effectCopy.ts'
 import { CatalogEditor } from './CatalogEditor.tsx'
-import { useHeroBattle } from '../../workshop/battle/useHeroBattle.tsx'
+import { useWorkshopBattle } from '../../workshop/battle/useWorkshopBattle.tsx'
 import { DevelopmentCardPicker } from './DevelopmentCardPicker.tsx'
 import { loadCatalog, saveCatalog } from './catalogRequests.ts'
 import '../../workshop/card-workshop.css'
@@ -47,8 +46,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
 }) {
   const labels = text.development
   const [catalog, setCatalog] = useState<Catalog>()
-  const { heroBattle, testHero } = useHeroBattle(text)
-  const [testCard, setTestCard] = useState<CardSource>()
+  const { battle, testCard, testHero } = useWorkshopBattle(text)
   const [creating, setCreating] = useState(false)
   const [pickingCard, setPickingCard] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -157,18 +155,17 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
     }
     const test = reidentifyCatalogSource(source, crypto.randomUUID())
 
-    if (test.type === DEVELOPMENT_UPDATE.CARD) setTestCard(test)
-  }
+    if (test.type !== DEVELOPMENT_UPDATE.CARD) return
 
-  if (heroBattle) return heroBattle
-  if (testCard) {
-    const { definition, copy } = testCard
-    const preview = descriptionPreview(copy, definition, text, definition.id)
-    const library = { ...text, cards: { ...text.cards, [definition.id]: preview.copy },
+    const { definition, copy } = test
+    const cardPreview = descriptionPreview(copy, definition, text, definition.id)
+    const library = { ...text, cards: { ...text.cards, [definition.id]: cardPreview.copy },
       cardTemplates: { ...text.cardTemplates, [definition.id]: copy } }
 
-    return <WorkshopBattle card={definition} customCards={[definition]} text={library} onBack={() => setTestCard(undefined)} />
+    testCard(definition, { customCards: [definition], text: library })
   }
+
+  if (battle) return battle
 
   if (creating) {
     const back = () => setCreating(false)

@@ -13,7 +13,7 @@ import { OfficialIdField } from '../shared/OfficialIdField.tsx'
 import { useWorkshopDraft } from '../shared/useWorkshopDraft.ts'
 import { useWorkshopSave, workshopSaveError, type WorkshopPublisher } from '../shared/useWorkshopSave.ts'
 import { HeroEditor } from './HeroEditor.tsx'
-import { useHeroBattle } from '../battle/useHeroBattle.tsx'
+import { useWorkshopBattle } from '../battle/useWorkshopBattle.tsx'
 import '../card-workshop.css'
 
 const NAME_PLACEHOLDER = '{name}'
@@ -42,7 +42,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const [transferringImage, setTransferringImage] = useState(false)
   const { persist, publishing } = useWorkshopSave(publish)
   const [officialSuffix, setOfficialSuffix] = useState('')
-  const { heroBattle, testHero } = useHeroBattle(text)
+  const { battle, testHero } = useWorkshopBattle(text)
   const heroPreview = useRef<HTMLDivElement>(null)
   const saved = library.heroes.find(hero => hero.id === draft?.id)
   const preview = useMemo(() => draft && heroPowerPreview(draft, text), [draft, text])
@@ -162,7 +162,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     testHero(heroDefinition(draft), { name: heading, power: preview.copy, dialogues: draft.dialogues }, preview.source)
   }
 
-  if (heroBattle) return heroBattle
+  if (battle) return battle
 
   return <main className="card-workshop">
     <header className="card-workshop__header"><h1>{labels.createHero}</h1>

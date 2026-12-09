@@ -1,28 +1,29 @@
+import { PLAYER_INDEX } from '../../../constants/battle/rules.ts'
+import { createTestBattle } from '../../../game/battle/setup/testBattle.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
-import { officialCardsById } from '../../../data/cards/index.ts'
+import type { BattleDecks } from '../../../game/decks/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
-import { createTestBattle, TEST_BATTLE_DECKS } from '../../../game/battle/setup/testBattle.ts'
 import { BattleScreen } from '../../battle/BattleScreen.tsx'
 
-const TEST_SPELL_ID = 'tower-research-note'
+export interface WorkshopBattleSetup {
+  decks: BattleDecks
+  text: GameText
+  minimumMana: number
+  extraHand: readonly string[]
+  customCards?: readonly CardDefinition[]
+}
 
-export function WorkshopBattle({ card, customCards, text, onBack }: {
-  card: CardDefinition; customCards: readonly CardDefinition[]; text: GameText; onBack: () => void
-}) {
+export function WorkshopBattle({ setup, onBack }: { setup: WorkshopBattleSetup; onBack: () => void }) {
   function createInitial() {
-    const state = createTestBattle(TEST_BATTLE_DECKS, customCards)
-    const player = state.players[0]
-    const spell = officialCardsById.get(TEST_SPELL_ID)!
+    const state = createTestBattle(setup.decks, setup.customCards)
+    const player = state.players[PLAYER_INDEX.PLAYER]
 
-    player.hand.unshift(
-      { instanceId: state.nextInstanceId++, cardId: card.id },
-      { instanceId: state.nextInstanceId++, cardId: spell.id },
-    )
-    player.mana = player.maxMana = Math.max(player.mana, card.cost + spell.cost)
+    player.hand.unshift(...setup.extraHand.map(cardId => ({ instanceId: state.nextInstanceId++, cardId })))
+    player.mana = player.maxMana = Math.max(player.mana, setup.minimumMana)
 
     return state
   }
 
-  return <BattleScreen decks={TEST_BATTLE_DECKS} createInitial={createInitial} text={text}
-    subtitle={text.workshopEffects.test} onBack={onBack} />
+  return <BattleScreen decks={setup.decks} text={setup.text} subtitle={setup.text.workshopEffects.test}
+    createInitial={createInitial} onBack={onBack} />
 }

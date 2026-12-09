@@ -8,7 +8,7 @@ import type { CardDefinition } from '../../../game/cards/definition.ts'
 import { officialCatalogId, type CardSource } from '../../../data/developmentCatalog.ts'
 import { DEVELOPMENT_UPDATE, OFFICIAL_CARD_ID_PREFIX } from '../../../constants/development.ts'
 import { draftPreview } from '../../../data/workshop/effects/effectCopy.ts'
-import { WorkshopBattle } from '../battle/WorkshopBattle.tsx'
+import { useWorkshopBattle } from '../battle/useWorkshopBattle.tsx'
 import { workshopCardReferences, createCardDraft, draftCardDefinition, DRAFT_CARD_FACTIONS, type CardDraft } from '../../../data/workshop/cardDraft.ts'
 import { readWorkshopCardImage, writeWorkshopCardImage } from '../../../data/workshop/images/cardImage.ts'
 import { addWorkshopCard, deleteWorkshopCard, loadWorkshopCards, saveWorkshopCard, setWorkshopCardIncluded } from '../../../data/workshop/savedCards.ts'
@@ -57,7 +57,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const [hovered, setHovered] = useState<(CardHoverTarget & { text: GameText }) | null>(null)
   const dismissCardPreview = useCallback(() => setHovered(null), [])
   const cardPreview = useRef<HTMLDivElement>(null)
-  const [battleTest, setBattleTest] = useState<ReturnType<typeof workshopBattleLibrary> & { card: CardDefinition }>()
+  const { battle, testCard } = useWorkshopBattle(baseText)
   const referenceDrafts = useMemo(() => selected ? [...storage.cards.filter(card => card.id !== selected.id), selected] : storage.cards, [selected, storage.cards])
   const text = useMemo(() => workshopReferenceText(baseText, referenceDrafts), [baseText, referenceDrafts])
   const catalog = useMemo(() => [...officialCards, ...referenceDrafts.map(draftCardDefinition)], [referenceDrafts])
@@ -211,10 +211,10 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
       return
     }
 
-    setBattleTest({ ...library, card })
+    testCard(card, library)
   }
 
-  if (battleTest) return <WorkshopBattle {...battleTest} onBack={() => setBattleTest(undefined)} />
+  if (battle) return battle
 
   const cancelDelete = () => setDeleting(false)
 
