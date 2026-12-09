@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
+import { cardsById } from '../../src/data/cards/index.ts'
+import { randomIndex } from '../../src/game/battle/random.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { plays, place } from '../helpers/actions.mjs'
 
@@ -45,11 +47,12 @@ test('모신의 대직조는 최대 생명력과 현재 생명력을 함께 강�
 
   assert.deepEqual([done.board[0].health, done.board[0].maxHealth], [5, 6])
   assert.deepEqual([done.board[1].health, done.board[1].maxHealth], [4, 4])
+  for (const slot of [4, 2]) assert.deepEqual([done.board[slot].attack, done.board[slot].health], [2, 3])
   assert.equal(done.repairsPerformed, 3)
   assert.equal(done.hand.length, 1)
 })
 
-test('공성 절차 개시 도중 황제의 등장 피해를 받아도 봉합 대상은 주문 사용 시점에 고정된다', () => {
+test('공성 절차 개시는 황제의 등장 피해로 새로 다친 아군도 봉합한다', () => {
   const state = scenario('principia-siege-protocol')
   const healthy = addUnit(state, 0, 'emp-guard')
   const injured = addUnit(state, 0, 'emp-guard')
@@ -63,9 +66,9 @@ test('공성 절차 개시 도중 황제의 등장 피해를 받아도 봉합 �
 
   assert.equal(result.pendingSummon, null)
 
-  assert.equal(done.board[0].health, healthy.maxHealth - 1)
+  assert.equal(done.board[0].health, healthy.maxHealth)
   assert.equal(done.board[1].health, injured.maxHealth)
-  assert.equal(done.repairsPerformed, 2)
+  assert.equal(done.repairsPerformed, 3)
 })
 
 test('아군이 다치지 않아도 모신의 봉합은 카드를 뽑고 전술 전환의 수습 선택지는 닫힌다', () => {
@@ -89,7 +92,7 @@ test('아군이 다치지 않아도 모신의 봉합은 카드를 뽑고 전술 
   assert.equal(result.repairsPerformed, 3)
 })
 
-test('야간 양산은 비용을 한 번 내고 각 자리를 선택한 뒤 기존 자동인형만 강화한다', () => {
+test('야간 양산은 비용을 한 번 내고 각 자리를 선택한 뒤 새 자동인형과 기존 자동인형을 함께 강화한다', () => {
   const state = scenario('principia-mass-automata')
   const doll = addUnit(state, 0, 'principia-clockwork-doll', ['automaton'])
   const recruit = addUnit(state, 0, 'emp-recruit')
@@ -119,12 +122,62 @@ test('야간 양산은 비용을 한 번 내고 각 자리를 선택한 뒤 기�
   assert.equal(done.players[0].mana, 5)
   assert.deepEqual([board[0].attack, board[0].health], [doll.attack + 1, doll.health + 1])
   assert.deepEqual(board[1], recruit)
+  assert.equal(second.history.find(entry => entry.kind === 'play').targets, undefined)
+  const log = done.history.find(entry => entry.kind === 'play')
+  assert.deepEqual(log.targetIds, [0, 2, 3, 5].map(slot => board[slot].instanceId))
+  assert.deepEqual(log.targets.map(target => target.id), Array(4).fill(doll.cardId))
   assert.deepEqual([5, 2, 3].map(slot => board[slot].instanceId), [0, 1, 2].map(i => state.nextInstanceId + i))
 
   for (const slot of [5, 2, 3]) {
-    assert.deepEqual([board[slot].cardId, board[slot].attack, board[slot].health], ['principia-clockwork-doll', 2, 2])
+    assert.deepEqual([board[slot].cardId, board[slot].attack, board[slot].health], ['principia-clockwork-doll', 3, 3])
     assert.equal(board[slot].summonedTurn, state.turn)
   }
+})
+
+test('황제 친정과 천하 무인대회는 빈 전장에 소환한 하수인도 강화한다', () => {
+  for (const [id, attack, health, draws] of [['emp-imperial-campaign', 3, 5, 1], ['emp-grand-tournament', 2, 3, 0]]) {
+    const state = scenario(id)
+    const pending = applyBattleAction(state, 0, plays(state)[0])
+    const player = place(place(pending, 3), 1).players[0]
+
+    for (const slot of [3, 1]) assert.deepEqual([player.board[slot].attack, player.board[slot].health], [attack, health])
+    assert.equal(player.hand.length, draws)
+  }
+})
+
+test('무작위 강화는 마지막 소환이 끝난 뒤 한 번만 추첨하고 실제 대상만 기록한다', () => {
+  const card = { ...cardsById.get('principia-mass-automata'), id: 'test-random-after-summon' }
+  card.effects = [card.effects[0], { ...card.effects[1], target: 'randomFriendlyUnit' }]
+  const state = scenario(card.id, undefined, [card])
+  const pending = place(place(applyBattleAction(state, 0, plays(state)[0]), 0), 1)
+  const expected = { randomState: state.randomState }
+  const slot = randomIndex(expected, 3)
+
+  assert.equal(pending.randomState, state.randomState)
+  const done = place(pending, 2)
+  const board = done.players[0].board
+
+  assert.equal(done.randomState, expected.randomState)
+  assert.deepEqual(board.slice(0, 3).map(unit => unit.attack), [0, 1, 2].map(i => i === slot ? 3 : 2))
+  assert.deepEqual(done.history.find(entry => entry.kind === 'play').targetIds, [board[slot].instanceId])
+})
+
+test('손패 무작위 비용 감소는 공용 대상 추첨 결과를 그대로 사용한다', () => {
+  const card = { ...cardsById.get('principia-mass-automata'), id: 'test-random-hand-cost' }
+  card.effects = [{ trigger: 'onPlay', type: 'reduceRandomHandCost', target: 'randomFriendlyHandCard', amount: 1 }]
+  const state = scenario(card.id, undefined, [card])
+  const expected = { randomState: state.randomState }
+  const index = randomIndex(expected, 2)
+
+  for (const cardId of ['emp-guard', 'emp-recruit']) state.players[0].hand.push({ cardId, instanceId: state.nextInstanceId++ })
+
+  const done = applyBattleAction(state, 0, plays(state)[0])
+  const hand = done.players[0].hand
+
+  assert.equal(done.randomState, expected.randomState)
+  assert.equal(hand[index].costAdjustment, -1)
+  assert.equal(hand[1 - index].costAdjustment, undefined)
+  assert.deepEqual(done.history.find(entry => entry.kind === 'play').targetIds, [hand[index].instanceId])
 })
 
 test('소환할 칸이 부족하면 가능한 만큼 배치하고 후속 효과를 한 번 실행한다', () => {

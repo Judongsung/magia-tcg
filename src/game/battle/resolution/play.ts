@@ -15,7 +15,7 @@ import { addStat } from './conditions.ts'
 import { queueTrigger } from './events.ts'
 import { boardUnit } from '../effects/targets.ts'
 import { refreshProjects, startProject } from '../projects/projects.ts'
-import { plannedTargets, recordBattleEvent } from '../history.ts'
+import { recordEffectTargets, recordBattleEvent } from '../history.ts'
 import type { BattleCard, BattleState, EffectSelections, PlayerIndex } from '../types.ts'
 import { detach } from '../board/zones.ts'
 import { planSteps } from './planSteps.ts'
@@ -47,17 +47,16 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
   const card = battleCards(state).get(source.cardId)!
   const handIndex = player.hand.findIndex(entry => entry.instanceId === source.instanceId)
   const awaitingCard = options !== null && nextChoices(options).options.length > 0
-  const effects = card.type === CARD_TYPES.UNIT ? prepareUnitPlay(state, owner, source, card.effects, awaitingCard) : undefined
+  const effects = card.type === CARD_TYPES.UNIT ? prepareUnitPlay(state, owner, card.effects) : undefined
   const trigger = { kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger: TRIGGER.PLAY, effects } as const
-  const steps = awaitingCard ? [] : planSteps(state, trigger, choices)
-  const cost = effectiveCardCost(source, card, state, owner)
-
-  const hostId = card.type === CARD_TYPES.EQUIPMENT ? choices[card.equip?.targetKey ?? EQUIPMENT_HOST_KEY] : undefined
   const historyIndex = state.history.length
+  const steps = awaitingCard ? [] : planSteps(state, trigger, choices, historyIndex)
+  const cost = effectiveCardCost(source, card, state, owner)
+  const hostId = card.type === CARD_TYPES.EQUIPMENT ? choices[card.equip?.targetKey ?? EQUIPMENT_HOST_KEY] : undefined
 
-  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.PLAY, cardId: card.id }, {
-    ...plannedTargets(state, owner, steps, hostId), ...initialConcealment(card),
-  })
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.PLAY, cardId: card.id }, initialConcealment(card))
+  if (hostId !== undefined) recordEffectTargets(state, historyIndex, [hostId])
+
   player.mana -= cost
   player.hand.splice(handIndex, 1)
   delete source.nextUseCostReduction
@@ -115,9 +114,9 @@ export function activateHeroPower(state: BattleState, owner: PlayerIndex, choice
   const player = state.players[owner]
   const hero = findHero(player.heroId)!
   const source = { instanceId: heroPowerInstanceId(owner), cardId: hero.id }
-  const steps = planSteps(state, { kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger: TRIGGER.PLAY, effects: hero.power.effects }, choices)
+  const steps = planSteps(state, { kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger: TRIGGER.PLAY, effects: hero.power.effects }, choices, state.history.length)
 
-  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.POWER, heroId: hero.id }, plannedTargets(state, owner, steps))
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.POWER, heroId: hero.id })
   player.mana -= hero.power.cost
   player.powerUsed = true
   addStat(player, STAT.HERO_POWERS)

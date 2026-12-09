@@ -1,3 +1,4 @@
+import { randomIndex } from '../random.ts'
 import { opponent } from '../players.ts'
 import { calculateBoardAuras } from '../board/calculateBoardAuras.ts'
 import { canReceiveEffect, unitAtSlot } from '../board/board.ts'
@@ -5,7 +6,7 @@ import { adjacentAllies, inFormation } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
-import { DEFAULT_UNIT_STAT_COMPARISON, EFFECT_TARGET, isChosenTarget, CHOICE_SUFFIX, UNIT_STAT, type UnitStat } from '../../../constants/cards/effects.ts'
+import { DEFAULT_UNIT_STAT_COMPARISON, EFFECT_TARGET, isChosenTarget, TARGET_PREFIX, CHOICE_SUFFIX, UNIT_STAT, type UnitStat } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { matchesCard, matchesUnit } from '../resolution/conditions.ts'
@@ -209,7 +210,15 @@ function selectedIds(context: EffectContext, secondary: boolean) {
     return choices[key] === undefined ? [] : [choices[key]]
   }
 
-  return targetCandidates(state, owner, source.instanceId, selector, effect, context.context)
+  const candidates = targetCandidates(state, owner, source.instanceId, selector, effect, context.context)
+
+  if (selector?.startsWith(TARGET_PREFIX.RANDOM) && candidates.length) return [candidates[randomIndex(state, candidates.length)]]
+
+  return candidates
+}
+
+export function resolveEffectTargets(context: EffectContext) {
+  return { ...context, targetIds: selectedIds(context, false), secondaryIds: selectedIds(context, true) }
 }
 
 export function resolvedIds(context: EffectContext, secondary = false) {

@@ -77,6 +77,7 @@ export type ResolutionStep =
   | {
     kind: typeof RESOLUTION_STEP.EFFECT
     context?: TriggerContext
+    historyIndex?: number
     targetIds?: (number | string)[]
     secondaryIds?: (number | string)[]
     owner: PlayerIndex
@@ -223,6 +224,7 @@ export interface BattleLogDetails {
   concealedCost?: number
   source?: BattleLogSubject
   targets?: BattleLogSubject[]
+  targetIds?: (number | string)[]
 }
 
 export type BattleLogEntry = BattleLogEvent & BattleLogDetails & { turn: number; owner: PlayerIndex }

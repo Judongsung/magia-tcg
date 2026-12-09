@@ -111,12 +111,15 @@ test('사도의 독계는 덱 또는 무덤에서 두 후보 중 한 장을 찾�
 test('폭독은 하수인이 죽을 때 남아 있는 중독 중첩만큼 조종자에게 피해를 준다', () => {
   const state = scenario('suwume-burst')
   const victim = addUnit(state, 1, 'emp-recruit')
+  const other = addUnit(state, 1, 'emp-recruit')
 
   victim.statuses = { poison: { applier: 0, sourceId: 1, stacks: 3, duration: null } }
 
   const done = play(state)
 
   assert.equal(done.players[1].health, state.players[1].health - 3)
+  assert.deepEqual(done.history.find(entry => entry.kind === 'play').targetIds, [victim.instanceId])
+  assert.deepEqual(done.players[1].board[1], other)
   assert.equal(done.players[1].board[0], null)
   assert.equal(done.players[1].graveyard.at(-1).instanceId, victim.instanceId)
 })

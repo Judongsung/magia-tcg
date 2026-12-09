@@ -1,5 +1,4 @@
 import { battleCards } from '../../cards/cardCatalog.ts'
-import { EFFECT_TARGET } from '../../../../constants/cards/effects.ts'
 import { resolvedIds } from '../targets.ts'
 import { effectiveCardCost } from '../../cards/cardCost.ts'
 import { randomIndex } from '../../random.ts'
@@ -12,9 +11,8 @@ export const reduceRandomHandCost: EffectHandler = {
 
     if (!hand.length) return
 
-    const entry = effect.target === EFFECT_TARGET.CHOSEN_HAND_CARD
-      ? hand.find(card => card.instanceId === resolvedIds(context)[0])
-      : hand[randomIndex(state, hand.length)]
+    const target = effect.target ? resolvedIds(context)[0] : hand[randomIndex(state, hand.length)].instanceId
+    const entry = hand.find(card => card.instanceId === target)
 
     if (!entry) return
     const minimum = effect.minimumCost ?? 0

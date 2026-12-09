@@ -1,8 +1,8 @@
 import { heroPowerInstanceId, opponent } from './players.ts'
-import { RESOLUTION_STEP, LOG_SUBJECT } from '../../constants/battle/events.ts'
+import { BATTLE_EVENT, LOG_SUBJECT } from '../../constants/battle/events.ts'
 import { HERO_TARGET, PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import { EFFECT_TARGET } from '../../constants/cards/effects.ts'
-import type { BattleCard, BattleLogDetails, BattleLogEvent, BattleLogSubject, BattleState, PlayerIndex, ResolutionStep } from './types.ts'
+import type { BattleCard, BattleLogDetails, BattleLogEvent, BattleLogSubject, BattleState, PlayerIndex } from './types.ts'
 
 export function cardSubject(owner: PlayerIndex, card: BattleCard): BattleLogSubject {
   return { type: card.instanceId < 0 ? LOG_SUBJECT.POWER : LOG_SUBJECT.CARD, id: card.cardId, owner,
@@ -38,14 +38,23 @@ export function historySubject(state: BattleState, owner: PlayerIndex, id: strin
   }
 }
 
-export function plannedTargets(state: BattleState, owner: PlayerIndex, steps: ResolutionStep[], extra?: number | string): BattleLogDetails {
-  const ids = steps.flatMap(step => step.kind === RESOLUTION_STEP.EFFECT ? [...step.targetIds ?? [], ...step.secondaryIds ?? []] : [])
+export function recordEffectTargets(state: BattleState, historyIndex: number, ids: (number | string)[]) {
+  const entry = state.history[historyIndex]
 
-  if (extra !== undefined) ids.push(extra)
+  // AI previews omit the history preceding a pending choice or placement.
+  if (!entry || (entry.kind !== BATTLE_EVENT.PLAY && entry.kind !== BATTLE_EVENT.POWER)) return
 
-  const targets = [...new Set(ids)].map(id => historySubject(state, owner, id)).filter(subject => subject !== undefined)
+  for (const id of ids) {
+    if (entry.targetIds?.includes(id)) continue
 
-  return targets.length ? { targets } : {}
+    const subject = historySubject(state, entry.owner, id)
+    if (!subject) continue
+
+    entry.targetIds ??= []
+    entry.targets ??= []
+    entry.targetIds.push(id)
+    entry.targets.push(subject)
+  }
 }
 
 export function recordBattleEvent(state: BattleState, owner: PlayerIndex, event: BattleLogEvent, details: BattleLogDetails = {}) {

@@ -25,7 +25,8 @@ import type { BattleState, CaptureBattleCheckpoint, EffectSelections, Resolution
 import { planSteps } from './planSteps.ts'
 import { playAutomaticSpell } from './play.ts'
 import { turnStep } from '../turn/turnEffects.ts'
-import { cardSubject, plannedTargets } from '../history.ts'
+import { resolveEffectTargets } from '../effects/targets.ts'
+import { cardSubject, recordEffectTargets } from '../history.ts'
 
 function finishPlacement(state: BattleState, slot: number) {
   const pending = state.pendingSummon!
@@ -61,18 +62,10 @@ export function resumeChoice(state: BattleState, choices: EffectSelections, capt
   state.pendingChoice = null
   if (pending.step.kind === RESOLUTION_STEP.TRIGGER) {
     const play = pending.committedPlay
-    const steps = planSteps(state, pending.step, { ...play?.choices, ...choices })
+    const steps = planSteps(state, pending.step, { ...play?.choices, ...choices }, play?.historyIndex)
+    const queue = play ? state.actionSteps : state.events
 
-    if (play) {
-      const entry = state.history[play.historyIndex]
-      const { targets } = plannedTargets(state, pending.owner, steps)
-
-      // AI previews omit earlier history entries.
-      if (entry && targets) entry.targets = [...entry.targets ?? [], ...targets]
-      state.actionSteps.unshift(...steps)
-    } else {
-      state.events.unshift(...steps)
-    }
+    queue.unshift(...steps)
   }
   if (pending.step.kind === RESOLUTION_STEP.EFFECT) state.events.unshift({ ...pending.step, choices: { ...pending.step.choices, ...choices } })
   runEffects(state, capture)
@@ -160,7 +153,11 @@ const STEP_HANDLERS: StepHandlers = {
     const historyStart = state.history.length
     const unit = state.players[step.owner].board.find(unit => unit?.instanceId === step.source.instanceId)
     const source = cardSubject(step.context?.sourceOwner ?? step.owner, unit ?? step.source)
-    const branch = handler.apply({ state, ...step }, playAutomaticSpell)
+    const context = resolveEffectTargets({ state, ...step })
+
+    if (step.historyIndex !== undefined) recordEffectTargets(state, step.historyIndex, [...context.targetIds, ...context.secondaryIds])
+
+    const branch = handler.apply(context, playAutomaticSpell)
 
     for (const entry of state.history.slice(historyStart)) entry.source ??= source
     const pending = state.pendingSummon

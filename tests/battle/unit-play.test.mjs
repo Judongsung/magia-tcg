@@ -73,7 +73,7 @@ test('협회 2급 해결사는 출전 전의 사용 횟수로 회복과 보호�
   }
 })
 
-test('카드 선택을 기다리는 출전도 손패 조건과 출전 전의 광역 강화 대상을 보존한다', t => {
+test('카드 선택을 기다리는 출전은 배치 전 손패 조건을 보존하고 강화 시점의 아군에 자신을 포함한다', t => {
   const card = { ...cardsById.get('neutral-kaladin'), id: 'test-committed-unit-buff' }
   const buff = { type: 'buff', target: 'allFriendlyUnits', attack: 1, health: 1,
     conditions: [{ type: 'handCard', filter: { cardId: card.id } }] }
@@ -87,5 +87,5 @@ test('카드 선택을 기다리는 출전도 손패 조건과 출전 전의 광
   const choice = legalBattleActions(pending, 0).find(action => action.type === 'select-effect')
   const player = applyBattleAction(pending, 0, choice).players[0]
   assert.equal(player.board[0].attack, recruit.attack + 1)
-  assert.equal(player.board[1].attack, card.attack)
+  assert.equal(player.board[1].attack, card.attack + 1)
 })
