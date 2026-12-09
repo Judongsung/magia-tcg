@@ -274,6 +274,7 @@
     "damageFromStatus": "{trigger}: {condition}{target}에게 {status} 중첩당 {multiplier} 피해를 준다.",
     "moveCard": "{trigger}: {condition}{target} 카드를 {to} 영역으로 옮긴다.",
     "exile": "{trigger}: {condition}{target} 대상을 {exile}한다.",
+    "exilePair": "{trigger}: {condition}{target} 대상과 {secondaryTarget} 대상을 {exile}한다.",
     "destroyEquipment": "{trigger}: {condition}{target}를 파괴한다.",
     "sacrificeUnit": "{trigger}: {condition}{target}을 {sacrificeUnit}한다.",
     "destroyWeakerEnemy": "{trigger}: {condition}자신의 {sourceStat}보다 {targetStat}이 낮은 {target}을 파괴한다.",
@@ -352,7 +353,9 @@
     "gainSacrificedStats": "희생한 하수인의 현재 공격력과 생명력 획득",
     "cardIds": "사용할 패 카드 종류",
     "toCardId": "변신할 카드",
-    "secondaryTarget": "연결할 두 번째 대상",
+    "secondaryTarget": "두 번째 대상",
+    "optionalSecondaryTarget": "두 번째 대상이 없어도 사용",
+    "distinctSecondaryTarget": "첫 번째 대상과 다른 대상만 선택",
     "tag": "부여할 키워드"
   },
   "projectGoal": "프로젝트 목표",

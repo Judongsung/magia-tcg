@@ -242,14 +242,10 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
         onChange={value => changeRule({ trigger: TRIGGER.FRIENDLY_CARD_PLAYED, playedCardType: DRAFT_CARD_TYPES.find(type => type === value) })} />}
       <SelectField label={labels.effect} value={rule.type} options={Object.keys(specs)} names={labels.names}
         onChange={type => onChange({ ...newRule(type, rule.trigger), activeZone: rule.activeZone, playedCardType: rule.playedCardType, conditions: rule.conditions })} />
-      {!!spec?.targets.length && <SelectField label={labels.target} value={rule.target} options={availableTargets(spec.targets, rule.trigger, cardType, rule)} names={labels.targets}
-        onChange={target => changeRule({ target, optionalTarget: undefined, ...(rule.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }),
+      {!!spec?.targets.length && <SelectField label={labels.target} value={rule.target ?? spec.defaultTarget} options={availableTargets(spec.targets, rule.trigger, cardType, rule)} names={labels.targets}
+        onChange={target => changeRule({ target, optionalTarget: undefined, distinctSecondaryTarget: undefined, ...(rule.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }),
           targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
-      {rule.targetKey && <label className="workshop-effects__optional">
-        <input type="checkbox" checked={rule.optionalTarget ?? false} onChange={event => changeRule({ optionalTarget: event.currentTarget.checked })} />
-        {labels.optionalTarget}
-      </label>}
-      {rule.targetKey && previous.length > 0 && <label>{labels.reference}
+      {rule.target?.startsWith(TARGET_PREFIX.CHOSEN) && previous.length > 0 && <label>{labels.reference}
         <select value={shared?.id ?? ''} onChange={event => {
           const source = previous.find(other => other.id === event.currentTarget.value)
           changeRule({ targetKey: source?.rule.targetKey ?? crypto.randomUUID() })

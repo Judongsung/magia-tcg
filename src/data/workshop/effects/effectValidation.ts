@@ -1,27 +1,24 @@
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { CARD_ZONE, CONDITION, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, CONDITION, CREATED_CARD_SOURCE, EFFECT, EFFECT_TARGET, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
-import { validEffectTree } from '../../../game/cards/validateEffect.ts'
+import { validConditionRows, validEffectTree } from '../../../game/cards/validateEffect.ts'
 import { officialCardsById } from '../../cards/index.ts'
 import { EFFECT_MODIFIERS } from './modifiers.ts'
 import {
-  EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_CONDITIONS, WORKSHOP_STATS,
+  EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATS,
   WORKSHOP_STATUSES, availableTargets, availableTriggers, numericMinimum,
 } from './effectSpecs.ts'
 
 export function validConditions(value: unknown, references: CardReferences = officialCardsById): boolean {
-  return value === undefined || (Array.isArray(value) && value.every(c => c && WORKSHOP_CONDITIONS.some(type => type === c.type)
-    && Object.values(EFFECT_SIDE).includes(c.side) && Number.isSafeInteger(c.min) && c.min >= 0
-    && (c.max === undefined || (Number.isSafeInteger(c.max) && c.max >= c.min))
-    && (c.template === undefined || typeof c.template === 'string')
-    && (c.not === undefined || typeof c.not === 'boolean')
-    && (c.filter === undefined || (c.filter && typeof c.filter === 'object' && (c.filter.tag === undefined || typeof c.filter.tag === 'string')))
-    && (c.type !== CONDITION.HERO_STATUS || WORKSHOP_STATUSES.includes(c.status))
-    && (c.type !== CONDITION.PLAYER_FACTION || FACTION_ORDER.includes(c.faction))
+  return validConditionRows(value) && (value ?? []).every(c =>
+    (!('template' in c) || c.template === undefined || typeof c.template === 'string')
+    && (c.filter?.tag === undefined || typeof c.filter.tag === 'string')
+    && (c.type !== CONDITION.HERO_STATUS || WORKSHOP_STATUSES.some(id => id === c.status))
+    && (c.type !== CONDITION.PLAYER_FACTION || FACTION_ORDER.some(id => id === c.faction))
     && (c.type !== CONDITION.PROJECT_STARTED || typeof c.cardId === 'string' && Boolean(c.cardId) && (!references || references.get(c.cardId)?.type === CARD_TYPES.PROJECT))
-    && (c.type !== CONDITION.GAME_STAT || WORKSHOP_STATS.includes(c.stat))))
+    && (c.type !== CONDITION.GAME_STAT || WORKSHOP_STATS.some(id => id === c.stat)))
 }
 
 export type CardReferences = ReadonlyMap<string, Pick<CardDefinition, 'type'>> | null
@@ -49,17 +46,12 @@ export function validDraftEffects(value: unknown, cardType: CardDefinition['type
 }
 
 function validTargets(rule: CardEffect, cardType: CardDefinition['type'], trigger: string | undefined, branchTarget: boolean) {
-  const { targets, params = [] } = EFFECT_SPECS[rule.type]
+  const { targets, defaultTarget } = EFFECT_SPECS[rule.type]
   const usesBranchTarget = branchTarget && rule.target === EFFECT_TARGET.BRANCH_TARGET
 
-  if (targets.length) {
-    if (!usesBranchTarget && !availableTargets(targets, trigger, cardType, rule).includes(rule.target ?? '')) return false
-  } else if (rule.target !== undefined) return false
+  if (targets.length && !usesBranchTarget && !availableTargets(targets, trigger, cardType, rule).includes(rule.target ?? defaultTarget ?? '')) return false
 
-  if (rule.target?.startsWith(TARGET_PREFIX.CHOSEN) && typeof rule.targetKey !== 'string') return false
-  if (!params.includes(RULE_PARAM.SECONDARY)) return rule.secondaryTarget === undefined
-
-  return availableTargets(SECONDARY_TARGETS, trigger, cardType).includes(rule.secondaryTarget ?? '')
+  return rule.secondaryTarget === undefined || availableTargets(SECONDARY_TARGETS, trigger, cardType).includes(rule.secondaryTarget)
 }
 
 function validDraftFields(rule: CardEffect, references: CardReferences, cardType: CardDefinition['type'], branchTarget: boolean, trigger?: string): boolean {
@@ -76,9 +68,12 @@ function validDraftFields(rule: CardEffect, references: CardReferences, cardType
     && (modifiers?.flags ?? []).every(key => rule[key] === undefined || typeof rule[key] === 'boolean')
     && (modifiers?.numbers ?? []).every(key => rule[key] === undefined || Number.isSafeInteger(rule[key]) && rule[key]! >= 0 && rule[key]! <= MAX_EFFECT_CARD_COUNT)
     && validTargets(rule, cardType, trigger, branchTarget)
-    && (rule.amountPerFriendlyUnit === undefined || (rule.type === EFFECT.DAMAGE && typeof rule.amountPerFriendlyUnit?.tag === 'string'))
-    && spec.numbers.every(field => Number.isSafeInteger(rule[field]) && rule[field]! >= (numericMinimum(field, rule) ?? Number.MIN_SAFE_INTEGER)
-      && rule[field]! <= (spec.maxCount ?? Number.MAX_SAFE_INTEGER))
+    && spec.numbers.every(field => {
+      const amount = rule[field]
+
+      return amount === undefined || (typeof amount === 'number' && amount >= (numericMinimum(field, rule) ?? Number.MIN_SAFE_INTEGER)
+        && amount <= (spec.maxCount ?? Number.MAX_SAFE_INTEGER))
+    })
     && (rule.type !== EFFECT.SEARCH_CARD || rule.amount === undefined
       || (Number.isSafeInteger(rule.amount) && rule.amount >= 1 && rule.amount <= MAX_EFFECT_CARD_COUNT))
     && (!spec.referencesCard || known(rule.cardId) || rule.cardSource === CREATED_CARD_SOURCE.SELF

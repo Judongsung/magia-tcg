@@ -45,10 +45,10 @@ function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType,
           {!specs[effect.type] && <option value={effect.type}>{labels.names[effect.type] ?? effect.type}</option>}
           {Object.keys(specs).map(id => <option key={id} value={id}>{labels.names[id]}</option>)}
         </select></label>
-        {!!targets.length && <label>{labels.target}<select value={effect.target} onChange={event => {
+        {!!targets.length && <label>{labels.target}<select value={effect.target ?? spec?.defaultTarget} onChange={event => {
           const target = event.currentTarget.value
 
-          patch({ target, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined,
+          patch({ target, optionalTarget: undefined, distinctSecondaryTarget: undefined, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined,
             ...(effect.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }) })
         }}>
           {effect.target && !targets.includes(effect.target) && <option value={effect.target}>{labels.targets[effect.target] ?? effect.target}</option>}
@@ -69,12 +69,16 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
   const params = spec?.params ?? []
   const cards = useContext(WorkshopCardReferences)
   const search = rule.type === EFFECT.SEARCH_CARD
+  const canSkipTarget = rule.target?.startsWith(TARGET_PREFIX.CHOSEN) || rule.type === EFFECT.SUMMON || search
+    || Boolean(rule.target && (rule.turnLimit || rule.optionalTarget !== undefined))
   const cardSource = params.includes(RULE_PARAM.CARD_SOURCE)
   const copiesSource = cardSource && rule.cardSource === CREATED_CARD_SOURCE.SELF
   const cardName = (id: string) => text.cards[id]?.name ?? id
   const zoneName = (id: string) => labels.zones[id]
   const keywordName = (id: string) => text.keywords[id]?.name ?? text.cardFrame.tags[id] ?? id
 
+  const secondaryTargets = params.includes(RULE_PARAM.SECONDARY)
+    ? availableTargets(SECONDARY_TARGETS, trigger, cardType).filter(id => specs[EFFECT.BUFF].targets.includes(id)) : []
   const comparison = rule.comparison ?? DEFAULT_UNIT_STAT_COMPARISON
 
   function select<T extends string>(label: string, value: string | undefined, ids: readonly T[], name: (id: T) => string, update: (id: T) => void) {
@@ -86,6 +90,10 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
   if (!spec) return null
 
   return <>
+    {canSkipTarget && <label className="workshop-effects__optional">
+      <input type="checkbox" checked={rule.optionalTarget ?? false} onChange={event => onChange({ optionalTarget: event.currentTarget.checked })} />
+      {labels.optionalTarget}
+    </label>}
     {params.includes(RULE_PARAM.COMPARISON) && <>
       {select(labels.params.sourceStat, comparison.source, Object.values(UNIT_STAT), id => text.cardFrame[id],
         source => onChange({ comparison: { ...comparison, source } }))}
@@ -121,12 +129,29 @@ export function RuleParameters({ rule, text, cardType, trigger = rule.trigger, s
     {params.includes(RULE_PARAM.TAG) && select(labels.params.tag, rule.tag, Object.values(COMBAT_TAGS), keywordName, tag => onChange({ tag }))}
     {params.includes(RULE_PARAM.REACTION_TRIGGER) && select(labels.params[RULE_PARAM.REACTION_TRIGGER], rule.reactionTrigger,
       TURN_REACTION_TRIGGERS, id => labels.triggers[id], id => onChange({ reactionTrigger: TURN_REACTION_TRIGGERS.find(trigger => trigger === id) }))}
-    {params.includes(RULE_PARAM.SECONDARY) && select(labels.params.secondaryTarget, rule.secondaryTarget, availableTargets(SECONDARY_TARGETS, trigger, cardType).filter(id => specs[EFFECT.BUFF].targets.includes(id)), id => labels.targets[id],
-      secondaryTarget => onChange({ secondaryTarget, secondaryTargetKey: secondaryTarget.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined }))}
+    {secondaryTargets.length > 0 && select(labels.params.secondaryTarget, rule.secondaryTarget ?? '',
+      spec.optionalSecondary ? ['', ...secondaryTargets] : secondaryTargets, id => id ? labels.targets[id] : labels.any,
+      secondaryTarget => onChange({
+        secondaryTarget: secondaryTarget || undefined,
+        secondaryTargetKey: secondaryTarget.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined,
+        optionalSecondaryTarget: undefined, distinctSecondaryTarget: undefined,
+      }))}
+    {rule.secondaryTarget?.startsWith(TARGET_PREFIX.CHOSEN) && <>
+      <label className="workshop-effects__optional">
+        <input type="checkbox" checked={rule.optionalSecondaryTarget ?? false}
+          onChange={event => onChange({ optionalSecondaryTarget: event.currentTarget.checked })} />
+        {labels.params.optionalSecondaryTarget}
+      </label>
+      {spec.optionalSecondary && rule.target?.startsWith(TARGET_PREFIX.CHOSEN) && <label className="workshop-effects__optional">
+        <input type="checkbox" checked={rule.distinctSecondaryTarget ?? false}
+          onChange={event => onChange({ distinctSecondaryTarget: event.currentTarget.checked })} />
+        {labels.params.distinctSecondaryTarget}
+      </label>}
+    </>}
     {spec.numbers.filter(field => !(rule.amountPerFriendlyUnit && field === EFFECT_FIELD.AMOUNT)).map(field => {
       const minimum = numericMinimum(field, rule)
 
-      return <label key={field}>{labels.fields[field]}<input type="number" min={minimum} max={spec.maxCount} value={rule[field] ?? ''}
+      return <label key={field}>{labels.fields[field]}<input type="number" min={minimum} max={spec.maxCount} value={rule[field] ?? spec.numberDefaults?.[field] ?? ''}
         onChange={event => {
           const value = Math.trunc(event.currentTarget.valueAsNumber) || 0
           const maximum = spec.maxCount ?? Number.MAX_SAFE_INTEGER

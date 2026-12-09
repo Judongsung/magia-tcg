@@ -1,8 +1,8 @@
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../constants/battle/rules.ts'
-import { COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
+import { CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
 import { BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones } from './effectSpecs.ts'
-import type { CardEffect } from './definition.ts'
+import type { CardCondition, CardEffect } from './definition.ts'
 import { validValueModifier } from './valueModifier.ts'
 
 interface EffectChecks {
@@ -32,7 +32,9 @@ const PARAMETER_CHECKS: Partial<Record<RuleParam, (rule: CardEffect) => boolean>
   [RULE_PARAM.TO_CARD]: rule => identifier(rule.toCardId),
   [RULE_PARAM.STATUS]: rule => Object.values(STATUS).some(id => id === rule.status),
   [RULE_PARAM.TAG]: rule => Object.values(COMBAT_TAGS).some(id => id === rule.tag),
-  [RULE_PARAM.SECONDARY]: rule => UNIT_TARGETS.some(id => id === rule.secondaryTarget),
+  [RULE_PARAM.SECONDARY]: rule => rule.secondaryTarget === undefined
+    ? EFFECT_SPECS[rule.type].optionalSecondary === true
+    : UNIT_TARGETS.some(id => id === rule.secondaryTarget),
   [RULE_PARAM.ZONE]: rule => CREATION_ZONES.some(zone => zone === rule.zone),
   [RULE_PARAM.CARD_SOURCE]: rule => rule.cardSource === CREATED_CARD_SOURCE.SPECIFIED
     || (rule.cardSource === CREATED_CARD_SOURCE.SELF && rule.cardId === undefined),
@@ -47,12 +49,28 @@ export function validBoardPosition(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= BATTLE_RULES.BOARD_SLOTS
 }
 
+export function validConditionRows(value: unknown): value is CardCondition[] | undefined {
+  return value === undefined || (Array.isArray(value) && value.every(condition => {
+    if (!condition || typeof condition !== 'object' || Array.isArray(condition)) return false
+
+    const minimum = condition.min === undefined ? DEFAULT_CONDITION_MINIMUM : condition.min
+
+    return Object.values(CONDITION).includes(condition.type)
+      && (condition.side === undefined || Object.values(EFFECT_SIDE).includes(condition.side))
+      && Number.isSafeInteger(minimum) && minimum >= 0
+      && (condition.max === undefined || (Number.isSafeInteger(condition.max) && condition.max >= minimum))
+      && (condition.not === undefined || typeof condition.not === 'boolean')
+      && (condition.filter === undefined || (condition.filter && typeof condition.filter === 'object' && !Array.isArray(condition.filter)))
+  }))
+}
+
 function validFields(rule: CardEffect) {
   const spec = EFFECT_SPECS[rule.type]
   const params = spec.params ?? []
   const filteredSearch = rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined
   const copiesSource = params.includes(RULE_PARAM.CARD_SOURCE) && rule.cardSource === CREATED_CARD_SOURCE.SELF
   const summonBonus = rule.summonTransform?.statBonus
+  const target = rule.target === undefined ? spec.defaultTarget : rule.target
 
   if (!params.every(param => PARAMETER_CHECKS[param]?.(rule) ?? true)) return false
   if (spec.referencesCard && !filteredSearch && !copiesSource && !identifier(rule.cardId)) return false
@@ -75,10 +93,18 @@ function validFields(rule: CardEffect) {
   if (rule.includeImmune !== undefined && typeof rule.includeImmune !== 'boolean') return false
   if (rule.type === EFFECT.EFFECT_AT_SLOT && !validBoardPosition(rule.slot)) return false
   if (rule.type === EFFECT.ADD_VALUE_MODIFIER && !validValueModifier(rule.modifier)) return false
-  if (spec.targets.length && !(rule.type === EFFECT.REDUCE_RANDOM_HAND_COST && rule.target === undefined)
-    && !Object.values(EFFECT_TARGET).some(target => target === rule.target)) return false
+  if (rule.amountPerFriendlyUnit !== undefined && (rule.type !== EFFECT.DAMAGE || !identifier(rule.amountPerFriendlyUnit?.tag))) return false
+  if (rule.secondaryTarget !== undefined && !params.includes(RULE_PARAM.SECONDARY)) return false
+  if (rule.optionalSecondaryTarget !== undefined && (!rule.secondaryTarget || typeof rule.optionalSecondaryTarget !== 'boolean')) return false
+  if (rule.distinctSecondaryTarget !== undefined && (!rule.secondaryTarget || typeof rule.distinctSecondaryTarget !== 'boolean')) return false
+  if (rule.targetKey !== undefined && !identifier(rule.targetKey)) return false
+  if (rule.secondaryTargetKey !== undefined && !identifier(rule.secondaryTargetKey)) return false
+  if (rule.optionalTarget !== undefined && typeof rule.optionalTarget !== 'boolean') return false
+
+  if (spec.targets.length && !Object.values(EFFECT_TARGET).some(id => id === target)) return false
+  if (!spec.targets.length && rule.target !== undefined && rule.target !== spec.defaultTarget) return false
   for (const field of spec.numbers) {
-    if (rule[field] === undefined && (spec.optionalNumbers || rule.type === EFFECT.DAMAGE && identifier(rule.amountPerFriendlyUnit?.tag))) continue
+    if (rule[field] === undefined && (spec.numberDefaults?.[field] !== undefined || rule.amountPerFriendlyUnit)) continue
     if (!Number.isSafeInteger(rule[field])) return false
   }
 

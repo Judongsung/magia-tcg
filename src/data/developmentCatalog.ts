@@ -1,9 +1,9 @@
 import { CARD_TYPES } from '../constants/cards/definition.ts'
-import { AURA_TYPE, CONDITION, EFFECT_SIDE, EFFECT_TARGET } from '../constants/cards/effects.ts'
+import { AURA_TYPE, EFFECT_SIDE, EFFECT_TARGET } from '../constants/cards/effects.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
-import { validBoardPosition, validEffectTree } from '../game/cards/validateEffect.ts'
+import { validBoardPosition, validConditionRows, validEffectTree } from '../game/cards/validateEffect.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
 import type { GameText } from '../locales/types.ts'
@@ -25,7 +25,6 @@ export interface DevelopmentCatalog {
 const CATALOG_ID = /^[a-z0-9][a-z0-9-]{0,95}$/
 const ID_SUFFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const TYPES = new Set<string>(Object.values(CARD_TYPES))
-const CONDITIONS = new Set<string>(Object.values(CONDITION))
 const CARD_FACTIONS = new Set(OFFICIAL_CARD_FACTIONS)
 const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId', 'nextProjectId'])
 const CARD_REFERENCE_LIST = 'cardIds'
@@ -36,14 +35,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isWholeNumber(value: unknown, minimum: number) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum
-}
-
-function validConditionRows(value: unknown): boolean {
-  return value === undefined || (Array.isArray(value) && value.every(condition =>
-    isRecord(condition) && typeof condition.type === 'string' && CONDITIONS.has(condition.type)
-    && (condition.min === undefined || isWholeNumber(condition.min, 0))
-    && (condition.max === undefined || isWholeNumber(condition.max, 0))
-    && (condition.filter === undefined || isRecord(condition.filter))))
 }
 
 function validEffects(value: unknown): boolean {

@@ -4,10 +4,10 @@ import { CONTINUOUS_EFFECT } from '../../../constants/workshop.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { BASE_LOCALE } from '../../../constants/locales.ts'
-import { EFFECT_FIELD, WORKSHOP_STATS } from './effectSpecs.ts'
+import { EFFECT_FIELD, EFFECT_SPECS, WORKSHOP_STATS } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
-import { AURA_TYPE, CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
+import { AURA_TYPE, CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_CONDITION_MINIMUM, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
@@ -21,6 +21,7 @@ const EQUIPMENT_BONUS = '{bonus}'
 const EQUIPMENT_TAG = '{tag}'
 const CONDITIONS_PLACEHOLDER = '{conditions}'
 const EXTEND_POISON_TEMPLATE = 'extendPoison'
+const EXILE_PAIR_TEMPLATE = 'exilePair'
 const TIMED_BUFF_TEMPLATE = 'timedBuff'
 const CARD_COST_REDUCTION_TEMPLATE = 'cardCostReduction'
 const CARD_COST_INCREASE_TEMPLATE = 'cardCostIncrease'
@@ -45,6 +46,7 @@ export function conditionTemplate(condition: DraftCondition, text: GameText) {
 
 export function effectTemplate(row: DraftEffect, text: GameText) {
   const { rule } = row
+  if (rule.type === EFFECT.EXILE && rule.secondaryTarget) return row.template ?? text.workshopEffects.templates[EXILE_PAIR_TEMPLATE]
   if (rule.type === EFFECT.BUFF && rule.duration != null) return row.template ?? text.workshopEffects.templates[TIMED_BUFF_TEMPLATE]
   if (rule.type === EFFECT.CREATE_ADJUSTED_CARD && rule.cardSource === CREATED_CARD_SOURCE.SELF) {
     return row.template ?? text.workshopEffects.templates[ADJUSTED_SOURCE_COPY_TEMPLATE]
@@ -161,12 +163,12 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     renderRuleText(source, rules, text, location, usedKeywords)
   const describeConditions = (conditions: DraftCondition[] = []) => conditions.map((condition, index) =>
     renderDescription(conditionTemplate(condition, text), {
-      side: labels.sides[condition.side!],
+      side: labels.sides[condition.side ?? EFFECT_SIDE.FRIENDLY],
       tag: condition.filter?.tag ? (text.keywords[condition.filter.tag]?.name ?? text.cardFrame.tags[condition.filter.tag] ?? condition.filter.tag) + ' ' : '',
       status: text.keywords[condition.status ?? '']?.name ?? condition.status ?? '',
       faction: text.catalog.factions[condition.faction ?? ''] ?? '',
       card: condition.cardId && Object.hasOwn(text.cards, condition.cardId) ? `{cards.${condition.cardId}:${CARD_FORMAT}}` : condition.cardId ?? '',
-      min: String(condition.min),
+      min: String(condition.min ?? DEFAULT_CONDITION_MINIMUM),
       comparison: condition.not ? labels.below : labels.atLeast,
       stat: condition.stat ? statLabel(text, condition.stat) : '',
     }, source => render(source, `${draft.id}.conditions.${index}`), text))
@@ -256,6 +258,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       return { ...preview, conditions: conditions.map(item => item.preview) }
     }
     const rule = row.rule
+    const spec = EFFECT_SPECS[rule.type]
     const path = heroPower && row.kind === ABILITY_KIND.CONTINUOUS
       ? `passive.effects.${passiveIndex++}` : `effects.${activeIndex++}`
 
@@ -273,7 +276,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       trigger: triggerText,
       reaction: labels.triggers[rule.reactionTrigger!] ?? '',
       condition: condition ? condition + ' ' : '',
-      target: labels.targets[rule.target!] ?? '', card: rule.cardId ? `{${path}.cardId:${CARD_FORMAT}}` : labels.any,
+      target: labels.targets[rule.target ?? spec?.defaultTarget ?? ''] ?? '', card: rule.cardId ? `{${path}.cardId:${CARD_FORMAT}}` : labels.any,
       zone: labels.zones[rule.zone!] ?? '', status: rule.status ? '{' + rule.status + '}' : '',
       to: labels.zones[rule.to!] ?? '', toCard: rule.toCardId ? `{${path}.toCardId:${CARD_FORMAT}}` : '',
       side: labels.sides[rule.side ?? EFFECT_SIDE.FRIENDLY], secondaryTarget: labels.targets[rule.secondaryTarget!] ?? '',
@@ -284,7 +287,10 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     if (rule.modifier) Object.assign(tokens, modifierTokens(rule.modifier, text), { amount: `{${path}.modifier.amount}` })
 
     for (const field of Object.values(EFFECT_FIELD)) {
+      const fallback = spec?.numberDefaults?.[field]
+
       if (rule[field] !== undefined) tokens[field] = `{${path}.${field}}`
+      else if (fallback !== undefined) tokens[field] = String(fallback)
     }
     if (rule.type === EFFECT.SET_CARD_COST && rule.operation === COST_OPERATION.ADD) tokens.amount = `{${path}.amount:abs}`
 
@@ -307,7 +313,6 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       tokens.fromZones = ALTERNATIVES.format((rule.fromZones ?? []).map(zone => labels.zones[zone] ?? zone))
     }
     if (rule.type === EFFECT.CREATE_ADJUSTED_CARD) {
-      tokens[EFFECT_FIELD.AMOUNT] ??= String(rule.amount ?? 1)
       tokens.createdIncrease = rule.costIncrease
         ? labels.params.createdIncreaseText.replace(OPTION_NUMBER_PLACEHOLDER, `{${path}.costIncrease}`) : ''
       tokens.createdDiscount = rule.costReduction

@@ -12,7 +12,7 @@ import { refreshAuras } from '../../src/game/battle/board/auras.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
 import { getGameText } from '../../src/locales/index.ts'
-import { scenario } from '../helpers/scenario.mjs'
+import { addUnit, scenario } from '../helpers/scenario.mjs'
 
 const text = getGameText()
 
@@ -120,5 +120,63 @@ test('지정 칸에서 양옆 일반 하수인을 보호하고 영웅 공격 후
     const next = applyBattleAction(state, owner, { type: 'attack', attackerId, target: 'hero' })
 
     assert.ok(next.players[owner].board[slot].tags.includes('shield'))
+  }
+})
+
+test('공방은 생략한 조건과 강화 수치에 전투 기본값을 사용하고 대상 키가 없는 효과를 독립적으로 처리한다', () => {
+  const abilities = [{ attack: 2 }, { health: 3 }].map((stats, index) => ({
+    id: String(index), kind: 'triggered', rule: {
+      trigger: 'onPlay', type: 'buff', target: 'chosenFriendlyUnit', conditions: [{ type: 'unitCount' }], ...stats,
+    },
+  }))
+  const draft = parseWorkshopCard({ ...createCardDraft(), name: '시험', type: 'spell', abilities })
+  const preview = draftPreview(draft, text)
+
+  assert.equal(preview.valid, true)
+  assert.doesNotMatch(preview.copy.text, /undefined|NaN/)
+  const state = scenario(draft.id, undefined, workshopBattleLibrary(text, [draft]).customCards)
+  const first = addUnit(state, 0, 'emp-recruit')
+  const second = addUnit(state, 0, 'emp-recruit')
+  const play = legalBattleActions(state, 0).find(action => action.instanceId === state.players[0].hand[0].instanceId
+    && Object.values(action.choices).join() === [first.instanceId, second.instanceId].join())
+
+  assert.ok(play)
+  const [a, b] = applyBattleAction(state, 0, play).players[0].board
+
+  assert.deepEqual([a.attack, a.health, b.attack, b.health], [first.attack + 2, first.health, second.attack, second.health + 3])
+})
+
+test('공방의 두 번째 유폐 대상은 중복을 막고 후보가 없으면 생략할 수 있다', () => {
+  const rule = { type: 'exile', trigger: 'onPlay', target: 'chosenEnemyUnit', secondaryTarget: 'chosenEnemyUnit',
+    distinctSecondaryTarget: true, optionalSecondaryTarget: true }
+  const draft = parseWorkshopCard({ ...createCardDraft(), type: 'spell', abilities: [{ kind: 'triggered', id: 'a', rule }] })
+  const library = workshopBattleLibrary(text, [draft])
+
+  assert.equal(library.loadFailed, false)
+  for (const count of [1, 2]) {
+    const state = scenario(draft.id, undefined, library.customCards)
+
+    for (let i = 0; i < count; i++) addUnit(state, 1, 'emp-recruit')
+    const plays = legalBattleActions(state, 0).filter(action => action.instanceId === state.players[0].hand[0].instanceId)
+
+    assert.equal(plays.length, count)
+    for (const play of plays) {
+      assert.equal(new Set(Object.values(play.choices)).size, count)
+      assert.equal(applyBattleAction(state, 0, play).players[1].exile.length, count)
+    }
+  }
+})
+
+test('필수 수치 누락, 잘못된 대상 키와 조건은 공방에서 계속 거절한다', () => {
+  const damage = { type: 'damage', trigger: 'onPlay', target: 'chosenEnemyUnit', amount: 1 }
+
+  for (const changes of [
+    { amount: undefined }, { amount: null }, { amount: -1 }, { targetKey: 0 }, { targetKey: '' },
+    { conditions: [{ type: 'unitCount', side: 'unknown' }] }, { conditions: [{ type: 'unitCount', min: null }] },
+    { secondaryTarget: 'chosenEnemyUnit' }, { optionalTarget: 'yes' },
+  ]) {
+    const rule = { ...damage, ...changes }
+
+    assert.throws(() => parseWorkshopCard({ ...createCardDraft(), abilities: [{ kind: 'triggered', id: 'a', rule }] }))
   }
 })
