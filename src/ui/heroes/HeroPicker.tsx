@@ -1,8 +1,8 @@
 import type { HeroDefinition } from '../../game/heroes/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
-import { DeckPicker } from '../decks/DeckPicker.tsx'
-import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
+import { DeckHeroArt } from '../decks/portrait/DeckHeroArt.tsx'
+import { DeckPicker } from '../decks/picker/DeckPicker.tsx'
+import { HeroPowerDetails } from '../decks/portrait/HeroPowerDetails.tsx'
 import { playableHeroesByFaction } from '../shared/factionOrder.ts'
 
 export function HeroPicker({ text, selectedId, onSelect, previewPower, options: available = playableHeroesByFaction }: {

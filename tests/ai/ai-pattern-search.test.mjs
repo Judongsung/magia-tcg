@@ -7,7 +7,7 @@ import { BEAM_POLICIES } from '../../src/game/ai/strategies/beam/policies.ts'
 import { chooseDefaultAction } from '../../src/game/ai/gameplay.ts'
 import { ACTION_STRATEGIES } from '../../src/game/ai/strategies/index.ts'
 import { decks } from '../../src/data/decks/index.ts'
-import { simulateMatch, replayMatch } from '../../scripts/ai-simulation/match.ts'
+import { simulateMatch, replayMatch } from '../../scripts/ai-simulation/matches/match.ts'
 
 const evidence = (better, worse, changed = 10) => ({ better, worse, delta: better - worse, changed, games: 20 })
 

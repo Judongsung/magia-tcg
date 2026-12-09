@@ -2,7 +2,7 @@ import { CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { useEffect, useRef } from 'react'
 import type { BattlePlayer, PlayerIndex } from '../../../game/battle/types.ts'
 import type { GameText } from '../../../locales/types.ts'
-import { DeckCardList } from '../../decks/DeckCardList.tsx'
+import { DeckCardList } from '../../decks/sidebar/DeckCardList.tsx'
 import { useBackdropDismiss } from '../../shared/overlays/useBackdropDismiss.ts'
 
 const VISIBLE_ZONES = [CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE] as const

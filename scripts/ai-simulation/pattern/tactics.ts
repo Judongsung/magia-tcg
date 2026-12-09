@@ -6,7 +6,7 @@ import { ACTION_STRATEGIES } from '../../../src/game/ai/strategies/index.ts'
 import { decisionOwner } from '../../../src/game/ai/search.ts'
 import { applyBattleAction } from '../../../src/game/battle/index.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../src/game/battle/types.ts'
-import { MAX_ACTIONS, type ReplayObserver } from '../match.ts'
+import { MAX_ACTIONS, type ReplayObserver } from '../matches/match.ts'
 import type { Weights } from './search.ts'
 
 const CASES_DIRECTORY = new URL('./cases/', import.meta.url)

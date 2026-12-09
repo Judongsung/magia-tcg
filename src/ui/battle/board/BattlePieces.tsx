@@ -18,7 +18,7 @@ import type { BattleCard, BattlePlayer, BattleProject, BattleState, BattleUnit, 
 import type { BattleDeck } from '../../../game/decks/definition.ts'
 import { battleMessage } from '../../../locales/battleText.ts'
 import type { GameText } from '../../../locales/types.ts'
-import { DeckHeroArt } from '../../decks/DeckHeroArt.tsx'
+import { DeckHeroArt } from '../../decks/portrait/DeckHeroArt.tsx'
 import { deckName } from '../../decks/deckName.ts'
 import { useContext, type CSSProperties } from 'react'
 

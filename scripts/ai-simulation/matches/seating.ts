@@ -1,7 +1,7 @@
-import type { PlayerIndex } from '../../src/game/battle/types.ts'
-import type { DeckDefinition } from '../../src/game/decks/definition.ts'
+import type { PlayerIndex } from '../../../src/game/battle/types.ts'
+import type { DeckDefinition } from '../../../src/game/decks/definition.ts'
 
-export { FIRST } from '../../src/constants/aiSimulation.ts'
+export { FIRST } from '../../../src/constants/aiSimulation.ts'
 
 // Preserve the NPC seating convention used in docs/balance.
 const HELLFIRE_SEAT_ORDER = ['hellfire-hanna', 'hellfire-engineer-heart', 'hellfire-abraham', 'hellfire-joshua']

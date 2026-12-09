@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { simulateMatch, replayMatch } from '../../scripts/ai-simulation/match.ts'
+import { simulateMatch, replayMatch } from '../../scripts/ai-simulation/matches/match.ts'
 import { pairedResults, parseVariants, validationSeeds } from '../../scripts/ai-simulation/compare.ts'
 import { NONZERO_SEED } from '../../src/game/battle/random.ts'
 import { decks } from '../../src/data/decks/index.ts'
 import { officialCardsById } from '../../src/data/cards/index.ts'
 import { createBattle } from '../../src/game/battle/setup/setup.ts'
-import { pairedGames } from '../../scripts/ai-simulation/fixtures.ts'
-import { simulateSeries } from '../../scripts/ai-simulation/series.ts'
+import { pairedGames } from '../../scripts/ai-simulation/matches/fixtures.ts'
+import { simulateSeries } from '../../scripts/ai-simulation/matches/series.ts'
 
 const pair = ['hellfire-hanna', 'hellfire-joshua'].map(id => decks.find(deck => deck.id === id))
 const setup = { matchId: 1, deckIds: pair.map(deck => deck.id), seed: 44, startingPlayer: 1 }

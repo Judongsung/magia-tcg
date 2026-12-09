@@ -3,11 +3,11 @@ import { join, resolve } from 'node:path'
 import { AI_SETTINGS, BEAM_SETTINGS, EVALUATION_WEIGHTS, SEARCH_POLICY, type EvaluationWeights, type SearchPolicy } from '../../src/constants/battle/ai.ts'
 import { isValidSeed, NONZERO_SEED } from '../../src/game/battle/random.ts'
 import { decks as presets } from '../../src/data/decks/index.ts'
-import { createRunDirectory, readRun, saveMatch, startLog } from './logs.ts'
-import { registerSimulationHero } from './catalog.ts'
-import { simulateMatch } from './match.ts'
-import { FIRST } from './seating.ts'
-import { SUITE_DECKS, pairedGames } from './fixtures.ts'
+import { createRunDirectory, readRun, saveMatch, startLog } from './results/logs.ts'
+import { registerSimulationHero } from './matches/catalog.ts'
+import { simulateMatch } from './matches/match.ts'
+import { FIRST } from './matches/seating.ts'
+import { SUITE_DECKS, pairedGames } from './matches/fixtures.ts'
 
 interface Variant {
   name: string

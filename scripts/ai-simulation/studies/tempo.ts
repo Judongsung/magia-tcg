@@ -1,14 +1,14 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { AI_SETTINGS, SEARCH_POLICY } from '../../src/constants/battle/ai.ts'
-import { decks } from '../../src/data/decks/index.ts'
-import { strategyFor, type Strategy } from '../../src/game/ai/strategy.ts'
-import { chooseStandardAction } from '../../src/game/ai/strategies/standard.ts'
-import { pairedResults, validationSeeds } from './compare.ts'
-import { pairedGames, SUITE_DECKS } from './fixtures.ts'
-import { createRunDirectory, saveMatch, startLog } from './logs.ts'
-import { simulateMatch, replayMatch, trialEvaluator, TEMPO_PART, type TempoPart } from './match.ts'
-import { FIRST } from './seating.ts'
+import { AI_SETTINGS, SEARCH_POLICY } from '../../../src/constants/battle/ai.ts'
+import { decks } from '../../../src/data/decks/index.ts'
+import { strategyFor, type Strategy } from '../../../src/game/ai/strategy.ts'
+import { chooseStandardAction } from '../../../src/game/ai/strategies/standard.ts'
+import { pairedResults, validationSeeds } from '../compare.ts'
+import { pairedGames, SUITE_DECKS } from '../matches/fixtures.ts'
+import { createRunDirectory, saveMatch, startLog } from '../results/logs.ts'
+import { simulateMatch, replayMatch, trialEvaluator, TEMPO_PART, type TempoPart } from '../matches/match.ts'
+import { FIRST } from '../matches/seating.ts'
 
 const ARM = { BASELINE: 'baseline', EXISTING: 'swarm-resource', TEMPO: 'tempo', ...TEMPO_PART } as const
 const PHASE = { DEVELOPMENT: 'development', VALIDATION: 'validation' } as const

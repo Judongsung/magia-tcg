@@ -1,8 +1,8 @@
 import { DeckHeroArt } from './DeckHeroArt.tsx'
-import { deckName } from './deckName.ts'
+import { deckName } from '../deckName.ts'
 import type { ReactNode } from 'react'
-import type { BattleDeck, DeckDefinition } from '../../game/decks/definition.ts'
-import type { GameText } from '../../locales/types.ts'
+import type { BattleDeck, DeckDefinition } from '../../../game/decks/definition.ts'
+import type { GameText } from '../../../locales/types.ts'
 import './deck-portrait.css'
 
 interface DeckPortraitProps {

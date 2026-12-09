@@ -83,4 +83,4 @@
 
 ## 패턴 탐색의 조정 범위
 
-`ai:simulate pattern`의 `weights`에는 공용 평가 가중치 이름을 지정한다. 후보를 측정할 때는 대상 덱의 공용 기본값 위에 실험값을 적용하고, 덱별 전략 성향과 멀리건은 그대로 사용한다. 실전 기본값은 상수 파일에서 관리하며, 탐색 결과는 실험 보고 파일에 기록한다. 탐색 폭 6, 깊이 3, 난이도별 프리뷰 상한은 별도 탐색 설정으로 관리한다. [패턴 탐색 설정과 보고](../scripts/ai-simulation/pattern/run.ts) · [대전 실험의 가중치 적용](../scripts/ai-simulation/match.ts) · [실전 탐색 설정](../src/constants/battle/ai.ts)
+`ai:simulate pattern`의 `weights`에는 공용 평가 가중치 이름을 지정한다. 후보를 측정할 때는 대상 덱의 공용 기본값 위에 실험값을 적용하고, 덱별 전략 성향과 멀리건은 그대로 사용한다. 실전 기본값은 상수 파일에서 관리하며, 탐색 결과는 실험 보고 파일에 기록한다. 탐색 폭 6, 깊이 3, 난이도별 프리뷰 상한은 별도 탐색 설정으로 관리한다. [패턴 탐색 설정과 보고](../scripts/ai-simulation/pattern/run.ts) · [대전 실험의 가중치 적용](../scripts/ai-simulation/matches/match.ts) · [실전 탐색 설정](../src/constants/battle/ai.ts)

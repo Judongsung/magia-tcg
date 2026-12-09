@@ -6,7 +6,7 @@ import { parseWorkshopCard } from '../../src/data/workshop/savedCards.ts'
 import type { DeckCardEntry } from '../../src/game/decks/definition.ts'
 import { isBattleDeckReady } from '../../src/game/decks/rules.ts'
 import { createUserDeck } from '../../src/game/decks/userDeck.ts'
-import type { SimulationCatalog } from '../ai-simulation/catalog.ts'
+import type { SimulationCatalog } from '../ai-simulation/matches/catalog.ts'
 import { isRecord } from './localApi.node.ts'
 
 function isCardEntry(value: unknown): value is DeckCardEntry {

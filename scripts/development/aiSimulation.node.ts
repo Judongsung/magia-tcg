@@ -12,7 +12,7 @@ import { decks } from '../../src/data/decks/index.ts'
 import type { SimulationMessage, SimulationRun, SimulationSchedule } from '../../src/game/ai/simulationRun.ts'
 import { isValidSeed } from '../../src/game/battle/random.ts'
 import type { DevelopmentSimulationJob } from '../ai-simulation/developmentWorker.ts'
-import { listSimulationHistory, readSimulationHistory } from '../ai-simulation/history.ts'
+import { listSimulationHistory, readSimulationHistory } from '../ai-simulation/results/history.ts'
 import { allowedHost, isRecord, readRequest, sendJson } from './localApi.node.ts'
 import { parseLocalSimulationTarget } from './simulationTarget.node.ts'
 

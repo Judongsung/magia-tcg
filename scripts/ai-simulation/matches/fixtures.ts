@@ -1,5 +1,5 @@
-import type { DeckDefinition } from '../../src/game/decks/definition.ts'
-import { PLAYER_INDICES } from '../../src/constants/battle/rules.ts'
+import type { DeckDefinition } from '../../../src/game/decks/definition.ts'
+import { PLAYER_INDICES } from '../../../src/constants/battle/rules.ts'
 
 export const SUITE_DECKS = ['deck-empire', 'hellfire-engineer-heart', 'hellfire-hanna', 'hellfire-joshua']
 

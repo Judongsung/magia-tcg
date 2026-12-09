@@ -3,9 +3,9 @@ import { SIMULATION_COMMAND, SIMULATION_MESSAGE } from '../../src/constants/aiSi
 import { decks } from '../../src/data/decks/index.ts'
 import type { SimulationMessage, SimulationSchedule } from '../../src/game/ai/simulationRun.ts'
 import type { DeckDefinition } from '../../src/game/decks/definition.ts'
-import type { SimulationCatalog } from './catalog.ts'
-import { saveMatch, startLog } from './logs.ts'
-import { simulateSeries, summarizeMatch } from './series.ts'
+import type { SimulationCatalog } from './matches/catalog.ts'
+import { saveMatch, startLog } from './results/logs.ts'
+import { simulateSeries, summarizeMatch } from './matches/series.ts'
 
 export interface DevelopmentSimulationJob {
   schedule: SimulationSchedule

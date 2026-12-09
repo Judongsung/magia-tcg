@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { remainingBoardAttack } from '../../src/game/ai/tempo.ts'
-import { TEMPO_PART, trialEvaluator } from '../../scripts/ai-simulation/match.ts'
+import { TEMPO_PART, trialEvaluator } from '../../scripts/ai-simulation/matches/match.ts'
 import { evaluatePosition } from '../../src/game/ai/evaluate.ts'
 import { planningPosition } from '../../src/game/ai/planning.ts'
 import { strategyFor } from '../../src/game/ai/strategy.ts'

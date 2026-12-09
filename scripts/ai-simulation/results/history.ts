@@ -1,10 +1,10 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { FIRST, SIMULATION_STATUS } from '../../src/constants/aiSimulation.ts'
-import type { ArchivedSimulationRun, SimulationGame, SimulationHistoryEntry } from '../../src/game/ai/simulationRun.ts'
+import { FIRST, SIMULATION_STATUS } from '../../../src/constants/aiSimulation.ts'
+import type { ArchivedSimulationRun, SimulationGame, SimulationHistoryEntry } from '../../../src/game/ai/simulationRun.ts'
 import { readRun, recordedMatches, SIMULATION_LOG_ROOT } from './logs.ts'
-import { summarizeMatch } from './series.ts'
-import { targetSlot } from './seating.ts'
+import { summarizeMatch } from '../matches/series.ts'
+import { targetSlot } from '../matches/seating.ts'
 
 const RUN_ID = /^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2}\.\d{3}Z)-[a-z\d]+$/i
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { CardDefinition } from '../../game/cards/definition.ts'
-import type { UserDeck } from '../../game/decks/definition.ts'
-import type { GameText } from '../../locales/types.ts'
+import type { CardDefinition } from '../../../game/cards/definition.ts'
+import type { UserDeck } from '../../../game/decks/definition.ts'
+import type { GameText } from '../../../locales/types.ts'
 import { DeckCardEditor } from './DeckCardEditor.tsx'
 
 interface DeckEditorProps {

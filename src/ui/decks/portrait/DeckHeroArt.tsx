@@ -1,6 +1,6 @@
-import { findHero } from '../../data/heroes/index.ts'
-import type { DeckDefinition } from '../../game/decks/definition.ts'
-import { AssetImage } from '../shared/artwork/AssetImage.tsx'
+import { findHero } from '../../../data/heroes/index.ts'
+import type { DeckDefinition } from '../../../game/decks/definition.ts'
+import { AssetImage } from '../../shared/artwork/AssetImage.tsx'
 
 export function DeckHeroArt({ deck }: { deck: Pick<DeckDefinition, 'heroId' | 'heroPresentation'> }) {
   const hero = findHero(deck.heroId)

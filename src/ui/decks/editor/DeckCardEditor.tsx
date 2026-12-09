@@ -1,12 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { DECK_ISSUES, DECK_LIMITS, DECK_MODE } from '../../constants/decks.ts'
-import type { CardDefinition } from '../../game/cards/definition.ts'
-import type { BattleDeck, CardCountChange, DeckCardEntry, DeckIssue } from '../../game/decks/definition.ts'
-import { canBuildWith, changeCardCount, deckIssue } from '../../game/decks/rules.ts'
-import type { GameText } from '../../locales/types.ts'
-import { CardLibrary } from '../collection/CardLibrary.tsx'
-import { DeckSidebar } from './DeckSidebar.tsx'
-import './free-battle.css'
+import { DECK_ISSUES, DECK_LIMITS, DECK_MODE } from '../../../constants/decks.ts'
+import type { CardDefinition } from '../../../game/cards/definition.ts'
+import type { BattleDeck, CardCountChange, DeckCardEntry, DeckIssue } from '../../../game/decks/definition.ts'
+import { canBuildWith, changeCardCount, deckIssue } from '../../../game/decks/rules.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { CardLibrary } from '../../collection/CardLibrary.tsx'
+import { DeckSidebar } from '../sidebar/DeckSidebar.tsx'
+import '../free-battle.css'
 
 interface DeckCardEditorProps {
   deck: BattleDeck

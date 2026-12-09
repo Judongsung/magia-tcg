@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import type { HeroDefinition } from '../../game/heroes/definition.ts'
 import { battleHeroHealth, type BattleDeck } from '../../game/decks/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
-import { HeroPowerDetails } from '../decks/HeroPowerDetails.tsx'
+import { DeckHeroArt } from '../decks/portrait/DeckHeroArt.tsx'
+import { HeroPowerDetails } from '../decks/portrait/HeroPowerDetails.tsx'
 import './hero-details.css'
 
 export function HeroDetails({ hero, deck, text, children }: { hero: HeroDefinition; deck?: BattleDeck; text: GameText; children?: ReactNode }) {

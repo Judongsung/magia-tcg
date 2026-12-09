@@ -1,14 +1,14 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { decks } from '../../src/data/decks/index.ts'
-import { adventureOpponentDecks } from '../../src/data/decks/opponents.ts'
-import { findHero } from '../../src/data/heroes/index.ts'
-import { estimateDeck } from '../../src/game/ai/deckEstimate.ts'
-import { observeDeck, type DeckClue } from '../../src/game/ai/deckObservation.ts'
-import { opponent } from '../../src/game/battle/players.ts'
-import { battleCards } from '../../src/game/battle/cards/cardCatalog.ts'
-import type { PlayerIndex } from '../../src/game/battle/types.ts'
-import { verifyLog } from './logs.ts'
+import { decks } from '../../../src/data/decks/index.ts'
+import { adventureOpponentDecks } from '../../../src/data/decks/opponents.ts'
+import { findHero } from '../../../src/data/heroes/index.ts'
+import { estimateDeck } from '../../../src/game/ai/deckEstimate.ts'
+import { observeDeck, type DeckClue } from '../../../src/game/ai/deckObservation.ts'
+import { opponent } from '../../../src/game/battle/players.ts'
+import { battleCards } from '../../../src/game/battle/cards/cardCatalog.ts'
+import type { PlayerIndex } from '../../../src/game/battle/types.ts'
+import { verifyLog } from '../results/logs.ts'
 
 const presets = [...new Map([...adventureOpponentDecks, ...decks].map(deck => [deck.id, deck])).values()]
 

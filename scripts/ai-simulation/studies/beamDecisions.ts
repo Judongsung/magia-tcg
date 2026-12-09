@@ -5,7 +5,7 @@ import { TAUNT_FINISH_BEAM, type BeamPolicy } from '../../../src/game/ai/strateg
 import { chooseBeamAction } from '../../../src/game/ai/strategies/beam/index.ts'
 import { applyBattleAction } from '../../../src/game/battle/index.ts'
 import type { BattleState } from '../../../src/game/battle/types.ts'
-import { MAX_ACTIONS } from '../match.ts'
+import { MAX_ACTIONS } from '../matches/match.ts'
 import { winningPositions } from './winningPositions.ts'
 
 const REPEATS = 5
