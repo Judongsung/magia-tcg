@@ -114,7 +114,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
             }} />}
           {hasEffectRule(row) && <TriggeredFields heroPower={heroPower} row={row} rows={rows} index={index} cardType={cardType}
             text={text} preview={preview} onChange={rule => update({ ...row, rule })} />}
-          {row.kind !== ABILITY_KIND.TRIGGERED && cardType !== CARD_TYPES.UNIT && <p>{labels.unitOnly}</p>}
+          {!supportsAbility(cardType, row.kind) && <p>{labels.unitOnly}</p>}
           {hasContinuousEffect(row) && <div className="workshop-setting__inputs">
             <label>{labels.effect}<select value={row.effect} onChange={event => {
               const effect = CONTINUOUS_EFFECT_IDS.find(id => id === event.currentTarget.value)

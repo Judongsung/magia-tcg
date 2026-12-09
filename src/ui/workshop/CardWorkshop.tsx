@@ -4,28 +4,21 @@ import { workshopBattleLibrary, workshopReferenceText } from '../../data/worksho
 import { officialCards } from '../../data/cards/index.ts'
 import { ImageImportButton } from './ImageImportButton.tsx'
 import { GameInclusionCheckbox } from './GameInclusionCheckbox.tsx'
-import { TRIGGER } from '../../constants/cards/effects.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import { officialCatalogId, type CardSource } from '../../data/developmentCatalog.ts'
 import { DEVELOPMENT_UPDATE, OFFICIAL_CARD_ID_PREFIX } from '../../constants/development.ts'
 import { draftPreview } from '../../data/workshop/effects/effectCopy.ts'
-import { availableTriggers } from '../../data/workshop/effects/effectSpecs.ts'
-import { AbilityFields } from './effects/EffectFields.tsx'
-import { ConditionFields } from './effects/ConditionFields.tsx'
 import { WorkshopBattle } from './WorkshopBattle.tsx'
-import { CARD_TYPES, CARD_TAG } from '../../constants/cards/definition.ts'
-import { ABILITY_KIND } from '../../constants/workshop.ts'
 import { workshopCardReferences, createCardDraft, draftCardDefinition, DRAFT_CARD_FACTIONS, type CardDraft } from '../../data/workshop/cardDraft.ts'
 import { readWorkshopCardImage, writeWorkshopCardImage } from '../../data/workshop/images/cardImage.ts'
 import { addWorkshopCard, deleteWorkshopCard, loadWorkshopCards, saveWorkshopCard, setWorkshopCardIncluded } from '../../data/workshop/savedCards.ts'
 import { downloadPreviewPng } from '../../images/downloadImage.ts'
 import type { GameText } from '../../locales/types.ts'
-import { CardFrame } from '../shared/cards/CardFrame.tsx'
 import { CardHoverPreview } from '../shared/cards/CardHoverPreview.tsx'
 import type { CardHoverTarget } from '../shared/cards/cardHoverTarget.ts'
 import { CardList } from '../shared/cards/CardList.tsx'
-import { CardBasics } from './EditorBasics.tsx'
-import { CardArtworkField } from './CardArtworkField.tsx'
+import { CardEditor } from './CardEditor.tsx'
+import { OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
 import { CardWorkshopDialog } from './CardWorkshopDialog.tsx'
 import { OfficialIdField } from './OfficialIdField.tsx'
 import { useWorkshopDraft } from './useWorkshopDraft.ts'
@@ -63,7 +56,6 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   const [officialSuffix, setOfficialSuffix] = useState('')
   const [hovered, setHovered] = useState<(CardHoverTarget & { text: GameText }) | null>(null)
   const dismissCardPreview = useCallback(() => setHovered(null), [])
-  const artworkFrame = useRef<HTMLSpanElement>(null)
   const cardPreview = useRef<HTMLDivElement>(null)
   const [battleTest, setBattleTest] = useState<ReturnType<typeof workshopBattleLibrary> & { card: CardDefinition }>()
   const referenceDrafts = useMemo(() => selected ? [...storage.cards.filter(card => card.id !== selected.id), selected] : storage.cards, [selected, storage.cards])
@@ -99,18 +91,6 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
   function update(changes: Partial<CardDraft>) {
     edit(changes)
     clearMessage()
-  }
-
-  function changeType(type: CardDefinition['type']) {
-    if (!type || !selected) return
-
-    const triggers = availableTriggers(type)
-    const abilities = selected.abilities.map(row => row.kind !== ABILITY_KIND.TRIGGERED || triggers.includes(row.rule.trigger!)
-      ? row : { ...row, rule: { ...row.rule, trigger: TRIGGER.PLAY } })
-
-    const tags = type === CARD_TYPES.UNIT ? selected.tags : selected.tags.filter(tag => tag !== CARD_TAG.UNIDENTIFIED)
-
-    update({ type, abilities, tags })
   }
 
   async function save() {
@@ -271,22 +251,11 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         {storage.loadFailed && <p className="card-workshop__status" role="alert">{labels.readError}</p>}
       </div>
       {selected ? <section key={selected.id} className="card-workshop__editor" aria-label={labels.editCard}>
-        <div className="card-workshop__preview" ref={cardPreview}>
-          <CardFrame card={draftCardDefinition(selected)} text={text} copy={preview?.copy ?? { name: draftName(selected), text: selected.effectText }}
-            artworkRef={artworkFrame} />
-          <button type="button" className="menu-button" disabled={!preview?.valid} onClick={exportImage}>{labels.exportImage}</button>
-        </div>
-        <div className="card-workshop__fields">
-          <CardArtworkField artwork={selected.artwork} frame={artworkFrame}
-            name={draftName(selected)} text={text} onChange={artwork => update({ artwork })} />
-          <CardBasics selected={selected} text={text} factions={DRAFT_CARD_FACTIONS} update={update} changeType={changeType}
-            idField={prefix && <OfficialIdField prefix={prefix} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />} />
-          <div className="card-workshop__wide">
-            <ConditionFields label={text.workshopEffects.useCondition} conditions={selected.conditions}
-              previews={preview?.conditions ?? []} text={text} onChange={conditions => update({ conditions })} />
-          </div>
-          <AbilityFields rows={selected.abilities} previews={preview?.rows ?? []} cardType={selected.type}
-            text={text} onChange={abilities => update({ abilities })} />
+        <CardEditor draft={selected} definition={draftCardDefinition(selected)} text={text} preview={preview ?? undefined}
+          copy={preview?.copy ?? { name: draftName(selected), text: selected.effectText }} update={update}
+          factions={publish ? OFFICIAL_CARD_FACTIONS : DRAFT_CARD_FACTIONS} previewRef={cardPreview}
+          previewAction={<button type="button" className="menu-button" disabled={!preview?.valid} onClick={exportImage}>{labels.exportImage}</button>}
+          idField={prefix && <OfficialIdField prefix={prefix} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />}>
           {preview && !preview.valid && <p role="alert">{text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">
             <button type="button" className="menu-button card-workshop__wide" disabled={!preview?.valid} onClick={testBattle}>{text.workshopEffects.test}</button>
@@ -296,7 +265,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
               setDeleting(true)
             }}>{labels.deleteCard}</button>
           </div>
-        </div>
+        </CardEditor>
       </section> : <p className="card-workshop__empty">{labels.selectCard}</p>}
     </div>
     {hovered && <CardHoverPreview findCard={id => catalog.find(card => card.id === id)} {...hovered} onDismiss={dismissCardPreview} />}

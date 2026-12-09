@@ -13,10 +13,12 @@ import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/work
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
 import { statLabel } from '../../../locales/battleText.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
-import { CARD_FORMAT, appendPassiveAbilities, renderRuleText } from '../../../locales/abilityTemplate.ts'
+import { resolveAbilityText, CARD_FORMAT, appendPassiveAbilities, renderRuleText } from '../../../locales/abilityTemplate.ts'
 import type { AbilityText, GameText, RuleTextPart } from '../../../locales/types.ts'
 import { supportsAbility, validCardAbilities, draftCardDefinition, type CardDraft } from '../cardDraft.ts'
 
+const EQUIPMENT_BONUS = '{bonus}'
+const EQUIPMENT_TAG = '{tag}'
 const CONDITIONS_PLACEHOLDER = '{conditions}'
 const EXTEND_POISON_TEMPLATE = 'extendPoison'
 const TIMED_BUFF_TEMPLATE = 'timedBuff'
@@ -103,10 +105,33 @@ function renderDescription(source: string, tokens: Record<string, string>, rende
   }
 }
 
-export function draftPreview(draft: CardDraft, text: GameText, references?: CardReferences) {
-  const preview = abilityPreview(draft, draftCardDefinition(draft), text)
+export function descriptionPreview<T extends AbilityText & { passiveText?: string }>(
+  source: T, rules: Parameters<typeof renderRuleText>[1], text: GameText, id: string,
+) {
+  try {
+    const active = resolveAbilityText(source, rules, text, id)
+    const passive = source.passiveText && renderRuleText(source.passiveText, rules, text, id)
+    const copy = passive ? appendPassiveAbilities(active, [passive.textParts ?? [passive.text]], text.keywords) : active
 
-  return { ...preview, valid: preview.valid && validCardAbilities(draft, references) }
+    return { copy, valid: true }
+  } catch (error) {
+    return { copy: { ...source, keywordIds: [] }, valid: false, error: String(error) }
+  }
+}
+
+export function draftPreview(draft: CardDraft, text: GameText, references?: CardReferences) {
+  const definition = draftCardDefinition(draft)
+  const preview = abilityPreview(draft, definition, text)
+  const valid = validCardAbilities(draft, references)
+
+  if (draft.description !== undefined) {
+    const source = { ...preview.source, text: draft.description }
+    const manual = descriptionPreview(source, definition, text, draft.id)
+
+    return { ...preview, ...manual, source, valid: manual.valid && valid }
+  }
+
+  return { ...preview, valid: preview.valid && valid }
 }
 
 export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'conditions' | 'abilities'> & Partial<Pick<CardDraft, 'effectText' | 'type' | 'projectStat'>>,
@@ -161,6 +186,30 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     if (parts.length) parts.push(' ')
 
     parts.push(...description)
+  }
+
+  if (draft.type === CARD_TYPES.EQUIPMENT && rules && 'equip' in rules && rules.equip) {
+    const { attack, health, filter } = rules.equip
+    const signed = (amount: number | undefined, field: string) => amount ? (amount > 0 ? '+' : '') + field : '0'
+    const equipmentText = (source: string) => append(render(source, draft.id, ids), false, source)
+
+    if (filter?.tag) {
+      const tag = text.cardFrame.tags[filter.tag] ?? text.keywords[filter.tag]?.name ?? filter.tag
+
+      equipmentText(labels.equipmentRestriction.replace(EQUIPMENT_TAG, () => tag))
+    }
+    if (attack || health) {
+      const bonus = signed(attack, '{equip.attack}') + '/' + signed(health, '{equip.health}')
+
+      equipmentText(labels.equipmentBonus.replace(EQUIPMENT_BONUS, bonus))
+    }
+    if (rules.preventLethalOnce) equipmentText(labels.equipmentProtection)
+  }
+
+  if (draft.type === CARD_TYPES.UNIT && rules && 'admissionConditions' in rules && rules.admissionConditions?.length) {
+    const admission = joinConditions(describeConditions(rules.admissionConditions))
+
+    if (admission) append(render(`{admission}: ${admission}`, draft.id, ids))
   }
 
   const conditions = describeConditions(draft.conditions)

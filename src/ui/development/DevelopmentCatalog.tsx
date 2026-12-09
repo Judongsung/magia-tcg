@@ -9,6 +9,8 @@ import { CardWorkshop } from '../workshop/CardWorkshop.tsx'
 import { CardWorkshopDialog } from '../workshop/CardWorkshopDialog.tsx'
 import { HeroWorkshop } from '../workshop/HeroWorkshop.tsx'
 import { useWorkshopDraft } from '../workshop/useWorkshopDraft.ts'
+import { WorkshopBattle } from '../workshop/WorkshopBattle.tsx'
+import { descriptionPreview } from '../../data/workshop/effects/effectCopy.ts'
 import { CatalogFields } from './CatalogFields.tsx'
 import { DevelopmentCardPicker } from './DevelopmentCardPicker.tsx'
 import { loadCatalog, saveCatalog } from './catalogRequests.ts'
@@ -44,6 +46,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
 }) {
   const labels = text.development
   const [catalog, setCatalog] = useState<Catalog>()
+  const [testing, setTesting] = useState(false)
   const [creating, setCreating] = useState(false)
   const [pickingCard, setPickingCard] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -140,6 +143,15 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
     setCreating(false)
   }
 
+  if (testing && source?.type === DEVELOPMENT_UPDATE.CARD) {
+    const { definition, copy } = reidentifyCatalogSource(source, 'test-' + source.definition.id) as typeof source
+    const preview = descriptionPreview(copy, definition, text, definition.id)
+    const library = { ...text, cards: { ...text.cards, [definition.id]: preview.copy },
+      cardTemplates: { ...text.cardTemplates, [definition.id]: copy } }
+
+    return <WorkshopBattle card={definition} customCards={[definition]} text={library} onBack={() => setTesting(false)} />
+  }
+
   if (creating) {
     const back = () => setCreating(false)
 
@@ -181,6 +193,9 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
         </details>
         {!canSave && <p role="alert">{source ? labels.missingCatalogNames : labels.invalidJson}</p>}
         <div className="card-workshop__preview">
+          {source?.type === DEVELOPMENT_UPDATE.CARD && <button type="button" className="menu-button"
+            disabled={!canSave || !descriptionPreview(source.copy, source.definition, text, source.definition.id).valid}
+            onClick={() => setTesting(true)}>{text.workshopEffects.test}</button>}
           <button type="button" className="menu-button" disabled={!canSave || saving} onClick={save}>{labels.save}</button>
         </div>
       </section> : <p className="card-workshop__empty">{catalog ? labels.selectEntry : notice || labels.loading}</p>}

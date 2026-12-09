@@ -14,7 +14,7 @@ export function ConditionParameters({ condition, text, onChange }: {
   condition: CardCondition; text: GameText; onChange: (condition: CardCondition) => void
 }) {
   const cards = useContext(WorkshopCardReferences)
-  const labels = text.development
+  const labels = text.workshopEffects
   const unit = condition.type === CONDITION.UNIT_COUNT
   const summons = condition.type === CONDITION.GAME_STAT && condition.stat === STAT.SUMMONS
   const selectsCard = unit || summons || condition.type === CONDITION.HAND_CARD

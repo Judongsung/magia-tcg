@@ -1,8 +1,8 @@
 import { WORKSHOP_TAGS } from '../../data/workshop/effects/effectSpecs.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
-import { SelectField } from '../workshop/effects/SettingPanel.tsx'
-import { keywordNames } from '../workshop/effects/settingFields.ts'
+import { SelectField } from './effects/SettingPanel.tsx'
+import { keywordNames } from './effects/settingFields.ts'
 
 const ANY_TAG = ''
 const EQUIPMENT_STATS = ['attack', 'health'] as const
@@ -16,11 +16,17 @@ export function EquipmentFields({ equip, preventLethalOnce, text, onChange }: {
   const labels = text.workshopEffects
 
   return <fieldset className="card-workshop__wide workshop-conditions">
-    <legend>{text.development.equipmentEffects}</legend>
+    <legend>{labels.equipmentEffects}</legend>
     <div className="workshop-setting__inputs">
       <SelectField label={labels.params.filterTag} value={equip.filter?.tag ?? ANY_TAG}
         options={[ANY_TAG, ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), [ANY_TAG]: labels.any }}
-        onChange={tag => onChange({ equip: { ...equip, filter: { ...equip.filter, tag: tag || undefined } } })} />
+        onChange={tag => {
+          const filter = { ...equip.filter }
+
+          if (tag) filter.tag = tag
+          else delete filter.tag
+          onChange({ equip: { ...equip, filter: Object.keys(filter).length ? filter : undefined } })
+        }} />
       {EQUIPMENT_STATS.map(stat => <label key={stat}>{labels.fields[stat]}
         <input type="number" value={equip[stat] ?? 0}
           onChange={event => {
@@ -33,7 +39,7 @@ export function EquipmentFields({ equip, preventLethalOnce, text, onChange }: {
     <label className="workshop-effects__optional">
       <input type="checkbox" checked={preventLethalOnce === true}
         onChange={event => onChange({ preventLethalOnce: event.currentTarget.checked || undefined })} />
-      {text.development.equipmentPreventLethal}
+      {labels.equipmentPreventLethal}
     </label>
   </fieldset>
 }

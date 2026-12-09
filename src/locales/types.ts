@@ -37,9 +37,6 @@ export interface GameText {
     presetDifficulty: string; encounterDifficulty: string; previewLimit: string; bossNeedsHellfire: string
     editCards: string; pickCardFromCatalog: string; editHeroes: string; editNpc: string; backup: string
     editStartingDecks: string; startingDeckMinimumSize: string
-    auraCondition: string; conditionMaximum: string; conditionDamaged: string; conditionEquipped: string
-    equipmentEffects: string; equipmentPreventLethal: string
-    conditionConnected: string; conditionYes: string; conditionNo: string
     backingUp: string; backupSaved: string; backupError: string
     catalogLoadError: string; catalogInvalid: string; definitionJson: string; translationJson: string; editSource: string
     unsaved: string; selectEntry: string; opponentOnly: string; invalidJson: string; searchEntry: string
@@ -56,6 +53,10 @@ export interface GameText {
     officialId: string; officialIdHint: string; duplicateId: string; missingCatalogNames: string
   }
   workshopEffects: {
+    auraCondition: string; conditionMaximum: string; conditionDamaged: string; conditionEquipped: string
+    equipmentEffects: string; equipmentPreventLethal: string
+    conditionConnected: string; conditionYes: string; conditionNo: string
+    manualDescription: string; equipmentRestriction: string; equipmentBonus: string; equipmentProtection: string
     activationCondition: string; alwaysActive: string; playedTypeCondition: string
     activeZone: string; whileInHand: string
     stat: string; compare: string; atLeast: string; below: string; withinRange: string; outsideRange: string

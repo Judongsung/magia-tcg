@@ -1,27 +1,22 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { CENTERED_ART } from '../../constants/artwork.ts'
-import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { DEVELOPMENT_UPDATE } from '../../constants/development.ts'
 import { OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
-import { CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
 import type { CardSource, CatalogSource, HeroSource } from '../../data/developmentCatalog.ts'
 import { appendPassiveAbilities, renderRuleText, resolveAbilityText } from '../../locales/abilityTemplate.ts'
 import type { GameText } from '../../locales/types.ts'
 import { DeckHeroArt } from '../decks/DeckHeroArt.tsx'
 import { PowerDescription } from '../decks/HeroPowerDetails.tsx'
-import { CardFrame } from '../shared/cards/CardFrame.tsx'
 import { CardArtworkField } from '../workshop/CardArtworkField.tsx'
-import { CardBasics, HeroBasics } from '../workshop/EditorBasics.tsx'
+import { HeroBasics } from '../workshop/EditorBasics.tsx'
 import { ConditionFields } from '../workshop/effects/ConditionFields.tsx'
-import { EquipmentFields } from './EquipmentFields.tsx'
-import { STAT } from '../../constants/battle/stats.ts'
-import { EFFECT_TARGET } from '../../constants/cards/effects.ts'
-import { editableCatalogAura } from '../../data/workshop/catalogAbilities.ts'
+import { editableCatalogAura, catalogCardDraft, applyCardDraft } from '../../data/workshop/catalogAbilities.ts'
 import { heroEditorText } from '../../data/workshop/heroDraft.ts'
 import { HeroDialogueFields } from '../workshop/HeroDialogueFields.tsx'
 import { CatalogAbilityFields } from './CatalogAbilityFields.tsx'
-
-const ADMISSION_KEYWORD = 'admission'
+import { CardEditor } from '../workshop/CardEditor.tsx'
+import { OPTION_NUMBER_PLACEHOLDER } from '../../constants/workshop.ts'
+import { descriptionPreview } from '../../data/workshop/effects/effectCopy.ts'
 
 interface FieldsProps<T extends CatalogSource> {
   source: T
@@ -30,57 +25,30 @@ interface FieldsProps<T extends CatalogSource> {
 }
 
 function CardFields({ source, text, onChange }: FieldsProps<CardSource>) {
-  const artFrame = useRef<HTMLSpanElement>(null)
+  const signature = JSON.stringify(source)
+  const [editor, setEditor] = useState(() => ({ signature, draft: catalogCardDraft(source), original: source }))
+
+  if (signature !== editor.signature) setEditor({ signature, draft: catalogCardDraft(source), original: source })
+
   const { definition, copy } = source
-  const unit = definition.type === CARD_TYPES.UNIT
-  const art = definition.artUrl && { url: definition.artUrl, crop: definition.artCrop ?? CENTERED_ART }
-  const update = (changes: Partial<CardSource['definition']>) => onChange({ ...source, definition: { ...definition, ...changes } })
-  const template = { name: copy.name, text: copy.text }
-  let preview = template
+  const preview = descriptionPreview(copy, definition, text, definition.id)
+  const label = (index: number) => text.workshopEffects.optionNumber.replace(OPTION_NUMBER_PLACEHOLDER, String(index + 1))
 
-  try {
-    preview = resolveAbilityText(template, definition, text, definition.id)
-  } catch {
-    // Show the source template while fields are being edited. Save validation reports unresolved references.
-  }
+  return <CardEditor draft={editor.draft} definition={definition} copy={preview.copy} text={text} factions={OFFICIAL_CARD_FACTIONS}
+    update={changes => {
+      const draft = { ...editor.draft, ...changes }
+      const next = applyCardDraft(editor.original, draft, label)
 
-  return <>
-    <div className="card-workshop__preview"><CardFrame card={definition} copy={preview} text={text} artworkRef={artFrame} /></div>
-    <div className="card-workshop__fields">
-      <CardArtworkField artwork={art || undefined} frame={artFrame} name={copy.name} text={text}
-        onChange={art => update({ artUrl: art.url, artCrop: { ...art.crop, origin: { x: art.crop.x, y: art.crop.y } } })} />
-      <CardBasics text={text} factions={OFFICIAL_CARD_FACTIONS} selected={{ ...definition, name: copy.name,
-        attack: definition.attack ?? CARD_DRAFT_LIMITS.MIN_ATTACK, health: definition.health ?? CARD_DRAFT_LIMITS.MIN_HEALTH,
-        projectGoal: definition.project?.goal, projectStat: definition.project?.stat }}
-        update={({ name, projectGoal, projectStat, ...fields }) => onChange({ ...source,
-          definition: { ...definition, ...fields, ...(definition.project && { project: { ...definition.project,
-            goal: projectGoal ?? definition.project.goal, stat: projectStat ?? definition.project.stat } }) },
-          copy: { ...copy, name: name ?? copy.name } })}
-        changeType={type => onChange({ ...source, definition: { ...definition, type,
-          attack: type === CARD_TYPES.UNIT ? definition.attack ?? CARD_DRAFT_LIMITS.MIN_ATTACK : undefined,
-          health: type === CARD_TYPES.UNIT ? definition.health ?? CARD_DRAFT_LIMITS.MIN_HEALTH : undefined,
-          project: type === CARD_TYPES.PROJECT ? definition.project ?? { stat: STAT.SPELLS, goal: 1 } : undefined,
-          equip: type === CARD_TYPES.EQUIPMENT ? definition.equip ?? { target: EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT } : undefined },
-          copy: { ...copy, project: type === CARD_TYPES.PROJECT ? copy.project ?? { name: copy.name } : undefined } })} />
-      <div className="card-workshop__wide">
-        <ConditionFields label={text.workshopEffects.useCondition} conditions={definition.conditions} text={text}
-          onChange={conditions => update({ conditions })} />
-      </div>
-      {unit && (definition.admissionConditions?.length || definition.tags.includes(ADMISSION_KEYWORD)) ? <div className="card-workshop__wide">
-        <ConditionFields label={text.keywords[ADMISSION_KEYWORD].name} conditions={definition.admissionConditions} text={text}
-          onChange={admissionConditions => update({ admissionConditions })} />
-      </div> : null}
-      {definition.auras?.map((aura, index) => !editableCatalogAura(aura) && <div className="card-workshop__wide" key={index}>
-        <ConditionFields label={`${index + 1}. ${text.development.auraCondition}`} conditions={aura.conditions} text={text}
-          onChange={conditions => update({ auras: definition.auras?.map(item => item === aura ? { ...item, conditions } : item) })} />
-      </div>)}
-      {definition.type === CARD_TYPES.EQUIPMENT && definition.equip && <EquipmentFields equip={definition.equip}
-        preventLethalOnce={definition.preventLethalOnce} text={text} onChange={update} />}
-      <CatalogAbilityFields source={source} text={text} onChange={onChange} />
-      <label className="card-workshop__wide">{text.workshopEffects.effectDescription}<textarea value={copy.text}
-        onChange={event => onChange({ ...source, copy: { ...copy, text: event.currentTarget.value } })} /></label>
-    </div>
-  </>
+      setEditor({ ...editor, signature: JSON.stringify(next), draft })
+      onChange(next)
+    }}>
+    {definition.auras?.map((aura, index) => !editableCatalogAura(aura) && <div className="card-workshop__wide" key={index}>
+      <ConditionFields label={`${index + 1}. ${text.workshopEffects.auraCondition}`} conditions={aura.conditions} text={text}
+        onChange={conditions => onChange({ ...source, definition: { ...definition,
+          auras: definition.auras?.map(item => item === aura ? { ...item, conditions } : item) } })} />
+    </div>)}
+    {!preview.valid && <p role="alert">{text.workshopEffects.invalid} {preview.error}</p>}
+  </CardEditor>
 }
 
 function HeroFields({ source, text, onChange }: FieldsProps<HeroSource>) {
