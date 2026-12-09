@@ -4,7 +4,7 @@
   "type": "unit",
   "cost": 3,
   "attack": 3,
-  "health": 5,
+  "health": 3,
   "tags": [
     "rush",
     "empire",
@@ -19,7 +19,7 @@
       "trigger": "onPlay",
       "type": "buff",
       "target": "self",
-      "attack": 2,
+      "attack": 1,
       "health": 1,
       "conditions": [
         {

@@ -88,7 +88,7 @@
   },
   "emp-haran-hellscape": {
     "name": "지옥도",
-    "text": "이 카드를 사용한 이후, 이번 대전에서 내 전장에는 하수인이 동시에 {project.boardUnitLimit + 1}장 이상 존재할 수 없으며 내 하수인은 {taunt}을 얻는다.\n{projectStart} 후 {project.cardId:card}을 소환하면 {onProjectComplete}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
+    "text": "{projectStart}: 내 덱에서 무작위 하수인 {effects.searchCard.amount}장을 패로 가져온다.\n이 카드를 사용한 이후, 이번 대전에서 내 전장에는 하수인이 동시에 {project.boardUnitLimit + 1}장 이상 존재할 수 없으며 내 하수인은 {taunt}을 얻는다.\n{projectStart} 후 {project.cardId:card}을 소환하면 {onProjectComplete}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
     "project": {
       "name": "검객 하란 소환"
     }

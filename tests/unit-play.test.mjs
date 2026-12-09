@@ -44,7 +44,7 @@ test('출전 소환의 조건이 맞아도 출전 뒤 빈칸이 부족하면 효
 })
 
 test('비바람의 도전자와 외길의 수련자는 손에서 낼 때 빈 전장이었는지 확인한다', () => {
-  for (const [allies, enemies, attack, health] of [[0, 0, 5, 6], [0, 1, 6, 7], [0, 2, 5, 6], [1, 1, 3, 5]]) {
+  for (const [allies, enemies, attack, health] of [[0, 0, 4, 4], [0, 1, 5, 5], [0, 2, 4, 4], [1, 1, 3, 3]]) {
     const state = scenario('emp-haran-retainer')
     for (let i = 0; i < allies; i++) addUnit(state, 0, 'emp-recruit')
     for (let i = 0; i < enemies; i++) addUnit(state, 1, 'emp-recruit')

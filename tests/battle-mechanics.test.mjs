@@ -326,6 +326,24 @@ test('소급 프로젝트는 착수 시점에 보상을 한 번만 지급하고 
   assert.equal(pass(pass(done)).players[0].hand.filter(entry => entry.cardId === 'principia-utility-drone').length, 2)
 })
 
+test('지옥도는 착수할 때 덱에서 하수인 한 장을 가져오며 하수인이 없어도 착수할 수 있다', () => {
+  for (const unitIds of [[], ['emp-recruit', 'emp-haran']]) {
+    const state = scenario('emp-haran-hellscape')
+    const spellId = 'emp-martial-training'
+
+    state.players[0].deck = [spellId, ...unitIds].map(cardId => ({ cardId, instanceId: state.nextInstanceId++ }))
+
+    const player = play(state).players[0]
+
+    assert.equal(player.project.cardId, 'emp-haran-hellscape')
+    assert.equal(player.project.completed, false)
+    assert.equal(player.hand.length, Number(unitIds.length > 0))
+    assert.equal(player.deck.length, Math.max(1, unitIds.length))
+    assert.equal(player.deck[0].cardId, spellId)
+    if (player.hand.length) assert.ok(unitIds.includes(player.hand[0].cardId))
+  }
+})
+
 test('프로젝트는 완료 효과의 대상 선택 뒤 교체하고 착수형 후속 프로젝트는 진행도 0에서 시작한다', t => {
   const base = cardsById.get('tower-grand-thesis')
   const second = { ...base, id: 'test-second-project', effects: [],
