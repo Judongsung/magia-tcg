@@ -114,3 +114,11 @@ export const CREATION_ZONES = [CARD_ZONE.HAND, CARD_ZONE.DECK]
 export function sourceZones(type: string): string[] {
   return type === EFFECT.TRANSFORM_ZONE_CARDS ? CREATION_ZONES : [CARD_ZONE.HAND, CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE]
 }
+
+export function supportsSummonTransform({ type, to }: CardEffect) {
+  return type === EFFECT.SUMMON || (type === EFFECT.SEARCH_CARD || type === EFFECT.MOVE_CARD) && to === CARD_ZONE.BOARD
+}
+
+export function supportsHandStatBonus({ type, to }: CardEffect) {
+  return type === EFFECT.SEARCH_CARD && to === CARD_ZONE.HAND
+}

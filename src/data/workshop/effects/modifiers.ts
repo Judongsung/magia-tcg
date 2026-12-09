@@ -1,4 +1,4 @@
-import { EFFECT } from '../../../constants/cards/effects.ts'
+import { EFFECT, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 
 const FLAG = {
   SHUFFLE: 'shuffle', RECOVER: 'allowExileRecovery', REPLACE: 'replaceIfBoardFull',
@@ -33,10 +33,23 @@ export const EFFECT_MODIFIERS: Record<string, Modifiers> = {
   [EFFECT.REPAIR]: { numbers: [NUMBER.DRAW], filter: true },
   [EFFECT.GRANT_TAG]: { flags: [FLAG.EQUIPPED], filter: true },
   [EFFECT.SEARCH_CARD]: { flags: [...(move.flags ?? []), FLAG.COMBINE_SEARCH_ZONES], numbers: [NUMBER.FALLBACK, NUMBER.DISCOUNT, NUMBER.MIN_COST], filter: true },
-  [EFFECT.MOVE_CARD]: { ...move, numbers: [NUMBER.INCREASE, ...(move.numbers ?? [])] },
+  [EFFECT.MOVE_CARD]: { ...move, numbers: [NUMBER.INCREASE, NUMBER.DISCOUNT, NUMBER.MIN_COST, ...(move.numbers ?? [])] },
   [EFFECT.EXILE]: { flags: [FLAG.TEMPORARY], filter: true },
   [EFFECT.DISCOVER_CARD]: { filter: true },
   [EFFECT.TRANSFORM_ZONE_CARDS]: { filter: true },
   [EFFECT.SACRIFICE_UNIT]: { flags: [FLAG.GAIN_SACRIFICED_STATS], filter: true },
   [EFFECT.BUFF]: { filter: true },
+}
+
+const CARD_FILTER_EFFECTS = new Set<string>([
+  EFFECT.SEARCH_CARD, EFFECT.CREATE_RANDOM_CARD, EFFECT.DISCOVER_CARD, EFFECT.TRANSFORM_ZONE_CARDS,
+  EFFECT.SUMMON_TO_DESIGNATED_SLOTS, EFFECT.REVIVE_TO_DESIGNATED_SLOTS,
+])
+const CARD_FILTER_TARGETS = new Set<string>([
+  EFFECT_TARGET.DECK_UNITS, EFFECT_TARGET.HAND_UNITS, EFFECT_TARGET.RANDOM_HAND_UNIT,
+  EFFECT_TARGET.GRAVEYARD_UNIT, EFFECT_TARGET.RANDOM_GRAVEYARD_CARD, EFFECT_TARGET.EXILED_CARD,
+])
+
+export function usesCardFilter(type: string, target?: string) {
+  return CARD_FILTER_EFFECTS.has(type) || CARD_FILTER_TARGETS.has(target ?? '')
 }

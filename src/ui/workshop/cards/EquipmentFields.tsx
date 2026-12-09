@@ -1,3 +1,5 @@
+import { FilterCardField } from '../effects/RuleFilterFields.tsx'
+import { GrantedTagsField } from '../effects/UnitBonusFields.tsx'
 import { WORKSHOP_TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
@@ -18,6 +20,8 @@ export function EquipmentFields({ equip, preventLethalOnce, text, onChange }: {
   return <fieldset className="card-workshop__wide workshop-conditions">
     <legend>{labels.equipmentEffects}</legend>
     <div className="workshop-setting__inputs">
+      <FilterCardField label={labels.params.filterCard} text={text} unitsOnly value={equip.filter?.cardId} onChange={cardId =>
+        onChange({ equip: { ...equip, filter: cardId || equip.filter?.tag ? { ...equip.filter, cardId } : undefined } })} />
       <SelectField label={labels.params.filterTag} value={equip.filter?.tag ?? ANY_TAG}
         options={[ANY_TAG, ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), [ANY_TAG]: labels.any }}
         onChange={tag => {
@@ -35,6 +39,7 @@ export function EquipmentFields({ equip, preventLethalOnce, text, onChange }: {
             if (Number.isSafeInteger(bonus)) onChange({ equip: { ...equip, [stat]: bonus } })
           }} />
       </label>)}
+      <GrantedTagsField text={text} tags={equip.grantTags} onChange={grantTags => onChange({ equip: { ...equip, grantTags } })} />
     </div>
     <label className="workshop-effects__optional">
       <input type="checkbox" checked={preventLethalOnce === true}

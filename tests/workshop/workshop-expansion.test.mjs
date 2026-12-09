@@ -180,3 +180,49 @@ test('필수 수치 누락, 잘못된 대상 키와 조건은 공방에서 계�
     assert.throws(() => parseWorkshopCard({ ...createCardDraft(), abilities: [{ kind: 'triggered', id: 'a', rule }] }))
   }
 })
+
+test('공방에서 검색한 하수인은 패와 전장에 맞는 보정을 받고 제외 카드는 덱에 남는다', () => {
+  const search = { trigger: 'onPlay', type: 'searchCard', fromZones: ['deck'], filter: { type: 'unit', excludeCardId: 'emp-haran' } }
+  const handStatBonus = { attack: 1, health: 2 }
+  const summonTransform = { baseAttack: 0, baseHealth: 4, statBonus: { attack: 2, health: 1 },
+    grantTags: ['rush', 'taunt'], suppressIntrinsicAuras: true }
+
+  for (const changes of [{ to: 'hand', handStatBonus }, { to: 'board', summonTransform }]) {
+    const draft = parseWorkshopCard({ ...createCardDraft(), type: 'spell', abilities: [
+      { kind: 'triggered', id: 'search', rule: { ...search, ...changes } },
+    ] })
+    const state = scenario(draft.id, undefined, workshopBattleLibrary(text, [draft]).customCards)
+
+    state.players[0].deck = ['emp-haran', 'emp-recruit'].map(cardId => ({ cardId, instanceId: state.nextInstanceId++ }))
+    const play = legalBattleActions(state, 0).find(action => action.instanceId === state.players[0].hand[0].instanceId)
+    const next = applyBattleAction(state, 0, play)
+
+    if (changes.to === 'hand') {
+      assert.deepEqual(next.players[0].hand[0].statBonus, handStatBonus)
+      assert.deepEqual(next.players[0].deck.map(card => card.cardId), ['emp-haran'])
+    } else {
+      const placed = applyBattleAction(next, 0, legalBattleActions(next, 0)[0])
+      const unit = placed.players[0].board.find(Boolean)
+
+      assert.deepEqual([unit.cardId, unit.attack, unit.health], ['emp-recruit', 2, 5])
+      assert.ok(unit.suppressIntrinsicAuras && unit.tags.includes('rush') && unit.tags.includes('taunt'))
+      assert.deepEqual(placed.players[0].deck.map(card => card.cardId), ['emp-haran'])
+    }
+  }
+})
+
+test('공방은 목적지와 맞지 않는 보정과 잘못된 소환 능력치, 존재하지 않는 필터 참조를 거부한다', () => {
+  const search = { trigger: 'onPlay', type: 'searchCard', fromZones: ['deck'], to: 'board' }
+  const draft = changes => ({ ...createCardDraft(), type: 'spell', abilities: [
+    { kind: 'triggered', id: 'search', rule: { ...search, ...changes } },
+  ] })
+
+  for (const changes of [
+    { handStatBonus: { attack: 1, health: 1 } }, { to: 'hand', summonTransform: { baseAttack: 1 } },
+    { summonTransform: { baseHealth: 0 } }, { summonTransform: { baseAttack: -1 } },
+    { summonTransform: { suppressIntrinsicAuras: 'false' } }, { summonTransform: { grantTags: [null] } },
+    { summonTransform: { statBonus: { attack: 2 } } },
+  ]) assert.throws(() => parseWorkshopCard(draft(changes)))
+
+  assert.equal(draftPreview(draft({ filter: { excludeCardId: 'missing' } }), text).valid, false)
+})

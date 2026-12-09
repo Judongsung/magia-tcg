@@ -84,8 +84,10 @@ export function changeCardType(draft: CardDraft, type: CardDraft['type']): Parti
 export function validCardAbilities(draft: CardDraft, references?: CardReferences) {
   const compatible = draft.abilities.every(row => supportsAbility(draft.type, row.kind)
     && (draft.type === CARD_TYPES.UNIT || row.kind !== ABILITY_KIND.CONTINUOUS || !hasEffectRule(row)))
+  const host = draft.equip?.filter?.cardId
 
-  return compatible && validConditions(draft.conditions, references) && validConditions(draft.admissionConditions, references)
+  return compatible && (host === undefined || references === null || (references ?? officialCardsById).get(host)?.type === CARD_TYPES.UNIT)
+    && validConditions(draft.conditions, references) && validConditions(draft.admissionConditions, references)
     && validAbilities(draft.abilities, draft.type, references)
 }
 

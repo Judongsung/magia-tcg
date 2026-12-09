@@ -1,15 +1,15 @@
-import { CARD_TYPES } from '../../../constants/cards/definition.ts'
+import { RuleFilterFields } from './RuleFilterFields.tsx'
+import { UnitBonusFields } from './UnitBonusFields.tsx'
 import { EFFECT, EFFECT_TARGET, cardBuffZone } from '../../../constants/cards/effects.ts'
-import { FACTION_ORDER } from '../../../constants/factions.ts'
-import { CARD_DRAFT_LIMITS, MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
+import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
 import { UNIT_TARGETS } from '../../../game/cards/effectSpecs.ts'
 import { EFFECT_MODIFIERS } from '../../../data/workshop/effects/modifiers.ts'
 import { WORKSHOP_TAGS as TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
-import type { CardEffect, CardFilter } from '../../../game/cards/definition.ts'
+import type { CardEffect } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 
-export function RuleModifiers({ rule, text, onChange }: {
-  rule: CardEffect; text: GameText; onChange: (changes: Partial<CardEffect>) => void
+export function RuleModifiers({ rule, text, afterSacrifice, onChange }: {
+  rule: CardEffect; afterSacrifice?: boolean; text: GameText; onChange: (changes: Partial<CardEffect>) => void
 }) {
   const spec = EFFECT_MODIFIERS[rule.type]
   const labels = text.workshopEffects
@@ -19,10 +19,6 @@ export function RuleModifiers({ rule, text, onChange }: {
     || rule.replaceIfBoardFull || rule.target === EFFECT_TARGET.BRANCH_TARGET || rule.type === EFFECT.SHUFFLE_BOARD || rule.type === EFFECT.ABSORB_FRIENDLY_UNITS
 
   if (!spec && !affectsUnits && rule.type !== EFFECT.APPLY_STATUS) return null
-
-  function filter(changes: Partial<CardFilter>) {
-    onChange({ filter: { ...rule.filter, ...changes } })
-  }
 
   return <details className="card-workshop__wide workshop-setting__details"><summary>{labels.advanced}</summary>
     <div className="workshop-setting__inputs">
@@ -50,28 +46,8 @@ export function RuleModifiers({ rule, text, onChange }: {
         <option value="">{labels.any}</option>
         {TAGS.map(tag => <option key={tag} value={tag}>{text.cardFrame.tags[tag] ?? tag}</option>)}
       </select></label>}
-      {spec?.filter && <>
-        <label>{labels.params.filterType}<select value={rule.filter?.type ?? ''} onChange={event => filter({ type: event.currentTarget.value || undefined })}>
-          <option value="">{labels.any}</option>
-          {Object.values(CARD_TYPES).map(type => <option key={type} value={type}>{text.cardFrame.types[type]}</option>)}
-        </select></label>
-        <label>{labels.params.filterMaxCost}<input type="number" min={CARD_DRAFT_LIMITS.MIN_COST} max={Number.MAX_SAFE_INTEGER}
-          value={rule.filter?.maxCost ?? ''} placeholder={labels.any} onChange={event => {
-            const input = event.currentTarget
-            const maxCost = input.value === '' ? undefined : input.valueAsNumber
-
-            if (maxCost === undefined || (Number.isSafeInteger(maxCost) && maxCost >= CARD_DRAFT_LIMITS.MIN_COST)) filter({ maxCost })
-          }} /></label>
-        <label>{labels.params.filterTag}<select value={rule.filter?.tag ?? ''} onChange={event => filter({ tag: event.currentTarget.value || undefined })}>
-          <option value="">{labels.any}</option>
-          {TAGS.map(id => <option key={id} value={id}>{text.keywords[id]?.name ?? text.cardFrame.tags[id] ?? id}</option>)}
-        </select></label>
-        {[EFFECT.SEARCH_CARD, EFFECT.DISCOVER_CARD, EFFECT.TRANSFORM_ZONE_CARDS].some(type => type === rule.type) &&
-          <label>{labels.params.filterFaction}<select value={rule.filter?.faction ?? ''} onChange={event => filter({ faction: event.currentTarget.value || undefined })}>
-            <option value="">{labels.any}</option>
-            {FACTION_ORDER.map(id => <option key={id} value={id}>{text.catalog.factions[id]}</option>)}
-          </select></label>}
-      </>}
+      {spec?.filter && <RuleFilterFields rule={rule} text={text} onChange={onChange} />}
+      <UnitBonusFields rule={rule} text={text} afterSacrifice={afterSacrifice} onChange={onChange} />
     </div>
   </details>
 }

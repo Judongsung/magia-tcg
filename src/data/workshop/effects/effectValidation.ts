@@ -60,7 +60,11 @@ function validDraftFields(rule: CardEffect, references: CardReferences, cardType
   const modifiers = EFFECT_MODIFIERS[rule.type]
   const known = (id?: string) => typeof id === 'string' && Boolean(id) && (!references || references.has(id))
 
-  return (rule.type === EFFECT.ADD_VALUE_MODIFIER || rule.modifier === undefined)
+  return (rule.filter?.cardId === undefined || known(rule.filter.cardId))
+    && (rule.filter?.excludeCardId === undefined || known(rule.filter.excludeCardId))
+    && (rule.filter?.collectible === undefined || typeof rule.filter.collectible === 'boolean')
+    && (rule.filter?.excludeTag === undefined || typeof rule.filter.excludeTag === 'string')
+    && (rule.type === EFFECT.ADD_VALUE_MODIFIER || rule.modifier === undefined)
     && (rule.activeZone === undefined || rule.trigger === TRIGGER.FRIENDLY_UNIT_DEATH && (rule.activeZone === CARD_ZONE.HAND || rule.activeZone === CARD_ZONE.BOARD))
     && !(rule.type === EFFECT.BUFF && cardBuffZone(rule.target) && rule.duration != null)
     && (rule.type !== EFFECT.BUFF || rule.duration == null || Number.isSafeInteger(rule.duration) && rule.duration > 0)

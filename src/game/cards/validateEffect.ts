@@ -1,8 +1,9 @@
+import { CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
-import { BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones } from './effectSpecs.ts'
-import type { CardCondition, CardEffect } from './definition.ts'
+import { BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsHandStatBonus, supportsSummonTransform } from './effectSpecs.ts'
+import type { CardCondition, CardEffect, StatBonus } from './definition.ts'
 import { validValueModifier } from './valueModifier.ts'
 
 interface EffectChecks {
@@ -64,30 +65,41 @@ export function validConditionRows(value: unknown): value is CardCondition[] | u
   }))
 }
 
+function validStatBonus(value: StatBonus) {
+  return Number.isSafeInteger(value?.attack) && Number.isSafeInteger(value?.health)
+}
+
+function validSummonTransform(rule: CardEffect) {
+  const transform = rule.summonTransform
+
+  if (transform === undefined) return true
+  if (!supportsSummonTransform(rule) || !transform || typeof transform !== 'object' || Array.isArray(transform)) return false
+
+  const { baseAttack, baseHealth, grantTags, suppressIntrinsicAuras, statBonus } = transform
+
+  return (baseAttack === undefined || (Number.isSafeInteger(baseAttack) && baseAttack >= CARD_DRAFT_LIMITS.MIN_ATTACK))
+    && (baseHealth === undefined || (Number.isSafeInteger(baseHealth) && baseHealth >= CARD_DRAFT_LIMITS.MIN_HEALTH))
+    && (grantTags === undefined || (Array.isArray(grantTags) && grantTags.every(identifier)))
+    && (suppressIntrinsicAuras === undefined || typeof suppressIntrinsicAuras === 'boolean')
+    && (statBonus === undefined || statBonus === SUMMON_STAT_BONUS_FROM_SACRIFICE || validStatBonus(statBonus))
+}
+
 function validFields(rule: CardEffect) {
   const spec = EFFECT_SPECS[rule.type]
   const params = spec.params ?? []
   const filteredSearch = rule.type === EFFECT.SEARCH_CARD && rule.cardId === undefined
   const copiesSource = params.includes(RULE_PARAM.CARD_SOURCE) && rule.cardSource === CREATED_CARD_SOURCE.SELF
-  const summonBonus = rule.summonTransform?.statBonus
   const target = rule.target === undefined ? spec.defaultTarget : rule.target
 
   if (!params.every(param => PARAMETER_CHECKS[param]?.(rule) ?? true)) return false
   if (spec.referencesCard && !filteredSearch && !copiesSource && !identifier(rule.cardId)) return false
   if (rule.cardSource !== undefined && !params.includes(RULE_PARAM.CARD_SOURCE)) return false
   if (rule.cardIds !== undefined && !params.includes(RULE_PARAM.CARDS) && !identifiers(rule.cardIds)) return false
-  if (rule.handStatBonus !== undefined && (rule.type !== EFFECT.SEARCH_CARD || rule.to !== CARD_ZONE.HAND
-    || !Number.isSafeInteger(rule.handStatBonus?.attack) || !Number.isSafeInteger(rule.handStatBonus?.health))) return false
+  if (!validSummonTransform(rule)) return false
+  if (rule.handStatBonus !== undefined && (!supportsHandStatBonus(rule) || !validStatBonus(rule.handStatBonus))) return false
   if (rule.comparison !== undefined && (!params.includes(RULE_PARAM.COMPARISON) || !rule.comparison
     || !Object.values(UNIT_STAT).includes(rule.comparison.source) || !Object.values(UNIT_STAT).includes(rule.comparison.target))) return false
   if (rule.gainSacrificedStats !== undefined && (rule.type !== EFFECT.SACRIFICE_UNIT || typeof rule.gainSacrificedStats !== 'boolean')) return false
-  if (summonBonus !== undefined) {
-    const movesToBoard = (rule.type === EFFECT.SEARCH_CARD || rule.type === EFFECT.MOVE_CARD) && rule.to === CARD_ZONE.BOARD
-
-    if (rule.type !== EFFECT.SUMMON && !movesToBoard) return false
-    if (summonBonus !== SUMMON_STAT_BONUS_FROM_SACRIFICE
-      && (!Number.isSafeInteger(summonBonus?.attack) || !Number.isSafeInteger(summonBonus?.health))) return false
-  }
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false
   if (rule.includeImmune !== undefined && typeof rule.includeImmune !== 'boolean') return false
