@@ -19,10 +19,10 @@ import './title.css'
 const BattleSetup = lazy(() => import('../decks/BattleSetup.tsx').then(module => ({ default: module.BattleSetup })))
 const ChallengeSetup = import.meta.env.DEV ? lazy(() => import('../challenge/ChallengeSetup.tsx')) : null
 const TutorialScreen = lazy(() => import('../tutorial/TutorialScreen.tsx'))
-const OpponentDeckBrowser = import.meta.env.DEV ? lazy(() => import('../development/OpponentDeckBrowser.tsx')) : null
-const StartingDeckEditor = import.meta.env.DEV ? lazy(() => import('../development/StartingDeckEditor.tsx')) : null
+const OpponentDeckBrowser = import.meta.env.DEV ? lazy(() => import('../development/decks/OpponentDeckBrowser.tsx')) : null
+const StartingDeckEditor = import.meta.env.DEV ? lazy(() => import('../development/decks/StartingDeckEditor.tsx')) : null
 const DevelopmentMenu = import.meta.env.DEV ? lazy(() => import('../development/DevelopmentMenu.tsx')) : null
-const AiSimulation = import.meta.env.DEV ? lazy(() => import('../development/AiSimulation.tsx')) : null
+const AiSimulation = import.meta.env.DEV ? lazy(() => import('../development/simulation/AiSimulation.tsx')) : null
 const BUILD_DATE: string = import.meta.env.VITE_BUILD_DATE
 const MENU_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP,

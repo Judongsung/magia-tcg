@@ -1,5 +1,5 @@
 import type { GameText } from '../../../locales/types.ts'
-import { WorkshopChips } from '../WorkshopChips.tsx'
+import { WorkshopChips } from '../shared/WorkshopChips.tsx'
 
 const ADD_CARD_VALUE = ''
 const CARD_NAME_PLACEHOLDER = '{card}'

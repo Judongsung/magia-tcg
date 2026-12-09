@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { PNG_MIME_TYPE } from '../../constants/assets.ts'
+import { PNG_MIME_TYPE } from '../../../constants/assets.ts'
 
 export function ImageImportButton({ label, onPick }: { label: string; onPick: (file: File) => void }) {
   const input = useRef<HTMLInputElement>(null)

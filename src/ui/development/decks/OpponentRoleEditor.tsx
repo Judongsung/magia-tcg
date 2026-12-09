@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { ENCOUNTER_STAGE } from '../../constants/adventure.ts'
-import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS } from '../../constants/decks.ts'
-import { cardsById } from '../../data/cards/index.ts'
-import type { OpponentDeckSource } from '../../game/decks/definition.ts'
-import { encounterDifficulty, validOpponentDeck, validOpponentRoles, type EncounterStage, type OpponentRoles } from '../../game/decks/opponentRoles.ts'
+import { ENCOUNTER_STAGE } from '../../../constants/adventure.ts'
+import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS } from '../../../constants/decks.ts'
+import { cardsById } from '../../../data/cards/index.ts'
+import type { OpponentDeckSource } from '../../../game/decks/definition.ts'
+import { encounterDifficulty, validOpponentDeck, validOpponentRoles, type EncounterStage, type OpponentRoles } from '../../../game/decks/opponentRoles.ts'
 import { OpponentDifficultySelect } from './OpponentDifficultySelect.tsx'
-import type { GameText } from '../../locales/types.ts'
+import type { GameText } from '../../../locales/types.ts'
 
 export function OpponentRoleEditor({ roles, decks, text, act, nameOf, onSave, onBack }: {
   roles: OpponentRoles; decks: readonly OpponentDeckSource[]; text: GameText; act: string

@@ -1,8 +1,8 @@
-import type { CardDefinition } from '../../game/cards/definition.ts'
-import { officialCardsById } from '../../data/cards/index.ts'
-import type { GameText } from '../../locales/types.ts'
-import { createTestBattle, TEST_BATTLE_DECKS } from '../../game/battle/testBattle.ts'
-import { BattleScreen } from '../battle/BattleScreen.tsx'
+import type { CardDefinition } from '../../../game/cards/definition.ts'
+import { officialCardsById } from '../../../data/cards/index.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../../../game/battle/testBattle.ts'
+import { BattleScreen } from '../../battle/BattleScreen.tsx'
 
 const TEST_SPELL_ID = 'tower-research-note'
 

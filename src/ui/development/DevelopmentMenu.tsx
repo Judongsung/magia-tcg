@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../constants/workshop.ts'
 import type { GameText } from '../../locales/types.ts'
-import { backupCatalog } from './catalogRequests.ts'
+import { backupCatalog } from './catalog/catalogRequests.ts'
 import './development.css'
 
 const BACKUP_PATH_PLACEHOLDER = '{path}'

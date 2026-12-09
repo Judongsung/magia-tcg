@@ -1,9 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import type { DevelopmentCatalog } from '../../data/developmentCatalog.ts'
-import { resolveAbilityText } from '../../locales/abilityTemplate.ts'
-import type { GameText } from '../../locales/types.ts'
-import { CardLibrary } from '../collection/CardLibrary.tsx'
-import { TitlePanel } from '../title/TitlePanel.tsx'
+import type { DevelopmentCatalog } from '../../../data/developmentCatalog.ts'
+import { resolveAbilityText } from '../../../locales/abilityTemplate.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { CardLibrary } from '../../collection/CardLibrary.tsx'
+import { TitlePanel } from '../../title/TitlePanel.tsx'
 
 function pickerText(entries: DevelopmentCatalog['cards'], text: GameText): GameText {
   const cards = Object.fromEntries(entries.map(({ definition, copy }) => {

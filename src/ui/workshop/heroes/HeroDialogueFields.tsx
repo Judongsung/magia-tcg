@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import type { GameText } from '../../locales/types.ts'
-import { WorkshopChips } from './WorkshopChips.tsx'
+import type { GameText } from '../../../locales/types.ts'
+import { WorkshopChips } from '../shared/WorkshopChips.tsx'
 
 const DIALOGUE_PLACEHOLDER = '{dialogue}'
 

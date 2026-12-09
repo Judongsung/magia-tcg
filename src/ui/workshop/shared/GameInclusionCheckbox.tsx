@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { HoverPopup } from '../shared/overlays/HoverPopup.tsx'
+import { HoverPopup } from '../../shared/overlays/HoverPopup.tsx'
 
 export function GameInclusionCheckbox({ checked, label, hint, onChange }: {
   checked: boolean; label: string; hint: string; onChange: (checked: boolean) => void

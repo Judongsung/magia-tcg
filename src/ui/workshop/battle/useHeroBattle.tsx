@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { decks } from '../../data/decks/index.ts'
-import { registerTestHero } from '../../data/heroes/index.ts'
-import { createTestBattle, TEST_BATTLE_DECKS } from '../../game/battle/testBattle.ts'
-import type { BattleDecks } from '../../game/decks/definition.ts'
-import type { HeroDefinition } from '../../game/heroes/definition.ts'
-import type { GameText } from '../../locales/types.ts'
-import { BattleScreen } from '../battle/BattleScreen.tsx'
+import { decks } from '../../../data/decks/index.ts'
+import { registerTestHero } from '../../../data/heroes/index.ts'
+import { createTestBattle, TEST_BATTLE_DECKS } from '../../../game/battle/testBattle.ts'
+import type { BattleDecks } from '../../../game/decks/definition.ts'
+import type { HeroDefinition } from '../../../game/heroes/definition.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { BattleScreen } from '../../battle/BattleScreen.tsx'
 
 export function useHeroBattle(text: GameText) {
   const [battle, setBattle] = useState<{ decks: BattleDecks; text: GameText; cost: number }>()

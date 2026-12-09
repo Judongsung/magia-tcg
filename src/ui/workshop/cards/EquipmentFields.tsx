@@ -1,8 +1,8 @@
-import { WORKSHOP_TAGS } from '../../data/workshop/effects/effectSpecs.ts'
-import type { CardDefinition } from '../../game/cards/definition.ts'
-import type { GameText } from '../../locales/types.ts'
-import { SelectField } from './effects/SettingPanel.tsx'
-import { keywordNames } from './effects/settingFields.ts'
+import { WORKSHOP_TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
+import type { CardDefinition } from '../../../game/cards/definition.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { SelectField } from '../effects/SettingPanel.tsx'
+import { keywordNames } from '../effects/settingFields.ts'
 
 const ANY_TAG = ''
 const EQUIPMENT_STATS = ['attack', 'health'] as const

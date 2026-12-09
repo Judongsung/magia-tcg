@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { FIRST, SIMULATION_OUTCOME } from '../../constants/aiSimulation.ts'
-import type { SimulationGame, SimulationRun } from '../../game/ai/simulationRun.ts'
-import type { GameText } from '../../locales/types.ts'
+import { FIRST, SIMULATION_OUTCOME } from '../../../constants/aiSimulation.ts'
+import type { SimulationGame, SimulationRun } from '../../../game/ai/simulationRun.ts'
+import type { GameText } from '../../../locales/types.ts'
 
 type Labels = GameText['development']['simulation']
 

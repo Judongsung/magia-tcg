@@ -22,7 +22,7 @@ const SESSION_MODE = {
 
 const BattlePreview = import.meta.env.DEV ? lazy(() => import('./samples/BattlePreview.tsx')) : null
 const WorkshopScreen = lazy(() => import('./ui/workshop/WorkshopScreen.tsx'))
-const DevelopmentCatalog = import.meta.env.DEV ? lazy(() => import('./ui/development/DevelopmentCatalog.tsx')) : null
+const DevelopmentCatalog = import.meta.env.DEV ? lazy(() => import('./ui/development/catalog/DevelopmentCatalog.tsx')) : null
 const BattleScreen = lazy(() => import('./ui/battle/BattleScreen.tsx').then(module => ({ default: module.BattleScreen })))
 const AdventureScreen = lazy(() => import('./ui/adventure/AdventureScreen.tsx'))
 const initialLanguage = loadLanguage()

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react'
-import { CENTERED_ART } from '../../constants/artwork.ts'
-import { CARD_ART_FILE_TYPES } from '../../constants/workshop.ts'
-import type { CardDraftArtwork } from '../../data/workshop/cardDraft.ts'
-import { readCardArtwork } from '../../data/workshop/images/readCardArtwork.ts'
-import type { CardArtCrop } from '../../game/cards/definition.ts'
-import type { GameText } from '../../locales/types.ts'
-import { ArtViewport } from '../shared/artwork/ArtViewport.tsx'
-import { useBackdropDismiss } from '../shared/overlays/useBackdropDismiss.ts'
+import { CENTERED_ART } from '../../../constants/artwork.ts'
+import { CARD_ART_FILE_TYPES } from '../../../constants/workshop.ts'
+import type { CardDraftArtwork } from '../../../data/workshop/cardDraft.ts'
+import { readCardArtwork } from '../../../data/workshop/images/readCardArtwork.ts'
+import type { CardArtCrop } from '../../../game/cards/definition.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { ArtViewport } from '../../shared/artwork/ArtViewport.tsx'
+import { useBackdropDismiss } from '../../shared/overlays/useBackdropDismiss.ts'
 
 interface CardArtworkFieldProps {
   artwork?: CardDraftArtwork

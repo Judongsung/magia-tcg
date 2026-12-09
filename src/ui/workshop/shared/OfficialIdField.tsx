@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { GameText } from '../../locales/types.ts'
+import type { GameText } from '../../../locales/types.ts'
 
 const PREFIX_PLACEHOLDER = '{prefix}'
 

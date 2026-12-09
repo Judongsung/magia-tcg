@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { AI_SIMULATION_HISTORY_ENDPOINT, SIMULATION_HISTORY_ID_PARAM } from '../../constants/aiSimulation.ts'
-import type { ArchivedSimulationRun, SimulationHistoryEntry } from '../../game/ai/simulationRun.ts'
-import type { GameText } from '../../locales/types.ts'
+import { AI_SIMULATION_HISTORY_ENDPOINT, SIMULATION_HISTORY_ID_PARAM } from '../../../constants/aiSimulation.ts'
+import type { ArchivedSimulationRun, SimulationHistoryEntry } from '../../../game/ai/simulationRun.ts'
+import type { GameText } from '../../../locales/types.ts'
 import { SimulationResults } from './SimulationResults.tsx'
 
 const RUN_DATE = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'medium' })

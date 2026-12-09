@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CatalogSource } from '../../data/developmentCatalog.ts'
+import type { CatalogSource } from '../../../data/developmentCatalog.ts'
 
 const STORAGE_QUOTA_ERROR = 'QuotaExceededError'
 
