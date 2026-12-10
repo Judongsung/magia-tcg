@@ -35,7 +35,7 @@ import { chooseMulligan } from '../../game/ai/mulligan.ts'
 import { useOpponentTurn } from './playback/useOpponentTurn.ts'
 import { BATTLE_ACTION, BATTLE_PHASE, BATTLE_FIELD } from '../../constants/battle/rules.ts'
 import type { TutorialStep } from '../../data/tutorial/chapters.ts'
-import { optionLabel } from './input/effectChoices.ts'
+import { optionLabel, optionPrompt } from './input/effectChoices.ts'
 import { useBattleInput } from './input/useBattleInput.ts'
 import { resolveBattleAction } from './playback/battleResolution.ts'
 import { BATTLE_MOTION_MS } from '../../constants/battle/input.ts'
@@ -109,6 +109,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
   const selectedHero = selectedCard ? undefined : findHero(activeCard ?? state.players[abilityOwner].heroId)
   const ability = selectedCard ? viewCard(selectedCard, abilityOwner).copy
     : selectedHero && battlePowerText(state, abilityOwner, selectedHero, text)
+  const prompt = optionPrompt(menuOptions[0], ability)
   const end = actions.find(action => action.type === BATTLE_ACTION.END_TURN)
   const turnText = state.active === 0 ? labels.yourTurn : labels.theirTurn
   const result = state.result
@@ -278,6 +279,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
         commit({ ...opponent, checkpoints: [...confirmed.checkpoints, ...opponent.checkpoints] })
       }} />}
     {!drag.dragging && !busy && menuOptions.length > 0 && <EffectChoiceDialog title={ability?.name ?? labels.chooseMode}
+      prompt={prompt && <KeywordText {...prompt} />}
       modal={!decision.options.some(option => option.direct)} onCancel={canCancel ? cancelSelection : undefined}
       actions={selectionControls}>
       {menuOptions.map(option => {

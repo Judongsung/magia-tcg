@@ -187,7 +187,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
     <div className="card-workshop__layout">
       <div className="card-workshop__rail">
         <button className="menu-button" type="button" disabled={!catalog} onClick={() => navigate(() => setCreating(true))}>
-          {cardEditor ? text.workshop.addCard : text.workshop.addHero}
+          {cardEditor ? text.workshop.newCard : text.workshop.addHero}
         </button>
         {cardEditor && <button className="menu-button" type="button" aria-haspopup="dialog" disabled={!catalog}
           onClick={() => setPickingCard(true)}>{labels.pickCardFromCatalog}</button>}

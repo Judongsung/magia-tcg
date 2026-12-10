@@ -1,0 +1,204 @@
+{
+  "id": "principia-automaton-ann-7-77",
+  "faction": "principia",
+  "type": "unit",
+  "cost": 7,
+  "attack": 3,
+  "health": 3,
+  "tags": [
+    "unique",
+    "principia",
+    "automaton",
+    "machine",
+    "choice"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "principia-automaton-ann-7-77-1",
+      "options": [
+        {
+          "id": "attack",
+          "effects": [
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 4,
+              "health": 0
+            }
+          ]
+        },
+        {
+          "id": "health",
+          "effects": [
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 0,
+              "health": 4
+            }
+          ]
+        },
+        {
+          "id": "taunt",
+          "effects": [
+            {
+              "type": "grantTag",
+              "target": "self",
+              "tag": "taunt"
+            }
+          ]
+        },
+        {
+          "id": "shield",
+          "effects": [
+            {
+              "type": "grantTag",
+              "target": "self",
+              "tag": "shield"
+            }
+          ]
+        },
+        {
+          "id": "rush",
+          "effects": [
+            {
+              "type": "grantTag",
+              "target": "self",
+              "tag": "rush"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "principia-automaton-ann-7-77-2",
+      "options": [
+        {
+          "id": "attack",
+          "effects": [
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 4,
+              "health": 0
+            }
+          ]
+        },
+        {
+          "id": "health",
+          "effects": [
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 0,
+              "health": 4
+            }
+          ]
+        },
+        {
+          "id": "taunt",
+          "effects": [
+            {
+              "type": "grantTag",
+              "target": "self",
+              "tag": "taunt"
+            }
+          ]
+        },
+        {
+          "id": "shield",
+          "effects": [
+            {
+              "type": "grantTag",
+              "target": "self",
+              "tag": "shield"
+            }
+          ]
+        },
+        {
+          "id": "rush",
+          "effects": [
+            {
+              "type": "grantTag",
+              "target": "self",
+              "tag": "rush"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trigger": "onPlay",
+      "type": "chooseOne",
+      "choiceId": "principia-automaton-ann-7-77-3",
+      "options": [
+        {
+          "id": "attack",
+          "effects": [
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 4,
+              "health": 0
+            }
+          ]
+        },
+        {
+          "id": "health",
+          "effects": [
+            {
+              "type": "buff",
+              "target": "self",
+              "attack": 0,
+              "health": 4
+            }
+          ]
+        },
+        {
+          "id": "taunt",
+          "effects": [
+            {
+              "type": "grantTag",
+              "target": "self",
+              "tag": "taunt"
+            }
+          ]
+        },
+        {
+          "id": "shield",
+          "effects": [
+            {
+              "type": "grantTag",
+              "target": "self",
+              "tag": "shield"
+            }
+          ]
+        },
+        {
+          "id": "rush",
+          "effects": [
+            {
+              "type": "grantTag",
+              "target": "self",
+              "tag": "rush"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/principia-automaton-ann-7-77-8710abdc9fab.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 0.4613658279497709,
+    "y": 0,
+    "origin": {
+      "x": 0.4613658279497709,
+      "y": 0
+    }
+  }
+}

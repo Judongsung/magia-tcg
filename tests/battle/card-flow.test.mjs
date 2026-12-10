@@ -49,7 +49,7 @@ test('규격 부품 상자는 별개의 부품을 생성하고 손패에서 넘�
   const usePart = plays(next).find(action => action.instanceId === kept.instanceId && action.choices['principia-spare-part'] === 'power')
   const played = applyBattleAction(next, 0, usePart)
 
-  assert.equal(played.players[0].board[0].attack, 3)
+  assert.equal(played.players[0].board[0].attack, next.players[0].board[0].attack + 1)
 })
 
 test('황실 소집령은 덱을 우선해 기존 사본을 가져오고 실패하면 일반 드로우를 처리한다', () => {

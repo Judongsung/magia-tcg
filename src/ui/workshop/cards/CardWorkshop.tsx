@@ -5,6 +5,7 @@ import { WorkshopCardReferences } from '../effects/cardReferences.ts'
 import { workshopBattleLibrary, workshopReferenceText } from '../../../data/workshop/includedCards.ts'
 import { officialCards, officialCardsById } from '../../../data/cards/index.ts'
 import { ImageImportButton } from '../shared/ImageImportButton.tsx'
+import { WorkshopActionButton } from '../shared/WorkshopActionButton.tsx'
 import { GameInclusionCheckbox } from '../shared/GameInclusionCheckbox.tsx'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import { officialCatalogId, type CardSource } from '../../../data/developmentCatalog.ts'
@@ -230,10 +231,11 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
     </header>
     <div className="card-workshop__layout" inert={busy}>
       <div className="card-workshop__rail">
-        <button type="button" className="menu-button" onClick={() => guardNavigation(() => openDraft(createCardDraft()))}>{labels.addCard}</button>
-        {!publish && <button type="button" className="menu-button" aria-haspopup="dialog"
-          onClick={() => setPickingCard(true)}>{labels.copyOfficialCard}</button>}
-        <ImageImportButton label={labels.importCardImage} onPick={file => guardNavigation(() => { void importImage(file) })} />
+        <button type="button" className="menu-button" onClick={() => guardNavigation(() => openDraft(createCardDraft()))}>{labels.newCard}</button>
+        {!publish && <WorkshopActionButton hint={labels.copyOfficialCardHint} aria-haspopup="dialog"
+          onClick={() => setPickingCard(true)}>{labels.copyOfficialCard}</WorkshopActionButton>}
+        <ImageImportButton label={labels.importCardImage} hint={labels.importCardImageHint}
+          onPick={file => guardNavigation(() => { void importImage(file) })} />
         {!publish && <aside className="card-workshop__sidebar" aria-labelledby="workshop-card-list">
           <h2 id="workshop-card-list">{labels.cardList}</h2>
           <div className="card-workshop__card-list">
@@ -258,7 +260,8 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         <CardEditor draft={selected} definition={draftCardDefinition(selected)} text={text} preview={preview ?? undefined}
           copy={preview?.copy ?? { name: draftName(selected), text: selected.effectText }} update={update}
           factions={DRAFT_CARD_FACTIONS} previewRef={cardPreview}
-          previewAction={<button type="button" className="menu-button" disabled={!preview?.valid} onClick={exportImage}>{labels.exportImage}</button>}
+          previewAction={<WorkshopActionButton hint={labels.exportCardImageHint}
+            disabled={!preview?.valid} onClick={exportImage}>{labels.exportImage}</WorkshopActionButton>}
           idField={prefix && <OfficialIdField prefix={prefix} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />}>
           {preview && !preview.valid && <p role="alert">{text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">

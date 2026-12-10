@@ -5,7 +5,7 @@ import { cardsById, registerBattleCards } from '../../src/data/cards/index.ts'
 import { getGameText } from '../../src/locales/index.ts'
 import { battleActionGroups } from '../../src/game/battle/actions.ts'
 import { battleMotion } from '../../src/ui/battle/playback/battleMotion.ts'
-import { nextEffectChoices, optionLabel } from '../../src/ui/battle/input/effectChoices.ts'
+import { nextEffectChoices, optionLabel, optionPrompt } from '../../src/ui/battle/input/effectChoices.ts'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
 
 function effectChoices(state, type, picked = {}) {
@@ -13,6 +13,43 @@ function effectChoices(state, type, picked = {}) {
 
   return nextEffectChoices(group, group?.actions[0], picked, state)
 }
+
+test('자동인형 ANN-7-77은 출전 기능 세 번을 독립적으로 선택하고 자신에게 적용한다', () => {
+  const cardId = 'principia-automaton-ann-7-77'
+  const state = scenario(cardId)
+  const enemy = addUnit(state, 1, 'emp-recruit')
+  const text = getGameText()
+  const ability = text.cards[cardId]
+  const expected = ['공격력 +4', '생명력 +4', '도발', '보호막', '속공']
+  const prompts = ['첫 번째 기능을 선택하세요.', '두 번째 기능을 선택하세요.', '세 번째 기능을 선택하세요.']
+
+  for (const [selections, attack, health, tags] of [
+    [['attack', 'health', 'attack'], 11, 7, []],
+    [['taunt', 'shield', 'rush'], 3, 3, ['taunt', 'shield', 'rush']],
+  ]) {
+    const picked = {}
+
+    for (const [index, value] of selections.entries()) {
+      const { options, complete } = effectChoices(state, 'summon', picked)
+      assert.equal(complete, undefined)
+      assert.equal(optionPrompt(options[0], ability)?.text, prompts[index])
+      assert.deepEqual(options.map(option => optionLabel(option, text, ability).text), expected)
+      const choice = options.find(option => option.value === value)
+      picked[choice.key] = value
+    }
+
+    const { options, complete } = effectChoices(state, 'summon', picked)
+    assert.deepEqual(options, [])
+    const done = applyBattleAction(state, 0, complete)
+    const player = done.players[0]
+    const unit = player.board[complete.slot]
+    assert.equal(player.mana, state.players[0].mana - 7)
+    assert.deepEqual([unit.attack, unit.health, unit.maxHealth], [attack, health, health])
+    assert.deepEqual(unit.permanentTags ?? [], tags)
+    const targets = legalBattleActions(done, 0).filter(action => action.type === 'attack').map(action => action.target)
+    assert.deepEqual(targets, tags.includes('rush') ? [enemy.instanceId] : [])
+  }
+})
 
 test('효과와 공격이 같은 피격 대상을 사용하고 같은 카드의 다른 사본을 구분한다', () => {
   const state = scenario('emp-recruit')

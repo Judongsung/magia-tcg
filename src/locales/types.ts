@@ -150,9 +150,10 @@ export interface GameText {
     dialogueInput: string; addDialogue: string; removeDialogue: string
     heroSaved: string; heroDeleted: string; confirmHeroSave: string; confirmHeroDelete: string; heroReadError: string; heroSaveError: string; heroDeleteError: string
     createCard: string; createHero: string; editorPending: string
-    cardList: string; addCard: string; copyOfficialCard: string; newCard: string; selectCard: string; editCard: string
+    cardList: string; copyOfficialCard: string; copyOfficialCardHint: string; newCard: string; selectCard: string; editCard: string
     importArt: string; adjustArt: string; applyArt: string; importArtError: string; artSaveQuota: string
-    exportImage: string; importCardImage: string; exportCardImageError: string; importCardImageError: string
+    exportImage: string; importCardImage: string; importCardImageHint: string; exportCardImageHint: string
+    exportCardImageError: string; importCardImageError: string
     importHeroImage: string; exportHeroImageError: string; importHeroImageError: string; heroImageImported: string; heroImageDuplicate: string
     cardImageImported: string; cardImageDuplicate: string
     cardName: string; mana: string; cardType: string; tags: string

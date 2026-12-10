@@ -3,8 +3,8 @@
   "faction": "principia",
   "type": "unit",
   "cost": 7,
-  "attack": 6,
-  "health": 10,
+  "attack": 4,
+  "health": 8,
   "tags": [
     "unique",
     "taunt",

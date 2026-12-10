@@ -250,6 +250,7 @@
   z-index: 3;
 }
 .arena-effect-choices h2 { margin: 0 0 .75rem; text-align: center; }
+.arena-effect-choices__prompt { margin: 0 0 .75rem; text-align: center; }
 .arena-effect-choices .arena-divider__actions { width: fit-content; margin: .75rem auto 0; }
 .arena-effect-choices__options { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6rem; }
 .arena-effect-option {

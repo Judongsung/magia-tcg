@@ -16,7 +16,7 @@
               "type": "buff",
               "target": "chosenFriendlyUnit",
               "targetKey": "partTarget",
-              "attack": 2,
+              "attack": 1,
               "health": 0
             }
           ]
@@ -29,7 +29,7 @@
               "target": "chosenFriendlyUnit",
               "targetKey": "partTarget",
               "attack": 0,
-              "health": 2
+              "health": 1
             }
           ]
         }

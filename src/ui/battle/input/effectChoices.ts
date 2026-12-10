@@ -15,6 +15,12 @@ export interface EffectOption {
   fuelId?: string
 }
 
+export function optionPrompt(option: EffectOption | undefined, ability?: AbilityText) {
+  const effect = option && ability?.effects?.[option.key]
+
+  return effect?.text ? { text: effect.text, textParts: effect.textParts } : undefined
+}
+
 export function optionLabel(option: EffectOption, text: GameText, ability?: AbilityText) {
   const { key, value, cardId } = option
   const fuel = option.fuelId

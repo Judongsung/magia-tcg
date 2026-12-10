@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 
 const CENTERED_POPUP_STYLE = { top: '50%', left: '50%', translate: '-50% -50%' }
 
-export function HoverPopup({ anchor, className, onDismiss, children, centered, style, columnsRef }: {
+export function HoverPopup({ id, anchor, className, onDismiss, children, centered, style, columnsRef }: {
+  id?: string
   anchor: HTMLElement; className: string; onDismiss: () => void; children: ReactNode
   centered?: boolean; style?: CSSProperties; columnsRef?: RefObject<HTMLElement | null>
 }) {
@@ -23,22 +24,22 @@ export function HoverPopup({ anchor, className, onDismiss, children, centered, s
       const gap = 8
       const rightLimit = document.documentElement.clientWidth - width - gap
       const bottomLimit = document.documentElement.clientHeight - height - gap
-      let left = row.left - width - gap
+      const right = row.right + gap
+      const left = row.left - width - gap
+      const opensRight = right <= rightLimit
+      const opensLeft = !opensRight && left >= gap
       const referenceHeight = firstColumn?.getBoundingClientRect().height ?? height
+      let popupLeft = opensLeft ? left : right
       let top = row.top + (row.height - referenceHeight) / 2
-      const opensLeft = left >= gap
 
-      if (!opensLeft) {
-        left = row.right + gap
-        if (left > rightLimit) {
-          left = row.left
-          top = row.top >= height + gap ? row.top - height - gap : row.bottom + gap
-        }
+      if (!opensRight && !opensLeft) {
+        popupLeft = row.left
+        top = row.top >= height + gap ? row.top - height - gap : row.bottom + gap
       }
       const popupTop = Math.max(gap, Math.min(top, bottomLimit))
 
       popup.toggleAttribute('data-opens-left', opensLeft)
-      popup.style.left = `${Math.max(gap, Math.min(left, rightLimit))}px`
+      popup.style.left = `${Math.max(gap, Math.min(popupLeft, rightLimit))}px`
       popup.style.top = `${popupTop}px`
       if (firstColumn) {
         popup.style.setProperty('--hover-column-offset', `${Math.max(0, top - popupTop)}px`)
@@ -70,7 +71,7 @@ export function HoverPopup({ anchor, className, onDismiss, children, centered, s
 
   // Stay in the active modal's layer but outside the list's clipped scroll area.
   return createPortal(
-    <div className={className} ref={preview} role="tooltip" style={centered ? { ...CENTERED_POPUP_STYLE, ...style } : style}>
+    <div id={id} className={className} ref={preview} role="tooltip" style={centered ? { ...CENTERED_POPUP_STYLE, ...style } : style}>
       {children}
     </div>,
     anchor.closest('dialog') ?? document.body,

@@ -1,8 +1,10 @@
 import { useRef } from 'react'
 import { PNG_MIME_TYPE } from '../../../constants/assets.ts'
+import { WorkshopActionButton } from './WorkshopActionButton.tsx'
 
-export function ImageImportButton({ label, onPick }: { label: string; onPick: (file: File) => void }) {
+export function ImageImportButton({ label, hint, onPick }: { label: string; hint?: string; onPick: (file: File) => void }) {
   const input = useRef<HTMLInputElement>(null)
+  const openFilePicker = () => input.current?.click()
 
   return <>
     <input ref={input} type="file" accept={PNG_MIME_TYPE} hidden onChange={event => {
@@ -11,6 +13,8 @@ export function ImageImportButton({ label, onPick }: { label: string; onPick: (f
       event.currentTarget.value = ''
       if (file) onPick(file)
     }} />
-    <button type="button" className="menu-button" onClick={() => input.current?.click()}>{label}</button>
+    {hint
+      ? <WorkshopActionButton hint={hint} onClick={openFilePicker}>{label}</WorkshopActionButton>
+      : <button type="button" className="menu-button" onClick={openFilePicker}>{label}</button>}
   </>
 }

@@ -36,7 +36,7 @@
 .card-workshop__sidebar { display: grid; gap: .65rem; }
 .card-workshop__sidebar h2 { font-size: 1rem; }
 .card-workshop__status { margin: 0; font-size: .9rem; }
-.card-workshop__tooltip { position: fixed; z-index: 10; pointer-events: none; padding: .4rem .55rem; border: 1px solid #746b59; border-radius: .35rem; background: #191817; color: #f2ece2; font-size: .85rem; }
+.card-workshop__tooltip { position: fixed; z-index: 10; pointer-events: none; max-width: min(22rem, calc(100vw - 1rem)); padding: .4rem .55rem; border: 1px solid #746b59; border-radius: .35rem; background: #191817; color: #f2ece2; font-size: .85rem; }
 .card-workshop__card-list {
   max-height: min(60dvh, 32rem);
   overflow-y: auto;
