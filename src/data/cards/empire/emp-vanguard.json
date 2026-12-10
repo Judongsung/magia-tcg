@@ -2,9 +2,9 @@
   "id": "emp-vanguard",
   "faction": "empire",
   "type": "unit",
-  "cost": 2,
+  "cost": 1,
   "attack": 2,
-  "health": 2,
+  "health": 1,
   "tags": [
     "empire"
   ],

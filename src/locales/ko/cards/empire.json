@@ -36,7 +36,7 @@
   },
   "emp-desperate-resistance": {
     "name": "결사 항쟁",
-    "text": "이번 턴에 아군 하수인이 죽을 때마다 내 패의 모든 하수인에게 +{effects.reactThisTurn.effects.buff.attack}/+{effects.reactThisTurn.effects.buff.health} 부여한다."
+    "text": "내 무덤에서 비용 {effects.repeat.effects.moveCard.filter.maxCost} 이하의 하수인을 최대 {effects.repeat.amount}장 선택하여 {revive}시키고 {rush}을 부여한다."
   },
   "emp-emperor-arcane": {
     "name": "제국 황제 · 마공",
@@ -234,7 +234,7 @@
   },
   "emp-vanguard-captain": {
     "name": "제국 선봉대장",
-    "text": "{onPlay}: 내 패의 모든 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
+    "text": "{rush}.\n{onDeath}: 내 패의 모든 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
   },
   "emp-volley": {
     "name": "제국식 일제사격",
@@ -243,5 +243,10 @@
   "emp-watermoon-swordmaster": {
     "name": "수월검의 달인",
     "text": "{rush}.\n{combo}: 공격력 +{effects.buff.attack} 얻는다."
+  },
+  "emp-supply": {
+    "name": "군수지원병",
+    "text": "{onDeath}: 카드를 {effects.0.amount}장 뽑는다.",
+    "effects": {}
   }
 }

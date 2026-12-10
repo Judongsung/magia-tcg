@@ -2,21 +2,29 @@
   "id": "emp-desperate-resistance",
   "faction": "empire",
   "type": "spell",
-  "cost": 4,
+  "cost": 5,
   "tags": [
     "empire"
   ],
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "reactThisTurn",
-      "reactionTrigger": "onFriendlyUnitDeath",
+      "type": "repeat",
+      "amount": 2,
       "effects": [
         {
-          "type": "buff",
-          "target": "allFriendlyHandUnits",
-          "attack": 1,
-          "health": 1
+          "type": "moveCard",
+          "target": "chosenFriendlyGraveyardUnit",
+          "filter": {
+            "maxCost": 3
+          },
+          "to": "board",
+          "optionalTarget": true,
+          "summonTransform": {
+            "grantTags": [
+              "rush"
+            ]
+          }
         }
       ]
     }

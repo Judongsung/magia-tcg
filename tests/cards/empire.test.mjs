@@ -1,16 +1,57 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { applyBattleAction } from '../../src/game/battle/index.ts'
+import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
 import { placeUnit } from '../../src/game/battle/board/board.ts'
 import { applyStatBuff, refreshAuras } from '../../src/game/battle/board/auras.ts'
 import { calculateBoardAuras } from '../../src/game/battle/board/calculateBoardAuras.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { targetCandidates } from '../../src/game/battle/effects/targets.ts'
 import { STAT } from '../../src/constants/battle/stats.ts'
+import { BATTLE_ACTION } from '../../src/constants/battle/rules.ts'
 import { cardsById } from '../../src/data/cards/index.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
-import { plays, place } from '../helpers/actions.mjs'
+import { play, plays, place } from '../helpers/actions.mjs'
+
+test('결사 항쟁은 무덤에서 선택한 비용 3 이하 하수인을 빈 칸에 부활시키고 속공을 부여한다', () => {
+  for (const [openSlots, eligibleCount] of [[2, 3], [1, 3], [2, 1]]) {
+    const state = scenario('emp-desperate-resistance')
+    const [player, opponent] = state.players
+    const fallen = cardId => ({ cardId, instanceId: state.nextInstanceId++ })
+    const eligible = Array.from({ length: eligibleCount }, () => fallen('emp-guard'))
+    const excluded = [fallen('emp-martial-instructor'), fallen('emp-command')]
+    const enemy = addUnit(state, 1, 'emp-recruit')
+
+    player.graveyard.push(...eligible, ...excluded)
+    opponent.graveyard.push(fallen('emp-guard'))
+    for (let slot = openSlots; slot < player.board.length; slot++) addUnit(state, 0, 'emp-recruit')
+
+    let result = play(state)
+    const selected = []
+
+    for (let index = 0; index < Math.min(openSlots, eligibleCount); index++) {
+      const choices = legalBattleActions(result, 0).filter(action => action.type === BATTLE_ACTION.SELECT_EFFECT)
+      const remaining = eligible.filter(entry => !selected.includes(entry.instanceId))
+
+      assert.deepEqual(choices.flatMap(action => Object.values(action.choices)), remaining.map(entry => entry.instanceId))
+      selected.push(remaining.at(-1).instanceId)
+      result = applyBattleAction(result, 0, choices.at(-1))
+      result = place(result, result.players[0].board.indexOf(null))
+    }
+
+    assert.equal(result.players[0].mana, player.mana - 5)
+    assert.equal(result.pendingChoice, null)
+    assert.equal(result.pendingSummon, null)
+    for (const instanceId of selected) {
+      const unit = result.players[0].board.find(entry => entry?.instanceId === instanceId)
+      const attacks = legalBattleActions(result, 0).filter(action => action.type === BATTLE_ACTION.ATTACK && action.attackerId === instanceId)
+
+      assert.ok(unit.tags.includes('rush'))
+      assert.deepEqual(attacks.map(action => action.target), [enemy.instanceId])
+    }
+    assert.ok(result.players[0].graveyard.every(entry => !selected.includes(entry.instanceId)))
+  }
+})
 
 test('황녀 평강은 현재 공격력을 아군 친위대에 더하고 전장을 떠나면 오라를 해제한다', () => {
   const state = scenario('emp-pyeonggang')

@@ -117,20 +117,21 @@ test('공용 카드 편집기가 손패 사망 반응의 위치, 대상 및 설�
   assert.match(draftPreview(draft, getGameText()).copy.text, /패에 있는 동안 아군 하수인이 죽을 때마다/)
 })
 
-test('결사 항쟁은 시전 이후 같은 턴의 아군 사망에만 반응하고 최후의 친위대와 중첩된다', t => {
-  const resistance = 'emp-desperate-resistance'
+test('이번 턴의 아군 사망 반응은 시전 이후에만 발동하고 최후의 친위대와 중첩된다', () => {
+  const reaction = { id: 'test-react-to-friendly-death', type: 'spell', cost: 4, tags: [], effects: [
+    { trigger: 'onPlay', type: 'reactThisTurn', reactionTrigger: 'onFriendlyUnitDeath', effects: [
+      { type: 'buff', target: 'allFriendlyHandUnits', attack: 1, health: 1 },
+    ] },
+  ] }
   const guard = 'emp-last-guard'
   const dying = { ...cardsById.get('emp-recruit'), id: 'test-resistance-dying', evolvesOnDeathTo: guard }
-  t.after(registerBattleTestCard(dying))
-  let state = scenario(resistance)
+  let state = scenario(reaction.id, undefined, [reaction, dying])
   const caster = state.players[0].hand[0]
   const hand = [entry(state, guard), entry(state, 'emp-recruit'), entry(state, 'emp-command')]
   const [guardId, recruitId, spellId] = hand.map(card => card.instanceId)
   const bonus = id => state.players[0].hand.find(card => card.instanceId === id)?.statBonus
 
-  for (const id of [resistance, guard]) {
-    assert.ok(parseCatalogSource('card', cardsById.get(id), getGameText().cards[id]))
-  }
+  assert.ok(parseCatalogSource('card', cardsById.get(guard), getGameText().cards[guard]))
 
   state.players[0].hand.push(...hand)
   addUnit(state, 0, 'emp-recruit').health = 0
@@ -140,7 +141,7 @@ test('결사 항쟁은 시전 이후 같은 턴의 아군 사망에만 반응하
   assert.equal(bonus(recruitId), undefined)
 
   const cast = { type: 'cast', instanceId: caster.instanceId }
-  const expectedMana = state.players[0].mana - cardsById.get(resistance).cost
+  const expectedMana = state.players[0].mana - reaction.cost
 
   assert.ok(legalBattleActions(state, 0).some(option => option.type === cast.type && option.instanceId === cast.instanceId))
   state = applyBattleAction(state, 0, cast)
@@ -193,7 +194,7 @@ test('선봉대원은 사망하면 손패의 하수인 한 장만 무작위로 �
   }
 })
 
-test('선봉대장은 출전하면 손패의 모든 하수인 강화에 +1/+1을 더한다', () => {
+test('선봉대장은 죽을 때 패의 모든 하수인 강화에 +1/+1을 더한다', () => {
   const state = scenario('emp-vanguard-captain')
   const player = state.players[0]
   const spell = entry(state, 'emp-volley')
@@ -207,10 +208,17 @@ test('선봉대장은 출전하면 손패의 모든 하수인 강화에 +1/+1을
   const [unchangedSpell, buffedVanguard, buffedGuard] = next.players[0].hand
   const captain = next.players[0].board[0]
 
+  assert.deepEqual([captain.attack, captain.health], [3, 2])
+  assert.ok(captain.tags.includes('rush'))
+  assert.deepEqual(buffedVanguard.statBonus, vanguard.statBonus)
+  assert.equal(buffedGuard.statBonus, undefined)
+  captain.health = 0
+  collectDeaths(next)
+  runEffects(next)
+
   assert.equal(unchangedSpell.statBonus, undefined)
   assert.deepEqual(buffedVanguard.statBonus, { attack: 3, health: 4 })
   assert.deepEqual(buffedGuard.statBonus, { attack: 1, health: 1 })
-  assert.deepEqual([captain.attack, captain.health], [5, 5])
 })
 
 test('무인 양성은 덱에서 가져온 하수인 사본에만 +1/+1을 더한다', () => {

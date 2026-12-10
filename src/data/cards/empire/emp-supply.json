@@ -1,0 +1,26 @@
+{
+  "id": "emp-supply",
+  "type": "unit",
+  "faction": "empire",
+  "cost": 2,
+  "tags": [],
+  "effects": [
+    {
+      "type": "draw",
+      "trigger": "onDeath",
+      "amount": 1
+    }
+  ],
+  "attack": 2,
+  "health": 2,
+  "artUrl": "assets/cards/emp-supply-45ac5b6cfd03.webp",
+  "artCrop": {
+    "x": 0.23512476007677546,
+    "y": 0.5,
+    "zoom": 1,
+    "origin": {
+      "x": 0.23512476007677546,
+      "y": 0.5
+    }
+  }
+}
