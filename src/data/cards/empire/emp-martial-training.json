@@ -3,16 +3,36 @@
   "faction": "empire",
   "type": "spell",
   "cost": 2,
-  "tags": ["empire", "search"],
+  "tags": [
+    "empire",
+    "search"
+  ],
   "effects": [
     {
       "trigger": "onPlay",
       "type": "searchCard",
-      "fromZones": ["deck"],
+      "fromZones": [
+        "deck"
+      ],
       "to": "hand",
-      "filter": { "type": "unit" },
+      "filter": {
+        "type": "unit"
+      },
       "amount": 1,
-      "handStatBonus": { "attack": 1, "health": 1 }
+      "handStatBonus": {
+        "attack": 1,
+        "health": 1
+      }
     }
-  ]
+  ],
+  "artUrl": "assets/cards/emp-martial-training-e8c5bd4fae06.webp",
+  "artCrop": {
+    "x": 0.5124760076775431,
+    "y": 0.5,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5124760076775431,
+      "y": 0.5
+    }
+  }
 }

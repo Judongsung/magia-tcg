@@ -5,7 +5,9 @@
   "cost": 2,
   "attack": 2,
   "health": 2,
-  "tags": ["empire"],
+  "tags": [
+    "empire"
+  ],
   "effects": [
     {
       "trigger": "onDeath",
@@ -14,5 +16,15 @@
       "attack": 1,
       "health": 1
     }
-  ]
+  ],
+  "artUrl": "assets/cards/emp-vanguard-59f7937ba383.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 0
+    }
+  }
 }

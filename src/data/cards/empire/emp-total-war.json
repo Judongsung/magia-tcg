@@ -3,7 +3,9 @@
   "faction": "empire",
   "type": "spell",
   "cost": 5,
-  "tags": ["empire"],
+  "tags": [
+    "empire"
+  ],
   "effects": [
     {
       "trigger": "onPlay",
@@ -12,5 +14,15 @@
       "attack": 1,
       "health": 1
     }
-  ]
+  ],
+  "artUrl": "assets/cards/emp-total-war-dd4d186947d5.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 0.5668111710045324,
+    "y": 0.49107188293287074,
+    "origin": {
+      "x": 0.5668111710045324,
+      "y": 0.49107188293287074
+    }
+  }
 }

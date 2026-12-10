@@ -229,11 +229,11 @@
     "text": "{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "emp-vanguard": {
-    "name": "선봉대원",
+    "name": "제국 선봉대원",
     "text": "{onDeath}: 내 패의 무작위 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
   },
   "emp-vanguard-captain": {
-    "name": "선봉대장",
+    "name": "제국 선봉대장",
     "text": "{onPlay}: 내 패의 모든 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
   },
   "emp-volley": {

@@ -19,10 +19,22 @@
         {
           "type": "unitCount",
           "side": "friendly",
-          "filter": { "tag": "unidentified" }
+          "filter": {
+            "tag": "unidentified"
+          }
         }
       ]
     }
   ],
-  "effects": []
+  "effects": [],
+  "artUrl": "assets/cards/principia-alley-pursuer-767e88e00e5f.webp",
+  "artCrop": {
+    "zoom": 1.4918246976412703,
+    "x": 0.8345598763311559,
+    "y": 0.09474165710233934,
+    "origin": {
+      "x": 0.8345598763311559,
+      "y": 0.09474165710233934
+    }
+  }
 }
