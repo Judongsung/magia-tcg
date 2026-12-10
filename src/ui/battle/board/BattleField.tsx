@@ -10,12 +10,12 @@ import type { BattleInput } from '../input/useBattleInput.ts'
 import type { BattleMotion } from '../playback/useBattlePresentation.ts'
 import type { BattleHoverHandler } from './cardHover.ts'
 
-export function BattleField({ state, text, motion, input, instruction, onHover, onHoverUnidentified, children }: {
+export function BattleField({ state, text, motion, input, resultTitle, onHover, onHoverUnidentified, children }: {
   state: BattleState
   text: GameText
   motion?: BattleMotion
-  input: Pick<BattleInput, 'directOption' | 'slotActions' | 'pickSlot' | 'choiceAction' | 'selection'>
-  instruction: string
+  input: Pick<BattleInput, 'directOption' | 'slotActions' | 'pickSlot' | 'choiceAction' | 'selection' | 'isPlacement' | 'pendingSummon' | 'decision'>
+  resultTitle?: string
   onHover: BattleHoverHandler
   onHoverUnidentified: (cost: number, anchor: HTMLElement) => void
   children: ReactNode
@@ -24,6 +24,12 @@ export function BattleField({ state, text, motion, input, instruction, onHover, 
   const { hiddenHealthOwner } = useContext(BattleCardViewContext)!
   const [me, enemy] = state.players
   const labels = text.battle
+  const turnText = state.active === 0 ? labels.yourTurn : labels.theirTurn
+  let instruction = resultTitle ?? turnText
+
+  if (input.isPlacement && input.pendingSummon?.controller !== 1) instruction = labels.chooseSlot
+  else if (selection?.kind === BATTLE_SELECTION.ATTACK) instruction = labels.attackTarget
+  else if (input.decision.options.some(option => option.direct)) instruction = labels.chooseTarget
 
   return <div className="arena-field" style={{ '--mana-slot-count': BATTLE_RULES.MANA_LIMIT } as CSSProperties}>
     <FieldRow owner={1} revealedUnits={motion?.revealed} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}

@@ -17,15 +17,20 @@ export function BattleHeader({ heading, subtitle, headerContent, text, training,
 }) {
   const labels = text.battle
 
-  return <header className="arena-top"><div className="arena-title"><i className="arena-emblem" aria-hidden="true">✦</i>
-    <h1>{heading}</h1>
-    {subtitle && <span>{subtitle}</span>}</div>
+  return <header className="arena-top">
+    <div className="arena-title">
+      <i className="arena-emblem" aria-hidden="true">✦</i>
+      <h1>{heading}</h1>
+      {subtitle && <span>{subtitle}</span>}
+    </div>
     {headerContent && <div className="arena-top__content">{headerContent}</div>}
-    <nav>{autoWin}
+    <nav>
+      {autoWin}
       {continueFromResult && <button type="button" onClick={continueFromResult}>{resultAction}</button>}
       {showNavigation && <>
         <button type="button" onClick={reset}>↻ <span>{training ? text.tutorial.restart : labels.resetSample}</span></button>
         <button type="button" onClick={requestLeave}>{training ? text.tutorial.leave : labels.leaveBoard} ↗</button>
-      </>}</nav>
+      </>}
+    </nav>
   </header>
 }
