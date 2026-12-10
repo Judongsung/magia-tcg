@@ -67,7 +67,7 @@ test('NPC 카드는 일반 덱에 편성되지 않으며 프로젝트 교체는 
   assert.equal(valid(), false)
 })
 
-test('대상 선택에 의존하는 후속 효과는 같은 시점의 앞선 효과를 참조해야 한다', () => {
+test('유폐 결과에 의존하는 후속 효과는 같은 시점의 앞선 효과를 참조해야 한다', () => {
   const draft = copy('hanna-prison-merchant')
 
   assert.equal(validCardAbilities(draft), true)
@@ -78,7 +78,7 @@ test('대상 선택에 의존하는 후속 효과는 같은 시점의 앞선 효
   assert.equal(validCardAbilities(draft), false)
   draft.abilities.shift()
   assert.equal(validCardAbilities(draft), false)
-  delete draft.abilities[0].rule.requiresTargetKey
+  delete draft.abilities[0].rule.resultRefs
   assert.equal(validCardAbilities(draft), true)
 })
 

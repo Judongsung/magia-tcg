@@ -21,7 +21,13 @@
         "graveyard"
       ],
       "to": "board",
-      "optionalTarget": true
+      "optionalTarget": true,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "sacrificedCount"
+        }
+      }
     }
   ],
   "tags": [

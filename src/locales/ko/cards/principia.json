@@ -149,7 +149,7 @@
   },
   "principia-engineer-heart-busking": {
     "name": "길거리 버스킹",
-    "text": "내 덱에서 무작위 엔지니어 하트 {effects.length}장을 뽑는다."
+    "text": "내 덱에서 무작위 엔지니어 하트 {effects.searchCard.amount}장을 뽑는다."
   },
   "principia-engineer-heart-code": {
     "name": "엔지니어 하트 코드",

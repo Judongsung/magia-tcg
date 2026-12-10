@@ -14,50 +14,32 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "searchCard",
-      "fromZones": [
-        "graveyard"
-      ],
-      "to": "board",
-      "optionalTarget": true,
-      "filter": {
-        "type": "unit",
-        "tag": "bloodline",
-        "maxCost": 3,
-        "excludeCardId": "bloodline-natalia"
-      },
+      "type": "repeat",
+      "amount": 2,
       "conditions": [
         {
           "type": "gameStat",
           "side": "friendly",
           "stat": "heroHealingDone",
           "min": 12
+        }
+      ],
+      "effects": [
+        {
+          "type": "searchCard",
+          "fromZones": [
+            "graveyard"
+          ],
+          "to": "board",
+          "optionalTarget": true,
+          "filter": {
+            "type": "unit",
+            "tag": "bloodline",
+            "maxCost": 3,
+            "excludeCardId": "bloodline-natalia"
+          }
         }
       ]
-    },
-    {
-      "trigger": "onPlay",
-      "type": "searchCard",
-      "fromZones": [
-        "graveyard"
-      ],
-      "to": "board",
-      "optionalTarget": true,
-      "filter": {
-        "type": "unit",
-        "tag": "bloodline",
-        "maxCost": 3,
-        "excludeCardId": "bloodline-natalia"
-      },
-      "conditions": [
-        {
-          "type": "gameStat",
-          "side": "friendly",
-          "stat": "heroHealingDone",
-          "min": 12
-        }
-      ],
-      "allowExileRecovery": false
     }
   ],
   "artUrl": "assets/cards/bloodline-grand-duke.webp",

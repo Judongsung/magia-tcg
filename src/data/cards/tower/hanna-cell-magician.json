@@ -26,7 +26,12 @@
       "target": "self",
       "attack": 2,
       "health": 2,
-      "requiresTargetKey": "magicianAssistant"
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "movedCards"
+        }
+      }
     }
   ],
   "deathReplacement": "exile",

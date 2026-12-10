@@ -24,7 +24,12 @@
       "trigger": "onEnter",
       "type": "draw",
       "amount": 2,
-      "requiresTargetKey": "merchantPayment"
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "movedCards"
+        }
+      }
     }
   ],
   "deathReplacement": "exile",

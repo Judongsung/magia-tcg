@@ -3,15 +3,57 @@ import test from 'node:test'
 import { BATTLE_EVENT } from '../../src/constants/battle/events.ts'
 import { DAMAGE_KIND } from '../../src/constants/battle/mechanics.ts'
 import { BATTLE_ACTION, BATTLE_RULES, HERO_TARGET } from '../../src/constants/battle/rules.ts'
+import { cardsById } from '../../src/data/cards/index.ts'
 import { decks } from '../../src/data/decks/index.ts'
 import { chooseStandardAction } from '../../src/game/ai/strategies/standard.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../../src/game/battle/index.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { drawCards } from '../../src/game/battle/turn/drawCards.ts'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
+import { play } from '../helpers/actions.mjs'
 
 const hanna = decks.find(deck => deck.id === 'hellfire-hanna')
 const pair = [decks[0], hanna]
+
+for (const [cardId, targetOwner] of [
+  ['hanna-cell-magician', 0], ['hanna-prison-merchant', 0], ['hanna-doomed-standin', 1],
+]) {
+  test(`${cardId}의 후속 효과는 대상이 유폐 공간으로 이동했을 때만 발동한다`, () => {
+    const card = cardsById.get(cardId)
+    const targets = ['emp-recruit', 'sample-iron-mountain']
+
+    if (targetOwner === 1) targets.push('bloodline-natalia')
+
+    for (const targetId of targets) {
+      const state = scenario(cardId)
+      const target = addUnit(state, targetOwner, targetId, cardsById.get(targetId).tags)
+      const entered = play(state, state.players[0].hand[0].instanceId, 1)
+      const choice = legalBattleActions(entered, 0).find(action => action.type === BATTLE_ACTION.SELECT_EFFECT
+        && Object.values(action.choices).includes(target.instanceId))
+
+      assert.ok(choice, targetId)
+
+      const result = applyBattleAction(entered, 0, choice)
+      const player = result.players[0]
+      const victim = result.players[targetOwner]
+      const source = player.board[1]
+      const exiled = targetId === 'emp-recruit'
+
+      assert.equal(victim.exile.some(entry => entry.instanceId === target.instanceId), exiled, targetId)
+      if (targetId === 'bloodline-natalia') assert.ok(victim.graveyard.some(entry => entry.instanceId === target.instanceId))
+      if (cardId === 'hanna-cell-magician') {
+        const bonus = exiled ? 2 : 0
+
+        assert.deepEqual([source.attack, source.health], [card.attack + bonus, card.health + bonus], targetId)
+      } else if (cardId === 'hanna-prison-merchant') {
+        assert.equal(player.hand.length, exiled ? 2 : 0, targetId)
+      } else {
+        assert.equal(player.exile.some(entry => entry.cardId === cardId), exiled, targetId)
+        assert.equal(source?.cardId, exiled ? undefined : cardId, targetId)
+      }
+    }
+  })
+}
 
 test('만화경은 상대 턴의 첫 피해만 막고 한나 자신의 턴에는 발동하지 않는다', () => {
   const state = scenario('emp-recruit', pair)

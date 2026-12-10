@@ -33,7 +33,7 @@
   },
   "bloodline-grand-duke": {
     "name": "카스투노바 대공",
-    "text": "{taunt}.\n{onPlay}: 이번 대전에서 내 영웅을 합계 {effects.0.conditions.gameStat.min} 이상 {repair}했다면 내 무덤에서 비용 {effects.0.filter.maxCost} 이하 혈족 하수인 최대 {effects.length}장을 소환한다."
+    "text": "{taunt}.\n{onPlay}: 이번 대전에서 내 영웅을 합계 {effects.repeat.conditions.gameStat.min} 이상 {repair}했다면 내 무덤에서 비용 {effects.repeat.effects.searchCard.filter.maxCost} 이하 혈족 하수인 최대 {effects.repeat.amount}장을 소환한다."
   },
   "bloodline-herald": {
     "name": "카스투노바의 전령",
@@ -81,7 +81,7 @@
   },
   "bloodline-reinvitation": {
     "name": "핏빛 재초대장",
-    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 내 무덤에서 {effects.searchCard.cardId:card}를 전장에 소환한다."
+    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 희생에 성공하면 내 무덤에서 {effects.searchCard.cardId:card}를 전장에 소환한다."
   },
   "bloodline-return": {
     "name": "당주의 귀환",
@@ -139,11 +139,11 @@
   },
   "hanna-cell-magician": {
     "name": "축제 잠입 마술사",
-    "text": "{exileOnDeath}.\n{onEnter}: 선택한 다른 아군 하수인을 {exile}한다. +{effects.buff.attack}/+{effects.buff.health} 얻는다."
+    "text": "{exileOnDeath}.\n{onEnter}: 선택한 다른 아군 하수인을 {exile}한다. 유폐에 성공하면 +{effects.buff.attack}/+{effects.buff.health} 얻는다."
   },
   "hanna-doomed-standin": {
     "name": "원한 맺힌 대역",
-    "text": "{exileOnDeath}.\n{onEnter}: 자신과 선택한 적 하수인을 함께 {exile}한다."
+    "text": "{exileOnDeath}.\n{onEnter}: 선택한 적 하수인을 {exile}한다. 유폐에 성공하면 자신을 유폐한다."
   },
   "hanna-empty-cell-warden": {
     "name": "환락의 문지기",
@@ -167,7 +167,7 @@
   },
   "hanna-prison-merchant": {
     "name": "축제의 노점상",
-    "text": "{exileOnDeath}.\n{onEnter}: 선택한 다른 아군 하수인을 {exile}한다. 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "{exileOnDeath}.\n{onEnter}: 선택한 다른 아군 하수인을 {exile}한다. 유폐에 성공하면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "hanna-stage-door": {
     "name": "무대 옆문",

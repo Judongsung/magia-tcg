@@ -239,3 +239,21 @@ test('핏빛 재초대장은 전장이 가득 차 있어도 희생한 혈족의 
   assert.ok(result.players[0].graveyard.some(card => card.instanceId === offering.instanceId))
   assert.ok(!result.players[0].graveyard.some(card => card.instanceId === natalia.instanceId))
 })
+
+test('핏빛 재초대장은 장비가 희생 대상의 죽음을 막으면 빈 칸이 있어도 나탈리아를 부활시키지 않는다', () => {
+  const state = scenario('bloodline-reinvitation')
+  const player = state.players[0]
+  const offering = addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline'])
+  const natalia = { cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++ }
+
+  offering.equipment = [{ cardId: 'principia-engineer-heart-jacket', instanceId: state.nextInstanceId++ }]
+  player.graveyard.push(natalia)
+
+  const cast = plays(state).find(action => action.choices.offering === offering.instanceId)
+  const result = applyBattleAction(state, 0, cast)
+
+  assert.equal(result.players[0].board[0].instanceId, offering.instanceId)
+  assert.equal(result.players[0].board[0].health, 1)
+  assert.ok(result.players[0].graveyard.some(card => card.instanceId === natalia.instanceId))
+  assert.equal(result.pendingSummon, null)
+})

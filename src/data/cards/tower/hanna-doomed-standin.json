@@ -14,16 +14,22 @@
   "effects": [
     {
       "trigger": "onEnter",
-      "type": "exile",
+      "type": "moveCard",
       "target": "chosenEnemyUnit",
-      "targetKey": "standinVictim"
+      "targetKey": "standinVictim",
+      "to": "exile"
     },
     {
       "trigger": "onEnter",
       "type": "moveCard",
       "target": "self",
       "to": "exile",
-      "requiresTargetKey": "standinVictim"
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "movedCards"
+        }
+      }
     }
   ],
   "deathReplacement": "exile",

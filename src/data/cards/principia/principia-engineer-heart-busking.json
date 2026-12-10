@@ -15,21 +15,8 @@
       "fromZones": [
         "deck"
       ],
-      "to": "hand"
-    },
-    {
-      "trigger": "onPlay",
-      "type": "searchCard",
-      "filter": {
-        "tag": "engineer-heart",
-        "type": "unit",
-        "collectible": true
-      },
-      "fromZones": [
-        "deck"
-      ],
       "to": "hand",
-      "optionalTarget": true
+      "amount": 2
     }
   ],
   "tags": [
