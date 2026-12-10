@@ -2,17 +2,27 @@
   "id": "emp-total-war",
   "faction": "empire",
   "type": "spell",
-  "cost": 5,
+  "cost": 3,
   "tags": [
     "empire"
   ],
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "buff",
-      "target": "allFriendlyDeckUnits",
-      "attack": 1,
-      "health": 1
+      "type": "repeat",
+      "repeatWhile": {
+        "type": "drawnCard",
+        "filter": {
+          "type": "unit",
+          "maxCost": 3
+        }
+      },
+      "effects": [
+        {
+          "type": "draw",
+          "amount": 1
+        }
+      ]
     }
   ],
   "artUrl": "assets/cards/emp-total-war-dd4d186947d5.webp",

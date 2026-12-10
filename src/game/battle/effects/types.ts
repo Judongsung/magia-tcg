@@ -1,7 +1,11 @@
 import type { CardEffect } from '../../cards/definition.ts'
-import type { BattleCard, BattleState, EffectSelections, PlayerIndex, SacrificeRequest, TriggerContext } from '../types.ts'
+import type { BattleCard, BattleState, EffectResult, EffectSelections, EffectTrigger, PlayerIndex, ResolutionStep, SacrificeRequest, TriggerContext } from '../types.ts'
 
 export interface EffectContext {
+  trigger?: EffectTrigger
+  historyIndex?: number
+  previousResult?: Readonly<EffectResult>
+  result?: EffectResult
   state: BattleState
   owner: PlayerIndex
   source: BattleCard
@@ -17,5 +21,5 @@ export interface EffectHandler {
   refreshAuras?: boolean
   canPlay?(state: BattleState, owner: PlayerIndex, effect: CardEffect): boolean
   apply(context: EffectContext, playAutomaticSpell: (state: BattleState, owner: PlayerIndex, instanceId: number) => void):
-    void | { effects: CardEffect[]; path: string; context?: TriggerContext; selectTargets?: boolean; sacrifice?: SacrificeRequest }
+    void | ResolutionStep[] | { effects: CardEffect[]; path: string; context?: TriggerContext; selectTargets?: boolean; sacrifice?: SacrificeRequest }
 }

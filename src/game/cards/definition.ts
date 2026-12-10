@@ -1,7 +1,7 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { STAT } from '../../constants/battle/stats.ts'
 import type { BATTLE_END_REASON } from '../../constants/battle/rules.ts'
-import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
+import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, REPEAT_MODE, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
 
 import type { ValueModifier } from './valueModifier.ts'
 
@@ -79,6 +79,8 @@ export interface CardEffectOption extends CardRule {
 }
 
 export interface CardEffect extends CardRule {
+  repeatWhile?: { type: typeof REPEAT_MODE.CONDITIONS; conditions: CardCondition[] }
+    | { type: typeof REPEAT_MODE.DRAWN_CARD; filter: CardFilter }
   sourceInFormation?: boolean
   slot?: number
   originFilter?: CardFilter

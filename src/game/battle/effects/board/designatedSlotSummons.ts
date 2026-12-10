@@ -8,6 +8,7 @@ import { CHOICE_KIND } from '../../../../constants/battle/input.ts'
 import { MECHANICS } from '../../../../constants/battle/mechanics.ts'
 import { CHOICE_SUFFIX, TRIGGER, STOP_SELECTION } from '../../../../constants/cards/effects.ts'
 import { effectDecision } from '../decision.ts'
+import { recordSummon } from './summon.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../../types.ts'
 import type { CardFilter } from '../../../cards/definition.ts'
 import type { EffectHandler } from '../types.ts'
@@ -31,7 +32,7 @@ function queueEnterEffects(state: BattleState, owner: PlayerIndex, placed: reado
 
 export const summonToDesignatedSlots: EffectHandler = {
   refreshAuras: true,
-  apply({ state, owner, effect }) {
+  apply({ state, owner, effect, result }) {
     const player = state.players[owner]
     const placed: number[] = []
 
@@ -45,6 +46,7 @@ export const summonToDesignatedSlots: EffectHandler = {
 
       player.deck.splice(player.deck.indexOf(entry), 1)
       placeUnit(state, owner, target, { cardId: entry.cardId, instanceId: entry.instanceId })
+      recordSummon(result, owner, entry)
       placed.push(target)
     }
     queueEnterEffects(state, owner, placed)
@@ -74,6 +76,7 @@ export const reviveToDesignatedSlots: EffectHandler = {
         const slot = designatedSlot(state, owner, entry.cardId)!
 
         placeUnit(state, owner, slot, { instanceId: entry.instanceId, cardId: entry.cardId })
+        recordSummon(context.result, owner, entry)
         player.board[slot]!.attacked = true
 
         return { effects: [effect], path: context.path, context: { ...context.context, placedSlots: [...placed, slot] } }

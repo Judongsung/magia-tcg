@@ -20,7 +20,10 @@ export const SUMMON_STAT_BONUS_FROM_SACRIFICE = 'sacrificedStats'
 export const AURA_TYPE = { DAMAGE_REDUCTION: 'damageReduction', STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_SOURCE: 'setAttackFromSource', STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack' } as const
 export const AURA_ATTACK_SOURCE = 'source'
 
+export const REPEAT_MODE = { COUNT: 'count', CONDITIONS: 'conditions', DRAWN_CARD: 'drawnCard' } as const
+
 export const EFFECT = {
+  REPEAT: 'repeat',
   REACT_THIS_TURN: 'reactThisTurn',
   REACT_TO_CARDS_THIS_TURN: 'reactToCardsThisTurn',
   SCHEDULE_TURN_START: 'scheduleTurnStart',

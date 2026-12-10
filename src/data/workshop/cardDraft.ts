@@ -2,7 +2,7 @@ import { cardTraits, validCardRules, type CardTraits, type ProjectOptions } from
 import { CARD_TAG, CARD_TYPES } from '../../constants/cards/definition.ts'
 import { STAT } from '../../constants/battle/stats.ts'
 import { availableTriggers } from './effects/effectSpecs.ts'
-import { AURA_TYPE, TRIGGER, COST_OPERATION, EFFECT, EFFECT_TARGET } from '../../constants/cards/effects.ts'
+import { AURA_TYPE, TRIGGER, COST_OPERATION, EFFECT, EFFECT_TARGET, REPEAT_MODE } from '../../constants/cards/effects.ts'
 import { officialCardsById } from '../cards/index.ts'
 import { validAbilities, hasContinuousEffect, hasEffectRule, type DraftAbility } from './effects/abilities.ts'
 import { FACTION, OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
@@ -187,6 +187,9 @@ export function battleConditions(conditions?: DraftCondition[]) {
 
 export function battleEffect(rule: DraftEffect['rule']): DraftEffect['rule'] {
   const effect = { ...rule, conditions: battleConditions(rule.conditions) }
+  if (rule.repeatWhile?.type === REPEAT_MODE.CONDITIONS) {
+    effect.repeatWhile = { ...rule.repeatWhile, conditions: battleConditions(rule.repeatWhile.conditions)! }
+  }
   if (effect.effects) effect.effects = effect.effects.map(battleEffect)
 
   // The original discount rolls against the hand at resolution, after earlier effects.

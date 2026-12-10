@@ -53,6 +53,7 @@ export interface GameText {
     officialId: string; officialIdHint: string; duplicateId: string; missingCatalogNames: string
   }
   workshopEffects: {
+    repeatModes: Record<string, string>
     auraCondition: string; conditionMaximum: string; conditionDamaged: string; conditionEquipped: string
     equipmentEffects: string; equipmentPreventLethal: string
     conditionConnected: string; conditionYes: string; conditionNo: string

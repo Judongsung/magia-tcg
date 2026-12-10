@@ -5,6 +5,9 @@ import { isChosenTarget, CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, C
 import { BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsHandStatBonus, supportsSummonTransform } from './effectSpecs.ts'
 import type { CardCondition, CardEffect, StatBonus } from './definition.ts'
 import { validValueModifier } from './valueModifier.ts'
+import { REPEAT_MODE } from '../../constants/cards/effects.ts'
+import { CARD_TYPES } from '../../constants/cards/definition.ts'
+import { OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
 
 interface EffectChecks {
   conditions(value: unknown): boolean
@@ -114,6 +117,27 @@ function validStatusOptions(rule: CardEffect) {
     && (replacement.duration == null || (Number.isSafeInteger(replacement.duration) && replacement.duration >= 1)))
 }
 
+function validRepeat(rule: CardEffect, checks: EffectChecks) {
+  const condition = rule.repeatWhile
+  if (rule.type !== EFFECT.REPEAT) return condition === undefined
+  if (rule.amount !== undefined && (!Number.isSafeInteger(rule.amount) || rule.amount < 1 || rule.amount > BATTLE_RULES.REPEAT_LIMIT)) return false
+  if (condition === undefined) return rule.amount !== undefined
+  if (!condition || typeof condition !== 'object') return false
+  if (condition.type === REPEAT_MODE.CONDITIONS) {
+    return Array.isArray(condition.conditions) && condition.conditions.length > 0 && checks.conditions(condition.conditions)
+  }
+  if (condition.type !== REPEAT_MODE.DRAWN_CARD) return false
+
+  const filter = condition.filter
+
+  return !!filter && typeof filter === 'object' && !Array.isArray(filter)
+    && (filter.type === undefined || Object.values(CARD_TYPES).some(type => type === filter.type))
+    && (filter.faction === undefined || OFFICIAL_CARD_FACTIONS.some(faction => faction === filter.faction))
+    && (filter.maxCost === undefined || (Number.isSafeInteger(filter.maxCost) && filter.maxCost >= 0))
+    && (filter.collectible === undefined || typeof filter.collectible === 'boolean')
+    && [filter.cardId, filter.excludeCardId, filter.tag, filter.excludeTag].every(value => value === undefined || identifier(value))
+}
+
 function validFields(rule: CardEffect) {
   const spec = EFFECT_SPECS[rule.type]
   const params = spec.params ?? []
@@ -166,7 +190,7 @@ export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: 
   const timing = trigger ?? rule.trigger
 
   if (spec.trigger !== undefined && timing !== spec.trigger) return false
-  if (!validFields(rule) || !checks.conditions(rule.conditions)) return false
+  if (!validFields(rule) || !validRepeat(rule, checks) || !checks.conditions(rule.conditions)) return false
   if (checks.fields && !checks.fields(rule, timing, branchTarget)) return false
 
   function children(effects: unknown, event?: string, branch = false): boolean {

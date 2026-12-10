@@ -3,9 +3,9 @@ import { drawCards } from '../../turn/drawCards.ts'
 import type { EffectHandler } from '../types.ts'
 
 export const drawToHandLimit: EffectHandler = {
-  apply({ state, owner }) {
+  apply({ state, owner, result }) {
     const missing = BATTLE_RULES.HAND_LIMIT - state.players[owner].hand.length
 
-    drawCards(state, owner, missing)
+    drawCards(state, owner, missing, result)
   },
 }

@@ -7,7 +7,7 @@ import { PILES } from '../../board/zones.ts'
 import { pendingSummonSlots, placeUnit, unitPlacementSlots } from '../../board/board.ts'
 import { statBuffGain } from '../../values.ts'
 import type { SummonTransform } from '../../../cards/definition.ts'
-import type { BattleAction, BattleState, PlayerIndex, TriggerContext } from '../../types.ts'
+import type { BattleAction, BattleCard, BattleState, EffectResult, PlayerIndex, TriggerContext } from '../../types.ts'
 import type { EffectHandler } from '../types.ts'
 
 export const summon: EffectHandler = {
@@ -59,6 +59,10 @@ export function summonPlacementActions(state: BattleState, owner: PlayerIndex): 
   return slots.map(slot => ({ type: BATTLE_ACTION.PLACE_SUMMON, slot }))
 }
 
+export function recordSummon(result: EffectResult | undefined, owner: PlayerIndex, entry: BattleCard) {
+  if (result) (result.summonedUnits ??= []).push({ owner, cardId: entry.cardId, instanceId: entry.instanceId })
+}
+
 export function placeSummonedUnit(state: BattleState, slot: number) {
   const pending = state.pendingSummon
 
@@ -76,6 +80,7 @@ export function placeSummonedUnit(state: BattleState, slot: number) {
   }
 
   placeUnit(state, owner, slot, entry, pending.transform)
+  recordSummon(pending.result, owner, entry)
   pending.placedSlots.push(slot)
   pending.remaining--
 

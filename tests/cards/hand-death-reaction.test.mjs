@@ -236,9 +236,11 @@ test('무인 양성은 덱에서 가져온 하수인 사본에만 +1/+1을 더�
   assert.ok(!result.history.slice(state.history.length).some(event => event.kind === BATTLE_EVENT.DRAW))
 })
 
-test('총동원령은 시전 당시 내 덱에 남은 하수인만 강화하고 강화 수치는 출전에 반영된다', () => {
-  const totalWar = 'emp-total-war'
-  const state = scenario(totalWar)
+test('덱 강화 효과는 시전 당시 내 덱에 남은 하수인만 강화하고 강화 수치는 출전에 반영된다', () => {
+  const buffCard = draftCardDefinition({ ...createCardDraft(), type: 'spell', cost: 5, abilities: [
+    { kind: 'triggered', id: 'deck-buff', rule: { trigger: 'onPlay', type: 'buff', target: 'allFriendlyDeckUnits', attack: 1, health: 1 } },
+  ] })
+  const state = scenario(buffCard.id, undefined, [buffCard])
   const [player, opponent] = state.players
   const handUnit = entry(state, 'emp-guard')
   const opponentUnit = entry(state, 'emp-guard')
@@ -246,11 +248,7 @@ test('총동원령은 시전 당시 내 덱에 남은 하수인만 강화하고 
   const secondUnit = { ...entry(state, 'emp-guard'), statBonus: { attack: 2, health: 3 } }
   const drawnUnit = entry(state, 'emp-guard')
   const cast = { type: 'cast', instanceId: player.hand[0].instanceId }
-  const text = getGameText()
-  const card = cardsById.get(totalWar)
 
-  assert.ok(parseCatalogSource('card', card, text.cards[totalWar]))
-  assert.equal(text.cards[totalWar].text, '내 덱에 남은 모든 하수인에게 +1/+1 부여한다.')
   player.hand.push(handUnit)
   player.deck = [deckSpell, secondUnit, drawnUnit]
   opponent.deck = [opponentUnit]

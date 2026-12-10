@@ -47,6 +47,7 @@ const P = RULE_PARAM
 const simple: EffectSpec = { targets: [], numbers: [] }
 const count = { targets: [], numbers: [F.AMOUNT], numberDefaults: { [F.AMOUNT]: 1 }, maxCount: MAX_EFFECT_CARD_COUNT }
 const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
+  [EFFECT.REPEAT]: { ...simple, params: [P.EFFECTS] },
   [EFFECT.REACT_THIS_TURN]: { ...simple, params: [P.REACTION_TRIGGER, P.EFFECTS] },
   [EFFECT.REACT_TO_CARDS_THIS_TURN]: { ...simple, params: [P.EFFECTS] },
   [EFFECT.SCHEDULE_TURN_START]: { ...simple, params: [P.SIDE, P.EFFECTS] },
@@ -106,7 +107,7 @@ export const EFFECT_SPECS: Record<string, EffectSpec> = definitions
 
 export function nestedEffectTrigger({ type, reactionTrigger }: CardEffect, trigger?: string) {
   if (type === EFFECT.REACT_THIS_TURN) return reactionTrigger
-  if (type === EFFECT.SACRIFICE_UNIT || type === EFFECT.EFFECT_AT_SLOT) return trigger
+  if (type === EFFECT.SACRIFICE_UNIT || type === EFFECT.EFFECT_AT_SLOT || type === EFFECT.REPEAT) return trigger
 
   return type === EFFECT.REACT_TO_CARDS_THIS_TURN ? TRIGGER.FRIENDLY_CARD_PLAYED : TRIGGER.TURN_START
 }

@@ -80,11 +80,14 @@ export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: num
   return applyDamage(state, owner, sourceId, target, resolved, kind, spread)
 }
 
-export function dealCardDamage({ state, owner, source, effect }: EffectContext, target: string | number, amount: number) {
+export function dealCardDamage({ state, owner, source, effect, result }: EffectContext, target: string | number, amount: number) {
   const area = effect.target?.startsWith(TARGET_PREFIX.ALL) ?? false
   const resolved = effectDamage(state, owner, amount)
+  const dealt = applyDamage(state, owner, source.instanceId, target, resolved, DAMAGE_KIND.EFFECT, !area, { area, includeImmune: effect.includeImmune })
 
-  return applyDamage(state, owner, source.instanceId, target, resolved, DAMAGE_KIND.EFFECT, !area, { area, includeImmune: effect.includeImmune })
+  if (result) result.damageDealt = (result.damageDealt ?? 0) + dealt
+
+  return dealt
 }
 
 export function dealAreaDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number, amount: number) {

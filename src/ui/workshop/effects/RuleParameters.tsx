@@ -9,6 +9,7 @@ import { WorkshopCardReferences } from './cardReferences.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { ConditionFields } from './ConditionFields.tsx'
+import { RepeatFields } from './RepeatFields.tsx'
 import { RuleModifiers } from './RuleModifiers.tsx'
 import { RuleCardList, RuleZoneFields } from './RuleSelectionFields.tsx'
 
@@ -93,6 +94,7 @@ export function RuleParameters({ afterSacrifice, rule, text, cardType, trigger =
   if (!spec) return null
 
   return <>
+    {rule.type === EFFECT.REPEAT && <RepeatFields rule={rule} text={text} onChange={onChange} />}
     {canSkipTarget && <label className="workshop-effects__optional">
       <input type="checkbox" checked={rule.optionalTarget ?? false} onChange={event => onChange({ optionalTarget: event.currentTarget.checked })} />
       {labels.optionalTarget}

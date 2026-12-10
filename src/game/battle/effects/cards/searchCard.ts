@@ -72,7 +72,7 @@ export const searchCard: EffectHandler = {
 
     return effect.to !== CARD_ZONE.BOARD || Boolean(emptySlots(state, player).length || effect.replaceIfBoardFull)
   },
-  apply({ state, owner, effect, path, context }) {
+  apply({ state, owner, effect, path, context, result }) {
     if (effect.optionalTarget && effect.to === CARD_ZONE.BOARD && !effect.replaceIfBoardFull && !emptySlots(state, state.players[owner]).length) return
 
     const amount = effect.amount ?? 1
@@ -82,7 +82,7 @@ export const searchCard: EffectHandler = {
       const entry = moveFoundCard(state, owner, effect, searchedCardIds)
 
       if (!entry) {
-        if (moved === 0 && !searchedCardIds?.length && effect.fallbackDraw) drawCards(state, owner, effect.fallbackDraw)
+        if (moved === 0 && !searchedCardIds?.length && effect.fallbackDraw) drawCards(state, owner, effect.fallbackDraw, result)
 
         return
       }

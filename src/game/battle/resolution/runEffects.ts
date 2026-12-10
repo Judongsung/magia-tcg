@@ -8,6 +8,7 @@ import { refreshAuras } from '../board/auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
 import { pendingSummonSlots } from '../board/board.ts'
 import { resolveRampageAttack } from '../effects/combat/randomAttackRampage.ts'
+import { resolveRepeat } from '../effects/control/repeat.ts'
 import { afterAttack, resolveCombatDamage } from '../combat/combat.ts'
 import { conditionsMet } from './conditions.ts'
 import { collectDeaths } from '../combat/deaths.ts'
@@ -21,7 +22,7 @@ import { placeSummonedUnit, resolveSummonTransform } from '../effects/board/summ
 import { advanceProject, refreshProjects } from '../projects/projects.ts'
 import { randomIndex } from '../random.ts'
 import { checkHeroDefeats } from '../result.ts'
-import type { BattleState, CaptureBattleCheckpoint, EffectSelections, ResolutionStep } from '../types.ts'
+import type { BattleState, CaptureBattleCheckpoint, EffectResult, EffectSelections, ResolutionStep } from '../types.ts'
 import { planSteps } from './planSteps.ts'
 import { playAutomaticSpell } from './play.ts'
 import { turnStep } from '../turn/turnEffects.ts'
@@ -62,7 +63,7 @@ export function resumeChoice(state: BattleState, choices: EffectSelections, capt
   state.pendingChoice = null
   if (pending.step.kind === RESOLUTION_STEP.TRIGGER) {
     const play = pending.committedPlay
-    const steps = planSteps(state, pending.step, { ...play?.choices, ...choices }, play?.historyIndex)
+    const steps = planSteps(state, pending.step, { ...play?.choices, ...choices }, play?.historyIndex ?? pending.step.historyIndex)
     const queue = play ? state.actionSteps : state.events
 
     queue.unshift(...steps)
@@ -77,6 +78,7 @@ type StepHandlers = {
 }
 
 const STEP_HANDLERS: StepHandlers = {
+  [RESOLUTION_STEP.REPEAT]: resolveRepeat,
   [RESOLUTION_STEP.RAMPAGE_ATTACK]: (state, step, _queue, capture) => resolveRampageAttack(state, step, capture),
   [RESOLUTION_STEP.COMBAT_DAMAGE](state, step, queue) {
     const request = resolveCombatDamage(state, step)
@@ -132,6 +134,8 @@ const STEP_HANDLERS: StepHandlers = {
     if (!step?.effects) return
 
     const plans = effectSelections(state, step.owner, step.source.instanceId, step.effects, undefined, step.context, true, step.path)
+    if (!plans && step.context?.results) return
+
     const automatic = usesAutomaticChoices(state, step.owner)
     const first = selectionAt(plans, 0n) ?? {}
 
@@ -143,7 +147,7 @@ const STEP_HANDLERS: StepHandlers = {
 
     const choices = automatic ? automaticSelection(state, plans) : first
 
-    queue.unshift(...planSteps(state, step, choices))
+    queue.unshift(...planSteps(state, step, choices, step.historyIndex))
   },
   [RESOLUTION_STEP.EFFECT](state, step, queue) {
     const handler = getEffectHandler(step.effect.type)
@@ -157,16 +161,28 @@ const STEP_HANDLERS: StepHandlers = {
 
     if (step.historyIndex !== undefined) recordEffectTargets(state, step.historyIndex, [...context.targetIds, ...context.secondaryIds])
 
+    const results = step.context?.results
+    const result: EffectResult | undefined = results && { type: step.effect.type, path: step.path }
+    if (result) {
+      context.previousResult = results?.at(-1)
+      context.result = result
+    }
+
     const branch = handler.apply(context, playAutomaticSpell)
+
+    // A choice reruns the handler with the selected value. Publish its outcome only once.
+    if (result && !state.pendingChoice) results?.push(result)
 
     for (const entry of state.history.slice(historyStart)) entry.source ??= source
     const pending = state.pendingSummon
     if (pending) {
       pending.source = source
+      if (result) pending.result = result
       if (pending.transform) pending.transform = resolveSummonTransform(state, step.owner, pending.transform, step.context)
     }
 
-    if (branch) {
+    if (Array.isArray(branch)) queue.unshift(...branch)
+    else if (branch) {
       const trigger = { kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source,
         trigger: step.trigger, effects: branch.effects, path: branch.path, context: branch.context ?? step.context } as const
 

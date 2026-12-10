@@ -5,9 +5,9 @@ import { loseHeroHealth, preventHeroDamage } from '../combat/damage.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
 import { queueTrigger } from '../resolution/events.ts'
 import { checkHeroDefeats } from '../result.ts'
-import type { BattleState, PlayerIndex } from '../types.ts'
+import type { BattleState, EffectResult, PlayerIndex } from '../types.ts'
 
-export function drawCards(state: BattleState, owner: PlayerIndex, count: number) {
+export function drawCards(state: BattleState, owner: PlayerIndex, count: number, result?: EffectResult) {
   const player = state.players[owner]
   const initialFatigue = player.fatigue
 
@@ -16,16 +16,19 @@ export function drawCards(state: BattleState, owner: PlayerIndex, count: number)
 
     if (drawn) {
       const destination = player.hand.length < BATTLE_RULES.HAND_LIMIT ? player.hand : player.graveyard
+      const kind = destination === player.hand ? BATTLE_EVENT.DRAW : BATTLE_EVENT.BURN
 
       destination.push(drawn)
+      if (result) (result.draws ??= []).push({ kind, owner, instanceId: drawn.instanceId, cardId: drawn.cardId })
 
       const visible = owner === 0 || destination === player.graveyard || state.players[0].opponentHandRevealed
 
-      recordBattleEvent(state, owner, { kind: destination === player.hand ? BATTLE_EVENT.DRAW : BATTLE_EVENT.BURN },
+      recordBattleEvent(state, owner, { kind },
         visible ? { targets: [cardSubject(owner, drawn)] } : {})
       if (destination === player.hand) queueTrigger(state, owner, drawn, TRIGGER.DRAW)
       continue
     }
+    if (result) (result.draws ??= []).push({ kind: BATTLE_EVENT.FATIGUE, owner })
     player.fatigue += BATTLE_RULES.FATIGUE_GROWTH
     if (preventHeroDamage(state, owner, player.fatigue)) continue
 

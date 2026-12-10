@@ -23,7 +23,7 @@ export const repair: EffectHandler = {
     state.players[owner].repairsPerformed += totalRepaired
     if (totalRepaired > 0) recordBattleEvent(state, owner, { kind: BATTLE_EVENT.REPAIR, amount: totalRepaired }, { targets })
     if (totalRepaired > 0 && effect.drawOnSuccess) {
-      drawCards(state, owner, effect.drawOnSuccess)
+      drawCards(state, owner, effect.drawOnSuccess, context.result)
     }
   },
 }

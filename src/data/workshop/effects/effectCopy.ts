@@ -7,12 +7,12 @@ import { BASE_LOCALE } from '../../../constants/locales.ts'
 import { EFFECT_FIELD, EFFECT_SPECS, WORKSHOP_STATS } from './effectSpecs.ts'
 import type { CardReferences } from './effectValidation.ts'
 import { searchCardReferences, type DraftCondition, type DraftEffect } from './effectDraft.ts'
-import { AURA_TYPE, CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_CONDITION_MINIMUM, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
+import { AURA_TYPE, CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_CONDITION_MINIMUM, DEFAULT_UNIT_STAT_COMPARISON, EFFECT, EFFECT_SIDE, EFFECT_TARGET, REPEAT_MODE, TRIGGER } from '../../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
 import { statLabel } from '../../../locales/battleText.ts'
-import type { CardEffect } from '../../../game/cards/definition.ts'
+import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import { resolveAbilityText, CARD_FORMAT, appendPassiveAbilities, renderRuleText } from '../../../locales/abilityTemplate.ts'
 import type { AbilityText, GameText, RuleTextPart } from '../../../locales/types.ts'
 import { supportsAbility, validCardAbilities, draftCardDefinition, type CardDraft } from '../cardDraft.ts'
@@ -28,6 +28,40 @@ const CARD_COST_INCREASE_TEMPLATE = 'cardCostIncrease'
 const ADJUSTED_SOURCE_COPY_TEMPLATE = 'createAdjustedSourceCopy'
 const KEYWORD_TRIGGERS = new Set<string>([TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END, TRIGGER.PROJECT])
 const ALTERNATIVES = new Intl.ListFormat(BASE_LOCALE, { type: 'disjunction' })
+
+function repeatText(rule: CardEffect, path: string, text: GameText, conditions: string) {
+  const { params, names } = text.workshopEffects
+  const condition = rule.repeatWhile
+  const amount = `{${path}.amount}`
+  const repeatedEffects = rule.effects?.length === 1 && rule.effects[0].type === EFFECT.DRAW
+    ? params.repeatDrawBody.replace('{amount}', `{${path}.effects.0.amount}`)
+    : params.repeatBody.replace('{effects}', rule.effects?.map(effect => names[effect.type]).join(', ') ?? '')
+  let repeatRule = params.repeatCountText.replace('{amount}', amount)
+
+  if (condition?.type === REPEAT_MODE.CONDITIONS) repeatRule = params.repeatConditionText.replace('{conditions}', conditions)
+  if (condition?.type === REPEAT_MODE.DRAWN_CARD) {
+    const { filter } = condition
+    const description = [
+      filter.maxCost !== undefined && params.repeatDrawCost.replace('{cost}', `{${path}.repeatWhile.filter.maxCost}`),
+      filter.faction && text.catalog.factions[filter.faction],
+      filter.collectible !== undefined && (filter.collectible ? text.catalog.collectible : text.catalog.generated),
+      filter.tag && (text.keywords[filter.tag]?.name ?? text.cardFrame.tags[filter.tag] ?? filter.tag),
+      filter.type ? text.cardFrame.types[filter.type as CardDefinition['type']] : params.repeatDrawAny,
+      filter.cardId && `{${path}.repeatWhile.filter.cardId:card}`,
+    ].filter(Boolean).join(' ')
+
+    const exclusions = [
+      filter.excludeTag && (text.keywords[filter.excludeTag]?.name ?? text.cardFrame.tags[filter.excludeTag] ?? filter.excludeTag),
+      filter.excludeCardId && `{${path}.repeatWhile.filter.excludeCardId:card}`,
+    ].filter(Boolean).join(', ')
+
+    repeatRule = params.repeatDrawText.replace('{filter}', description)
+    if (exclusions) repeatRule += ' ' + params.repeatExclusions.replace('{excluded}', exclusions)
+  }
+  if (condition && rule.amount !== undefined) repeatRule += ' ' + params.repeatLimitText.replace('{amount}', amount)
+
+  return { repeatedEffects, repeatRule }
+}
 
 function modifierTokens(modifier: ValueModifier, text: GameText) {
   const labels = text.workshopEffects
@@ -311,6 +345,10 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     }
 
     if (rule.activeZone === CARD_ZONE.HAND) tokens.trigger = labels.whileInHand.replace('{trigger}', tokens.trigger)
+    if (rule.type === EFFECT.REPEAT) {
+      const conditions = rule.repeatWhile?.type === REPEAT_MODE.CONDITIONS ? rule.repeatWhile.conditions : []
+      Object.assign(tokens, repeatText(rule, path, text, joinConditions(describeConditions(conditions))))
+    }
     if (rule.modifier) Object.assign(tokens, modifierTokens(rule.modifier, text), { amount: `{${path}.modifier.amount}` })
 
     for (const field of Object.values(EFFECT_FIELD)) {

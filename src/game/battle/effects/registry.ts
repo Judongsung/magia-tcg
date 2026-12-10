@@ -43,6 +43,7 @@ import { grantTag } from './status/grantTag.ts'
 import { moveCard } from './cards/moveCard.ts'
 import { randomAttackRampage } from './combat/randomAttackRampage.ts'
 import { randomEffect } from './control/randomEffect.ts'
+import { repeat } from './control/repeat.ts'
 import { reduceRandomHandCost } from './resources/reduceRandomHandCost.ts'
 import { removeNegativeStatuses } from './status/removeNegativeStatuses.ts'
 import { removeStatus } from './status/removeStatus.ts'
@@ -100,6 +101,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.CREATE_CARD_IF_TARGET_SURVIVES]: createCardIfTargetSurvives,
   [EFFECT.DISCOVER_CARD]: discoverCard,
   [EFFECT.RANDOM_EFFECT]: randomEffect,
+  [EFFECT.REPEAT]: repeat,
   [EFFECT.TRANSFORM_ZONE_CARDS]: transformZoneCards,
   [EFFECT.TRANSFORM_SELF_INTO_TARGET]: transformSelfIntoTarget,
   [EFFECT.ABSORB_FRIENDLY_UNITS]: absorbFriendlyUnits,

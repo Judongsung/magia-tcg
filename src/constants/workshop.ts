@@ -18,5 +18,6 @@ export const OPTION_NUMBER_PLACEHOLDER = '{n}'
 
 export const CARD_DRAFT_LIMITS = { MIN_COST: 0, MIN_ATTACK: 0, MIN_HEALTH: 1 } as const
 export const MAX_EFFECT_CARD_COUNT = 100
+export const DEFAULT_REPEAT_COUNT = 2
 export const CARD_ART_ENCODING = { MAX_EDGE: 1280, QUALITY: .82 } as const
 export const CARD_ART_FILE_TYPES = [PNG_MIME_TYPE, 'image/jpeg', INLINE_ART_MIME_TYPE] as const

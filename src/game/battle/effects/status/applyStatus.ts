@@ -44,6 +44,6 @@ export const applyStatus: EffectHandler = {
       }
       if (status === STATUS.TECHNOLOGY && target.hero && owner === target.side) addStat(state.players[owner], STAT.TECHNOLOGY, added)
     }
-    if (draw) drawCards(state, owner, draw)
+    if (draw) drawCards(state, owner, draw, context.result)
   },
 }

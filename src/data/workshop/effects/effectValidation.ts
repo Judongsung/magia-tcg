@@ -1,7 +1,7 @@
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { CARD_ZONE, CONDITION, CREATED_CARD_SOURCE, EFFECT, EFFECT_TARGET, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, CONDITION, CREATED_CARD_SOURCE, EFFECT, EFFECT_TARGET, REPEAT_MODE, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
 import type { CardDefinition, CardEffect } from '../../../game/cards/definition.ts'
 import { validConditionRows, validEffectTree } from '../../../game/cards/validateEffect.ts'
 import { officialCardsById } from '../../cards/index.ts'
@@ -59,8 +59,11 @@ function validDraftFields(rule: CardEffect, references: CardReferences, cardType
   const params = spec.params ?? []
   const modifiers = EFFECT_MODIFIERS[rule.type]
   const known = (id?: string) => typeof id === 'string' && Boolean(id) && (!references || references.has(id))
+  const drawFilter = rule.repeatWhile?.type === REPEAT_MODE.DRAWN_CARD ? rule.repeatWhile.filter : undefined
 
   return (rule.filter?.cardId === undefined || known(rule.filter.cardId))
+    && (drawFilter?.cardId === undefined || known(drawFilter.cardId))
+    && (drawFilter?.excludeCardId === undefined || known(drawFilter.excludeCardId))
     && (rule.filter?.excludeCardId === undefined || known(rule.filter.excludeCardId))
     && (rule.filter?.collectible === undefined || typeof rule.filter.collectible === 'boolean')
     && (rule.filter?.excludeTag === undefined || typeof rule.filter.excludeTag === 'string')

@@ -218,7 +218,7 @@
   },
   "emp-total-war": {
     "name": "총동원령",
-    "text": "내 덱에 남은 모든 하수인에게 +{effects.buff.attack:buffAttack}/+{effects.buff.health:buffHealth} 부여한다."
+    "text": "카드를 {effects.repeat.effects.0.amount}장 뽑는다. 뽑은 카드가 비용 {effects.repeat.repeatWhile.filter.maxCost} 이하의 하수인이면 이 효과를 반복한다."
   },
   "emp-standard": {
     "name": "황금 군기수",

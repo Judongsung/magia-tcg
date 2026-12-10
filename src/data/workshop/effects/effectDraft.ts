@@ -1,6 +1,7 @@
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
+import { DEFAULT_REPEAT_COUNT } from '../../../constants/workshop.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { CARD_ZONE, CONDITION, CREATED_CARD_SOURCE, DEFAULT_CONDITION_MINIMUM, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../../constants/cards/effects.ts'
 import type { CardCondition, CardEffect } from '../../../game/cards/definition.ts'
@@ -30,6 +31,7 @@ export function newRule(type: string, trigger?: string): CardEffect {
   const spec = EFFECT_SPECS[type]
   const rule: CardEffect = { type, trigger: trigger ?? spec.trigger ?? TRIGGER.PLAY }
 
+  if (type === EFFECT.REPEAT) rule.amount = DEFAULT_REPEAT_COUNT
   if (spec.targets.length) rule.target = spec.targets[0]
   if (rule.target?.startsWith(TARGET_PREFIX.CHOSEN)) rule.targetKey = crypto.randomUUID()
   for (const field of spec.numbers) rule[field] = 1

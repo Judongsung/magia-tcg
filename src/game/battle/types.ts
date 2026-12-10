@@ -13,7 +13,23 @@ export type CaptureBattleCheckpoint = (snapshot: BattleState) => void
 export type EffectSelections = Record<string, string | number>
 export type EffectTrigger = (typeof TRIGGER)[keyof typeof TRIGGER]
 
+export type EffectCard = Pick<BattleCard, 'instanceId' | 'cardId'> & { owner: PlayerIndex }
+export type DrawResult =
+  | ({ kind: typeof BATTLE_EVENT.DRAW | typeof BATTLE_EVENT.BURN } & EffectCard)
+  | { kind: typeof BATTLE_EVENT.FATIGUE; owner: PlayerIndex }
+
+export interface EffectResult {
+  type: CardEffect['type']
+  path: string
+  draws?: DrawResult[]
+  damageDealt?: number
+  summonedUnits?: EffectCard[]
+}
+
 export interface TriggerContext {
+  // Only the effect group requesting results owns this list. Independent reactions start a new scope.
+  results?: EffectResult[]
+  repeatBudget?: { remaining: number }
   sourceOwner?: PlayerIndex
   hostId?: number
   facingId?: number
@@ -26,6 +42,7 @@ export interface TriggerContext {
 }
 
 export interface TriggerStep {
+  historyIndex?: number
   kind: typeof RESOLUTION_STEP.TRIGGER
   candidates?: { rule: CardEffect; index: number }[]
   effects?: CardEffect[]
@@ -48,6 +65,7 @@ export interface PendingSacrifice extends SacrificeRequest {
 
 export type ResolutionStep =
   | TriggerStep
+  | { kind: typeof RESOLUTION_STEP.REPEAT; body: TriggerStep; effect: CardEffect; remaining: number; previous?: EffectResult[] }
   | { kind: typeof RESOLUTION_STEP.TURN; owner: PlayerIndex; phase: (typeof TURN_STEP)[keyof typeof TURN_STEP] }
   | {
     kind: typeof RESOLUTION_STEP.RAMPAGE_ATTACK
@@ -97,6 +115,7 @@ export type ResolutionStep =
   }
 
 export interface PendingSummon {
+  result?: EffectResult
   source?: BattleLogSubject
   controller: PlayerIndex
   boardOwner: PlayerIndex
