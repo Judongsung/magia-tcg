@@ -1,5 +1,5 @@
 import { CARD_TAG } from '../../../constants/cards/definition.ts'
-import { UnidentifiedFace } from '../board/BattlePieces.tsx'
+import { UnidentifiedFace } from '../board/CardFace.tsx'
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_FIELD } from '../../../constants/battle/rules.ts'
 import { BATTLE_EVENT, LOG_SUBJECT } from '../../../constants/battle/events.ts'
