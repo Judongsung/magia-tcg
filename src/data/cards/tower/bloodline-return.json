@@ -11,21 +11,31 @@
       "targetKey": "offering",
       "filter": {
         "tag": "bloodline"
-      },
-      "effects": [
-        {
-          "type": "searchCard",
-          "cardId": "bloodline-natalia",
-          "fromZones": [
-            "graveyard"
-          ],
-          "to": "board",
-          "optionalTarget": true,
-          "summonTransform": {
-            "statBonus": "sacrificedStats"
-          }
+      }
+    },
+    {
+      "trigger": "onPlay",
+      "type": "searchCard",
+      "cardId": "bloodline-natalia",
+      "fromZones": [
+        "graveyard"
+      ],
+      "to": "board",
+      "optionalTarget": true,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "sacrificedCount"
+        },
+        "summonAttack": {
+          "resultIndex": 0,
+          "field": "sacrificedAttack"
+        },
+        "summonHealth": {
+          "resultIndex": 0,
+          "field": "sacrificedHealth"
         }
-      ]
+      }
     },
     {
       "trigger": "onPlay",

@@ -79,7 +79,7 @@ export const reviveToDesignatedSlots: EffectHandler = {
         recordSummon(context.result, owner, entry)
         player.board[slot]!.attacked = true
 
-        return { effects: [effect], path: context.path, context: { ...context.context, placedSlots: [...placed, slot] } }
+        return { resume: true, effects: [effect], path: context.path, context: { ...context.context, placedSlots: [...placed, slot] } }
       }
     }
     queueEnterEffects(state, owner, placed)

@@ -6,8 +6,8 @@ import { MAX_EFFECT_CARD_COUNT } from '../../constants/workshop.ts'
 
 export const EFFECT_FIELD = {
   AMOUNT: 'amount', ATTACK: 'attack', HEALTH: 'health', STACKS: 'stacks', MINIMUM_COST: 'minimumCost',
-  DURATION: 'duration', MULTIPLIER: 'multiplier', OFFER_COUNT: 'offerCount', BASE_AMOUNT: 'baseAmount',
-  SLOT: 'slot', PER_CARD: 'perCard',
+  DURATION: 'duration', MULTIPLIER: 'multiplier', OFFER_COUNT: 'offerCount',
+  SLOT: 'slot',
 } as const
 const F = EFFECT_FIELD
 const T = EFFECT_TARGET
@@ -87,11 +87,10 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
     params: [P.EFFECTS], optionalEffects: true },
   [EFFECT.CONSUME_SOURCE_CARD]: simple,
   [EFFECT.CONSUME_HAND_CARD]: { ...count, referencesCard: true },
-  [EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE]: { targets: CHARACTERS, numbers: [F.BASE_AMOUNT,F.PER_CARD], params: [P.CARDS] },
+  [EFFECT.CONSUME_SELECTED_CARDS]: { ...simple, params: [P.CARDS] },
   [EFFECT.BRANCH_BY_TARGET_KIND]: { targets: [T.ENEMY_OR_DAMAGED_HERO], numbers: [], params: [P.BRANCHES] },
   [EFFECT.REDUCE_RANDOM_HAND_COST]: { numberDefaults: { [F.AMOUNT]: 1, [F.MINIMUM_COST]: 0 }, defaultTarget: T.RANDOM_HAND_CARD, targets: HAND, numbers: [F.AMOUNT,F.MINIMUM_COST] },
   [EFFECT.DISCOVER_CARD]: { numberDefaults: { [F.OFFER_COUNT]: MECHANICS.DISCOVER_COUNT }, ...simple, numbers: [F.OFFER_COUNT], maxCount: MAX_EFFECT_CARD_COUNT },
-  [EFFECT.CREATE_CARD_IF_TARGET_SURVIVES]: { ...count, targets: UNIT_TARGETS, referencesCard: true, params: [P.ZONE,P.SIDE] },
   [EFFECT.CHOOSE_ONE]: { ...simple, params: [P.OPTIONS] },
   [EFFECT.RANDOM_EFFECT]: { ...count, params: [P.OPTIONS] },
   [EFFECT.TRANSFORM_ZONE_CARDS]: { ...simple, params: [P.FROM_ZONES,P.TO_CARD] },
@@ -120,8 +119,4 @@ export function sourceZones(type: string): string[] {
 
 export function supportsSummonTransform({ type, to }: CardEffect) {
   return type === EFFECT.SUMMON || (type === EFFECT.SEARCH_CARD || type === EFFECT.MOVE_CARD) && to === CARD_ZONE.BOARD
-}
-
-export function supportsHandStatBonus({ type, to }: CardEffect) {
-  return type === EFFECT.SEARCH_CARD && to === CARD_ZONE.HAND
 }

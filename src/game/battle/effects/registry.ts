@@ -28,9 +28,8 @@ import { branchByTargetKind } from './control/branchByTargetKind.ts'
 import { readyAttackedUnits } from './combat/readyAttackedUnits.ts'
 import { connect } from './status/connect.ts'
 import { consumeHandCard } from './cards/consumeHandCard.ts'
-import { consumeHandFuelForDamage } from './cards/consumeHandFuelForDamage.ts'
+import { consumeSelectedCards } from './cards/consumeSelectedCards.ts'
 import { consumeSourceCard } from './cards/consumeSourceCard.ts'
-import { createCardIfTargetSurvives } from './creation/createCardIfTargetSurvives.ts'
 import { damageFromStatus } from './combat/damageFromStatus.ts'
 import { destroyEquipment } from './board/destroyEquipment.ts'
 import { destroyWeakerEnemy } from './board/destroyWeakerEnemy.ts'
@@ -95,10 +94,9 @@ const EFFECT_HANDLERS = {
   [EFFECT.SACRIFICE_UNIT]: sacrificeUnit,
   [EFFECT.CONSUME_SOURCE_CARD]: consumeSourceCard,
   [EFFECT.CONSUME_HAND_CARD]: consumeHandCard,
-  [EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE]: consumeHandFuelForDamage,
+  [EFFECT.CONSUME_SELECTED_CARDS]: consumeSelectedCards,
   [EFFECT.BRANCH_BY_TARGET_KIND]: branchByTargetKind,
   [EFFECT.REDUCE_RANDOM_HAND_COST]: reduceRandomHandCost,
-  [EFFECT.CREATE_CARD_IF_TARGET_SURVIVES]: createCardIfTargetSurvives,
   [EFFECT.DISCOVER_CARD]: discoverCard,
   [EFFECT.RANDOM_EFFECT]: randomEffect,
   [EFFECT.REPEAT]: repeat,

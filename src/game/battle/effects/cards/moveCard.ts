@@ -6,6 +6,6 @@ export const moveCard: EffectHandler = {
   apply(context) {
     const { state, owner, effect } = context
 
-    for (const id of resolvedIds(context)) move(state, owner, id, effect)
+    for (const id of resolvedIds(context)) move(state, owner, id, effect, context.result)
   },
 }

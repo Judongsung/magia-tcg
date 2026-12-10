@@ -21,7 +21,7 @@ export const createRandomCard: EffectHandler = {
     for (let i = 0; i < (effect.amount ?? 1); i++) {
       const cardId = pool[randomIndex(state, pool.length)]
 
-      addAdjustedCards(state, owner, { ...effect, amount: 1 }, cardId)
+      addAdjustedCards(state, owner, { ...effect, amount: 1 }, cardId, undefined, context.result)
     }
   },
 }

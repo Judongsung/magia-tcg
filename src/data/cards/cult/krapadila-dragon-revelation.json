@@ -12,7 +12,6 @@
         "deck"
       ],
       "to": "hand",
-      "fallbackDraw": 1,
       "conditions": [
         {
           "type": "gameStat",
@@ -22,7 +21,21 @@
           "min": 1,
           "not": true
         }
-      ]
+      ],
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "movedCards",
+          "min": 0,
+          "max": 0
+        }
+      }
     },
     {
       "trigger": "onPlay",
@@ -32,7 +45,6 @@
         "deck"
       ],
       "to": "hand",
-      "fallbackDraw": 1,
       "conditions": [
         {
           "type": "gameStat",
@@ -41,7 +53,21 @@
           "cardId": "krapadila-dragon-god",
           "min": 1
         }
-      ]
+      ],
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 2,
+          "field": "movedCards",
+          "min": 0,
+          "max": 0
+        }
+      }
     }
   ],
   "tags": [

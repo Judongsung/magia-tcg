@@ -5,7 +5,6 @@ import { STAT } from '../../../../constants/battle/stats.ts'
 import { STATUS } from '../../../../constants/battle/mechanics.ts'
 import { addStat } from '../../resolution/conditions.ts'
 import { historySubject, recordBattleEvent } from '../../history.ts'
-import { drawCards } from '../../turn/drawCards.ts'
 import { addStatus, targetStatus } from '../../board/status.ts'
 import { resolvedIds } from '../targets.ts'
 import type { EffectHandler } from '../types.ts'
@@ -14,19 +13,18 @@ export const applyStatus: EffectHandler = {
   refreshAuras: true,
   apply(context) {
     const { state, owner, source, effect } = context
-    let draw = 0
 
     for (const id of resolvedIds(context)) {
       const target = targetStatus(state, owner, id)
 
       if (!target) continue
 
+      const prior = Object.keys(target.store).filter(key => target.store[key]?.stacks)
+      if (prior.length && context.result) (context.result.priorStatuses ??= []).push(...prior)
+
       const alternate = effect.ifTargetHasStatus
       const rule = alternate && target.store[alternate.status] ? alternate : undefined
       const status = rule?.applyStatus ?? effect.status!
-      const bonus = effect.drawIfTargetAlreadyHasStatus
-
-      if (bonus && target.store[bonus.status]) draw = Math.max(draw, bonus.amount)
 
       const applier = effectOwner(owner, effect.applierSide)
       const stacks = statusStacks(state, applier, status, rule ? rule.stacks : effect.stacks)
@@ -34,7 +32,6 @@ export const applyStatus: EffectHandler = {
       if (stacks === 0) continue
 
       const added = addStatus(target.store, status, applier, source.instanceId, stacks, rule ? rule.duration : effect.duration)
-
 
       if (status === STATUS.POISON && owner !== target.side) addStat(state.players[owner], STAT.POISON, added)
       if (added > 0 && (status === STATUS.POISON || status === STATUS.EXPLOSIVE || status === STATUS.LIFESTEAL)) {
@@ -44,6 +41,5 @@ export const applyStatus: EffectHandler = {
       }
       if (status === STATUS.TECHNOLOGY && target.hero && owner === target.side) addStat(state.players[owner], STAT.TECHNOLOGY, added)
     }
-    if (draw) drawCards(state, owner, draw, context.result)
   },
 }

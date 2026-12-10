@@ -48,7 +48,7 @@ function displayEffect(state: BattleState, owner: PlayerIndex, effect: CardEffec
 }
 
 function variableDamage(effect: CardEffect): boolean {
-  return effect.type === EFFECT.DAMAGE_FROM_STATUS || effect.type === EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE || Boolean(effect.amountPerFriendlyUnit)
+  return effect.type === EFFECT.DAMAGE_FROM_STATUS || (effect.type === EFFECT.DAMAGE && !!effect.resultRefs?.amount) || Boolean(effect.amountPerFriendlyUnit)
     || Boolean(effect.options?.some(option => option.effects.some(variableDamage)))
     || Boolean(effect.effects?.some(variableDamage))
     || Boolean(effect.branches?.some(branch => branch.effects.some(variableDamage)))

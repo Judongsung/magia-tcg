@@ -218,7 +218,7 @@ function effectStages(query: PlanQuery, effects: PreparedPlayEffect[], trigger: 
     const secondary = targetStage(query, effect, path, true, unitPlay, trigger, next)
     const primary = targetStage(query, effect, path, false, unitPlay, trigger, secondary)
 
-    if (effect.type !== EFFECT.CONSUME_HAND_FUEL_FOR_DAMAGE) return primary
+    if (effect.type !== EFFECT.CONSUME_SELECTED_CARDS) return primary
 
     return effect.cardIds!.reduceRight((stage, id) => {
       const key = path + '/' + id

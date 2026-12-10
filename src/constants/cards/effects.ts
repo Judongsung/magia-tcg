@@ -15,7 +15,6 @@ export const TARGET_PREFIX = {
 export const UNIT_STAT = { ATTACK: 'attack', HEALTH: 'health' } as const
 export type UnitStat = typeof UNIT_STAT[keyof typeof UNIT_STAT]
 export const DEFAULT_UNIT_STAT_COMPARISON = { source: UNIT_STAT.ATTACK, target: UNIT_STAT.HEALTH } as const
-export const SUMMON_STAT_BONUS_FROM_SACRIFICE = 'sacrificedStats'
 
 export const AURA_TYPE = { DAMAGE_REDUCTION: 'damageReduction', STAT: 'stat', GRANT_TAG: 'grantTag', SET_ATTACK_FROM_SOURCE: 'setAttackFromSource', STAT_FROM_SOLE_ENEMY_ATTACK: 'statFromSoleEnemyAttack' } as const
 export const AURA_ATTACK_SOURCE = 'source'
@@ -63,10 +62,9 @@ export const EFFECT = {
   SACRIFICE_UNIT: 'sacrificeUnit',
   CONSUME_SOURCE_CARD: 'consumeSourceCard',
   CONSUME_HAND_CARD: 'consumeHandCard',
-  CONSUME_HAND_FUEL_FOR_DAMAGE: 'consumeHandFuelForDamage',
+  CONSUME_SELECTED_CARDS: 'consumeSelectedCards',
   BRANCH_BY_TARGET_KIND: 'branchByTargetKind',
   REDUCE_RANDOM_HAND_COST: 'reduceRandomHandCost',
-  CREATE_CARD_IF_TARGET_SURVIVES: 'createCardIfTargetSurvives',
   DISCOVER_CARD: 'discoverCard',
   RANDOM_EFFECT: 'randomEffect',
   TRANSFORM_ZONE_CARDS: 'transformZoneCards',

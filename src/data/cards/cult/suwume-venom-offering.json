@@ -10,10 +10,18 @@
       "target": "chosenFriendlyUnit",
       "targetKey": "offering",
       "status": "poison",
-      "stacks": 1,
-      "drawIfTargetAlreadyHasStatus": {
-        "status": "poison",
-        "amount": 1
+      "stacks": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "priorStatus",
+          "status": "poison"
+        }
       }
     },
     {

@@ -9,7 +9,7 @@
   },
   "association-arakin-call": {
     "name": "사냥개의 목줄",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "association-arakin": {
     "name": "아라킨 린스테드",
@@ -21,7 +21,7 @@
   },
   "association-chairman-call": {
     "name": "협회장 직통 공문",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "association-clerk": {
     "name": "협회 서기",
@@ -41,7 +41,7 @@
   },
   "association-executive-call": {
     "name": "간부 소집 공문",
-    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "association-field-agent": {
     "name": "현장 파견 마법사",
@@ -207,7 +207,7 @@
   },
   "neutral-fate-broker": {
     "name": "운명의 중개인 메르카토르",
-    "text": "{onPlay}: 내 덱에서 무작위 {unique} 카드 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "{onPlay}: 내 덱에서 무작위 {unique} 카드 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "neutral-field-healer": {
     "name": "순례에 오른 치유사",
@@ -467,7 +467,7 @@
   },
   "neutral-tail-suspect": {
     "name": "용의자 미행",
-    "text": "선택한 적 하수인에게 {effects.damage.amount} 피해를 준다. 그 하수인이 생존했다면 내 패에 {effects.createCardIfTargetSurvives.cardId:card} {effects.createCardIfTargetSurvives.amount}장을 생성한다."
+    "text": "선택한 적 하수인에게 {effects.damage.amount} 피해를 준다. 그 하수인이 생존했다면 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "neutral-targash-belimore": {
     "name": "타르가쉬 벨리모어",

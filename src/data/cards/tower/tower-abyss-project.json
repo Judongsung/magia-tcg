@@ -18,9 +18,22 @@
         "deck"
       ],
       "to": "hand",
-      "fallbackDraw": 1,
       "costReduction": 2,
-      "minimumCost": 7
+      "minimumCost": 7,
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "draw",
+      "amount": 1,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "movedCards",
+          "min": 0,
+          "max": 0
+        }
+      }
     }
   ],
   "tags": [

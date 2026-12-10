@@ -5,9 +5,7 @@ import { conditionsMet } from '../../resolution/conditions.ts'
 import { BATTLE_ACTION } from '../../../../constants/battle/rules.ts'
 import { PILES } from '../../board/zones.ts'
 import { pendingSummonSlots, placeUnit, unitPlacementSlots } from '../../board/board.ts'
-import { statBuffGain } from '../../values.ts'
-import type { SummonTransform } from '../../../cards/definition.ts'
-import type { BattleAction, BattleCard, BattleState, EffectResult, PlayerIndex, TriggerContext } from '../../types.ts'
+import type { BattleAction, BattleCard, BattleState, EffectResult, PlayerIndex } from '../../types.ts'
 import type { EffectHandler } from '../types.ts'
 
 export const summon: EffectHandler = {
@@ -37,15 +35,6 @@ export const summon: EffectHandler = {
       placedSlots: [], transform: effect.summonTransform,
     }
   },
-}
-
-export function resolveSummonTransform(state: BattleState, owner: PlayerIndex, transform: SummonTransform, context?: TriggerContext) {
-  const source = transform.statBonus
-
-  if (typeof source !== 'string') return transform
-  const stats = context?.[source]
-
-  return { ...transform, statBonus: stats && statBuffGain(state, owner, stats.attack, stats.health) }
 }
 
 export function summonPlacementActions(state: BattleState, owner: PlayerIndex): BattleAction[] {
@@ -81,6 +70,7 @@ export function placeSummonedUnit(state: BattleState, slot: number) {
 
   placeUnit(state, owner, slot, entry, pending.transform)
   recordSummon(pending.result, owner, entry)
+  if (pending.entry && pending.result) (pending.result.movedCards ??= []).push({ owner, cardId: entry.cardId, instanceId: entry.instanceId })
   pending.placedSlots.push(slot)
   pending.remaining--
 

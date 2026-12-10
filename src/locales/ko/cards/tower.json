@@ -45,11 +45,11 @@
   },
   "bloodline-hunt-muster": {
     "name": "혈월의 사냥 소집",
-    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "bloodline-invitation": {
     "name": "검은 장미의 초대장",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "bloodline-kastunova-elder": {
     "name": "카스투노바의 장로",
@@ -85,7 +85,7 @@
   },
   "bloodline-return": {
     "name": "당주의 귀환",
-    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 내 무덤에서 {effects.sacrificeUnit.effects.searchCard.cardId:card}를 {revive}시키고 {sacrificeUnit}한 하수인의 공격력과 생명력을 부여한다. 이번 대전 동안 내 {effects.setCardCost.cardId:card}의 비용이 {effects.setCardCost.amount:abs} 감소한다."
+    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 내 무덤에서 {effects.searchCard.cardId:card}를 {revive}시키고 {sacrificeUnit}한 하수인의 공격력과 생명력을 부여한다. 이번 대전 동안 내 {effects.setCardCost.cardId:card}의 비용이 {effects.setCardCost.amount:abs} 감소한다."
   },
   "bloodline-rose-familiar": {
     "name": "핏빛 장미의 권속",
@@ -120,7 +120,7 @@
   },
   "hanna-backstage-prison": {
     "name": "무대 뒤의 비밀 축제",
-    "text": "{projectStart}: 내 덱에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다.\n{projectStart} 후 카드 {project.goal}장을 {exile}하면 {onProjectComplete}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
+    "text": "{projectStart}: 내 덱에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다.\n{projectStart} 후 카드 {project.goal}장을 {exile}하면 {onProjectComplete}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.",
     "project": {
       "name": "유폐한 카드"
     }
@@ -191,7 +191,7 @@
   },
   "tower-abyss-project": {
     "name": "금단마도체계: 심해",
-    "text": "{projectStart} 후 주문에 실제로 지불한 마나를 합계 {project.goal} 기록하면 {onProjectComplete}: 내 덱에서 {forbidden-magic} 1장을 찾아 패로 가져오고 비용을 {effects.searchCard.costReduction} 감소시킨다. 최소 {effects.searchCard.minimumCost}. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다.",
+    "text": "{projectStart} 후 주문에 실제로 지불한 마나를 합계 {project.goal} 기록하면 {onProjectComplete}: 내 덱에서 {forbidden-magic} 1장을 찾아 패로 가져오고 비용을 {effects.searchCard.costReduction} 감소시킨다. 최소 {effects.searchCard.minimumCost}. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다.",
     "project": {
       "name": "지불한 주문 마나"
     }
@@ -288,7 +288,7 @@
   },
   "tower-lead-researcher-call": {
     "name": "연구 책임자 호출",
-    "text": "내 덱에서 {effects.searchCard.cardIds.0:card}, {effects.searchCard.cardIds.1:card}, {effects.searchCard.cardIds.2:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {effects.searchCard.cardIds.0:card}, {effects.searchCard.cardIds.1:card}, {effects.searchCard.cardIds.2:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-measuring-golem": {
     "name": "붉은 호랑이",
@@ -296,7 +296,7 @@
   },
   "tower-miriam-call": {
     "name": "미리암의 비밀 서신",
-    "text": "내 덱에서 {forbidden-magic} 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {forbidden-magic} 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-miriam": {
     "name": "준특급 마법사 미리암 아인슈타인",
@@ -304,7 +304,7 @@
   },
   "tower-moses-call": {
     "name": "마왕 알현",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-moses": {
     "name": "모제스 아인슈타인",
@@ -356,7 +356,7 @@
   },
   "tower-virgil-call": {
     "name": "마탑 조수 배정",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "tower-virgil": {
     "name": "탐정 조수 버질 니히트",

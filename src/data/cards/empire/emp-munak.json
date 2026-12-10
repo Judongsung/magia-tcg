@@ -14,14 +14,31 @@
     {
       "trigger": "onPlay",
       "type": "sacrificeUnit",
-      "target": "allOtherFriendlyUnits",
-      "gainSacrificedStats": true
+      "target": "allOtherFriendlyUnits"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "resultRefs": {
+        "attack": {
+          "resultIndex": 0,
+          "field": "sacrificedAttack"
+        },
+        "health": {
+          "resultIndex": 0,
+          "field": "sacrificedHealth"
+        }
+      }
     },
     {
       "trigger": "onPlay",
       "type": "destroyWeakerEnemy",
       "target": "allWeakerEnemyUnits",
-      "comparison": { "source": "attack", "target": "attack" }
+      "comparison": {
+        "source": "attack",
+        "target": "attack"
+      }
     }
   ],
   "artUrl": "assets/cards/emp-munak-87e8ca441906.webp",

@@ -7,7 +7,8 @@ import type { EffectHandler } from '../types.ts'
 export const heal: EffectHandler = {
   apply(context) {
     for (const id of resolvedIds(context)) {
-      healHero(context.state, id === HERO_TARGET ? opponent(context.owner) : context.owner, context.effect.amount!)
+      const healed = healHero(context.state, id === HERO_TARGET ? opponent(context.owner) : context.owner, context.effect.amount!)
+      context.result.healed = (context.result.healed ?? 0) + healed
     }
   },
 }

@@ -14,13 +14,17 @@
     },
     {
       "trigger": "onPlay",
-      "type": "createCardIfTargetSurvives",
-      "target": "chosenEnemyUnit",
-      "targetKey": "suspectTarget",
+      "type": "createCard",
       "cardId": "neutral-clue-record",
       "zone": "hand",
       "side": "friendly",
-      "amount": 1
+      "amount": 1,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "survivingTargets"
+        }
+      }
     }
   ],
   "tags": [

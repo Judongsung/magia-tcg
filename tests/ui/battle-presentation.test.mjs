@@ -143,7 +143,9 @@ test('발견과 칼라딘의 보물 선택은 실제 카드 ID를 표시하고 �
 test('같은 숫자를 소모 수량과 하수인 ID로 선택해도 입력 방식과 행동 값이 구분된다', t => {
   const fuel = 'emp-recruit'
   const spell = { ...cardsById.get('emp-command'), id: 'test-count-target', effects: [{
-    trigger: 'onPlay', type: 'consumeHandFuelForDamage', cardIds: [fuel], baseAmount: 1, perCard: 1,
+    trigger: 'onPlay', type: 'consumeSelectedCards', cardIds: [fuel],
+  }, {
+    trigger: 'onPlay', type: 'damage', resultRefs: { amount: { resultIndex: 0, field: 'consumedCount', offset: 1 } },
     target: 'chosenEnemyUnit', targetKey: 'custom/' + fuel,
   }] }
   t.after(registerBattleCards([spell]))

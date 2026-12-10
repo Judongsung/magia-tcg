@@ -59,7 +59,7 @@
   },
   "krapadila-dragon-revelation": {
     "name": "용신의 계시",
-    "text": "이번 대전에서 {cards.krapadila-dragon-god:card}를 소환하지 않았다면 내 덱에서 {cards.krapadila-dragon-god:card}를 찾아 패로 가져온다. 이미 소환했다면 대신 {effects.1.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.0.fallbackDraw,effects.1.fallbackDraw}장 뽑는다."
+    "text": "이번 대전에서 {cards.krapadila-dragon-god:card}를 소환하지 않았다면 내 덱에서 {cards.krapadila-dragon-god:card}를 찾아 패로 가져온다. 이미 소환했다면 대신 {effects.2.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.1.amount,effects.3.amount}장 뽑는다."
   },
   "krapadila-ember-acolyte": {
     "name": "불씨를 품은 신도",
@@ -94,10 +94,10 @@
   },
   "krapadila-open-brazier": {
     "name": "화로 개방",
-    "text": "선택한 적에게 {effects.consumeHandFuelForDamage.baseAmount} 피해를 준다. 내 패의 {effects.consumeHandFuelForDamage.cardIds.0:card} 또는 {effects.consumeHandFuelForDamage.cardIds.1:card}를 원하는 만큼 소모할 수 있으며, 소모한 카드 1장마다 피해가 {effects.consumeHandFuelForDamage.perCard} 증가한다.",
+    "text": "선택한 적에게 {effects.damage.resultRefs.amount.offset} 피해를 준다. 내 패의 {effects.consumeSelectedCards.cardIds.0:card} 또는 {effects.consumeSelectedCards.cardIds.1:card}를 원하는 만큼 소모할 수 있으며, 소모한 카드 1장마다 피해가 {effects.damage.resultRefs.amount.multiplier} 증가한다.",
     "effects": {
       "fuel": {
-        "text": "{cards.krapadila-open-brazier:card}에 바칠 {effects.consumeHandFuelForDamage.cardIds.0:card}와 {effects.consumeHandFuelForDamage.cardIds.1:card}를 선택하세요."
+        "text": "{cards.krapadila-open-brazier:card}에 바칠 {effects.consumeSelectedCards.cardIds.0:card}와 {effects.consumeSelectedCards.cardIds.1:card}를 선택하세요."
       }
     }
   },
@@ -194,7 +194,7 @@
   },
   "seria-mother-thread": {
     "name": "모신의 실마리",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "seria-silk-bastion": {
     "name": "실막의 수호자",
@@ -222,7 +222,7 @@
   },
   "suwume-apostle-omen": {
     "name": "사도의 독계",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "suwume-blightguard": {
     "name": "부패의 호위충",
@@ -309,7 +309,7 @@
   },
   "suwume-venom-offering": {
     "name": "독액 공양",
-    "text": "선택한 아군 하수인에게 {poison} {effects.applyStatus.stacks}중첩을 부여하고 카드를 {effects.draw.amount}장 뽑는다. 그 하수인이 이미 {poison} 상태였다면 카드를 {effects.applyStatus.drawIfTargetAlreadyHasStatus.amount}장 더 뽑는다."
+    "text": "선택한 아군 하수인에게 {poison} {effects.applyStatus.stacks}중첩을 부여하고 카드를 {effects.2.amount}장 뽑는다. 그 하수인이 이미 {poison} 상태였다면 카드를 {effects.1.amount}장 더 뽑는다."
   },
   "suwume-venom-reflux": {
     "name": "독액 환류",

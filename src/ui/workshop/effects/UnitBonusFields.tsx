@@ -1,9 +1,8 @@
 import { OptionalNumber } from './SettingPanel.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
-import { SUMMON_STAT_BONUS_FROM_SACRIFICE } from '../../../constants/cards/effects.ts'
 import { CARD_DRAFT_LIMITS } from '../../../constants/workshop.ts'
 import type { CardEffect, StatBonus, SummonTransform } from '../../../game/cards/definition.ts'
-import { supportsHandStatBonus, supportsSummonTransform } from '../../../game/cards/effectSpecs.ts'
+import { supportsSummonTransform } from '../../../game/cards/effectSpecs.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { WorkshopChips } from '../shared/WorkshopChips.tsx'
 import { keywordNames } from './settingFields.ts'
@@ -43,17 +42,14 @@ function BonusFields({ bonus, attackLabel, healthLabel, onChange }: {
   </>
 }
 
-export function UnitBonusFields({ rule, text, afterSacrifice, onChange }: {
-  rule: CardEffect; text: GameText; afterSacrifice?: boolean; onChange: (changes: Partial<CardEffect>) => void
+export function UnitBonusFields({ rule, text, onChange }: {
+  rule: CardEffect; text: GameText; onChange: (changes: Partial<CardEffect>) => void
 }) {
   const labels = text.workshopEffects.params
 
-  if (supportsHandStatBonus(rule)) return <BonusFields bonus={rule.handStatBonus} attackLabel={labels.handAttack}
-    healthLabel={labels.handHealth} onChange={handStatBonus => onChange({ handStatBonus })} />
   if (!supportsSummonTransform(rule)) return null
 
   const transform = rule.summonTransform ?? {}
-  const inherit = transform.statBonus === SUMMON_STAT_BONUS_FROM_SACRIFICE
 
   function update(changes: SummonTransform) {
     const next = { ...transform, ...changes }
@@ -66,13 +62,8 @@ export function UnitBonusFields({ rule, text, afterSacrifice, onChange }: {
       onChange={baseAttack => update({ baseAttack })} />
     <OptionalNumber label={labels.baseHealth} min={CARD_DRAFT_LIMITS.MIN_HEALTH} value={transform.baseHealth}
       onChange={baseHealth => update({ baseHealth })} />
-    {(afterSacrifice || inherit) && <label className="workshop-effects__optional">
-      <input type="checkbox" checked={inherit} onChange={event => update({
-        statBonus: event.currentTarget.checked ? SUMMON_STAT_BONUS_FROM_SACRIFICE : undefined,
-      })} />{labels.inheritStats}
-    </label>}
-    {typeof transform.statBonus !== 'string' && <BonusFields bonus={transform.statBonus}
-      attackLabel={labels.summonAttack} healthLabel={labels.summonHealth} onChange={statBonus => update({ statBonus })} />}
+    <BonusFields bonus={transform.statBonus}
+      attackLabel={labels.summonAttack} healthLabel={labels.summonHealth} onChange={statBonus => update({ statBonus })} />
     <label className="workshop-effects__optional">
       <input type="checkbox" checked={transform.suppressIntrinsicAuras ?? false}
         onChange={event => update({ suppressIntrinsicAuras: event.currentTarget.checked || undefined })} />

@@ -23,7 +23,20 @@
         "graveyard"
       ],
       "to": "hand",
-      "fallbackDraw": 1
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "movedCards",
+          "min": 0,
+          "max": 0
+        }
+      }
     }
   ],
   "artUrl": "assets/cards/emp-princess-escort.webp",

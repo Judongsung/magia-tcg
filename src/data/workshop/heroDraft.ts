@@ -67,13 +67,13 @@ export function validHero(value: unknown): value is HeroDraft {
     && FACTION_ORDER.includes(hero.faction ?? '') && Number.isSafeInteger(hero.cost) && hero.cost! >= 0
     && (hero.artwork === undefined || isArtwork(hero.artwork)) && Array.isArray(hero.conditions) && validConditions(hero.conditions)
     && Array.isArray(hero.dialogues) && hero.dialogues.every(line => typeof line === 'string')
-    && validAbilities(hero.abilities, CARD_TYPES.UNIT) && hero.abilities.length > 0
+    && validAbilities(hero.abilities, CARD_TYPES.UNIT, undefined, true) && hero.abilities.length > 0
     && hero.abilities.every(row => row.kind !== ABILITY_KIND.AURA && (!hasEffectRule(row) || validHeroRule(row.rule)))
     && hero.abilities.every(row => row.kind === ABILITY_KIND.CONTINUOUS || (row.kind === ABILITY_KIND.TRIGGERED && row.rule.trigger === TRIGGER.PLAY))
 }
 
 export function parseWorkshopHero(value: unknown): HeroDraft {
-  const hero = migrateWorkshopEffects(value)
+  const hero = migrateWorkshopEffects(value, true)
 
   if (!validHero(hero)) throw new Error('Invalid workshop hero')
 

@@ -18,10 +18,19 @@
       "filter": {
         "type": "unit"
       },
-      "amount": 1,
-      "handStatBonus": {
-        "attack": 1,
-        "health": 1
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyHandUnits",
+      "attack": 1,
+      "health": 1,
+      "resultRefs": {
+        "target": {
+          "resultIndex": 0,
+          "field": "movedCards"
+        }
       }
     }
   ],

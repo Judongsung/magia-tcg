@@ -1,3 +1,4 @@
+import { RESULT_FIELD, RESULT_USE } from '../../../constants/cards/results.ts'
 import type { ValueModifier } from '../../../game/cards/valueModifier.ts'
 import { BATTLE_VALUE } from '../../../constants/battle/values.ts'
 import { CONTINUOUS_EFFECT } from '../../../constants/workshop.ts'
@@ -97,7 +98,8 @@ export function effectTemplate(row: DraftEffect, text: GameText) {
   if (row.template !== undefined) return row.template
 
   const labels = text.workshopEffects
-  let description = labels.templates[template]
+  let description = rule.type === EFFECT.DRAW && rule.resultRefs?.condition?.field === RESULT_FIELD.PRIOR_STATUS
+    ? labels.params.resultPriorDraw : labels.templates[template]
 
   if (rule.oncePerGameKey) description += labels.params.oncePerGameText
   if (rule.amountIfTargetHasStatus) description += labels.params.alternateDamageText
@@ -109,7 +111,6 @@ export function effectTemplate(row: DraftEffect, text: GameText) {
     }
   }
   if (rule.applierSide === EFFECT_SIDE.ENEMY) description += labels.params.enemyApplierText
-  if (rule.drawIfTargetAlreadyHasStatus) description += labels.params.extraDrawText
 
   return description
 }
@@ -371,10 +372,6 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       tokens.alternateStacks = alternate.stacks === undefined ? '1' : `{${path}.ifTargetHasStatus.stacks}`
       if (alternate.duration != null) tokens.alternateDuration = `{${path}.ifTargetHasStatus.duration}`
     }
-    if (rule.drawIfTargetAlreadyHasStatus) {
-      tokens.drawStatus = `{${rule.drawIfTargetAlreadyHasStatus.status}}`
-      tokens.extraDraw = `{${path}.drawIfTargetAlreadyHasStatus.amount}`
-    }
     if (rule.amountPerFriendlyUnit?.tag) {
       const tag = rule.amountPerFriendlyUnit.tag
 
@@ -401,6 +398,22 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       tokens.createdFloor = rule.minimumCost
         ? labels.params.createdFloorText.replace(OPTION_NUMBER_PLACEHOLDER, `{${path}.minimumCost}`) : ''
       tokens.createdShuffle = rule.zone === CARD_ZONE.DECK && rule.shuffle ? labels.params.createdShuffleText : ''
+    }
+
+    for (const [use, ref] of Object.entries(rule.resultRefs ?? {})) {
+      const field = labels.resultFields[ref.field] + (ref.status ? ' (' + text.keywords[ref.status]?.name + ')' : '')
+      const result = labels.params.resultName.replace('{index}', String(ref.resultIndex + 1)).replace('{field}', field)
+
+      if (use === RESULT_USE.CONDITION) {
+        const range = ref.max === undefined ? labels.params.resultRange : labels.params.resultBounded
+
+        tokens.condition += range.replace('{result}', result).replace('{min}', String(ref.min ?? 1)).replace('{max}', String(ref.max))
+      } else if (use === RESULT_USE.TARGET) {
+        tokens.target = labels.params.resultTarget.replace('{target}', tokens.target).replace('{result}', result)
+      } else {
+        tokens[use] = '(' + result + (ref.multiplier !== undefined ? ' × ' + ref.multiplier : '')
+          + (ref.offset ? (ref.offset > 0 ? ' + ' : ' − ') + Math.abs(ref.offset) : '') + ')'
+      }
     }
 
     const { expanded, preview } = renderDescription(effectTemplate(row, text), tokens, source => render(source, row.id, ids), text)

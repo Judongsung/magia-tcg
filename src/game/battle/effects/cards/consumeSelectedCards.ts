@@ -1,7 +1,6 @@
-import { damage } from '../combat/damage.ts'
 import type { EffectHandler } from '../types.ts'
 
-export const consumeHandFuelForDamage: EffectHandler = {
+export const consumeSelectedCards: EffectHandler = {
   apply(context) {
     const { state, owner, effect, choices, path } = context
     const hand = state.players[owner].hand
@@ -18,6 +17,6 @@ export const consumeHandFuelForDamage: EffectHandler = {
         remaining--
       }
     }
-    damage.apply({ ...context, effect: { ...effect, amount: effect.baseAmount! + count * effect.perCard! } })
+    context.result.consumedCount = count
   },
 }

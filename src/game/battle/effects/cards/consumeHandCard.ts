@@ -2,7 +2,7 @@
 import type { EffectHandler } from '../types.ts'
 
 export const consumeHandCard: EffectHandler = {
-  apply({ state, owner, effect }) {
+  apply({ state, owner, effect, result }) {
     const hand = state.players[owner].hand
     let remaining = effect.amount ?? 1
 
@@ -13,5 +13,6 @@ export const consumeHandCard: EffectHandler = {
 
       return false
     })
+    result.consumedCount = (effect.amount ?? 1) - remaining
   },
 }

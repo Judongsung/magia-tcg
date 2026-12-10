@@ -1,3 +1,5 @@
+import { removeSubEffect } from '../../../data/workshop/effects/resultLinks.ts'
+import { ResultReferenceFields } from './ResultReferenceFields.tsx'
 import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
@@ -14,7 +16,7 @@ import { RuleModifiers } from './RuleModifiers.tsx'
 import { RuleCardList, RuleZoneFields } from './RuleSelectionFields.tsx'
 
 interface RuleProps {
-  afterSacrifice?: boolean
+  sources?: CardEffect[]
   cardType?: CardDefinition['type']
   trigger?: string
   specs?: typeof EFFECT_SPECS
@@ -23,8 +25,7 @@ interface RuleProps {
   onChange: (changes: Partial<CardEffect>) => void
 }
 
-function SubEffects({ afterSacrifice, effects, text, branch, specs, onChange, trigger, cardType, optional = false }: {
-  afterSacrifice?: boolean
+function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType, optional = false }: {
   cardType?: CardDefinition['type']
   trigger?: string
   optional?: boolean
@@ -56,22 +57,21 @@ function SubEffects({ afterSacrifice, effects, text, branch, specs, onChange, tr
         }}>
           {effect.target && !targets.includes(effect.target) && <option value={effect.target}>{labels.targets[effect.target] ?? effect.target}</option>}
           {targets.map(id => <option key={id} value={id}>{labels.targets[id]}</option>)}</select></label>}
-        <RuleParameters afterSacrifice={afterSacrifice} cardType={cardType} trigger={trigger} specs={specs} rule={effect} text={text} onChange={patch} />
+        <RuleParameters sources={effects.slice(0, index)} cardType={cardType} trigger={trigger} specs={specs} rule={effect} text={text} onChange={patch} />
         <ConditionFields label={labels.condition} conditions={effect.conditions} text={text} onChange={conditions => patch({ conditions })} />
         <button type="button" disabled={!optional && effects.length === 1}
-          onClick={() => onChange(effects.filter((_, position) => position !== index))}>{labels.remove}</button>
+          onClick={() => onChange(removeSubEffect(effects, index))}>{labels.remove}</button>
       </fieldset>
     })}
     <button type="button" onClick={() => onChange([...effects, nestedRule(EFFECT.DRAW)])}>{labels.add}</button>
   </div>
 }
 
-export function RuleParameters({ afterSacrifice, rule, text, cardType, trigger = rule.trigger, specs = EFFECT_SPECS, onChange }: RuleProps) {
+export function RuleParameters({ sources = [], rule, text, cardType, trigger = rule.trigger, specs = EFFECT_SPECS, onChange }: RuleProps) {
   const labels = text.workshopEffects
   const spec = specs[rule.type] ?? EFFECT_SPECS[rule.type]
   const params = spec?.params ?? []
   const cards = useContext(WorkshopCardReferences)
-  const childAfterSacrifice = afterSacrifice || rule.type === EFFECT.SACRIFICE_UNIT
   const search = rule.type === EFFECT.SEARCH_CARD
   const canSkipTarget = rule.target?.startsWith(TARGET_PREFIX.CHOSEN) || rule.type === EFFECT.SUMMON || search
     || Boolean(rule.target && (rule.turnLimit || rule.optionalTarget !== undefined))
@@ -122,7 +122,7 @@ export function RuleParameters({ afterSacrifice, rule, text, cardType, trigger =
     {params.includes(RULE_PARAM.CARDS) && <RuleCardList label={labels.params.cardIds} ids={rule.cardIds ?? []} availableIds={cards.map(card => card.id)}
       cardName={cardName} text={text} onChange={cardIds => onChange({ cardIds })} required />}
     {params.includes(RULE_PARAM.ZONE) && select(labels.zone, rule.zone, WORKSHOP_ZONES, zoneName, zone => onChange({ zone }))}
-    {params.includes(RULE_PARAM.TO) && select(labels.params.to, rule.to, Object.values(CARD_ZONE), zoneName, to => onChange({ to, handStatBonus: undefined, summonTransform: undefined }))}
+    {params.includes(RULE_PARAM.TO) && select(labels.params.to, rule.to, Object.values(CARD_ZONE), zoneName, to => onChange({ to, summonTransform: undefined }))}
     {params.includes(RULE_PARAM.FROM_ZONES) && <RuleZoneFields zones={rule.fromZones ?? []} availableZones={sourceZones(rule.type)}
       text={text} ordered={search && !rule.combineSearchZones} onChange={fromZones => onChange({ fromZones })} />}
     {params.includes(RULE_PARAM.SIDE) && select(labels.side, rule.side ?? EFFECT_SIDE.FRIENDLY, Object.values(EFFECT_SIDE), id => labels.sides[id], side => onChange({ side }))}
@@ -153,7 +153,7 @@ export function RuleParameters({ afterSacrifice, rule, text, cardType, trigger =
         {labels.params.distinctSecondaryTarget}
       </label>}
     </>}
-    {spec.numbers.filter(field => !(rule.amountPerFriendlyUnit && field === EFFECT_FIELD.AMOUNT)).map(field => {
+    {spec.numbers.filter(field => !Object.hasOwn(rule.resultRefs ?? {}, field) && !(rule.amountPerFriendlyUnit && field === EFFECT_FIELD.AMOUNT)).map(field => {
       const minimum = numericMinimum(field, rule)
 
       return <label key={field}>{labels.fields[field]}<input type="number" min={minimum} max={spec.maxCount} value={rule[field] ?? spec.numberDefaults?.[field] ?? ''}
@@ -165,7 +165,7 @@ export function RuleParameters({ afterSacrifice, rule, text, cardType, trigger =
         }} /></label>
     })}
     {(rule.effects || spec.optionalEffects) && <div className="card-workshop__wide workshop-sub-effects">
-      <SubEffects afterSacrifice={childAfterSacrifice} cardType={cardType} trigger={nestedEffectTrigger(rule, trigger)} specs={specs} effects={rule.effects ?? []}
+      <SubEffects cardType={cardType} trigger={nestedEffectTrigger(rule, trigger)} specs={specs} effects={rule.effects ?? []}
         text={text} branch={false} optional={spec.optionalEffects} onChange={effects => onChange({ effects: effects.length ? effects : undefined })} />
     </div>}
     {rule.options && <div className="card-workshop__wide workshop-sub-effects">
@@ -178,7 +178,7 @@ export function RuleParameters({ afterSacrifice, rule, text, cardType, trigger =
           {rule.type === EFFECT.CHOOSE_ONE && <label>{labels.optionName}<input value={String(option.name ?? label)}
             onChange={event => change({ name: event.currentTarget.value })} /></label>}
           {rule.type === EFFECT.CHOOSE_ONE && <ConditionFields label={labels.condition} conditions={option.conditions} text={text} onChange={conditions => change({ conditions })} />}
-          <SubEffects afterSacrifice={childAfterSacrifice} cardType={cardType} trigger={trigger} specs={specs} effects={option.effects} text={text} branch={false} onChange={effects => change({ effects })} />
+          <SubEffects cardType={cardType} trigger={trigger} specs={specs} effects={option.effects} text={text} branch={false} onChange={effects => change({ effects })} />
           <button type="button" disabled={options.length === 1} onClick={() => onChange({ options: options.filter(item => item !== option) })}>{labels.removeOption}</button>
         </fieldset>
       })}
@@ -186,10 +186,11 @@ export function RuleParameters({ afterSacrifice, rule, text, cardType, trigger =
     </div>}
     {rule.branches?.map((branch, index) => <fieldset className="card-workshop__wide" key={index}>
       <legend>{labels.branches[String(branch.kind)]}</legend>
-      <SubEffects afterSacrifice={childAfterSacrifice} cardType={cardType} trigger={trigger} specs={specs} effects={branch.effects} text={text} branch onChange={effects => onChange({
+      <SubEffects cardType={cardType} trigger={trigger} specs={specs} effects={branch.effects} text={text} branch onChange={effects => onChange({
         branches: rule.branches!.map(item => item === branch ? { ...item, effects } : item),
       })} />
     </fieldset>)}
-    <RuleModifiers afterSacrifice={afterSacrifice} rule={rule} text={text} onChange={onChange} />
+    <ResultReferenceFields sources={sources} rule={rule} text={text} onChange={onChange} />
+    <RuleModifiers rule={rule} text={text} onChange={onChange} />
   </>
 }

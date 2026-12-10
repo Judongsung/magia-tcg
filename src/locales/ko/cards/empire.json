@@ -9,7 +9,7 @@
   },
   "emp-arsenal-ledger": {
     "name": "군수 병기대장",
-    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "emp-bishin-master": {
     "name": "비신강술 사범",
@@ -103,7 +103,7 @@
   },
   "emp-haran-victory-road": {
     "name": "검객의 승부행",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "emp-haran": {
     "name": "검객 하란",
@@ -139,7 +139,7 @@
   },
   "emp-martial-training": {
     "name": "무인 양성",
-    "text": "내 덱에서 무작위 하수인 {effects.searchCard.amount}장을 패로 가져온다. 그 하수인에게 +{effects.searchCard.handStatBonus.attack}/+{effects.searchCard.handStatBonus.health} 부여한다."
+    "text": "내 덱에서 무작위 하수인 {effects.searchCard.amount}장을 패로 가져온다. 그 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
   },
   "emp-medic": {
     "name": "전선 의무관",
@@ -155,7 +155,7 @@
   },
   "emp-munak-left-hand": {
     "name": "문악의 왼손",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "emp-needle-adept": {
     "name": "침도 수련자",
@@ -163,7 +163,7 @@
   },
   "emp-princess-escort": {
     "name": "황녀의 선도 친위대",
-    "text": "{taunt}.\n{onPlay}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "{taunt}.\n{onPlay}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "emp-pyeonggang": {
     "name": "황녀 평강",
@@ -183,7 +183,7 @@
   },
   "emp-royal-summons": {
     "name": "황실 소집령",
-    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱 또는 무덤에서 {effects.searchCard.cardId:card}을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "emp-sheathed-momentum": {
     "name": "납검의 기세",

@@ -87,7 +87,7 @@ export const createAbility = {
   [ABILITY_KIND.REPLACEMENT]: (id: string): ReplacementAbility => ({ id, kind: ABILITY_KIND.REPLACEMENT, destination: CARD_ZONE.EXILE }),
 }
 
-export function validAbilities(value: unknown, cardType: CardDefinition['type'], references?: CardReferences): value is DraftAbility[] {
+export function validAbilities(value: unknown, cardType: CardDefinition['type'], references?: CardReferences, heroPower = false): value is DraftAbility[] {
   if (!Array.isArray(value)) return false
 
   const ids = new Set<string>()
@@ -136,5 +136,10 @@ export function validAbilities(value: unknown, cardType: CardDefinition['type'],
     hasReplacement = true
 
     return true
-  }) && validTargetLinks(value.filter(hasEffectRule).map(row => row.rule))
+  }) && (heroPower ? [ABILITY_KIND.TRIGGERED, ABILITY_KIND.CONTINUOUS] : [undefined])
+    .every(kind => validTargetLinks(effectRows(value, kind).map(row => row.rule)))
+}
+
+export function effectRows(rows: DraftAbility[], kind?: AbilityKind) {
+  return rows.filter(hasEffectRule).filter(row => !kind || row.kind === kind)
 }

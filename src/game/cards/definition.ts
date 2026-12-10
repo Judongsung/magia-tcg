@@ -1,8 +1,9 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { STAT } from '../../constants/battle/stats.ts'
 import type { BATTLE_END_REASON } from '../../constants/battle/rules.ts'
-import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, REPEAT_MODE, SUMMON_STAT_BONUS_FROM_SACRIFICE, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
+import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, REPEAT_MODE, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
 
+import type { ResultField, ResultUse } from '../../constants/cards/results.ts'
 import type { ValueModifier } from './valueModifier.ts'
 
 type CardRule = Record<string, unknown>
@@ -47,7 +48,7 @@ export interface CardCondition {
 export interface SummonTransform {
   baseAttack?: number
   baseHealth?: number
-  statBonus?: StatBonus | typeof SUMMON_STAT_BONUS_FROM_SACRIFICE
+  statBonus?: StatBonus
   grantTags?: string[]
   suppressIntrinsicAuras?: boolean
 }
@@ -64,7 +65,7 @@ export function baseUnitStats(card: CardDefinition, transform?: SummonTransform,
   const health = transform?.baseHealth ?? Math.max(1, card.health + (bonus?.health ?? 0))
   const summonBonus = transform?.statBonus
 
-  if (!summonBonus || typeof summonBonus === 'string') return { attack, health }
+  if (!summonBonus) return { attack, health }
 
   return {
     attack: Math.max(0, attack + summonBonus.attack),
@@ -78,7 +79,20 @@ export interface CardEffectOption extends CardRule {
   conditions?: CardCondition[]
 }
 
+export interface ResultReference {
+  resultIndex: number
+  field: ResultField
+  status?: string
+  min?: number
+  max?: number
+  multiplier?: number
+  offset?: number
+}
+
+export type ResultReferences = Partial<Record<ResultUse, ResultReference>>
+
 export interface CardEffect extends CardRule {
+  resultRefs?: ResultReferences
   repeatWhile?: { type: typeof REPEAT_MODE.CONDITIONS; conditions: CardCondition[] }
     | { type: typeof REPEAT_MODE.DRAWN_CARD; filter: CardFilter }
   sourceInFormation?: boolean
@@ -98,7 +112,6 @@ export interface CardEffect extends CardRule {
   modifier?: ValueModifier
   amountPerFriendlyUnit?: CardFilter
   amountIfTargetHasStatus?: { status: string; amount: number }
-  drawOnSuccess?: number
   attack?: number
   health?: number
   targetKey?: string
@@ -111,10 +124,7 @@ export interface CardEffect extends CardRule {
   to?: string
   fromZones?: string[]
   combineSearchZones?: boolean
-  handStatBonus?: StatBonus
   comparison?: { source: UnitStat; target: UnitStat }
-  gainSacrificedStats?: boolean
-  fallbackDraw?: number
   costIncrease?: number
   costReduction?: number
   minimumCost?: number
@@ -141,12 +151,9 @@ export interface CardEffect extends CardRule {
   toCardId?: string
   nextUseCostReduction?: number
   nextUseMinimumCost?: number
-  baseAmount?: number
-  perCard?: number
   offerCount?: number
   multiplier?: number
   ifTargetHasStatus?: { status: string; applyStatus: string; stacks?: number; duration?: number | null }
-  drawIfTargetAlreadyHasStatus?: { status: string; amount: number }
   choiceId?: string
   textKey?: string
   target?: string

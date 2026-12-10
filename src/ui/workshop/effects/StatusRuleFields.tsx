@@ -1,6 +1,5 @@
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
-import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
 import { WORKSHOP_STATUSES } from '../../../data/workshop/effects/effectSpecs.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
@@ -40,7 +39,6 @@ export function StatusRuleFields({ rule, text, onChange }: {
   if (rule.type !== EFFECT.APPLY_STATUS) return null
 
   const alternate = rule.ifTargetHasStatus
-  const draw = rule.drawIfTargetAlreadyHasStatus
   const updateAlternate = (changes: Partial<NonNullable<CardEffect['ifTargetHasStatus']>>) => {
     if (alternate) onChange({ ifTargetHasStatus: { ...alternate, ...changes } })
   }
@@ -66,10 +64,5 @@ export function StatusRuleFields({ rule, text, onChange }: {
           onChange={event => updateAlternate({ duration: event.currentTarget.value
             ? Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1) : undefined })} /></label>}
     </>}
-    {condition(params.drawCondition, draw?.status, status => onChange({
-      drawIfTargetAlreadyHasStatus: status ? { status, amount: draw?.amount ?? 1 } : undefined,
-    }))}
-    {draw && <AmountField label={params.extraDraw} amount={draw.amount} max={MAX_EFFECT_CARD_COUNT}
-      onChange={amount => onChange({ drawIfTargetAlreadyHasStatus: { ...draw, amount } })} />}
   </>
 }

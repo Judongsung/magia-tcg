@@ -17,7 +17,7 @@ export function effectDecision(context: EffectContext, key: string, candidates: 
   if (usesAutomaticChoices(state, owner)) return automaticSelection(state, options)[key]
 
   state.pendingChoice = { owner, options, step: { kind: RESOLUTION_STEP.EFFECT, owner, source, effect: context.effect,
-    trigger: TRIGGER.PLAY, path, choices, targetIds, secondaryIds, context: resumeContext } }
+    trigger: context.trigger ?? TRIGGER.PLAY, resultIndex: context.resultIndex, historyIndex: context.historyIndex, path, choices, targetIds, secondaryIds, context: resumeContext } }
 
   return undefined
 }

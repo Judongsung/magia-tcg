@@ -2,7 +2,7 @@ import { setUnitHealth } from '../board/unitHealth.ts'
 import { designatedSlot } from '../board/positions.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES } from '../../../constants/battle/rules.ts'
-import { TRIGGER } from '../../../constants/cards/effects.ts'
+import { EFFECT, TRIGGER } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
@@ -10,6 +10,7 @@ import { pendingSummonSlots } from '../board/board.ts'
 import { resolveRampageAttack } from '../effects/combat/randomAttackRampage.ts'
 import { resolveRepeat } from '../effects/control/repeat.ts'
 import { afterAttack, resolveCombatDamage } from '../combat/combat.ts'
+import { resolveReferences } from './resultReferences.ts'
 import { conditionsMet } from './conditions.ts'
 import { collectDeaths } from '../combat/deaths.ts'
 import { finishSacrifice } from '../effects/board/sacrificeUnit.ts'
@@ -18,11 +19,11 @@ import { effectSelections } from './effectPlan.ts'
 import { selectionAt } from './choicePlan.ts'
 import { prepareReaction, queueTrigger } from './events.ts'
 import { getEffectHandler } from '../effects/registry.ts'
-import { placeSummonedUnit, resolveSummonTransform } from '../effects/board/summon.ts'
+import { placeSummonedUnit } from '../effects/board/summon.ts'
 import { advanceProject, refreshProjects } from '../projects/projects.ts'
 import { randomIndex } from '../random.ts'
 import { checkHeroDefeats } from '../result.ts'
-import type { BattleState, CaptureBattleCheckpoint, EffectResult, EffectSelections, ResolutionStep } from '../types.ts'
+import type { BattleState, CaptureBattleCheckpoint, EffectResult, EffectSelections, ResolutionStep, TriggerStep } from '../types.ts'
 import { planSteps } from './planSteps.ts'
 import { playAutomaticSpell } from './play.ts'
 import { turnStep } from '../turn/turnEffects.ts'
@@ -115,6 +116,10 @@ const STEP_HANDLERS: StepHandlers = {
     const historyStart = state.history.length
     const deaths = collectDeaths(state)
 
+    if (step.destroyed) {
+      step.destroyed.destroyedUnits = deaths.flatMap(({ owner, unit }) => step.destroyed!.targets?.includes(unit.instanceId)
+        ? [{ owner, instanceId: unit.instanceId, cardId: unit.cardId }] : [])
+    }
     if (step.sacrifice) {
       for (const entry of state.history.slice(historyStart)) entry.source ??= step.sacrifice.logSource
       finishSacrifice(state, queue, step.sacrifice, deaths)
@@ -126,7 +131,7 @@ const STEP_HANDLERS: StepHandlers = {
     const options = step.effect.options!
     const option = options[randomIndex(state, options.length)]
 
-    queue.unshift({ kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source, trigger: TRIGGER.PLAY, effects: option.effects, context: step.context },
+    queue.unshift({ kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source, trigger: TRIGGER.PLAY, effects: option.effects, context: { ...step.context, results: [] } },
       { ...step, count: step.count - 1 })
   },
   [RESOLUTION_STEP.TRIGGER](state, queued, queue) {
@@ -134,7 +139,6 @@ const STEP_HANDLERS: StepHandlers = {
     if (!step?.effects) return
 
     const plans = effectSelections(state, step.owner, step.source.instanceId, step.effects, undefined, step.context, true, step.path)
-    if (!plans && step.context?.results) return
 
     const automatic = usesAutomaticChoices(state, step.owner)
     const first = selectionAt(plans, 0n) ?? {}
@@ -157,37 +161,46 @@ const STEP_HANDLERS: StepHandlers = {
     const historyStart = state.history.length
     const unit = state.players[step.owner].board.find(unit => unit?.instanceId === step.source.instanceId)
     const source = cardSubject(step.context?.sourceOwner ?? step.owner, unit ?? step.source)
-    const context = resolveEffectTargets({ state, ...step })
+    const resultIndex = step.resultIndex ?? 0
+    const results = step.context?.results ?? []
+    const result: EffectResult = results[resultIndex] ?? { type: step.effect.type, path: step.path }
+    const resolved = step.effect.resultRefs ? resolveReferences(state, step.owner, step.effect, results) : { effect: step.effect, ids: undefined }
 
+    if (!resolved) return
+
+    const context = resolveEffectTargets({ state, ...step, effect: resolved.effect, resultIndex, results, result })
+    const ids = resolved.ids
+    if (ids) context.targetIds = context.targetIds.filter(id => ids.includes(id))
+
+    if (context.targetIds.length) result.targets = context.targetIds
     if (step.historyIndex !== undefined) recordEffectTargets(state, step.historyIndex, [...context.targetIds, ...context.secondaryIds])
-
-    const results = step.context?.results
-    const result: EffectResult | undefined = results && { type: step.effect.type, path: step.path }
-    if (result) {
-      context.previousResult = results?.at(-1)
-      context.result = result
-    }
 
     const branch = handler.apply(context, playAutomaticSpell)
 
     // A choice reruns the handler with the selected value. Publish its outcome only once.
-    if (result && !state.pendingChoice) results?.push(result)
+    if (!state.pendingChoice) results[resultIndex] = result
 
     for (const entry of state.history.slice(historyStart)) entry.source ??= source
     const pending = state.pendingSummon
     if (pending) {
       pending.source = source
-      if (result) pending.result = result
-      if (pending.transform) pending.transform = resolveSummonTransform(state, step.owner, pending.transform, step.context)
+      pending.result = result
     }
 
+    if (step.effect.type === EFFECT.DESTROY_WEAKER_ENEMY && queue[0]?.kind === RESOLUTION_STEP.DEATHS) {
+      queue[0].destroyed = result
+    }
     if (Array.isArray(branch)) queue.unshift(...branch)
-    else if (branch) {
-      const trigger = { kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source,
-        trigger: step.trigger, effects: branch.effects, path: branch.path, context: branch.context ?? step.context } as const
+    else if (branch?.resume) {
+      queue.unshift({ ...step, resultIndex, effect: branch.effects[0], context: branch.context })
+    } else if (branch) {
+      const trigger: TriggerStep & { path: string } = { kind: RESOLUTION_STEP.TRIGGER, owner: step.owner, source: step.source,
+        trigger: step.trigger, effects: branch.effects, path: branch.path, context: { ...(branch.context ?? step.context), results: [] } }
 
-      if (branch.sacrifice) queue.unshift({ kind: RESOLUTION_STEP.DEATHS, sacrifice: { ...branch.sacrifice, next: trigger, logSource: source } })
-      else if (branch.selectTargets) queue.unshift(trigger)
+      if (branch.sacrifice) {
+        if (queue[0]?.kind === RESOLUTION_STEP.DEATHS && !queue[0].sacrifice && !queue[0].destroyed) queue.shift()
+        queue.unshift({ kind: RESOLUTION_STEP.DEATHS, sacrifice: { ...branch.sacrifice, result, next: trigger, logSource: source } })
+      } else if (branch.selectTargets) queue.unshift(trigger)
       else queue.unshift(...planSteps(state, trigger, step.choices))
     }
     if (handler.refreshAuras) refreshAuras(state)

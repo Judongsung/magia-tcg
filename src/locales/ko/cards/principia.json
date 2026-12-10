@@ -161,7 +161,7 @@
   },
   "principia-chief-blueprint": {
     "name": "무언가의 설계도",
-    "text": "내 덱에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다."
+    "text": "내 덱에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "principia-chief-engineer": {
     "name": "프린키피아 수석기술자",
@@ -225,7 +225,7 @@
   },
   "principia-engineer-heart-stage": {
     "name": "엔지니어 하트 메인 스테이지",
-    "text": "진행 중 턴마다 처음으로, 이전에 기록하지 않은 엔지니어 하트를 전용 칸에 소환하면 {technologyProgress}가 {project.uniqueSummons.firstPerTurnStatus.stacks} 상승한다.\n{projectStart} 후 {technologyProgress} {project.completionConditions.0.min} 이상을 달성하고 서로 다른 멤버 {project.goal}장을 전용 칸에 소환하면 {onProjectComplete}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.searchCard.fallbackDraw}장 뽑는다.",
+    "text": "진행 중 턴마다 처음으로, 이전에 기록하지 않은 엔지니어 하트를 전용 칸에 소환하면 {technologyProgress}가 {project.uniqueSummons.firstPerTurnStatus.stacks} 상승한다.\n{projectStart} 후 {technologyProgress} {project.completionConditions.0.min} 이상을 달성하고 서로 다른 멤버 {project.goal}장을 전용 칸에 소환하면 {onProjectComplete}: 내 덱 또는 무덤에서 {effects.searchCard.cardId:card}를 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다.",
     "project": {
       "name": "정위치 멤버"
     }
@@ -252,7 +252,7 @@
   },
   "principia-field-welder": {
     "name": "전선 용접기사",
-    "text": "{onPlay}: 선택한 상처 입은 아군 하수인을 {effects.repair.amount} {repair}할 수 있다. 실제로 {repair}했다면 카드를 {effects.repair.drawOnSuccess}장 뽑는다."
+    "text": "{onPlay}: 선택한 상처 입은 아군 하수인을 {effects.repair.amount} {repair}할 수 있다. 실제로 {repair}했다면 카드를 {effects.draw.amount}장 뽑는다."
   },
   "principia-heavy-plating": {
     "name": "중장갑 외피",

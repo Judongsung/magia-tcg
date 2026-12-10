@@ -6,15 +6,25 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "consumeHandFuelForDamage",
-      "target": "chosenEnemy",
+      "type": "consumeSelectedCards",
       "cardIds": [
         "krapadila-undying-ember",
         "krapadila-defiled-bastard"
       ],
-      "baseAmount": 4,
-      "perCard": 3,
       "textKey": "fuel"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemy",
+      "resultRefs": {
+        "amount": {
+          "resultIndex": 0,
+          "field": "consumedCount",
+          "offset": 4,
+          "multiplier": 3
+        }
+      }
     }
   ],
   "tags": [

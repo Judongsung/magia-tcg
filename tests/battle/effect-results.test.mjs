@@ -66,3 +66,65 @@ test('a paused discovery publishes one result after the decision', () => {
   resumeChoice(state, selectionAt(state.pendingChoice.options, 0n))
   assert.deepEqual(results.map(result => result.type), ['discoverCard', 'draw'])
 })
+
+test('one effect uses distinct earlier outputs for target, condition and scaled stats', () => {
+  const state = scenario('emp-recruit')
+  const player = state.players[0]
+  const original = player.hand[0]
+  addUnit(state, 1, 'emp-recruit')
+  const results = resolveGroup(state, [
+    { type: 'createCard', zone: 'hand', cardId: 'emp-recruit', amount: 1 },
+    { type: 'damage', target: 'allEnemyUnits', amount: 8 },
+    { type: 'draw', amount: 1, requiresTargetKey: 'missing' },
+    { type: 'buff', target: 'allFriendlyHandUnits', resultRefs: {
+      target: { resultIndex: 0, field: 'createdCards' },
+      attack: { resultIndex: 1, field: 'damageDealt', multiplier: 3, offset: 1 },
+      health: { resultIndex: 0, field: 'createdCards' },
+    } },
+    { type: 'draw', amount: 1, resultRefs: { condition: { resultIndex: 2, field: 'drawnCards', min: 0, max: 0 } } },
+    { type: 'draw', amount: 1, resultRefs: { condition: { resultIndex: 3, field: 'targets' } } },
+  ])
+
+  assert.equal(original.statBonus, undefined)
+  assert.deepEqual(player.hand[1].statBonus, { attack: 7, health: 1 })
+  assert.deepEqual(results[3].targets, [player.hand[1].instanceId])
+  assert.equal(results[2], undefined)
+  assert.equal(results[4], undefined)
+  assert.equal(results[5].draws.length, 1)
+})
+
+test('a full board skips only the summon and preserves the original effect indices', () => {
+  const state = scenario('emp-recruit')
+  const player = state.players[0]
+  for (let i = 0; i < player.board.length; i++) addUnit(state, 0, 'emp-recruit')
+
+  const results = resolveGroup(state, [
+    { type: 'summon', cardId: 'emp-recruit', amount: 1 },
+    { type: 'draw', amount: 1 },
+    { type: 'draw', resultRefs: { amount: { resultIndex: 1, field: 'drawnCards', offset: 1 } } },
+  ])
+
+  assert.equal(results[0], undefined)
+  assert.equal(results[1].draws.length, 1)
+  assert.equal(results[2].draws.length, 2)
+})
+
+test('a discovery and two delayed placements keep their own results across previews', () => {
+  const state = scenario('emp-recruit')
+  const results = resolveGroup(state, [
+    { type: 'discoverCard', offerCount: 2 },
+    { type: 'summon', cardId: 'emp-recruit', resultRefs: { amount: { resultIndex: 0, field: 'createdCards', offset: 1 } } },
+    { type: 'buff', target: 'allFriendlyUnits', resultRefs: {
+      target: { resultIndex: 1, field: 'summonedUnits' }, attack: { resultIndex: 0, field: 'createdCards' },
+    } },
+  ])
+  resumeChoice(state, selectionAt(state.pendingChoice.options, 0n))
+  resolveSummonPlacement(state, 2)
+  const copy = copyPreviewState(state)
+  resolveSummonPlacement(copy, 3)
+
+  assert.equal(results[1].summonedUnits.length, 1)
+  assert.equal(results[2], undefined)
+  assert.equal(copy.players[0].board[2].attack, state.players[0].board[2].attack + 1)
+  assert.equal(copy.players[0].board[3].attack, copy.players[0].board[2].attack)
+})

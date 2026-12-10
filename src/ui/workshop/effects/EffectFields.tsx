@@ -1,3 +1,4 @@
+import { remapResults } from '../../../data/workshop/effects/resultLinks.ts'
 import { AuraFields } from './AuraFields.tsx'
 import { canRequireTarget } from '../../../game/cards/validateEffect.ts'
 import { keywordNames, toggleSetting } from './settingFields.ts'
@@ -9,7 +10,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { BOARD_EVENTS, boardEventFor, isBoardEvent } from '../../../constants/battle/hooks.ts'
-import { createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility, type TriggeredAbility, type SubscriptionAbility } from '../../../data/workshop/effects/abilities.ts'
+import { effectRows, createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility, type TriggeredAbility, type SubscriptionAbility } from '../../../data/workshop/effects/abilities.ts'
 import { DRAFT_CARD_TYPES, supportsAbility } from '../../../data/workshop/cardDraft.ts'
 import { RuleParameters } from './RuleParameters.tsx'
 import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TRIGGER, cardBuffZone } from '../../../constants/cards/effects.ts'
@@ -59,7 +60,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
     const next = rows.filter(row => row !== moved)
 
     next.splice(destination, 0, moved)
-    onChange(next)
+    onChange(remapResults(rows, next, heroPower))
   }, true)
   const list = useRef<HTMLDivElement>(null)
   const added = useRef<string>(null)
@@ -74,7 +75,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
   }, [rows])
 
   function update(next: DraftAbility) {
-    onChange(rows.map(row => row.id === next.id ? next : row))
+    onChange(remapResults(rows, rows.map(row => row.id === next.id ? next : row), heroPower))
   }
 
   function add(kind: AbilityKind) {
@@ -88,7 +89,7 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
 
   function remove(id: string) {
     setOpened(previous => new Set([...previous].filter(openId => openId !== id)))
-    onChange(rows.filter(row => row.id !== id))
+    onChange(remapResults(rows, rows.filter(row => row.id !== id), heroPower))
   }
 
   return <section className="card-workshop__wide workshop-effects">
@@ -260,7 +261,8 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
           </option>)}
         </select>
       </label>}
-      {spec && <RuleParameters cardType={cardType} specs={specs} rule={rule} text={text} onChange={changeRule} />}
+      {spec && <RuleParameters sources={effectRows(rows.slice(0, index), heroPower ? row.kind : undefined).map(item => item.rule)}
+        cardType={cardType} specs={specs} rule={rule} text={text} onChange={changeRule} />}
     </div>
     <ConditionFields label={labels.condition} conditions={rule.conditions} previews={preview?.conditions} text={text}
       onChange={conditions => changeRule({ conditions })} />

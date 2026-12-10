@@ -1,7 +1,7 @@
-import type { EffectHandler } from '../types.ts'
+import type { EffectContext, EffectHandler } from '../types.ts'
 
 export const chooseOne = {
-  apply({ source, effect, choices, path }) {
+  apply({ source, effect, choices, path }: Pick<EffectContext, 'source' | 'effect' | 'choices' | 'path'>) {
     const selectedId = choices[effect.choiceId!]
     const option = effect.options?.find(candidate => candidate.id === selectedId)
 

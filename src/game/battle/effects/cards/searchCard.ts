@@ -1,15 +1,11 @@
 import { CARD_ZONE } from '../../../../constants/cards/effects.ts'
-import { CARD_TYPES } from '../../../../constants/cards/definition.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
 import type { CardEffect } from '../../../cards/definition.ts'
 import { emptySlots, unitPlacementSlots, usesWholeBoard } from '../../board/board.ts'
 import { matchesCard } from '../../resolution/conditions.ts'
 import { randomIndex } from '../../random.ts'
-import { drawCards } from '../../turn/drawCards.ts'
-import type { BattlePlayer, BattleState, PlayerIndex } from '../../types.ts'
+import type { BattlePlayer, BattleState, EffectResult, PlayerIndex } from '../../types.ts'
 import { moveCard, pileName } from '../../board/zones.ts'
-import { statBuffGain } from '../../values.ts'
-import { addCardStatBonus } from '../status/buff.ts'
 import type { EffectHandler } from '../types.ts'
 
 function* candidates(state: BattleState, player: BattlePlayer, effect: CardEffect) {
@@ -45,7 +41,7 @@ function* searchGroups(state: BattleState, player: BattlePlayer, effect: CardEff
   if (pool.length) yield pool
 }
 
-function moveFoundCard(state: BattleState, owner: PlayerIndex, effect: CardEffect, excluded?: number[]) {
+function moveFoundCard(state: BattleState, owner: PlayerIndex, effect: CardEffect, result: EffectResult, excluded?: number[]) {
   const player = state.players[owner]
 
   if (excluded?.length && !effect.replaceIfBoardFull && !emptySlots(state, player).length) return
@@ -57,7 +53,7 @@ function moveFoundCard(state: BattleState, owner: PlayerIndex, effect: CardEffec
 
     const entry = found[found.length === 1 ? 0 : randomIndex(state, found.length)]
 
-    if (moveCard(state, owner, entry.instanceId, effect)) return entry
+    if (moveCard(state, owner, entry.instanceId, effect, result)) return entry
   }
 }
 
@@ -68,7 +64,7 @@ export const searchCard: EffectHandler = {
     const player = state.players[owner]
     const found = !searchGroups(state, player, effect).next().done
 
-    if (!found) return Boolean(effect.fallbackDraw)
+    if (!found) return false
 
     return effect.to !== CARD_ZONE.BOARD || Boolean(emptySlots(state, player).length || effect.replaceIfBoardFull)
   },
@@ -79,27 +75,15 @@ export const searchCard: EffectHandler = {
     const searchedCardIds = context?.searchedCardIds
 
     for (let moved = 0; moved < amount; moved++) {
-      const entry = moveFoundCard(state, owner, effect, searchedCardIds)
+      const entry = moveFoundCard(state, owner, effect, result, searchedCardIds)
 
-      if (!entry) {
-        if (moved === 0 && !searchedCardIds?.length && effect.fallbackDraw) drawCards(state, owner, effect.fallbackDraw, result)
-
-        return
-      }
-      if (effect.to !== CARD_ZONE.BOARD) {
-        if (effect.to === CARD_ZONE.HAND && effect.handStatBonus && battleCards(state).get(entry.cardId)?.type === CARD_TYPES.UNIT) {
-          const { attack, health } = effect.handStatBonus
-
-          addCardStatBonus(entry, statBuffGain(state, owner, attack, health))
-        }
-
-        continue
-      }
+      if (!entry) return
+      if (effect.to !== CARD_ZONE.BOARD) continue
       if (amount === 1) return
 
       // Resume only after the pending summon has been placed.
       return {
-        effects: [{ ...effect, amount: amount - 1 }],
+        resume: true, effects: [{ ...effect, amount: amount - 1 }],
         path,
         context: { ...context, searchedCardIds: [...searchedCardIds ?? [], entry.instanceId] },
       }

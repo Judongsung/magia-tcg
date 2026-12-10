@@ -4,8 +4,9 @@ import type { BattleCard, BattleState, EffectResult, EffectSelections, EffectTri
 export interface EffectContext {
   trigger?: EffectTrigger
   historyIndex?: number
-  previousResult?: Readonly<EffectResult>
-  result?: EffectResult
+  results: readonly (Readonly<EffectResult> | undefined)[]
+  result: EffectResult
+  resultIndex: number
   state: BattleState
   owner: PlayerIndex
   source: BattleCard
@@ -21,5 +22,5 @@ export interface EffectHandler {
   refreshAuras?: boolean
   canPlay?(state: BattleState, owner: PlayerIndex, effect: CardEffect): boolean
   apply(context: EffectContext, playAutomaticSpell: (state: BattleState, owner: PlayerIndex, instanceId: number) => void):
-    void | ResolutionStep[] | { effects: CardEffect[]; path: string; context?: TriggerContext; selectTargets?: boolean; sacrifice?: SacrificeRequest }
+    void | ResolutionStep[] | { effects: CardEffect[]; path: string; context?: TriggerContext; selectTargets?: boolean; resume?: boolean; sacrifice?: SacrificeRequest }
 }

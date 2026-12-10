@@ -14,7 +14,7 @@ import { applyCardCostAdjustment } from '../cards/cardCost.ts'
 import { refreshAuras } from './auras.ts'
 import { canLeaveBoardByEffect, canReceiveEffect, canReplaceUnit, emptySlots, placeUnit, unitPlacementSlots, usesWholeBoard } from './board.ts'
 import { addStat, conditionsMet } from '../resolution/conditions.ts'
-import type { BattleCard, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+import type { BattleCard, BattleState, EffectResult, BattleUnit, PlayerIndex } from '../types.ts'
 
 
 export const PILES = [CARD_ZONE.HAND, CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE] as const
@@ -57,7 +57,7 @@ export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number)
   return card
 }
 
-export function moveCard(state: BattleState, controller: PlayerIndex, id: number | string, effect: CardEffect) {
+export function moveCard(state: BattleState, controller: PlayerIndex, id: number | string, effect: CardEffect, result?: EffectResult) {
   for (const owner of PLAYER_INDICES) {
     const player = state.players[owner]
     const slot = player.board.findIndex(unit => unit?.instanceId === id)
@@ -116,6 +116,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
       state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source: moved, trigger: TRIGGER.EXILE })
     }
     player[effect.to].push(moved)
+    if (result) (result.movedCards ??= []).push({ owner, cardId: moved.cardId, instanceId: moved.instanceId })
     refreshAuras(state)
 
     return true

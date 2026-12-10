@@ -20,8 +20,18 @@
       "target": "chosenDamagedFriendlyUnit",
       "targetKey": "weldTarget",
       "amount": 2,
-      "optionalTarget": true,
-      "drawOnSuccess": 1
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "healed"
+        }
+      }
     }
   ],
   "artUrl": "assets/cards/principia-field-welder.webp",

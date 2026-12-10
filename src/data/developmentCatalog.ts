@@ -4,6 +4,7 @@ import { AURA_TYPE, EFFECT_SIDE, EFFECT_TARGET } from '../constants/cards/effect
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
+import { validResultLinks } from '../game/cards/resultReferences.ts'
 import { validBoardPosition, validConditionRows, validEffectTree, validTargetLinks } from '../game/cards/validateEffect.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
@@ -39,7 +40,7 @@ function isWholeNumber(value: unknown, minimum: number) {
 }
 
 function validEffects(value: unknown): boolean {
-  return Array.isArray(value) && value.every(effect => validEffectTree(effect, { conditions: validConditionRows }))
+  return Array.isArray(value) && value.every(effect => validEffectTree(effect, { conditions: validConditionRows })) && validResultLinks(value)
 }
 
 function validProject(rule: unknown) {

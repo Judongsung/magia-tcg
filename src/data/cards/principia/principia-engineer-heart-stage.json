@@ -34,7 +34,20 @@
         "graveyard"
       ],
       "to": "hand",
-      "fallbackDraw": 1
+      "optionalTarget": true
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "draw",
+      "amount": 1,
+      "resultRefs": {
+        "condition": {
+          "resultIndex": 0,
+          "field": "movedCards",
+          "min": 0,
+          "max": 0
+        }
+      }
     }
   ],
   "tags": [

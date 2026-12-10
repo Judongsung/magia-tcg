@@ -18,17 +18,28 @@ export type DrawResult =
   | ({ kind: typeof BATTLE_EVENT.DRAW | typeof BATTLE_EVENT.BURN } & EffectCard)
   | { kind: typeof BATTLE_EVENT.FATIGUE; owner: PlayerIndex }
 
+export type EffectResults = (EffectResult | undefined)[]
+
 export interface EffectResult {
   type: CardEffect['type']
   path: string
   draws?: DrawResult[]
   damageDealt?: number
+  healed?: number
+  consumedCount?: number
+  movedCards?: EffectCard[]
+  createdCards?: EffectCard[]
+  targets?: (string | number)[]
+  priorStatuses?: string[]
+  sacrificedAttack?: number
+  sacrificedHealth?: number
+  sacrificedCount?: number
+  destroyedUnits?: EffectCard[]
   summonedUnits?: EffectCard[]
 }
 
 export interface TriggerContext {
-  // Only the effect group requesting results owns this list. Independent reactions start a new scope.
-  results?: EffectResult[]
+  results?: EffectResults
   repeatBudget?: { remaining: number }
   sourceOwner?: PlayerIndex
   hostId?: number
@@ -36,7 +47,6 @@ export interface TriggerContext {
   eventSourceId?: number
   branchTarget?: number | string
   searchedCardIds?: number[]
-  sacrificedStats?: StatBonus
   handAtEvent?: number[]
   placedSlots?: number[]
 }
@@ -55,17 +65,17 @@ export interface TriggerStep {
 
 export interface SacrificeRequest {
   offerings: (StatBonus & { instanceId: number })[]
-  gainStats: boolean
 }
 
 export interface PendingSacrifice extends SacrificeRequest {
   next: TriggerStep & { path: string }
+  result: EffectResult
   logSource: BattleLogSubject
 }
 
 export type ResolutionStep =
   | TriggerStep
-  | { kind: typeof RESOLUTION_STEP.REPEAT; body: TriggerStep; effect: CardEffect; remaining: number; previous?: EffectResult[] }
+  | { kind: typeof RESOLUTION_STEP.REPEAT; body: TriggerStep; effect: CardEffect; remaining: number; previous?: EffectResults }
   | { kind: typeof RESOLUTION_STEP.TURN; owner: PlayerIndex; phase: (typeof TURN_STEP)[keyof typeof TURN_STEP] }
   | {
     kind: typeof RESOLUTION_STEP.RAMPAGE_ATTACK
@@ -94,7 +104,7 @@ export type ResolutionStep =
   | { kind: typeof RESOLUTION_STEP.ROLL; owner: PlayerIndex; source: BattleCard; effect: CardEffect; count: number; context?: TriggerContext }
   | { kind: typeof RESOLUTION_STEP.REPLACE; pending: PendingSummon; slot: number }
   | { kind: typeof RESOLUTION_STEP.ADVANCE_PROJECT; owner: PlayerIndex; instanceId: number; nextProjectId: string }
-  | { kind: typeof RESOLUTION_STEP.DEATHS; sacrifice?: PendingSacrifice }
+  | { kind: typeof RESOLUTION_STEP.DEATHS; destroyed?: EffectResult; sacrifice?: PendingSacrifice }
   | {
     kind: typeof RESOLUTION_STEP.VICTORY_REQUEST
     owner: PlayerIndex
@@ -102,6 +112,7 @@ export type ResolutionStep =
   }
   | {
     kind: typeof RESOLUTION_STEP.EFFECT
+    resultIndex?: number
     context?: TriggerContext
     historyIndex?: number
     targetIds?: (number | string)[]

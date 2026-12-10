@@ -3,7 +3,7 @@ import { BATTLE_RULES } from '../../../../constants/battle/rules.ts'
 import { REPEAT_MODE } from '../../../../constants/cards/effects.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
 import { conditionsMet, matchesCard } from '../../resolution/conditions.ts'
-import type { BattleState, EffectResult, ResolutionStep } from '../../types.ts'
+import type { BattleState, EffectResults, ResolutionStep } from '../../types.ts'
 import type { EffectHandler } from '../types.ts'
 
 type RepeatStep = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.REPEAT }>
@@ -21,13 +21,13 @@ export const repeat: EffectHandler = {
 
 function shouldContinue(state: BattleState, { effect, previous, body }: RepeatStep) {
   if (!previous) return true
-  if (!previous.length) return false
+  if (!previous.some(Boolean)) return false
 
   const condition = effect.repeatWhile
   if (!condition) return true
   if (condition.type === REPEAT_MODE.CONDITIONS) return conditionsMet(state, body.owner, condition.conditions)
 
-  const draw = previous.findLast(result => result.draws?.length)?.draws?.at(-1)
+  const draw = previous.findLast(result => result?.draws?.length)?.draws?.at(-1)
   if (draw?.kind !== BATTLE_EVENT.DRAW) return false
 
   const card = battleCards(state).get(draw.cardId)
@@ -43,7 +43,7 @@ export function resolveRepeat(state: BattleState, step: RepeatStep, queue: Resol
   if (repeatBudget.remaining <= 0) return
 
   repeatBudget.remaining--
-  const results: EffectResult[] = []
+  const results: EffectResults = []
   const body = { ...step.body, context: { ...step.body.context, results, repeatBudget } }
 
   // Reactions queued by the body must finish before testing the next iteration.
