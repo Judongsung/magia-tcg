@@ -1,0 +1,45 @@
+import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
+import { BATTLE_SELECTION } from '../../../constants/battle/input.ts'
+import { useContext, type CSSProperties, type ReactNode } from 'react'
+import type { BattleState } from '../../../game/battle/types.ts'
+import type { GameText } from '../../../locales/types.ts'
+import { BATTLE_ACTION, BATTLE_RULES } from '../../../constants/battle/rules.ts'
+import { FieldRow } from './FieldRow.tsx'
+import { FieldResources } from './FieldResources.tsx'
+import type { BattleInput } from '../input/useBattleInput.ts'
+import type { BattleMotion } from '../playback/useBattlePresentation.ts'
+import type { BattleHoverHandler } from './cardHover.ts'
+
+export function BattleField({ state, text, motion, input, instruction, onHover, onHoverUnidentified, children }: {
+  state: BattleState
+  text: GameText
+  motion?: BattleMotion
+  input: Pick<BattleInput, 'directOption' | 'slotActions' | 'pickSlot' | 'choiceAction' | 'selection'>
+  instruction: string
+  onHover: BattleHoverHandler
+  onHoverUnidentified: (cost: number, anchor: HTMLElement) => void
+  children: ReactNode
+}) {
+  const { directOption, slotActions, pickSlot, choiceAction, selection } = input
+  const { hiddenHealthOwner } = useContext(BattleCardViewContext)!
+  const [me, enemy] = state.players
+  const labels = text.battle
+
+  return <div className="arena-field" style={{ '--mana-slot-count': BATTLE_RULES.MANA_LIMIT } as CSSProperties}>
+    <FieldRow owner={1} revealedUnits={motion?.revealed} board={enemy.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker}
+      hideHealth={hiddenHealthOwner === 1}
+      enabled={i => Boolean(directOption(enemy.board[i]?.instanceId) || slotActions(1, i).length)}
+      onSlot={i => pickSlot(1, i)} onHover={onHover.bind(null, 1)}
+      onHoverUnidentified={onHoverUnidentified} />
+    <FieldResources player={enemy} manaLabel={labels.enemyMana} text={text} onHover={onHover.bind(null, 1)} />
+    <div className="arena-divider" role="status"><i />
+      <span>{instruction}</span><i />
+      {children}
+    </div>
+    <FieldRow owner={0} board={me.board} text={text} hitUnits={motion?.units} attacker={motion?.attacker} hideHealth={hiddenHealthOwner === 0}
+      canDrag={i => !choiceAction && slotActions(0, i).some(action => action.type === BATTLE_ACTION.ATTACK)}
+      enabled={i => Boolean(directOption(me.board[i]?.instanceId) || slotActions(0, i).length)}
+      selected={selection?.kind === BATTLE_SELECTION.ATTACK ? selection.id : undefined} onSlot={i => pickSlot(0, i)} onHover={onHover.bind(null, 0)} />
+    <FieldResources player={me} manaLabel={labels.myMana} text={text} onHover={onHover.bind(null, 0)} />
+  </div>
+}

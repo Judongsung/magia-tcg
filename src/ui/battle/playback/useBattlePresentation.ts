@@ -23,6 +23,9 @@ interface PresentationFrame {
   next: BattleState
 }
 
+export type BattleMotion = PresentationFrame['motion']
+export type OpponentPlay = PresentationFrame['plays'][number]
+
 interface Transition {
   frames: PresentationFrame[]
   index: number

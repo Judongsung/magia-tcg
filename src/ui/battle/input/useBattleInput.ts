@@ -10,6 +10,8 @@ import { resolveBattleAction, type BattleResolution } from '../playback/battleRe
 import { nextEffectChoices, type EffectOption } from './effectChoices.ts'
 import { useBattleDrag } from './useBattleDrag.ts'
 
+export type BattleInput = ReturnType<typeof useBattleInput>
+
 type Selection = { kind: typeof BATTLE_SELECTION.HAND | typeof BATTLE_SELECTION.ATTACK; id: number; slot?: number }
   | { kind: typeof BATTLE_SELECTION.POWER; placement?: BattleResolution }
 
