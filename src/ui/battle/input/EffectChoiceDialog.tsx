@@ -1,4 +1,6 @@
 import { battlePowerText } from '../../../locales/battleAbility.ts'
+import { battleMessage } from '../../../locales/battleText.ts'
+import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { findHero } from '../../../data/heroes/index.ts'
 import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
 import { KeywordText } from '../../shared/KeywordText.tsx'
@@ -27,6 +29,8 @@ export function EffectChoiceDialog({ state, input, text, onCancel, actions }: {
   const ability = selectedCard ? viewCard(selectedCard, abilityOwner).copy
     : selectedHero && battlePowerText(state, abilityOwner, selectedHero, text)
   const prompt = optionPrompt(menuOptions[0], ability)
+  const repeatProgress = step && 'context' in step ? step.context?.repeatProgress : undefined
+  const progress = repeatProgress && battleMessage(text, BATTLE_MESSAGE_KEY.REPEAT_CHOICE_PROGRESS, repeatProgress)
   const title = ability?.name ?? text.battle.chooseMode
   const ref = useRef<HTMLDialogElement>(null)
   const promptId = useId()
@@ -41,10 +45,12 @@ export function EffectChoiceDialog({ state, input, text, onCancel, actions }: {
   }, [modal])
 
   return <dialog ref={ref} className="arena-dialog arena-effect-choices" aria-label={title}
-    aria-describedby={prompt ? promptId : undefined}
+    aria-describedby={prompt || progress ? promptId : undefined}
     onCancel={event => { event.preventDefault(); onCancel?.() }}>
     <h2>{title}</h2>
-    {prompt && <p id={promptId} className="arena-effect-choices__prompt" aria-live="polite"><KeywordText {...prompt} /></p>}
+    {(prompt || progress) && <p id={promptId} className="arena-effect-choices__prompt" aria-live="polite">
+      {prompt && <KeywordText {...prompt} />}{prompt && progress && ' '}{progress}
+    </p>}
     <div className="arena-effect-choices__options">
       {menuOptions.map(option => {
         const key = option.key + ':' + option.value

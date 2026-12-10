@@ -15,16 +15,15 @@ export const repeat: EffectHandler = {
     const body = { kind: RESOLUTION_STEP.TRIGGER, owner, source, effects: effect.effects, trigger, path, context, historyIndex } as const
     const remaining = Math.min(effect.amount ?? BATTLE_RULES.REPEAT_LIMIT, BATTLE_RULES.REPEAT_LIMIT)
 
-    return [{ kind: RESOLUTION_STEP.REPEAT, body, effect, remaining }]
+    return [{ kind: RESOLUTION_STEP.REPEAT, body, effect, remaining, total: remaining }]
   },
 }
 
 function shouldContinue(state: BattleState, { effect, previous, body }: RepeatStep) {
-  if (!previous) return true
-  if (!previous.some(Boolean)) return false
-
   const condition = effect.repeatWhile
-  if (!condition) return true
+
+  if (!condition || !previous) return true
+  if (!previous.some(Boolean)) return false
   if (condition.type === REPEAT_MODE.CONDITIONS) return conditionsMet(state, body.owner, condition.conditions)
 
   const draw = previous.findLast(result => result?.draws?.length)?.draws?.at(-1)
@@ -44,7 +43,10 @@ export function resolveRepeat(state: BattleState, step: RepeatStep, queue: Resol
 
   repeatBudget.remaining--
   const results: EffectResults = []
-  const body = { ...step.body, context: { ...step.body.context, results, repeatBudget } }
+  const repeatProgress = step.effect.repeatWhile ? undefined : {
+    current: step.total - step.remaining + 1, total: step.total,
+  }
+  const body = { ...step.body, context: { ...step.body.context, results, repeatBudget, repeatProgress } }
 
   // Reactions queued by the body must finish before testing the next iteration.
   if (queue === state.events) state.actionSteps.unshift(...queue.splice(0))

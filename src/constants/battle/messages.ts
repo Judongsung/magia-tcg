@@ -6,6 +6,7 @@ export const BATTLE_MESSAGE_KEY = {
   SECONDARY_TARGET: 'secondaryTarget',
   CHOOSE_TARGET: 'chooseTarget',
   CHOOSE_MODE: 'chooseMode',
+  REPEAT_CHOICE_PROGRESS: 'repeatChoiceProgress',
   DISCOVER: 'discover',
   FUEL: 'fuel',
   END_TURN: 'endTurn',

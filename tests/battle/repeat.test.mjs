@@ -136,6 +136,32 @@ test('fixed repeat resolves a new target choice each time after the previous dea
   assert.equal(next.players[1].board.filter(Boolean).length, 0)
 })
 
+test('금단마도: 개문은 소환 배치를 기다리며 무작위 효과를 5회 독립적으로 발동한다', () => {
+  const state = scenario('tower-forbidden-opening')
+  // 이 시드는 광역 피해, 영웅 피해, 수문장 소환 두 번, 영웅 피해 순서로 추첨한다.
+  state.randomState = 13
+  const heroHealth = state.players[1].health
+  const damaged = play(state)
+
+  assert.equal(damaged.players[1].health, heroHealth - 3)
+  assert.equal(damaged.pendingSummon.cardId, 'tower-abyss-gatekeeper')
+  const first = place(damaged, 0)
+  assert.equal(first.pendingSummon.cardId, 'tower-abyss-gatekeeper')
+  const finished = place(first, 1)
+
+  assert.equal(finished.pendingSummon, null)
+  assert.equal(finished.players[1].health, heroHealth - 6)
+  assert.deepEqual(finished.players[0].board.slice(0, 2).map(unit => unit.cardId),
+    ['tower-abyss-gatekeeper', 'tower-abyss-gatekeeper'])
+
+  for (let i = 0; i < state.players[0].board.length; i++) addUnit(state, 0, 'emp-recruit')
+  const fullBoard = play(state)
+
+  assert.equal(fullBoard.pendingSummon, null)
+  assert.equal(fullBoard.players[1].health, heroHealth - 6)
+  assert.equal(fullBoard.randomState, finished.randomState)
+})
+
 test('condition is checked after the first execution and after each placement', () => {
   const repeatWhile = { type: 'conditions', conditions: [{ type: 'unitCount', side: 'friendly', min: 2, not: true }] }
   const state = setup({ repeatWhile, effects: [{ type: 'summon', cardId: 'emp-recruit', amount: 1 }] })

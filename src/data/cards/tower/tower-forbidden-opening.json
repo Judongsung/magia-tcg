@@ -6,81 +6,86 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "randomEffect",
+      "type": "repeat",
       "amount": 5,
-      "options": [
+      "effects": [
         {
-          "id": "ruin-wave",
-          "effects": [
+          "type": "randomEffect",
+          "options": [
             {
-              "type": "damage",
-              "target": "allEnemyUnits",
-              "amount": 3
-            }
-          ]
-        },
-        {
-          "id": "gaze-beyond",
-          "effects": [
+              "id": "ruin-wave",
+              "effects": [
+                {
+                  "type": "damage",
+                  "target": "allEnemyUnits",
+                  "amount": 3
+                }
+              ]
+            },
             {
-              "type": "damage",
-              "target": "enemyHero",
-              "amount": 3
-            }
-          ]
-        },
-        {
-          "id": "gatekeeper-arrival",
-          "effects": [
+              "id": "gaze-beyond",
+              "effects": [
+                {
+                  "type": "damage",
+                  "target": "enemyHero",
+                  "amount": 3
+                }
+              ]
+            },
             {
-              "type": "summon",
-              "cardId": "tower-abyss-gatekeeper",
-              "amount": 1
-            }
-          ]
-        },
-        {
-          "id": "life-backflow",
-          "effects": [
+              "id": "gatekeeper-arrival",
+              "effects": [
+                {
+                  "type": "summon",
+                  "cardId": "tower-abyss-gatekeeper",
+                  "amount": 1
+                }
+              ]
+            },
             {
-              "type": "heal",
-              "target": "friendlyHero",
-              "amount": 4
-            }
-          ]
-        },
-        {
-          "id": "overflowing-mana",
-          "effects": [
+              "id": "life-backflow",
+              "effects": [
+                {
+                  "type": "heal",
+                  "target": "friendlyHero",
+                  "amount": 4
+                }
+              ]
+            },
             {
-              "type": "buff",
-              "target": "allFriendlyUnits",
-              "attack": 1,
-              "health": 1
-            }
-          ]
-        },
-        {
-          "id": "forbidden-knowledge",
-          "effects": [
+              "id": "overflowing-mana",
+              "effects": [
+                {
+                  "type": "buff",
+                  "target": "allFriendlyUnits",
+                  "attack": 1,
+                  "health": 1
+                }
+              ]
+            },
             {
-              "type": "draw",
-              "amount": 2
-            }
-          ]
-        },
-        {
-          "id": "imperfect-summon",
-          "effects": [
+              "id": "forbidden-knowledge",
+              "effects": [
+                {
+                  "type": "draw",
+                  "amount": 2
+                }
+              ]
+            },
             {
-              "type": "summon",
-              "cardId": "tower-imperfect-familiar",
-              "amount": 1
+              "id": "imperfect-summon",
+              "effects": [
+                {
+                  "type": "summon",
+                  "cardId": "tower-imperfect-familiar",
+                  "amount": 1
+                }
+              ]
             }
-          ]
+          ],
+          "textKey": "opening"
         }
-      ],
-      "textKey": "opening"
+      ]
     }
   ],
   "tags": [

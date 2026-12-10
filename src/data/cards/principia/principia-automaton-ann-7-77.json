@@ -15,176 +15,64 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "chooseOne",
-      "choiceId": "principia-automaton-ann-7-77-1",
-      "options": [
+      "type": "repeat",
+      "amount": 3,
+      "effects": [
         {
-          "id": "attack",
-          "effects": [
+          "type": "chooseOne",
+          "choiceId": "principia-automaton-ann-7-77-feature",
+          "options": [
             {
-              "type": "buff",
-              "target": "self",
-              "attack": 3,
-              "health": 0
-            }
-          ]
-        },
-        {
-          "id": "health",
-          "effects": [
+              "id": "attack",
+              "effects": [
+                {
+                  "type": "buff",
+                  "target": "self",
+                  "attack": 3,
+                  "health": 0
+                }
+              ]
+            },
             {
-              "type": "buff",
-              "target": "self",
-              "attack": 0,
-              "health": 3
-            }
-          ]
-        },
-        {
-          "id": "taunt",
-          "effects": [
+              "id": "health",
+              "effects": [
+                {
+                  "type": "buff",
+                  "target": "self",
+                  "attack": 0,
+                  "health": 3
+                }
+              ]
+            },
             {
-              "type": "grantTag",
-              "target": "self",
-              "tag": "taunt"
-            }
-          ]
-        },
-        {
-          "id": "shield",
-          "effects": [
+              "id": "taunt",
+              "effects": [
+                {
+                  "type": "grantTag",
+                  "target": "self",
+                  "tag": "taunt"
+                }
+              ]
+            },
             {
-              "type": "grantTag",
-              "target": "self",
-              "tag": "shield"
-            }
-          ]
-        },
-        {
-          "id": "rush",
-          "effects": [
+              "id": "shield",
+              "effects": [
+                {
+                  "type": "grantTag",
+                  "target": "self",
+                  "tag": "shield"
+                }
+              ]
+            },
             {
-              "type": "grantTag",
-              "target": "self",
-              "tag": "rush"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "trigger": "onPlay",
-      "type": "chooseOne",
-      "choiceId": "principia-automaton-ann-7-77-2",
-      "options": [
-        {
-          "id": "attack",
-          "effects": [
-            {
-              "type": "buff",
-              "target": "self",
-              "attack": 3,
-              "health": 0
-            }
-          ]
-        },
-        {
-          "id": "health",
-          "effects": [
-            {
-              "type": "buff",
-              "target": "self",
-              "attack": 0,
-              "health": 3
-            }
-          ]
-        },
-        {
-          "id": "taunt",
-          "effects": [
-            {
-              "type": "grantTag",
-              "target": "self",
-              "tag": "taunt"
-            }
-          ]
-        },
-        {
-          "id": "shield",
-          "effects": [
-            {
-              "type": "grantTag",
-              "target": "self",
-              "tag": "shield"
-            }
-          ]
-        },
-        {
-          "id": "rush",
-          "effects": [
-            {
-              "type": "grantTag",
-              "target": "self",
-              "tag": "rush"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "trigger": "onPlay",
-      "type": "chooseOne",
-      "choiceId": "principia-automaton-ann-7-77-3",
-      "options": [
-        {
-          "id": "attack",
-          "effects": [
-            {
-              "type": "buff",
-              "target": "self",
-              "attack": 3,
-              "health": 0
-            }
-          ]
-        },
-        {
-          "id": "health",
-          "effects": [
-            {
-              "type": "buff",
-              "target": "self",
-              "attack": 0,
-              "health": 3
-            }
-          ]
-        },
-        {
-          "id": "taunt",
-          "effects": [
-            {
-              "type": "grantTag",
-              "target": "self",
-              "tag": "taunt"
-            }
-          ]
-        },
-        {
-          "id": "shield",
-          "effects": [
-            {
-              "type": "grantTag",
-              "target": "self",
-              "tag": "shield"
-            }
-          ]
-        },
-        {
-          "id": "rush",
-          "effects": [
-            {
-              "type": "grantTag",
-              "target": "self",
-              "tag": "rush"
+              "id": "rush",
+              "effects": [
+                {
+                  "type": "grantTag",
+                  "target": "self",
+                  "tag": "rush"
+                }
+              ]
             }
           ]
         }

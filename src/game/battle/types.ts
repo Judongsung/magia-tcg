@@ -41,6 +41,7 @@ export interface EffectResult {
 export interface TriggerContext {
   results?: EffectResults
   repeatBudget?: { remaining: number }
+  repeatProgress?: { current: number; total: number }
   sourceOwner?: PlayerIndex
   hostId?: number
   facingId?: number
@@ -75,7 +76,7 @@ export interface PendingSacrifice extends SacrificeRequest {
 
 export type ResolutionStep =
   | TriggerStep
-  | { kind: typeof RESOLUTION_STEP.REPEAT; body: TriggerStep; effect: CardEffect; remaining: number; previous?: EffectResults }
+  | { kind: typeof RESOLUTION_STEP.REPEAT; body: TriggerStep; effect: CardEffect; remaining: number; total: number; previous?: EffectResults }
   | { kind: typeof RESOLUTION_STEP.TURN; owner: PlayerIndex; phase: (typeof TURN_STEP)[keyof typeof TURN_STEP] }
   | {
     kind: typeof RESOLUTION_STEP.RAMPAGE_ATTACK

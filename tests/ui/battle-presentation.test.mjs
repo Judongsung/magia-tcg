@@ -21,32 +21,39 @@ test('자동인형 ANN-7-77은 출전 기능 세 번을 독립적으로 선택�
   const text = getGameText()
   const ability = text.cards[cardId]
   const expected = ['공격력 +3', '생명력 +3', '도발', '보호막', '속공']
-  const prompts = ['첫 번째 기능을 선택하세요.', '두 번째 기능을 선택하세요.', '세 번째 기능을 선택하세요.']
+  const slot = 0
 
   for (const [selections, attack, health, tags] of [
     [['attack', 'health', 'attack'], 10, 7, []],
     [['taunt', 'shield', 'rush'], 4, 4, ['taunt', 'shield', 'rush']],
   ]) {
-    const picked = {}
+    const { options, complete } = effectChoices(state, 'summon')
+    assert.deepEqual(options, [])
+    assert.equal(complete.slot, slot)
+    let next = applyBattleAction(state, 0, complete)
+    assert.equal(next.players[0].mana, state.players[0].mana - 7)
+    assert.equal(next.players[0].board[slot].cardId, cardId)
 
     for (const [index, value] of selections.entries()) {
-      const { options, complete } = effectChoices(state, 'summon', picked)
+      const { options, complete } = effectChoices(next, 'select-effect')
       assert.equal(complete, undefined)
-      assert.equal(optionPrompt(options[0], ability)?.text, prompts[index])
+      assert.equal(optionPrompt(options[0], ability)?.text, '기능을 선택하세요.')
+      assert.deepEqual(next.pendingChoice.step.context.repeatProgress, { current: index + 1, total: 3 })
       assert.deepEqual(options.map(option => optionLabel(option, text, ability).text), expected)
       const choice = options.find(option => option.value === value)
-      picked[choice.key] = value
+      const playerAttack = next.players[0].board[slot].attack
+      const decision = effectChoices(next, 'select-effect', { [choice.key]: value })
+      next = applyBattleAction(next, 0, decision.complete)
+      assert.equal(next.players[0].board[slot].attack, playerAttack + (value === 'attack' ? 3 : 0))
     }
 
-    const { options, complete } = effectChoices(state, 'summon', picked)
-    assert.deepEqual(options, [])
-    const done = applyBattleAction(state, 0, complete)
-    const player = done.players[0]
-    const unit = player.board[complete.slot]
+    assert.equal(next.pendingChoice, null)
+    const player = next.players[0]
+    const unit = player.board[slot]
     assert.equal(player.mana, state.players[0].mana - 7)
     assert.deepEqual([unit.attack, unit.health, unit.maxHealth], [attack, health, health])
     assert.deepEqual(unit.permanentTags ?? [], tags)
-    const targets = legalBattleActions(done, 0).filter(action => action.type === 'attack').map(action => action.target)
+    const targets = legalBattleActions(next, 0).filter(action => action.type === 'attack').map(action => action.target)
     assert.deepEqual(targets, tags.includes('rush') ? [enemy.instanceId] : [])
   }
 })
