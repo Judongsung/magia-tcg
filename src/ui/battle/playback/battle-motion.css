@@ -1,0 +1,15 @@
+.arena [data-attacking] { z-index: 2; animation: arena-attack var(--battle-motion-duration) ease-in-out; }
+.arena-row[data-side="1"] { --attack-offset: 22%; }
+.arena [data-hit]:not([data-attacking]), .arena [data-attacking][data-hit] .arena-face { animation: arena-hit var(--battle-motion-duration) ease-out; }
+@keyframes arena-attack {
+  0%, 100% { transform: translateY(0); }
+  42% { transform: translateY(var(--attack-offset, -22%)); }
+}
+@keyframes arena-hit {
+  0%, 36%, 100% { transform: translateX(0); }
+  48%, 72% { transform: translateX(-5%); }
+  60%, 84% { transform: translateX(4%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena [data-attacking], .arena [data-hit], .arena [data-hit] .arena-face { animation: none !important; }
+}

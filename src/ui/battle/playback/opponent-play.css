@@ -1,0 +1,11 @@
+.arena-opponent-play { position: fixed; z-index: 8; left: 50%; top: 45%; transform: translate(-50%,-50%); display: grid; justify-items: center; gap: .4rem; pointer-events: none; filter: drop-shadow(0 .6rem 1rem #000b); }
+.arena-opponent-play > strong { padding: .22rem .75rem; border-radius: 1rem; background: #29232b; color: #efe1f2; font-size: .82rem; }
+.arena-opponent-play .game-card { width: min(15rem, 52vw, 38dvh); }
+.arena-opponent-play .hero-power-details {
+  width: min(18rem, 82vw);
+  padding: .8rem 1rem;
+  border: 1px solid #746b59;
+  border-radius: .5rem;
+  background: #191817;
+  color: #f2ece2;
+}

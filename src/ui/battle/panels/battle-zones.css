@@ -1,0 +1,25 @@
+.arena-rail { align-self: center; border: 1px solid #42493f; border-radius: 7px; background: #1a201c; padding: clamp(.4rem,.9vw,1rem); display: grid; gap: .85rem; }
+.arena-zones { display: grid; gap: .32rem; }
+.arena-zones h3 { display: flex; align-items: center; gap: .45rem; margin: .25rem .15rem; }
+.arena-dot { width: .43rem; height: .43rem; border-radius: 50%; background: var(--enemy); }
+.arena-zones[data-side="0"] .arena-dot { background: var(--friendly); }
+.arena-zones button { display: grid; grid-template-columns: 1rem 1fr auto; align-items: center; gap: .38rem; border: 1px solid #394139; background: #232923; border-radius: 4px; min-height: 2.15rem; padding: .25rem .5rem; text-align: left; }
+.arena-zones button span { font-size: clamp(.68rem,.85vw,.86rem); }
+.arena-zones button b { color: #d6d2c4; font: 500 .9rem var(--font-ui); }
+.pile-icon { justify-self: center; width: .66rem; height: .8rem; display: block; border: 1px solid #aec0ae; }
+.pile-icon--deck { box-shadow: -2px 2px 0 #232923,-3px 3px #84937e; transform: rotate(5deg); }
+.pile-icon--graveyard { border-radius: 50% 50% 0 0; border-color: #b3a798; border-bottom: 3px double #b3a798; }
+.pile-icon--exile { width: .63rem; height: .63rem; transform: rotate(45deg); border: 3px double #b4a4bd; }
+.arena .arena-end { display: flex; justify-content: space-between; align-items: center; border: 1px solid #c7b288; border-radius: 4px; background: #dfceaa; color: #27251e; padding: .65rem .7rem; min-height: 2.7rem; font-size: .85rem; font-weight: 750; }
+.arena-end:disabled { opacity: .48; }
+.arena-end:hover:enabled { background: #f0dfbd; }
+
+@media (max-width: 760px) {
+  .arena-rail { padding: .3rem; }
+}
+
+@media (max-width: 480px) {
+  .arena-zones button { padding-inline: .27rem; gap: .16rem; grid-template-columns: .68rem 1fr auto; }
+  .arena-zones button span { font-size: .65rem; }
+  .arena .arena-end { padding-inline: .32rem; font-size: .7rem; }
+}

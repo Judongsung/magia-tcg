@@ -1,0 +1,42 @@
+/* Keep equal space above and below the cards so the heading does not shift their center. */
+.arena-hand { min-width: 0; grid-column: 3; container-type: inline-size; display: grid; grid-template-rows: 1fr auto 1fr; }
+.arena-hand h2 b { font: 500 .78rem var(--font-ui); color: var(--paper); margin-left: .35rem; }
+.arena-hand__cards {
+  --hand-inline-padding: 2px;
+  --hand-ratio: .74;
+  --hand-width: min(calc(var(--panel-height) * var(--hand-ratio)), calc(100cqi - 2 * var(--hand-inline-padding)));
+  --hand-step: calc(var(--hand-width) + .3rem);
+  display: grid;
+  grid-template-columns: var(--hand-width);
+  align-items: start;
+  isolation: isolate;
+  padding-inline: var(--hand-inline-padding);
+}
+.arena-hand__cards[data-hidden="true"] { --hand-ratio: calc(5 / 7); --hand-step: calc(var(--hand-width) * .6); }
+/* Reserve the last card's full width. Earlier columns shrink to the exposed strip of each card. */
+.arena-hand__cards:has(> :nth-child(2)) { grid-template-columns: repeat(var(--hand-intervals), minmax(0, var(--hand-step))) var(--hand-width); }
+.arena-cardback { position: relative; width: var(--hand-width); height: var(--panel-height); border: 1px solid #716979; border-radius: 5px; background: repeating-linear-gradient(45deg,transparent 0 5px,#65576b25 5px 6px),linear-gradient(135deg,#3d343f,#211f26); box-shadow: 2px 2px 4px #0008; display: grid; place-items: center; }
+.arena-cardback::before { content: ''; position: absolute; inset: 4px; border: 1px solid #97869c55; border-radius: 2px; }
+.arena-cardback i::after { content: ''; display: block; inset: 3px; position: absolute; border: 1px solid #a798a8; }
+.arena-hand__cards button { position: relative; min-width: 0; width: 100%; max-width: var(--hand-width); height: var(--panel-height); padding: 0; background: transparent; border: 0; isolation: isolate; }
+.arena-hand__cards button > .arena-face { width: var(--hand-width); pointer-events: none; border: 1px solid #8e8469; border-radius: 4px; }
+.arena-hand__cards button[aria-disabled="true"] > .arena-face { border-color: #4e554f; }
+.arena-hand__cards button[data-drag-source="hand"] > .arena-face { outline: 2px solid var(--friendly); }
+.arena-hand__cards button[data-condition-ready="true"] > .arena-face {
+  outline: 2px solid #e8d475;
+  box-shadow: 0 0 7px #e8d47565;
+}
+.arena-hand__cards button[data-selected="true"] > .arena-face { outline: 2px solid var(--brass); }
+.arena-hand__cards button[data-condition-ready="true"][data-selected="true"] > .arena-face { box-shadow: none; }
+.arena-hand--mine { --hand-lift: translateY(-.25rem) scale(1.08); }
+.arena-hand--mine button[data-selected="true"] { z-index: 1; }
+.arena-hand--mine button[data-selected="true"] > .arena-face { transform: var(--hand-lift); }
+.arena-hand--mine button:first-child > .arena-face { transform-origin: left bottom; }
+.arena-hand--mine button:last-child > .arena-face { transform-origin: right bottom; }
+@media (hover: hover) {
+  .arena-hand--mine button:hover { z-index: 2; }
+  .arena-hand--mine button:hover > .arena-face { transform: var(--hand-lift); }
+}
+.arena-hand__cards .arena-face__foot { inset: auto .24rem .24rem; }
+.arena-hand__cards .arena-face__foot strong { font-size: .65rem; }
+.arena-hand__cards .arena-stats { font-size: .65rem; }

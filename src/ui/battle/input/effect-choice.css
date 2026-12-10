@@ -1,0 +1,36 @@
+.arena-dialog.arena-effect-choices {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: fit-content;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  z-index: 3;
+}
+.arena-effect-choices h2 { margin: 0 0 .75rem; text-align: center; }
+.arena-effect-choices__prompt { margin: 0 0 .75rem; text-align: center; }
+.arena-effect-choices .arena-divider__actions { width: fit-content; margin: .75rem auto 0; }
+.arena-effect-choices__options { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6rem; }
+.arena-effect-option {
+  flex: 0 1 auto;
+  max-width: min(16rem, 100%);
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  gap: .35rem;
+  padding: .75rem 1rem;
+  background: #252c27;
+  border: 1px solid #666c60;
+  border-radius: 4px;
+}
+.arena-effect-option:hover { border-color: var(--brass); }
+.arena-effect-option span { color: var(--muted); font-size: .82rem; }
+.arena-effect-choices__options > button:has(.game-card) {
+  width: clamp(7rem, 21vw, 10rem);
+  border: 0;
+  padding: 0;
+  border-radius: .9rem;
+  background: transparent;
+}
+.arena-effect-choices__options > button:hover:has(.game-card) { outline: 2px solid var(--brass); }
