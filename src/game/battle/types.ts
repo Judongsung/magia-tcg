@@ -55,7 +55,15 @@ export type ResolutionStep =
     attackerId: number
     lastAttack?: { position: string; targetId: number; unchangedTargets: number[] }
   }
-  | { kind: typeof RESOLUTION_STEP.COMBAT_DAMAGE; defenderOwner?: PlayerIndex; owner: PlayerIndex; attackerId: number; target: AttackTarget; comboBonus: number }
+  | {
+    kind: typeof RESOLUTION_STEP.COMBAT_DAMAGE
+    owner: PlayerIndex
+    defenderOwner?: PlayerIndex
+    attackerId: number
+    target: AttackTarget
+    attackBonus: number
+    historyIndex: number
+  }
   | {
     kind: typeof RESOLUTION_STEP.AFTER_ATTACK
     owner: PlayerIndex

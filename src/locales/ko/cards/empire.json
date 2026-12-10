@@ -60,7 +60,7 @@
   },
   "emp-following-disciple": {
     "name": "앞장서지 않는 수련생",
-    "text": "이 하수인이 공격할 때, 이번 턴에 다른 아군 하수인이 먼저 공격했다면 이번 전투 동안 공격력 +{comboAttackBonus} 얻는다."
+    "text": "이 하수인이 공격할 때, 이번 턴에 아군 하수인이 먼저 공격했다면 이번 전투 동안 공격력 +{effects.addAttackPower.amount} 얻는다."
   },
   "emp-formation-trainee": {
     "name": "방진 수습병",

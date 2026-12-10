@@ -33,6 +33,7 @@ export type NumericField = typeof EFFECT_FIELD[keyof typeof EFFECT_FIELD]
 interface EffectSpec {
   targets: string[]
   numbers: NumericField[]
+  trigger?: string
   numberDefaults?: Partial<Record<NumericField, number>>
   defaultTarget?: string
   referencesCard?: boolean
@@ -52,6 +53,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.CHANGE_MANA]: { ...simple, numbers: [F.AMOUNT] },
   [EFFECT.SHUFFLE_BOARD]: { ...simple, params: [P.SIDE] },
   [EFFECT.REQUEST_VICTORY]: simple,
+  [EFFECT.ADD_ATTACK_POWER]: { ...simple, numbers: [F.AMOUNT], trigger: TRIGGER.ATTACKING },
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: { targets: UNIT_TARGETS, numbers: [] },
   [EFFECT.ADD_VALUE_MODIFIER]: simple,
   [EFFECT.SET_CARD_COST]: { ...simple, referencesCard: true, numbers: [F.AMOUNT], params: [P.SIDE, P.COST_OPERATION] },

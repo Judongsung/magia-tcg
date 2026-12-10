@@ -79,7 +79,7 @@ type StepHandlers = {
 const STEP_HANDLERS: StepHandlers = {
   [RESOLUTION_STEP.RAMPAGE_ATTACK]: (state, step, _queue, capture) => resolveRampageAttack(state, step, capture),
   [RESOLUTION_STEP.COMBAT_DAMAGE](state, step, queue) {
-    const request = resolveCombatDamage(state, step.owner, step.attackerId, step.target, step.comboBonus, step.defenderOwner)
+    const request = resolveCombatDamage(state, step)
 
     if (request) resolveStep(state, request, queue)
   },

@@ -17,7 +17,7 @@ import { BATTLE_RULES, COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 import {
-  availableTargets, availableTriggers, WORKSHOP_TAGS, EFFECT_SPECS, HERO_EFFECT_SPECS,
+  availableEffectTypes, availableTargets, availableTriggers, WORKSHOP_TAGS, EFFECT_SPECS, HERO_EFFECT_SPECS,
 } from '../../../data/workshop/effects/effectSpecs.ts'
 import { newRule, type DraftEffect } from '../../../data/workshop/effects/effectDraft.ts'
 import { abilityTemplate, type draftPreview } from '../../../data/workshop/effects/effectCopy.ts'
@@ -241,7 +241,7 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
         value={rule.trigger === TRIGGER.FRIENDLY_SPELL_PLAYED ? CARD_TYPES.SPELL : rule.playedCardType ?? ''}
         options={['', ...DRAFT_CARD_TYPES]} names={{ ...text.cardFrame.types, '': labels.any }}
         onChange={value => changeRule({ trigger: TRIGGER.FRIENDLY_CARD_PLAYED, playedCardType: DRAFT_CARD_TYPES.find(type => type === value) })} />}
-      <SelectField label={labels.effect} value={rule.type} options={Object.keys(specs)} names={labels.names}
+      <SelectField label={labels.effect} value={rule.type} options={availableEffectTypes(specs, rule.trigger, rule.type)} names={labels.names}
         onChange={type => onChange({ ...newRule(type, rule.trigger), activeZone: rule.activeZone, playedCardType: rule.playedCardType, conditions: rule.conditions })} />
       {!!spec?.targets.length && <SelectField label={labels.target} value={rule.target ?? spec.defaultTarget} options={availableTargets(spec.targets, rule.trigger, cardType, rule)} names={labels.targets}
         onChange={target => changeRule({ target, optionalTarget: undefined, distinctSecondaryTarget: undefined, ...(rule.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }),

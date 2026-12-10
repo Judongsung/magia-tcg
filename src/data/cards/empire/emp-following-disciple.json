@@ -12,8 +12,21 @@
     "tempo",
     "set-v0798"
   ],
-  "effects": [],
-  "comboAttackBonus": 1,
+  "effects": [
+    {
+      "trigger": "onAttacking",
+      "type": "addAttackPower",
+      "amount": 1,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "side": "friendly",
+          "stat": "attacksThisTurn",
+          "min": 2
+        }
+      ]
+    }
+  ],
   "artUrl": "assets/cards/emp-following-disciple.webp",
   "artCrop": {
     "x": 0.01,

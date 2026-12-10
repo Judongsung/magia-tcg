@@ -3,6 +3,8 @@ import { heroAttackVictoryProgress } from '../battle/combat/combat.ts'
 import { opponent } from '../battle/players.ts'
 import { AI_SETTINGS as SCORE } from '../../constants/battle/ai.ts'
 import { BATTLE_ACTION, HERO_TARGET } from '../../constants/battle/rules.ts'
+import { CONDITION, EFFECT, TRIGGER } from '../../constants/cards/effects.ts'
+import { STAT } from '../../constants/battle/stats.ts'
 import { battleCards } from '../battle/cards/cardCatalog.ts'
 import { actionAt, actionGroupSize, type BattleActionGroup } from '../battle/actions.ts'
 import { previewBattleAction, previewBattleActions } from '../battle/index.ts'
@@ -35,15 +37,21 @@ export function winningHeroAttack(view: BattleState, owner: PlayerIndex, actions
   const available = board.filter((unit): unit is BattleUnit => unit !== null && ready.includes(unit.instanceId))
   const finisher = available.find(unit => heroAttackVictoryProgress(view, unit)?.winsOnNextAttack)
   const attackers = finisher ? [finisher] : available
-  const comboBonus = (unit: BattleUnit) => battleCards(view).get(unit.cardId)?.comboAttackBonus ?? 0
-
+  const cards = battleCards(view)
   const defender = opponent(owner)
-  const maxDamage = attackers.reduce((sum, unit) => sum + unit.attack + comboBonus(unit), 0)
+  const baseDamage = attackers.reduce((sum, unit) => sum + unit.attack, 0)
 
-  if (!finisher && maxDamage < view.players[defender].health) return
+  if (!finisher && baseDamage < view.players[defender].health) {
+    const hasAttackEffect = attackers.some(unit => cards.get(unit.cardId)?.effects.some(effect => effect.trigger === TRIGGER.ATTACKING))
+
+    if (!hasAttackEffect) return
+  }
   if (budget && budget.limit - budget.used - reservedPreviews < attackers.length) return
 
-  attackers.sort((left, right) => comboBonus(left) - comboBonus(right))
+  const needsPriorAttack = (unit: BattleUnit) => cards.get(unit.cardId)?.effects.some(effect => effect.type === EFFECT.ADD_ATTACK_POWER
+    && effect.conditions?.some(condition => condition.type === CONDITION.GAME_STAT && condition.stat === STAT.TURN_ATTACKS)) ?? false
+
+  attackers.sort((left, right) => Number(needsPriorAttack(left)) - Number(needsPriorAttack(right)))
   if (heroCanPreventDamage(view, defender)) {
     const smallest = attackers.reduce((best, unit) => unit.attack < best.attack ? unit : best)
 

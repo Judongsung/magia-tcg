@@ -10,6 +10,7 @@ import { createCard } from './creation/createCard.ts'
 import { createAdjustedCard } from './creation/createAdjustedCard.ts'
 import { createRandomCard } from './creation/createRandomCard.ts'
 import { damage } from './combat/damage.ts'
+import { addAttackPower } from './combat/addAttackPower.ts'
 import { draw } from './cards/draw.ts'
 import { drawToHandLimit } from './cards/drawToHandLimit.ts'
 import { gainEmptyManaCrystal } from './resources/gainEmptyManaCrystal.ts'
@@ -64,6 +65,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.SET_CARD_COST]: setCardCost,
   [EFFECT.RANDOM_ATTACK_RAMPAGE]: randomAttackRampage,
   [EFFECT.DAMAGE]: damage,
+  [EFFECT.ADD_ATTACK_POWER]: addAttackPower,
   [EFFECT.HEAL]: heal,
   [EFFECT.REPAIR]: repair,
   [EFFECT.BUFF]: buff,

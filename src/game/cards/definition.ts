@@ -223,7 +223,6 @@ export interface CardDefinition {
   ignoresStealth?: boolean
   positionBonuses?: PositionBonus[]
   designatedSlot?: number
-  comboAttackBonus?: number
   equipmentAttachedBuff?: { attack?: number; health?: number; once?: boolean }
   heroAttackWinGoal?: number
   victoryReason?: typeof BATTLE_END_REASON.GEHENNA | typeof BATTLE_END_REASON.VICTORY_SPELL

@@ -161,9 +161,11 @@ export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: 
     || !identifier(value.type) || !Object.hasOwn(EFFECT_SPECS, value.type)) return false
 
   const rule = value as CardEffect
-  const params = EFFECT_SPECS[rule.type].params ?? []
+  const spec = EFFECT_SPECS[rule.type]
+  const params = spec.params ?? []
   const timing = trigger ?? rule.trigger
 
+  if (spec.trigger !== undefined && timing !== spec.trigger) return false
   if (!validFields(rule) || !checks.conditions(rule.conditions)) return false
   if (checks.fields && !checks.fields(rule, timing, branchTarget)) return false
 

@@ -26,9 +26,9 @@ export function searchCardSelection(ids: string[]): Pick<CardEffect, 'cardId' | 
   return { cardId: ids.length === 1 ? ids[0] : undefined, cardIds: ids.length > 1 ? ids : undefined }
 }
 
-export function newRule(type: string, trigger: string = TRIGGER.PLAY): CardEffect {
+export function newRule(type: string, trigger?: string): CardEffect {
   const spec = EFFECT_SPECS[type]
-  const rule: CardEffect = { type, trigger }
+  const rule: CardEffect = { type, trigger: trigger ?? spec.trigger ?? TRIGGER.PLAY }
 
   if (spec.targets.length) rule.target = spec.targets[0]
   if (rule.target?.startsWith(TARGET_PREFIX.CHOSEN)) rule.targetKey = crypto.randomUUID()

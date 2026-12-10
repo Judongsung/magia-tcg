@@ -16,6 +16,7 @@ import { heroCanBeAttacked, publishFriendlyAttack } from '../hooks.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
 import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex, ResolutionStep } from '../types.ts'
 
+type CombatDamageStep = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.COMBAT_DAMAGE }>
 type AfterAttackStep = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.AFTER_ATTACK }>
 
 export function canAttackMinion(state: BattleState, unit: BattleUnit) {
@@ -57,23 +58,23 @@ export function attackActions(state: BattleState, owner: PlayerIndex): BattleAct
 export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, defenderOwner = opponent(owner)) {
   const player = state.players[owner]
   const attacker = player.board.find(unit => unit?.instanceId === attackerId)!
-  const card = battleCards(state).get(attacker.cardId)!
-  const comboBonus = player.stats[STAT.TURN_ATTACKS] ? card.comboAttackBonus ?? 0 : 0
   const defender = state.players[defenderOwner].board.find(unit => unit?.instanceId === target)
 
   revealUnit(state, owner, attacker)
   if (defender) revealUnit(state, defenderOwner, defender)
 
   const victim = defender ? cardSubject(defenderOwner, defender) : heroSubject(state, defenderOwner)
+  const historyIndex = state.history.length
 
-  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.ATTACK, attackerId, attackPower: attacker.attack + comboBonus, target, cardId: card.id, defenderId: defender?.cardId }, { targets: [victim] })
+  recordBattleEvent(state, owner, { kind: BATTLE_EVENT.ATTACK, attackerId, attackPower: attacker.attack, target, cardId: attacker.cardId, defenderId: defender?.cardId }, { targets: [victim] })
   addStat(player, STAT.ATTACKS)
   addStat(player, STAT.TURN_ATTACKS)
   attacker.attacked = true
   loseTag(attacker, COMBAT_TAGS.STEALTH, { keepAura: true })
 
+  queueTrigger(state, owner, attacker, TRIGGER.ATTACKING, { eventSourceId: defender?.instanceId })
   if (defender) queueTrigger(state, defenderOwner, defender, TRIGGER.ATTACK_TARGETED, { eventSourceId: attackerId })
-  state.actionSteps.unshift({ kind: RESOLUTION_STEP.COMBAT_DAMAGE, owner, attackerId, target, comboBonus, defenderOwner })
+  state.actionSteps.unshift({ kind: RESOLUTION_STEP.COMBAT_DAMAGE, owner, attackerId, target, attackBonus: 0, defenderOwner, historyIndex })
 }
 
 export function heroAttackVictoryProgress(state: BattleState, unit: BattleUnit) {
@@ -111,7 +112,8 @@ function cleaveDamage(state: BattleState, owner: PlayerIndex, attacker: BattleUn
   return dealt
 }
 
-export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, comboBonus: number, defenderOwner = opponent(owner)) {
+export function resolveCombatDamage(state: BattleState, step: CombatDamageStep) {
+  const { owner, attackerId, target, attackBonus, defenderOwner = opponent(owner), historyIndex } = step
   const attacker = state.players[owner].board.find(unit => unit?.instanceId === attackerId)
   const defenderBoard = state.players[defenderOwner].board
   const defender = defenderBoard.find(unit => unit?.instanceId === target)
@@ -119,7 +121,12 @@ export function resolveCombatDamage(state: BattleState, owner: PlayerIndex, atta
   if (!attacker || attacker.health <= 0 || (target !== HERO_TARGET && (!defender || defender.health <= 0))) return
 
   const retaliation = defender?.attack ?? 0
-  const attack = attacker.attack + comboBonus
+  const attack = attacker.attack + attackBonus
+  const entry = state.history[historyIndex]
+
+  // A preview resumed from a pending choice may have discarded the attack log.
+  if (entry?.kind === BATTLE_EVENT.ATTACK && entry.attackerId === attackerId) entry.attackPower = attack
+
   const dealt = defender ? dealAttackDamage(state, owner, attackerId, defender, attack)
     : dealDamage(state, owner, attackerId, target, attack, DAMAGE_KIND.COMBAT)
   const adjacentDamage = defender ? cleaveDamage(state, owner, attacker, defenderBoard, defender, attack) : 0

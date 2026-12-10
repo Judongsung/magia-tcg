@@ -233,6 +233,10 @@
     "name": "회색 재판관",
     "text": "{taunt}.\n{onPlay}: 선택한 적 하수인을 {exile}할 수 있다."
   },
+  "neutral-haika-shirburn": {
+    "name": "대사범 하이카 쉬르번",
+    "text": "{rush}.\n공격할 때마다 공격력 +{effects.0.attack} 얻는다.\n공격을 당할 때마다 생명력 +{effects.1.health} 얻는다."
+  },
   "neutral-hunter-spear": {
     "name": "루폰의 도끼",
     "text": "장착한 하수인은 공격력 +{equip.attack} 얻는다."

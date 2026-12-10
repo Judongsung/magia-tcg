@@ -23,6 +23,10 @@ export const HERO_EFFECT_SPECS: typeof EFFECT_SPECS = Object.fromEntries(Object.
   .map(([id, spec]) => [id, { ...spec, targets: spec.targets.filter(target => !CARD_SOURCE_TARGETS.has(target)) }]))
 export const SECONDARY_TARGETS = UNIT_TARGETS
 
+export function availableEffectTypes(specs: typeof EFFECT_SPECS, trigger?: string, selected?: string) {
+  return Object.keys(specs).filter(type => type === selected || specs[type].trigger === undefined || specs[type].trigger === trigger)
+}
+
 export function numericMinimum(field: NumericField, { type, operation }: Pick<CardEffect, 'type' | 'operation'>) {
   if (field === F.ATTACK || field === F.HEALTH || type === EFFECT.CHANGE_MANA) return undefined
   if (type === EFFECT.SET_CARD_COST) return operation === COST_OPERATION.ADD ? undefined : 0
@@ -37,12 +41,12 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
   if (type === CARD_TYPES.EQUIPMENT) return [...common, TRIGGER.EQUIP, TRIGGER.UNEQUIP]
 
   return type === CARD_TYPES.UNIT ? [...common, TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END,
-    TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH, TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED,
+    TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH, TRIGGER.ATTACKING, TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED,
     TRIGGER.COMBAT_RESOLVED, TRIGGER.COMBAT_SURVIVED, TRIGGER.ATTACK_SURVIVED,
     TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_CARD_PLAYED, TRIGGER.FRIENDLY_SPELL_PLAYED, TRIGGER.FRIENDLY_UNIT_ATTACK, TRIGGER.FRIENDLY_UNIT_DEATH] : common
 }
 
-const SOURCE_EVENTS = new Set<string>([TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED, TRIGGER.ATTACK_SURVIVED,
+const SOURCE_EVENTS = new Set<string>([TRIGGER.ATTACKING, TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED, TRIGGER.ATTACK_SURVIVED,
   TRIGGER.COMBAT_RESOLVED, TRIGGER.COMBAT_SURVIVED, TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH, TRIGGER.TAKE_DAMAGE])
 const OFF_BOARD_TRIGGERS = new Set<string>([TRIGGER.DRAW, TRIGGER.EXILE, TRIGGER.DEATH, TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH])
 

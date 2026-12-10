@@ -2,7 +2,7 @@ import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, UNIT_STAT, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS, cardBuffZone } from '../../../constants/cards/effects.ts'
-import { EFFECT_FIELD, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectSpecs.ts'
+import { EFFECT_FIELD, availableEffectTypes, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, numericMinimum, referenceCards, sourceZones } from '../../../data/workshop/effects/effectSpecs.ts'
 import { nestedRule, newOption, searchCardReferences, searchCardSelection } from '../../../data/workshop/effects/effectDraft.ts'
 import { useContext } from 'react'
 import { WorkshopCardReferences } from './cardReferences.ts'
@@ -45,7 +45,7 @@ function SubEffects({ afterSacrifice, effects, text, branch, specs, onChange, tr
       return <fieldset key={index}><legend>{index + 1}. {labels.names[effect.type]}</legend>
         <label>{labels.effect}<select value={effect.type} onChange={event => replace(index, nestedRule(event.currentTarget.value))}>
           {!specs[effect.type] && <option value={effect.type}>{labels.names[effect.type] ?? effect.type}</option>}
-          {Object.keys(specs).map(id => <option key={id} value={id}>{labels.names[id]}</option>)}
+          {availableEffectTypes(specs, trigger, effect.type).map(id => <option key={id} value={id}>{labels.names[id]}</option>)}
         </select></label>
         {!!targets.length && <label>{labels.target}<select value={effect.target ?? spec?.defaultTarget} onChange={event => {
           const target = event.currentTarget.value

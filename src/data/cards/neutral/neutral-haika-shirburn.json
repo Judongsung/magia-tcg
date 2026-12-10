@@ -1,0 +1,39 @@
+{
+  "id": "neutral-haika-shirburn",
+  "faction": "neutral",
+  "type": "unit",
+  "cost": 7,
+  "attack": 5,
+  "health": 5,
+  "tags": [
+    "neutral",
+    "martial",
+    "rush"
+  ],
+  "effects": [
+    {
+      "trigger": "onAttacking",
+      "type": "buff",
+      "target": "self",
+      "attack": 2,
+      "health": 0
+    },
+    {
+      "trigger": "onAttackTargeted",
+      "type": "buff",
+      "target": "self",
+      "attack": 0,
+      "health": 2
+    }
+  ],
+  "artUrl": "assets/cards/neutral-haika-shirburn-51b7bb569823.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 0.8858932322188007,
+    "y": 0.25636482683768924,
+    "origin": {
+      "x": 0.8858932322188007,
+      "y": 0.25636482683768924
+    }
+  }
+}

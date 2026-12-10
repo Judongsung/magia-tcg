@@ -41,7 +41,7 @@ test('등록된 모든 효과를 개별 제작하고 조건·템플릿·기본 �
   assert.deepEqual(Object.keys(EFFECT_SPECS).sort(), Object.values(EFFECT).sort())
   for (const type of Object.values(EFFECT)) {
     const rule = newRule(type)
-    const draft = { ...createCardDraft(), abilities: [{ kind: 'triggered', id: type, rule }] }
+    const draft = { ...createCardDraft(), attack: 1, abilities: [{ kind: 'triggered', id: type, rule }] }
     const definition = draftCardDefinition(draft)
     const preview = draftPreview(draft, text)
 
@@ -71,6 +71,17 @@ test('등록된 모든 효과를 개별 제작하고 조건·템플릿·기본 �
       }
       assert.ok(!state.pendingChoice && !state.pendingSummon, type)
       if (searchTarget !== undefined) assert.ok(state.players[0].hand.some(card => card.instanceId === searchTarget), type)
+      if (rule.trigger === TRIGGER.ATTACKING) {
+        const unit = state.players[0].board.find(unit => unit?.instanceId === instanceId)
+        assert.ok(unit, type)
+        unit.summonedTurn = state.turn - 1
+
+        const attack = legalBattleActions(state, 0).find(action => action.type === 'attack' && action.attackerId === instanceId)
+        assert.ok(attack, type)
+
+        const result = applyBattleAction(state, 0, attack)
+        assert.equal(result.history.findLast(entry => entry.kind === 'attack').attackPower, unit.attack + rule.amount)
+      }
     } finally {
       release()
     }
