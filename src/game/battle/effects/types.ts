@@ -1,5 +1,5 @@
 import type { CardEffect } from '../../cards/definition.ts'
-import type { BattleCard, BattleState, EffectResult, EffectSelections, EffectTrigger, PlayerIndex, ResolutionStep, SacrificeRequest, TriggerContext } from '../types.ts'
+import type { BattleCard, BattleState, CaptureBattleCheckpoint, EffectResult, EffectSelections, EffectTrigger, PlayerIndex, ResolutionStep, SacrificeRequest, TriggerContext } from '../types.ts'
 
 export interface EffectContext {
   trigger?: EffectTrigger
@@ -16,6 +16,7 @@ export interface EffectContext {
   targetIds?: (number | string)[]
   secondaryIds?: (number | string)[]
   context?: TriggerContext
+  capture?: CaptureBattleCheckpoint
 }
 
 export interface EffectHandler {

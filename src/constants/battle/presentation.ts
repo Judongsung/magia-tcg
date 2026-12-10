@@ -1,3 +1,5 @@
+export const BATTLE_DRAW_MOTION_MS = 220
+
 export const OPPONENT_PLAY_SPEED = {
   FAST: 'fast',
   NORMAL: 'normal',

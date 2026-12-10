@@ -1,6 +1,7 @@
 .arena [data-attacking] { z-index: 2; animation: arena-attack var(--battle-motion-duration) ease-in-out; }
 .arena-row[data-side="1"] { --attack-offset: 22%; }
 .arena [data-hit]:not([data-attacking]), .arena [data-attacking][data-hit] .arena-face { animation: arena-hit var(--battle-motion-duration) ease-out; }
+.arena [data-drawn] { z-index: 1; animation: arena-draw var(--battle-draw-duration) ease-out; }
 @keyframes arena-attack {
   0%, 100% { transform: translateY(0); }
   42% { transform: translateY(var(--attack-offset, -22%)); }
@@ -10,6 +11,10 @@
   48%, 72% { transform: translateX(-5%); }
   60%, 84% { transform: translateX(4%); }
 }
+@keyframes arena-draw {
+  from { opacity: 0; transform: translateX(1.5rem) scale(.93); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .arena [data-attacking], .arena [data-hit], .arena [data-hit] .arena-face { animation: none !important; }
+  .arena [data-attacking], .arena [data-hit], .arena [data-hit] .arena-face, .arena [data-drawn] { animation: none !important; }
 }

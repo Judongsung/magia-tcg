@@ -6,12 +6,14 @@ import type { BattleAction, BattleState, PlayerIndex } from '../../../game/battl
 
 export interface BattleResolution {
   next: BattleState
-  checkpoints: BattleState[]
+  checkpoints: { state: BattleState; drawnInstanceId?: number }[]
 }
 
 export function resolveBattleAction(state: BattleState, owner: PlayerIndex, action: BattleAction): BattleResolution {
-  const checkpoints: BattleState[] = []
-  const next = applyBattleAction(state, owner, action, snapshot => checkpoints.push(snapshot))
+  const checkpoints: BattleResolution['checkpoints'] = []
+  const next = applyBattleAction(state, owner, action, (snapshot, drawnInstanceId) => {
+    checkpoints.push({ state: snapshot, drawnInstanceId })
+  })
 
   return { next, checkpoints }
 }

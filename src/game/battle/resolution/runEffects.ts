@@ -87,7 +87,7 @@ const STEP_HANDLERS: StepHandlers = {
     if (request) resolveStep(state, request, queue)
   },
   [RESOLUTION_STEP.AFTER_ATTACK]: afterAttack,
-  [RESOLUTION_STEP.TURN]: turnStep,
+  [RESOLUTION_STEP.TURN]: (state, step, _queue, capture) => turnStep(state, step, capture),
   [RESOLUTION_STEP.ADVANCE_PROJECT](state, step, queue) {
     advanceProject(state, step.owner, step.instanceId, step.nextProjectId)
     refreshAuras(state)
@@ -153,7 +153,7 @@ const STEP_HANDLERS: StepHandlers = {
 
     queue.unshift(...planSteps(state, step, choices, step.historyIndex))
   },
-  [RESOLUTION_STEP.EFFECT](state, step, queue) {
+  [RESOLUTION_STEP.EFFECT](state, step, queue, capture) {
     const handler = getEffectHandler(step.effect.type)
 
     if (!handler) throw new Error(`Unsupported effect '${step.effect.type}' on ${step.source.cardId}`)
@@ -168,7 +168,7 @@ const STEP_HANDLERS: StepHandlers = {
 
     if (!resolved) return
 
-    const context = resolveEffectTargets({ state, ...step, effect: resolved.effect, resultIndex, results, result })
+    const context = resolveEffectTargets({ state, ...step, effect: resolved.effect, resultIndex, results, result, capture })
     const ids = resolved.ids
     if (ids) context.targetIds = context.targetIds.filter(id => ids.includes(id))
 

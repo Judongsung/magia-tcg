@@ -5,7 +5,9 @@ import { cardsById, registerBattleCards } from '../../src/data/cards/index.ts'
 import { getGameText } from '../../src/locales/index.ts'
 import { battleActionGroups } from '../../src/game/battle/actions.ts'
 import { battleMotion } from '../../src/ui/battle/playback/battleMotion.ts'
+import { resolveBattleAction } from '../../src/ui/battle/playback/battleResolution.ts'
 import { nextEffectChoices, optionLabel, optionPrompt } from '../../src/ui/battle/input/effectChoices.ts'
+import { BATTLE_RULES } from '../../src/constants/battle/rules.ts'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
 
 function effectChoices(state, type, picked = {}) {
@@ -13,6 +15,52 @@ function effectChoices(state, type, picked = {}) {
 
   return nextEffectChoices(group, group?.actions[0], picked, state)
 }
+
+test('일반 드로우와 반복 드로우는 패에 들어온 순서대로 한 장씩 재생 상태를 기록한다', () => {
+  for (const [cardId, count] of [['neutral-insight', 2], ['emp-total-war', 3], ['neutral-wandering-para', 3]]) {
+    const state = scenario(cardId)
+    const player = state.players[0]
+    const cards = ['emp-recruit', 'emp-guard', 'neutral-insight'].map(cardId => ({ cardId, instanceId: state.nextInstanceId++ }))
+
+    player.deck = [...cards].reverse()
+    if (cardId === 'neutral-wandering-para') {
+      for (let i = 0; i < BATTLE_RULES.HAND_LIMIT - count; i++) {
+        player.hand.push({ cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+      }
+    }
+    const action = legalBattleActions(state, 0).find(action => action.instanceId === player.hand[0].instanceId)
+    const { next, checkpoints } = resolveBattleAction(state, 0, action)
+    const draws = checkpoints.filter(frame => frame.drawnInstanceId !== undefined)
+
+    assert.deepEqual(draws.map(frame => frame.drawnInstanceId), cards.slice(0, count).map(entry => entry.instanceId), cardId)
+    for (const [index, frame] of draws.entries()) {
+      const drawn = frame.state.players[0].hand.filter(entry => cards.some(card => card.instanceId === entry.instanceId))
+
+      assert.deepEqual(drawn, cards.slice(0, index + 1), cardId)
+    }
+    assert.deepEqual(next, applyBattleAction(state, 0, action), cardId)
+  }
+})
+
+test('패가 가득 차 소각되는 카드와 탈진에는 패 진입 재생 상태를 기록하지 않는다', () => {
+  for (const remaining of [1, 2]) {
+    const state = scenario('neutral-insight')
+    const player = state.players[0]
+
+    while (player.hand.length < BATTLE_RULES.HAND_LIMIT) {
+      player.hand.push({ cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+    }
+    player.deck = Array.from({ length: remaining }, () => ({ cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }))
+
+    const action = legalBattleActions(state, 0).find(action => action.instanceId === player.hand[0].instanceId)
+    const { next, checkpoints } = resolveBattleAction(state, 0, action)
+    const draws = checkpoints.filter(frame => frame.drawnInstanceId !== undefined)
+
+    assert.deepEqual(draws.map(frame => frame.drawnInstanceId), [player.deck.at(-1).instanceId])
+    assert.equal(next.history.at(-1).kind, remaining === 1 ? 'fatigue' : 'burn')
+    assert.deepEqual(next, applyBattleAction(state, 0, action))
+  }
+})
 
 test('자동인형 ANN-7-77은 출전 기능 세 번을 독립적으로 선택하고 자신에게 적용한다', () => {
   const cardId = 'principia-automaton-ann-7-77'

@@ -11,11 +11,12 @@ import { CardFace } from './CardFace.tsx'
 import type { BattleInput } from '../input/useBattleInput.ts'
 import type { BattleHoverHandler } from './cardHover.ts'
 
-export function BattleHand({ state, owner, text, input, onHover, dismissHover }: {
+export function BattleHand({ state, owner, text, input, drawnInstanceId, onHover, dismissHover }: {
   state: BattleState
   owner: PlayerIndex
   text: GameText
   input: Pick<BattleInput, 'actions' | 'directOption' | 'selection' | 'selectHand' | 'pickEffect'>
+  drawnInstanceId?: number
   onHover: BattleHoverHandler
   dismissHover: () => void
 }) {
@@ -30,7 +31,9 @@ export function BattleHand({ state, owner, text, input, onHover, dismissHover }:
     <h2>{owner === 0 ? labels.myHand : labels.enemyHand} <b>{player.hand.length}</b></h2>
     <div className="arena-hand__cards" data-hidden={hidden}
       style={{ '--hand-intervals': Math.max(1, player.hand.length - 1) } as CSSProperties}>{player.hand.map(entry => {
-      if (hidden) return <span key={entry.instanceId} className="arena-cardback" aria-hidden="true"><i /></span>
+      const drawn = entry.instanceId === drawnInstanceId || undefined
+
+      if (hidden) return <span key={entry.instanceId} className="arena-cardback" aria-hidden="true" data-drawn={drawn}><i /></span>
 
       const card = cards.get(entry.cardId)!
       const cost = effectiveCardCost(entry, card, state, owner)
@@ -40,7 +43,7 @@ export function BattleHand({ state, owner, text, input, onHover, dismissHover }:
 
       return <button key={entry.instanceId} type="button" aria-label={text.cards[entry.cardId].name}
         aria-description={conditionReady ? labels.conditionalEffectReady : undefined}
-        data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)}
+        data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)} data-drawn={drawn}
         data-drag-source={playable && !effect ? BATTLE_SELECTION.HAND : undefined}
         data-condition-ready={conditionReady || undefined}
         aria-disabled={!playable && !effect} data-selected={selection?.kind === BATTLE_SELECTION.HAND && selection.id === entry.instanceId}

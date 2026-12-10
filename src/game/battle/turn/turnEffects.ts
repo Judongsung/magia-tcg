@@ -16,7 +16,7 @@ import { drawCards } from './drawCards.ts'
 import { recordBattleEvent } from '../history.ts'
 import { TURN_STATS } from '../../../constants/battle/stats.ts'
 import { tickStatus } from '../board/status.ts'
-import type { BattleState, PlayerIndex, ResolutionStep } from '../types.ts'
+import type { BattleState, CaptureBattleCheckpoint, PlayerIndex, ResolutionStep } from '../types.ts'
 import { returnExiles } from '../board/zones.ts'
 import { playEntry } from '../resolution/play.ts'
 import { publishTurnStart } from './turnStart.ts'
@@ -73,7 +73,7 @@ function forcedPlay(state: BattleState, owner: PlayerIndex) {
 }
 
 type TurnStep = Extract<ResolutionStep, { kind: typeof RESOLUTION_STEP.TURN }>
-type TurnHandler = (state: BattleState, owner: PlayerIndex) => void
+type TurnHandler = (state: BattleState, owner: PlayerIndex, capture?: CaptureBattleCheckpoint) => void
 
 const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
   [TURN_STEP.EXPIRE_BUFFS](state, owner) {
@@ -94,7 +94,7 @@ const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
     }
   },
   [TURN_STEP.FORCED]: forcedPlay,
-  [TURN_STEP.DRAW]: (state, owner) => drawCards(state, owner, BATTLE_RULES.DRAWS_PER_TURN),
+  [TURN_STEP.DRAW]: (state, owner, capture) => drawCards(state, owner, BATTLE_RULES.DRAWS_PER_TURN, undefined, capture),
   [TURN_STEP.RETURN](state, owner) {
     if (returnExiles(state, owner)) state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS })
   },
@@ -127,6 +127,6 @@ const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
   },
 }
 
-export function turnStep(state: BattleState, step: TurnStep) {
-  TURN_HANDLERS[step.phase](state, step.owner)
+export function turnStep(state: BattleState, step: TurnStep, capture?: CaptureBattleCheckpoint) {
+  TURN_HANDLERS[step.phase](state, step.owner, capture)
 }

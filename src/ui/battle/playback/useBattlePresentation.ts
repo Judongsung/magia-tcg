@@ -8,7 +8,7 @@ import type { BattleState } from '../../../game/battle/types.ts'
 import { battleCards } from '../../../game/battle/cards/cardCatalog.ts'
 import type { BattleResolution } from './battleResolution.ts'
 import { BATTLE_MOTION_MS } from '../../../constants/battle/input.ts'
-import { OPPONENT_PLAY_HOLD_MS } from '../../../constants/battle/presentation.ts'
+import { BATTLE_DRAW_MOTION_MS, OPPONENT_PLAY_HOLD_MS } from '../../../constants/battle/presentation.ts'
 import { loadOpponentPlaySpeed } from '../../../data/battle/presentationSettings.ts'
 import { battleMotion } from './battleMotion.ts'
 
@@ -21,6 +21,7 @@ interface PresentationFrame {
   motion: ReturnType<typeof battleMotion>
   cues: SoundCue[]
   next: BattleState
+  drawnInstanceId?: number
 }
 
 export type BattleMotion = PresentationFrame['motion']
@@ -70,7 +71,13 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
     }
 
     setState(frame.next)
-    setTransition({ frames: pending.frames, index, plays: [], pause: true })
+    const nextFrame = pending.frames[index]
+
+    if (frame.drawnInstanceId !== undefined || (!frame.motion && nextFrame.drawnInstanceId !== undefined)) {
+      showFrame(pending.frames, index)
+    } else {
+      setTransition({ frames: pending.frames, index, plays: [], pause: true })
+    }
   }
 
   function resolve(pending: Transition) {
@@ -83,7 +90,8 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
       delay += cue.name === SOUND_CUE.ATTACK ? ATTACK_CONTACT_SECONDS : spacing
     }
 
-    if (frame.motion) setTransition(pending)
+    if (frame.drawnInstanceId !== undefined) setState(frame.next)
+    if (frame.motion || frame.drawnInstanceId !== undefined) setTransition(pending)
     else finishFrame(pending)
   }
 
@@ -110,8 +118,10 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
   useEffect(() => {
     if (!transition) return
 
+    const frame = transition.frames[transition.index]
+    const motionDuration = frame.drawnInstanceId === undefined ? BATTLE_MOTION_MS : BATTLE_DRAW_MOTION_MS
     const duration = transition.pause ? BATTLE_MOTION_PAUSE_MS
-      : transition.plays.length ? OPPONENT_PLAY_HOLD_MS[opponentPlaySpeed] : BATTLE_MOTION_MS
+      : transition.plays.length ? OPPONENT_PLAY_HOLD_MS[opponentPlaySpeed] : motionDuration
     const timer = window.setTimeout(() => advance(transition), duration)
 
     return () => window.clearTimeout(timer)
@@ -119,9 +129,9 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
 
   function present({ next, checkpoints }: BattleResolution) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const snapshots = reducedMotion ? [next] : [...checkpoints, next]
-    const frames = snapshots.map((snapshot, index): PresentationFrame => {
-      const previous = snapshots[index - 1] ?? state
+    const snapshots: BattleResolution['checkpoints'] = reducedMotion ? [{ state: next }] : [...checkpoints, { state: next }]
+    const frames = snapshots.map(({ state: snapshot, drawnInstanceId }, index): PresentationFrame => {
+      const previous = snapshots[index - 1]?.state ?? state
       const events = snapshot.history.slice(previous.history.length)
       const plays: PresentationFrame['plays'] = []
       const cards = battleCards(snapshot)
@@ -133,7 +143,7 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
         if (entry.kind === BATTLE_EVENT.POWER) plays.push({ type: LOG_SUBJECT.POWER, id: entry.heroId })
       }
 
-      return { next: snapshot, plays, cues, motion: reducedMotion ? null : battleMotion(events) }
+      return { next: snapshot, plays, cues, drawnInstanceId, motion: reducedMotion ? null : battleMotion(events) }
     })
 
     showFrame(frames, 0)
@@ -147,12 +157,14 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
   }
 
   const opponentPlay = transition?.plays[0]
+  const visibleFrame = transition?.pause || opponentPlay ? undefined : transition?.frames[transition.index]
 
   return {
     state,
     busy: transition !== null,
     opponentPlay,
-    motion: transition?.pause || opponentPlay ? undefined : transition?.frames[transition.index].motion,
+    motion: visibleFrame?.motion,
+    drawnInstanceId: visibleFrame?.drawnInstanceId,
     present,
     reset,
     selectCard: () => sounds.play({ name: SOUND_CUE.CARD }),

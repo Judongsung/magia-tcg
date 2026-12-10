@@ -75,7 +75,7 @@ function resolveCardPlay(next: BattleState, owner: PlayerIndex, action: Extract<
 }
 
 const ACTION_HANDLERS: ActionHandlers = {
-  [BATTLE_ACTION.MULLIGAN]: (state, owner, action) => resolveMulligan(state, owner, action.replace),
+  [BATTLE_ACTION.MULLIGAN]: (state, owner, action, capture) => resolveMulligan(state, owner, action.replace, capture),
   [BATTLE_ACTION.SELECT_EFFECT]: (state, _owner, action, capture) => resumeChoice(state, action.choices, capture),
   [BATTLE_ACTION.PLACE_SUMMON]: (state, _owner, action, capture) => resolveSummonPlacement(state, action.slot, capture),
   [BATTLE_ACTION.ATTACK]: (state, owner, action) => resolveAttack(state, owner, action.attackerId, action.target),

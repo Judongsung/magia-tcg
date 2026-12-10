@@ -2,6 +2,7 @@ import { battleCardView } from '../../locales/battleAbility.ts'
 import { BattleCardViewContext } from '../shared/cards/battleCardViewContext.ts'
 import { DECK_FIELD } from '../../constants/decks.ts'
 import { BATTLE_MOTION_MS, BATTLE_SELECTION } from '../../constants/battle/input.ts'
+import { BATTLE_DRAW_MOTION_MS } from '../../constants/battle/presentation.ts'
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useBattleResult, type BattleResultOptions } from './useBattleResult.ts'
 import { battleCards } from '../../game/battle/cards/cardCatalog.ts'
@@ -46,7 +47,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
   training?: { step: TutorialStep; title: string; guide: ReactNode; onResolved: (state: BattleState) => void; onRestart: () => void }
 }) {
   const startBattle = createInitial ?? (() => createBattle(decks, { customCards, deferOpponentChoices: true }))
-  const { state, busy, opponentPlay, motion, present, reset: resetBattle, selectCard } = useBattlePresentation(startBattle, next => {
+  const { state, busy, opponentPlay, motion, drawnInstanceId, present, reset: resetBattle, selectCard } = useBattlePresentation(startBattle, next => {
     if (!next.result) training?.onResolved(next)
   })
   const [zone, setZone] = useState<ZoneSelection | null>(null)
@@ -106,7 +107,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
   </div>
 
   const hand = (owner: PlayerIndex) => <BattleHand owner={owner} state={state} text={text} input={input}
-    onHover={onHover} dismissHover={dismissHover} />
+    drawnInstanceId={drawnInstanceId} onHover={onHover} dismissHover={dismissHover} />
 
   const progress = useCallback((card: CardDefinition, owner: PlayerIndex) =>
     cardProgress(card, state, owner).map(counter => progressText(text, card.id, counter)), [state, text])
@@ -114,7 +115,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
   return <BattleCardViewContext value={{ cards, viewCard, hiddenHealthOwner }}>
     <CardProgressContext value={progress}>
       <main className="arena" {...drag.bindings} data-dragging={drag.dragging}
-        style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms' } as CSSProperties}>
+        style={{ '--battle-motion-duration': BATTLE_MOTION_MS + 'ms', '--battle-draw-duration': BATTLE_DRAW_MOTION_MS + 'ms' } as CSSProperties}>
         <BattleHeader text={text} heading={heading ?? (training ? text.title.tutorial : DECK_FIELD.MODE in decks[0] ? text.title.roguelike : text.title.freeBattle)}
           subtitle={training?.title ?? subtitle} headerContent={headerContent} training={Boolean(training)}
           autoWin={state.phase !== BATTLE_PHASE.MULLIGAN && autoWin} resultAction={resultAction} continueFromResult={continueFromResult}

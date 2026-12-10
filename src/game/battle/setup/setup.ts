@@ -13,7 +13,7 @@ import { findHero } from '../../../data/heroes/index.ts'
 import { battleHeroHealth, type BattleDeck, type BattleDecks } from '../../decks/definition.ts'
 import { isBattleDeckReady } from '../../decks/rules.ts'
 import { NONZERO_SEED, shuffle, randomSeed, isValidSeed } from '../random.ts'
-import type { BattlePlayer, BattleState, PlayerIndex } from '../types.ts'
+import type { BattlePlayer, BattleState, CaptureBattleCheckpoint, PlayerIndex } from '../types.ts'
 import type { CardDefinition } from '../../cards/definition.ts'
 
 function createPlayer(deck: BattleDeck, allowOpponentDeck: boolean, cards: ReadonlyMap<string, CardDefinition>): BattlePlayer {
@@ -134,7 +134,7 @@ function initializeBattle(decks: BattleDecks, options: BattleOptions, allowNpcMa
   return state
 }
 
-export function resolveMulligan(state: BattleState, owner: PlayerIndex, replace: number[]) {
+export function resolveMulligan(state: BattleState, owner: PlayerIndex, replace: number[], capture?: CaptureBattleCheckpoint) {
   const player = state.players[owner]
   const returned = player.hand.filter(card => replace.includes(card.instanceId))
 
@@ -157,7 +157,7 @@ export function resolveMulligan(state: BattleState, owner: PlayerIndex, replace:
     state.phase = BATTLE_PHASE.PLAYING
     if (state.afterMulligan) applyOpeningCards(state, state.afterMulligan)
     beginTurn(state, state.startingPlayer)
-    runEffects(state)
+    runEffects(state, capture)
   }
 }
 

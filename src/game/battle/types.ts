@@ -9,7 +9,7 @@ import type { ChoicePlan } from './resolution/choicePlan.ts'
 
 export type PlayerIndex = (typeof PLAYER_INDICES)[number]
 export type AttackTarget = number | typeof HERO_TARGET
-export type CaptureBattleCheckpoint = (snapshot: BattleState) => void
+export type CaptureBattleCheckpoint = (snapshot: BattleState, drawnInstanceId?: number) => void
 export type EffectSelections = Record<string, string | number>
 export type EffectTrigger = (typeof TRIGGER)[keyof typeof TRIGGER]
 
