@@ -20,12 +20,12 @@ test('자동인형 ANN-7-77은 출전 기능 세 번을 독립적으로 선택�
   const enemy = addUnit(state, 1, 'emp-recruit')
   const text = getGameText()
   const ability = text.cards[cardId]
-  const expected = ['공격력 +4', '생명력 +4', '도발', '보호막', '속공']
+  const expected = ['공격력 +3', '생명력 +3', '도발', '보호막', '속공']
   const prompts = ['첫 번째 기능을 선택하세요.', '두 번째 기능을 선택하세요.', '세 번째 기능을 선택하세요.']
 
   for (const [selections, attack, health, tags] of [
-    [['attack', 'health', 'attack'], 11, 7, []],
-    [['taunt', 'shield', 'rush'], 3, 3, ['taunt', 'shield', 'rush']],
+    [['attack', 'health', 'attack'], 10, 7, []],
+    [['taunt', 'shield', 'rush'], 4, 4, ['taunt', 'shield', 'rush']],
   ]) {
     const picked = {}
 

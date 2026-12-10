@@ -3,8 +3,8 @@
   "faction": "principia",
   "type": "unit",
   "cost": 7,
-  "attack": 3,
-  "health": 3,
+  "attack": 4,
+  "health": 4,
   "tags": [
     "unique",
     "principia",
@@ -24,7 +24,7 @@
             {
               "type": "buff",
               "target": "self",
-              "attack": 4,
+              "attack": 3,
               "health": 0
             }
           ]
@@ -36,7 +36,7 @@
               "type": "buff",
               "target": "self",
               "attack": 0,
-              "health": 4
+              "health": 3
             }
           ]
         },
@@ -83,7 +83,7 @@
             {
               "type": "buff",
               "target": "self",
-              "attack": 4,
+              "attack": 3,
               "health": 0
             }
           ]
@@ -95,7 +95,7 @@
               "type": "buff",
               "target": "self",
               "attack": 0,
-              "health": 4
+              "health": 3
             }
           ]
         },
@@ -142,7 +142,7 @@
             {
               "type": "buff",
               "target": "self",
-              "attack": 4,
+              "attack": 3,
               "health": 0
             }
           ]
@@ -154,7 +154,7 @@
               "type": "buff",
               "target": "self",
               "attack": 0,
-              "health": 4
+              "health": 3
             }
           ]
         },
