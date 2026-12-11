@@ -4,7 +4,33 @@ import { applyBattleAction, legalBattleActions } from '../../src/game/battle/ind
 import { cardsById } from '../../src/game/cards/registry.ts'
 import { randomIndex } from '../../src/game/battle/random.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
-import { plays, place } from '../helpers/actions.mjs'
+import { play, plays, place } from '../helpers/actions.mjs'
+import { queueTrigger } from '../../src/game/battle/resolution/events.ts'
+import { runEffects } from '../../src/game/battle/resolution/runEffects.ts'
+
+test('2인조 나그네는 패에서 얻은 강화까지 반영해 기존 나그네 토큰을 한 장 소환한다', () => {
+  const state = scenario('emp-nagne-duo')
+  state.players[0].hand[0].statBonus = { attack: 3, health: 2 }
+  const result = place(play(state), 1)
+  const [duo, token] = result.players[0].board
+
+  assert.equal(token.cardId, 'emp-nagne')
+  assert.deepEqual([duo.attack, duo.health, token.attack, token.maxHealth], [5, 4, 5, 4])
+  assert.equal(result.pendingSummon, null)
+})
+
+test('등장 시 능력치 복사는 효과 처리 시점의 현재 생명력과 공격력 0을 보존한다', () => {
+  const state = scenario('emp-nagne-duo')
+  const duo = addUnit(state, 0, 'emp-nagne-duo')
+  duo.attack = 0
+  duo.health = 1
+  queueTrigger(state, 0, duo, 'onEnter')
+  runEffects(state)
+  duo.attack = 3
+
+  const token = place(state, 1).players[0].board[1]
+  assert.deepEqual([token.attack, token.health, token.maxHealth], [0, 1, 1])
+})
 
 test('전선 용접기사는 실제 수복량만 기록하고 수복에 성공한 경우에만 드로우한다', () => {
   const state = scenario('principia-field-welder')

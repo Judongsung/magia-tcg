@@ -101,6 +101,7 @@ export function effectTemplate(row: DraftEffect, text: GameText) {
   let description = rule.type === EFFECT.DRAW && rule.resultRefs?.condition?.field === RESULT_FIELD.PRIOR_STATUS
     ? labels.params.resultPriorDraw : labels.templates[template]
 
+  if (rule.copySourceStats) description += labels.params.copySourceStatsText
   if (rule.oncePerGameKey) description += labels.params.oncePerGameText
   if (rule.amountIfTargetHasStatus) description += labels.params.alternateDamageText
   if (rule.ifTargetHasStatus) {

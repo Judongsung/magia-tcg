@@ -33,7 +33,7 @@ const SPECIAL: Record<string, Fields> = {
   [EFFECT.DISCOVER_CARD]: leaves('cardIds'),
   [EFFECT.SEARCH_CARD]: { ...leaves('amount', 'cardIds'), summonTransform: TRANSFORM },
   [EFFECT.MOVE_CARD]: { summonTransform: TRANSFORM },
-  [EFFECT.SUMMON]: { summonTransform: TRANSFORM },
+  [EFFECT.SUMMON]: { ...leaves('copySourceStats'), summonTransform: TRANSFORM },
   // Earlier workshop descriptions reference the outer amount of a scheduled mana change.
   [EFFECT.SCHEDULE_TURN_START]: leaves('amount'),
 }

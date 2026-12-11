@@ -1,0 +1,31 @@
+{
+  "id": "emp-grandmaster",
+  "type": "unit",
+  "faction": "empire",
+  "cost": 4,
+  "tags": [
+    "martial",
+    "unique"
+  ],
+  "effects": [
+    {
+      "type": "buff",
+      "trigger": "onPlay",
+      "target": "randomFriendlyHandUnit",
+      "attack": 4,
+      "health": 4
+    }
+  ],
+  "artUrl": "assets/cards/emp-grandmaster-25b5ffa29b10.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 0.43218671859166674,
+    "y": 0,
+    "origin": {
+      "x": 0.43218671859166674,
+      "y": 0
+    }
+  },
+  "attack": 3,
+  "health": 3
+}

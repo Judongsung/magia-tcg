@@ -1,0 +1,30 @@
+{
+  "id": "emp-nagne-duo",
+  "type": "unit",
+  "faction": "empire",
+  "cost": 3,
+  "attack": 2,
+  "health": 2,
+  "tags": [
+    "martial"
+  ],
+  "effects": [
+    {
+      "trigger": "onEnter",
+      "type": "summon",
+      "cardId": "emp-nagne",
+      "amount": 1,
+      "copySourceStats": true
+    }
+  ],
+  "artUrl": "assets/cards/emp-nagne-9378990bea6f.webp",
+  "artCrop": {
+    "zoom": 1.4918246976412703,
+    "x": 0.1714931439601719,
+    "y": 0.20132602134247113,
+    "origin": {
+      "x": 0.1714931439601719,
+      "y": 0.20132602134247113
+    }
+  }
+}

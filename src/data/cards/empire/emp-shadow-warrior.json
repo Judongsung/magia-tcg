@@ -1,0 +1,29 @@
+{
+  "id": "emp-shadow-warrior",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 6,
+  "tags": [
+    "unique",
+    "stealth"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "redirectAttack",
+      "target": "chosenOtherFriendlyUnit"
+    }
+  ],
+  "artUrl": "assets/cards/emp-shadow-warrior-8de395339165.webp",
+  "artCrop": {
+    "zoom": 1,
+    "x": 0.39174628172828396,
+    "y": 0.5,
+    "origin": {
+      "x": 0.39174628172828396,
+      "y": 0.5
+    }
+  }
+}

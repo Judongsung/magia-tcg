@@ -1,4 +1,5 @@
 import { OptionalNumber } from './SettingPanel.tsx'
+import { EFFECT } from '../../../constants/cards/effects.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
 import { CARD_DRAFT_LIMITS } from '../../../constants/workshop.ts'
 import type { CardEffect, StatBonus, SummonTransform } from '../../../game/cards/definition.ts'
@@ -42,8 +43,8 @@ function BonusFields({ bonus, attackLabel, healthLabel, onChange }: {
   </>
 }
 
-export function UnitBonusFields({ rule, text, onChange }: {
-  rule: CardEffect; text: GameText; onChange: (changes: Partial<CardEffect>) => void
+export function UnitBonusFields({ rule, text, onChange, unitSource }: {
+  rule: CardEffect; text: GameText; onChange: (changes: Partial<CardEffect>) => void; unitSource: boolean
 }) {
   const labels = text.workshopEffects.params
 
@@ -51,17 +52,24 @@ export function UnitBonusFields({ rule, text, onChange }: {
 
   const transform = rule.summonTransform ?? {}
 
-  function update(changes: SummonTransform) {
+  function update(changes: SummonTransform, copySourceStats = rule.copySourceStats) {
     const next = { ...transform, ...changes }
 
-    onChange({ summonTransform: Object.values(next).some(value => value !== undefined) ? next : undefined })
+    onChange({ copySourceStats, summonTransform: Object.values(next).some(value => value !== undefined) ? next : undefined })
   }
 
   return <>
-    <OptionalNumber label={labels.baseAttack} min={CARD_DRAFT_LIMITS.MIN_ATTACK} value={transform.baseAttack}
-      onChange={baseAttack => update({ baseAttack })} />
-    <OptionalNumber label={labels.baseHealth} min={CARD_DRAFT_LIMITS.MIN_HEALTH} value={transform.baseHealth}
-      onChange={baseHealth => update({ baseHealth })} />
+    {rule.type === EFFECT.SUMMON && unitSource && <label className="workshop-effects__optional">
+      <input type="checkbox" checked={rule.copySourceStats ?? false}
+        onChange={event => update({ baseAttack: undefined, baseHealth: undefined }, event.currentTarget.checked)} />
+      {labels.copySourceStats}
+    </label>}
+    {!rule.copySourceStats && <>
+      <OptionalNumber label={labels.baseAttack} min={CARD_DRAFT_LIMITS.MIN_ATTACK} value={transform.baseAttack}
+        onChange={baseAttack => update({ baseAttack })} />
+      <OptionalNumber label={labels.baseHealth} min={CARD_DRAFT_LIMITS.MIN_HEALTH} value={transform.baseHealth}
+        onChange={baseHealth => update({ baseHealth })} />
+    </>}
     <BonusFields bonus={transform.statBonus}
       attackLabel={labels.summonAttack} healthLabel={labels.summonHealth} onChange={statBonus => update({ statBonus })} />
     <label className="workshop-effects__optional">

@@ -248,5 +248,23 @@
     "name": "군수지원병",
     "text": "{onDeath}: 카드를 {effects.0.amount}장 뽑는다.",
     "effects": {}
+  },
+  "emp-grandmaster": {
+    "name": "일대종사",
+    "text": "{onPlay}: 내 패의 무작위 하수인 1장에게 +{effects.0.attack}/+{effects.0.health} 부여한다.",
+    "effects": {}
+  },
+  "emp-shadow-warrior": {
+    "name": "그림자 무사",
+    "text": "{stealth}.\n{onPlay}: 다른 아군 하수인을 선택한다. 이 하수인과 선택한 하수인이 전장에 있는 동안, 선택한 하수인이 공격받으면 이 하수인이 대신 공격받는다."
+  },
+  "emp-nagne": {
+    "name": "나그네",
+    "text": "",
+    "effects": {}
+  },
+  "emp-nagne-duo": {
+    "name": "2인조 나그네",
+    "text": "{onEnter}: 이 하수인과 공격력과 생명력이 같은 {effects.summon.cardId:card}를 소환한다."
   }
 }

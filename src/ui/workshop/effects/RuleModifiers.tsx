@@ -9,8 +9,8 @@ import { WORKSHOP_TAGS as TAGS } from '../../../workshop/effects/effectSpecs.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 
-export function RuleModifiers({ rule, text, onChange }: {
-  rule: CardEffect; text: GameText; onChange: (changes: Partial<CardEffect>) => void
+export function RuleModifiers({ rule, text, onChange, unitSource }: {
+  rule: CardEffect; text: GameText; onChange: (changes: Partial<CardEffect>) => void; unitSource: boolean
 }) {
   const spec = EFFECT_MODIFIERS[rule.type]
   const labels = text.workshopEffects
@@ -47,7 +47,7 @@ export function RuleModifiers({ rule, text, onChange }: {
         {TAGS.map(tag => <option key={tag} value={tag}>{text.cardFrame.tags[tag] ?? tag}</option>)}
       </select></label>}
       {spec?.filter && <RuleFilterFields rule={rule} text={text} onChange={onChange} />}
-      <UnitBonusFields rule={rule} text={text} onChange={onChange} />
+    <UnitBonusFields rule={rule} text={text} onChange={onChange} unitSource={unitSource} />
     </div>
   </details>
 }

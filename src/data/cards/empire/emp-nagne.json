@@ -1,0 +1,21 @@
+{
+  "id": "emp-nagne",
+  "type": "unit",
+  "faction": "empire",
+  "cost": 3,
+  "collectible": false,
+  "tags": [],
+  "effects": [],
+  "artUrl": "assets/cards/emp-nagne-9378990bea6f.webp",
+  "artCrop": {
+    "zoom": 1.4918246976412703,
+    "x": 1,
+    "y": 0,
+    "origin": {
+      "x": 1,
+      "y": 0
+    }
+  },
+  "attack": 2,
+  "health": 2
+}

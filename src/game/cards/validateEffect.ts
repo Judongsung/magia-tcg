@@ -196,6 +196,9 @@ export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: 
 
   if (spec.trigger !== undefined && timing !== spec.trigger) return false
   if (spec.sourceCardType !== undefined && spec.sourceCardType !== checks.sourceCardType) return false
+  if (rule.copySourceStats !== undefined && (typeof rule.copySourceStats !== 'boolean'
+    || (rule.copySourceStats && (checks.sourceCardType !== CARD_TYPES.UNIT
+      || rule.summonTransform?.baseAttack !== undefined || rule.summonTransform?.baseHealth !== undefined)))) return false
   if (!validFields(rule) || !validRepeat(rule, checks) || !checks.conditions(rule.conditions)) return false
   if (checks.fields && !checks.fields(rule, timing, branchTarget)) return false
 

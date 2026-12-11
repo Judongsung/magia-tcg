@@ -2,6 +2,8 @@ import { removeSubEffect } from '../../../workshop/effects/resultLinks.ts'
 import { ResultReferenceFields } from './ResultReferenceFields.tsx'
 import { ValueModifierFields } from './ValueModifierFields.tsx'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
+import { CARD_TYPES } from '../../../constants/cards/definition.ts'
+import { HERO_EFFECT_SPECS } from '../../../workshop/effects/effectSpecs.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, UNIT_STAT, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS } from '../../../constants/cards/effects.ts'
 import { cardBuffZone } from '../../../game/cards/effectSpecs.ts'
@@ -192,6 +194,6 @@ export function RuleParameters({ sources = [], rule, text, cardType, trigger = r
       })} />
     </fieldset>)}
     <ResultReferenceFields sources={sources} rule={rule} text={text} onChange={onChange} />
-    <RuleModifiers rule={rule} text={text} onChange={onChange} />
+    <RuleModifiers rule={rule} text={text} onChange={onChange} unitSource={cardType === CARD_TYPES.UNIT && specs !== HERO_EFFECT_SPECS} />
   </>
 }

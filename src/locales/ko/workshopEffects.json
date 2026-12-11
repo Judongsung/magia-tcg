@@ -421,6 +421,8 @@
     "replaceIfBoardFull": "전장이 가득 차면 하수인 교체",
     "autoPlace": "전장에 자동 배치",
     "bypassAdmission": "입회 조건 생략",
+    "copySourceStats": "이 하수인의 공격력과 현재 생명력을 소환 기본값으로 사용",
+    "copySourceStatsText": " 소환하는 하수인의 기본 공격력과 생명력은 이 하수인의 공격력과 현재 생명력과 같다.",
     "onlyIfEquipped": "장비가 장착된 대상만",
     "temporaryExile": "임시 유폐",
     "costIncrease": "비용 증가량",

@@ -39,7 +39,7 @@ export function createHeroDraft(): HeroDraft {
 }
 
 function validHeroRule(rule: CardEffect): boolean {
-  if (rule.activeZone === CARD_ZONE.HAND || rule.cardSource === CREATED_CARD_SOURCE.SELF
+  if (rule.activeZone === CARD_ZONE.HAND || rule.cardSource === CREATED_CARD_SOURCE.SELF || rule.copySourceStats
     || !Object.hasOwn(HERO_EFFECT_SPECS, rule.type)) return false
 
   const spec = HERO_EFFECT_SPECS[rule.type]

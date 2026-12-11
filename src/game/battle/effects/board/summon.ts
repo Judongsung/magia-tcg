@@ -1,5 +1,5 @@
 import { effectOwner } from '../../players.ts'
-import { designatedSlot } from '../../board/positions.ts'
+import { boardUnit, designatedSlot } from '../../board/positions.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
 import { conditionsMet } from '../../resolution/conditions.ts'
 import { BATTLE_ACTION } from '../../../../constants/battle/rules.ts'
@@ -14,7 +14,7 @@ export const summon: EffectHandler = {
 
     return effect.optionalTarget === true || unitPlacementSlots(state, player, battleCards(state).get(effect.cardId!)!).length > 0
   },
-  apply({ state, owner, effect }) {
+  apply({ state, owner, source, effect }) {
     const boardOwner = effectOwner(owner, effect.side)
     const usedKeys = state.players[owner].usedSummonKeys
     const key = effect.oncePerGameKey
@@ -29,10 +29,18 @@ export const summon: EffectHandler = {
     if (!effect.bypassAdmission && !conditionsMet(state, boardOwner, card.admissionConditions)) return
     if (!slots.length || (key && usedKeys.includes(key))) return
 
+    let transform = effect.summonTransform
+    if (effect.copySourceStats) {
+      const unit = boardUnit(state, source.instanceId)
+      if (!unit || unit.health <= 0) return
+
+      transform = { ...transform, baseAttack: unit.attack, baseHealth: unit.health }
+    }
+
     if (key) usedKeys.push(key)
     state.pendingSummon = {
       controller: owner, boardOwner, cardId: effect.cardId!, remaining: effect.amount ?? 1,
-      placedSlots: [], transform: effect.summonTransform,
+      placedSlots: [], transform,
     }
   },
 }
