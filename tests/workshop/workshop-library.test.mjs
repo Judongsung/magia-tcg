@@ -27,6 +27,11 @@ test('기존 카드와 영웅의 마나 효과를 중첩 선택지까지 변환�
     assert.equal(scheduled.side, 'enemy')
     assert.deepEqual(scheduled.effects, [{ type: 'changeMana', amount: -2 }])
   }
+
+  const malformed = structuredClone(row)
+  malformed.rule.options[0].effects[0].targetKeey = 'invalid'
+  assert.throws(() => parseWorkshopCard({ ...card, abilities: [malformed] }), /Invalid workshop card/)
+  assert.throws(() => parseWorkshopHero({ ...hero, abilities: [malformed] }), /Invalid workshop hero/)
 })
 
 test('기존 공방의 중첩 카드 생성은 보정이 있는 경우에만 지정 카드 방식으로 변환한다', () => {

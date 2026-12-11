@@ -31,13 +31,14 @@ function rememberEntry(id: string) {
   window.history.replaceState({ ...window.history.state, [DEVELOPMENT_HISTORY.ENTRY]: id }, '')
 }
 
-function parseDraft(draft: EditorDraft): CatalogSource | undefined {
+function parseDraft(draft: EditorDraft): { source?: CatalogSource; issue?: string } {
   try {
-    const source = parseCatalogSource(draft.entry.type, JSON.parse(draft.definition), JSON.parse(draft.copy))
+    let issue: string | undefined
+    const source = parseCatalogSource(draft.entry.type, JSON.parse(draft.definition), JSON.parse(draft.copy), detail => { issue = detail })
 
-    if (source?.definition.id === draft.entry.definition.id) return source
+    return { source: source?.definition.id === draft.entry.definition.id ? source : undefined, issue }
   } catch {
-    return undefined
+    return {}
   }
 }
 
@@ -55,7 +56,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
   const { draft, open, edit, navigate, pendingNavigation, cancelNavigation, confirmNavigation } = useWorkshopDraft<EditorDraft>(() => null)
   const cardEditor = editor === WORKSHOP_EDITOR.CARD
   const heading = cardEditor ? labels.editCards : labels.editHeroes
-  const source = draft ? parseDraft(draft) : undefined
+  const { source, issue } = draft ? parseDraft(draft) : {}
   const preview = source && (source.type === DEVELOPMENT_UPDATE.CARD
     ? descriptionPreview(source.copy, source.definition, text, source.definition.id)
     : descriptionPreview(source.copy.power, source.definition.power, text, source.definition.id))
@@ -211,7 +212,7 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
         </details>
         {preview && (!preview.valid || draft.invalidDescription) && <p role="alert">{text.workshopEffects.invalid} {preview.error}</p>}
         {source && !linksValid && <p role="alert">{labels.invalidLinks}</p>}
-        {(!source || !canSaveCatalogSource(source)) && <p role="alert">{source ? labels.missingCatalogNames : labels.invalidJson}</p>}
+        {(!source || !canSaveCatalogSource(source)) && <p role="alert">{source ? labels.missingCatalogNames : labels.invalidJson} {issue}</p>}
         <div className="card-workshop__preview">
           <button type="button" className="menu-button" disabled={!canSave || saving} onClick={startTest}>{text.workshopEffects.test}</button>
           <button type="button" className="menu-button" disabled={!canSave || saving} onClick={save}>{labels.save}</button>

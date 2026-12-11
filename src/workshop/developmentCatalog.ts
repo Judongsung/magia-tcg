@@ -4,8 +4,7 @@ import { AURA_TYPE, EFFECT_SIDE, EFFECT_TARGET } from '../constants/cards/effect
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { FACTION_ORDER, OFFICIAL_CARD_FACTIONS } from '../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../constants/workshop.ts'
-import { validResultLinks } from '../game/cards/resultReferences.ts'
-import { validBoardPosition, validConditionRows, validEffectTree, validTargetLinks } from '../game/cards/validateEffect.ts'
+import { validBoardPosition, validConditionRows, validDefinitionEffects, validTargetLinks } from '../game/cards/validateEffect.ts'
 import type { CardDefinition } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
 import type { GameText } from '../locales/types.ts'
@@ -39,10 +38,6 @@ function isWholeNumber(value: unknown, minimum: number) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum
 }
 
-function validEffects(value: unknown): boolean {
-  return Array.isArray(value) && value.every(effect => validEffectTree(effect, { conditions: validConditionRows })) && validResultLinks(value)
-}
-
 function validProject(rule: unknown) {
   if (!isRecord(rule)) return false
 
@@ -58,7 +53,7 @@ function validModifierLists(source: Record<string, unknown>) {
       isRecord(bonus) && validBoardPosition(bonus.slot ?? source.designatedSlot))))
 }
 
-function validCardShape(definition: Record<string, unknown>, copy: Record<string, unknown>) {
+function validCardShape(definition: Record<string, unknown>, copy: Record<string, unknown>, report?: (detail: string) => void) {
   return typeof definition.type === 'string' && TYPES.has(definition.type) && isWholeNumber(definition.cost, CARD_DRAFT_LIMITS.MIN_COST)
     && Array.isArray(definition.tags) && definition.tags.every(tag => typeof tag === 'string')
     && (definition.artUrl === undefined || typeof definition.artUrl === 'string')
@@ -71,16 +66,16 @@ function validCardShape(definition: Record<string, unknown>, copy: Record<string
     && validModifierLists(definition) && validConditionRows(definition.conditions) && validConditionRows(definition.admissionConditions)
     && (definition.auras === undefined || Array.isArray(definition.auras)
       && definition.auras.every(aura => isRecord(aura) && validConditionRows(aura.conditions)))
-    && validEffects(definition.effects) && typeof copy.text === 'string'
+    && validDefinitionEffects(definition.effects, definition.id + '.effects', report) && typeof copy.text === 'string'
 }
 
-function validHeroShape(definition: Record<string, unknown>, copy: Record<string, unknown>) {
+function validHeroShape(definition: Record<string, unknown>, copy: Record<string, unknown>, report?: (detail: string) => void) {
   const { power } = definition
   const powerCopy = copy.power
 
   return typeof definition.faction === 'string' && FACTION_ORDER.includes(definition.faction) && isWholeNumber(definition.maxHealth, 1)
-    && isRecord(power) && isWholeNumber(power.cost, CARD_DRAFT_LIMITS.MIN_COST) && validEffects(power.effects) && validConditionRows(power.conditions)
-    && (power.passive === undefined || (isRecord(power.passive) && validModifierLists(power.passive) && validEffects(power.passive.effects)
+    && isRecord(power) && isWholeNumber(power.cost, CARD_DRAFT_LIMITS.MIN_COST) && validDefinitionEffects(power.effects, definition.id + '.power.effects', report) && validConditionRows(power.conditions)
+    && (power.passive === undefined || (isRecord(power.passive) && validModifierLists(power.passive) && validDefinitionEffects(power.passive.effects, definition.id + '.power.passive.effects', report)
       && (power.passive.auras === undefined || Array.isArray(power.passive.auras) && power.passive.auras.every(aura =>
         isRecord(aura) && aura.type === AURA_TYPE.GRANT_TAG && aura.target === EFFECT_TARGET.FRIENDLY_UNITS
         && typeof aura.tag === 'string' && Boolean(aura.tag) && (aura.filter === undefined || isRecord(aura.filter))
@@ -92,12 +87,12 @@ function validHeroShape(definition: Record<string, unknown>, copy: Record<string
     && Array.isArray(copy.dialogues) && copy.dialogues.every(line => typeof line === 'string')
 }
 
-export function parseCatalogSource(type: unknown, definition: unknown, copy: unknown): CatalogSource | undefined {
+export function parseCatalogSource(type: unknown, definition: unknown, copy: unknown, report?: (detail: string) => void): CatalogSource | undefined {
   if (!isRecord(definition) || !isRecord(copy) || typeof definition.id !== 'string' || !CATALOG_ID.test(definition.id)
     || typeof definition.faction !== 'string' || !CARD_FACTIONS.has(definition.faction) || typeof copy.name !== 'string') return
 
-  const valid = type === DEVELOPMENT_UPDATE.CARD ? validCardShape(definition, copy)
-    : type === DEVELOPMENT_UPDATE.HERO && validHeroShape(definition, copy)
+  const valid = type === DEVELOPMENT_UPDATE.CARD ? validCardShape(definition, copy, report)
+    : type === DEVELOPMENT_UPDATE.HERO && validHeroShape(definition, copy, report)
 
   if (valid) return { type, definition, copy } as CatalogSource
 }

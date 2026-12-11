@@ -212,9 +212,10 @@ export function developCatalog(): Plugin {
           if (isRecord(data) && data.type === DEVELOPMENT_UPDATE.BACKUP) return sendJson(response, 200, { path: backupCatalog(root) })
           if (!isRecord(data)) return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
 
-          const source = parseCatalogSource(data.type, data.definition, data.copy)
+          let detail: string | undefined
+          const source = parseCatalogSource(data.type, data.definition, data.copy, issue => { detail = issue })
 
-          if (!source || !canSaveCatalogSource(source)) return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID })
+          if (!source || !canSaveCatalogSource(source)) return sendJson(response, 400, { error: DEVELOPMENT_ERROR.INVALID, detail })
 
           const { id, faction } = source.definition
           const catalog = readCatalog(root)

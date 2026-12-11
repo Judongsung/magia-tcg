@@ -95,6 +95,15 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   assert.equal((await send(edited, 'http://192.0.2.1')).status, 403)
   assert.equal(parseCatalogSource(malformed.type, malformed.definition, malformed.copy), undefined)
   assert.equal((await send(malformed)).status, 400)
+  const rule = { type: 'repeat', trigger: 'onPlay', amount: 1, effects: [
+    { type: 'chooseOne', choiceId: 'pick', options: [{ id: 'hit', effects: [
+      { type: 'damage', amount: 1, target: 'chosenEnemyUnit', targetKeey: 'enemy' },
+    ] }] },
+  ] }
+  const typo = await send({ ...edited, definition: { ...edited.definition, effects: [rule] } })
+  assert.equal(typo.status, 400)
+  assert.equal((await typo.json()).detail, 'Unknown effect field: ' + city.definition.id + '.effects[0].effects[0].options[0].effects[0].targetKeey')
+  assert.deepEqual(read(cityPath), city.definition)
   assert.equal((await send({ ...edited, copy: { ...edited.copy, text: '{effects.missing.amount}' } })).status, 400)
   assert.equal((await send(edited)).status, 200)
   assert.equal((await send(edited)).status, 409)
@@ -138,6 +147,12 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
     portraitUrl: 'data:image/webp;base64,' + readFileSync(join(root, imagePath)).toString('base64') }, revision: null }
 
   assert.equal(parseCatalogSource(hero.type, { ...hero.definition, maxHealth: 0 }, hero.copy), undefined)
+  const invalidHero = structuredClone(hero)
+  invalidHero.definition.power.passive.effects = [{ type: 'damage', target: 'enemyHero', amount: 1,
+    conditions: [{ type: 'unitCount', filter: { maxCoost: 3 } }] }]
+  const rejectedHero = await send(invalidHero)
+  assert.equal(rejectedHero.status, 400)
+  assert.equal((await rejectedHero.json()).detail, 'Unknown effect field: hero-development-test.power.passive.effects[0].conditions[0].filter.maxCoost')
   assert.equal((await send({ ...hero, definition: { ...hero.definition, id: 'development-test' } })).status, 400)
   assert.equal((await send(hero)).status, 200)
 

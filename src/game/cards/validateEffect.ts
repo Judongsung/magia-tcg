@@ -5,12 +5,14 @@ import { CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATE
 import { isChosenTarget, EFFECT_FIELD, BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsSummonTransform } from './effectSpecs.ts'
 import type { CardCondition, CardEffect, StatBonus } from './definition.ts'
 import { validResultLinks } from './resultReferences.ts'
+import { unknownEffectField } from './effectFields.ts'
 import { validValueModifier } from './valueModifier.ts'
 import { REPEAT_MODE } from '../../constants/cards/effects.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
 
 interface EffectChecks {
+  report?(detail: string): void
   conditions(value: unknown): boolean
   fields?(rule: CardEffect, trigger: string | undefined, branchTarget: boolean): boolean
 }
@@ -176,11 +178,16 @@ function validFields(rule: CardEffect) {
 }
 
 // Nested rules inherit their parent's timing. The editor can additionally check draft references and input limits.
-export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: string, branchTarget = false): boolean {
+export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: string, branchTarget = false, path = 'effect'): boolean {
   if (!value || typeof value !== 'object' || !('type' in value)
     || !identifier(value.type) || !Object.hasOwn(EFFECT_SPECS, value.type)) return false
 
   const rule = value as CardEffect
+  const unknown = unknownEffectField(rule, path)
+  if (unknown) {
+    checks.report?.(`Unknown effect field: ${unknown}`)
+    return false
+  }
   const spec = EFFECT_SPECS[rule.type]
   const params = spec.params ?? []
   const timing = trigger ?? rule.trigger
@@ -189,23 +196,35 @@ export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: 
   if (!validFields(rule) || !validRepeat(rule, checks) || !checks.conditions(rule.conditions)) return false
   if (checks.fields && !checks.fields(rule, timing, branchTarget)) return false
 
-  function children(effects: unknown, event?: string, branch = false): boolean {
-    return Array.isArray(effects) && effects.length > 0 && effects.every(child =>
-      child && child.trigger === undefined && validEffectTree(child, checks, event, branch)) && validResultLinks(effects)
+  function children(effects: unknown, parent: string, event?: string, branch = false): boolean {
+    return Array.isArray(effects) && effects.length > 0 && effects.every((child, i) =>
+      child && child.trigger === undefined && validEffectTree(child, checks, event, branch, `${parent}.effects[${i}]`)) && validResultLinks(effects)
   }
 
   if (params.includes(RULE_PARAM.EFFECTS)) {
     if ((!EFFECT_SPECS[rule.type].optionalEffects || rule.effects !== undefined)
-      && !children(rule.effects, nestedEffectTrigger(rule, timing))) return false
+      && !children(rule.effects, path, nestedEffectTrigger(rule, timing))) return false
   } else if (rule.effects !== undefined) return false
   if (params.includes(RULE_PARAM.OPTIONS)) {
-    if (!Array.isArray(rule.options) || !rule.options.length || !rule.options.every(option => option && identifier(option.id)
-      && checks.conditions(option.conditions) && children(option.effects, timing))) return false
+    if (!Array.isArray(rule.options) || !rule.options.length || !rule.options.every((option, i) => option && identifier(option.id)
+      && checks.conditions(option.conditions) && children(option.effects, `${path}.options[${i}]`, timing))) return false
   } else if (rule.options !== undefined) return false
   if (!params.includes(RULE_PARAM.BRANCHES)) return rule.branches === undefined
 
-  return Array.isArray(rule.branches) && rule.branches.length > 0 && rule.branches.every(branch => branch
+  return Array.isArray(rule.branches) && rule.branches.length > 0 && rule.branches.every((branch, i) => branch
     && Object.values(BRANCH_KIND).some(kind => kind === branch.kind)
     && Object.values(EFFECT_SIDE).some(side => side === branch.side) && checks.conditions(branch.conditions)
-    && children(branch.effects, timing, true))
+    && children(branch.effects, `${path}.branches[${i}]`, timing, true))
+}
+
+export function validDefinitionEffects(value: unknown, path: string, report?: (detail: string) => void): boolean {
+  return Array.isArray(value) && value.every((effect, i) =>
+    validEffectTree(effect, { conditions: validConditionRows, report }, undefined, false, `${path}[${i}]`)) && validResultLinks(value)
+}
+
+export function assertDefinitionEffects(value: unknown, path: string) {
+  let detail: string | undefined
+  if (!validDefinitionEffects(value, path, issue => { detail = issue })) {
+    throw new Error(detail ?? `Invalid effects: ${path}`)
+  }
 }

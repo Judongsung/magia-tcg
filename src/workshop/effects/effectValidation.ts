@@ -6,7 +6,7 @@ import { cardBuffZone } from '../../game/cards/effectSpecs.ts'
 import type { CardDefinition, CardEffect } from '../../game/cards/definition.ts'
 import { validConditionRows, validEffectTree } from '../../game/cards/validateEffect.ts'
 import { officialCardsById } from '../../catalog/cards/index.ts'
-import { EFFECT_MODIFIERS } from './modifiers.ts'
+import { EFFECT_MODIFIERS } from '../../game/cards/effectModifiers.ts'
 import {
   EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATS,
   WORKSHOP_STATUSES, availableTargets, availableTriggers, numericMinimum,
