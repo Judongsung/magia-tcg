@@ -31,6 +31,7 @@ export interface GameText {
   cardTemplates?: Record<string, AbilityText>
   powerTemplates?: Record<string, HeroAbilityText>
   development: {
+    cardStats: { title: string; scope: string; buildable: string; official: string; matrix: string; total: string; mana: string; cards: string; count: string }
     allOpponentDecks: string; opponentDeckPlaystyle: string; editRoles: string; save: string; saved: string; loading: string; loadError: string
     saveError: string; conflict: string; invalid: string; noRoles: string; requiredSize: string; minimumSize: string
     requiredChallengeSize: string; minimumChallengeSize: string

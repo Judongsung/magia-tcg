@@ -22,6 +22,7 @@ const TutorialScreen = lazy(() => import('../tutorial/TutorialScreen.tsx'))
 const OpponentDeckBrowser = import.meta.env.DEV ? lazy(() => import('../development/decks/OpponentDeckBrowser.tsx')) : null
 const StartingDeckEditor = import.meta.env.DEV ? lazy(() => import('../development/decks/StartingDeckEditor.tsx')) : null
 const DevelopmentMenu = import.meta.env.DEV ? lazy(() => import('../development/DevelopmentMenu.tsx')) : null
+const CardStatistics = import.meta.env.DEV ? lazy(() => import('../development/statistics/CardStatistics.tsx')) : null
 const AiSimulation = import.meta.env.DEV ? lazy(() => import('../development/simulation/AiSimulation.tsx')) : null
 const BUILD_DATE: string = import.meta.env.VITE_BUILD_DATE
 const MENU_ITEMS: readonly TitleMenuItem[] = [
@@ -35,7 +36,7 @@ const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, ...CHALLENGE_ITEMS, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
 ]
 const PUBLIC_PATH_PREFIX = '/public/'
-const DEVELOPMENT_VIEW = { MENU: 'menu', NPC: 'npc', STARTING_DECKS: 'startingDecks', SIMULATION: 'simulation' } as const
+const DEVELOPMENT_VIEW = { MENU: 'menu', NPC: 'npc', STARTING_DECKS: 'startingDecks', SIMULATION: 'simulation', CARD_STATS: 'cardStats' } as const
 type DevelopmentView = (typeof DEVELOPMENT_VIEW)[keyof typeof DEVELOPMENT_VIEW]
 const BACKGROUND_PATHS = Object.keys(import.meta.glob('/public/assets/title-backgrounds/*.{webp,png,jpg,jpeg,avif}'))
   .map(path => path.slice(PUBLIC_PATH_PREFIX.length))
@@ -193,14 +194,17 @@ export function TitleScreen({
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
       {DevelopmentMenu && OpponentDeckBrowser && StartingDeckEditor && AiSimulation && <TitlePanel
         className={developmentView === DEVELOPMENT_VIEW.NPC || developmentView === DEVELOPMENT_VIEW.STARTING_DECKS ? 'opponent-decks-panel'
-          : developmentView === DEVELOPMENT_VIEW.SIMULATION ? 'ai-simulation-panel' : undefined}
+          : developmentView === DEVELOPMENT_VIEW.SIMULATION ? 'ai-simulation-panel'
+          : developmentView === DEVELOPMENT_VIEW.CARD_STATS ? 'card-statistics-panel' : undefined}
         aria-labelledby="heading-development" onClose={() => openDevelopment(null)} ref={element => { panels.current.development = element }}>
         {developmentView && <Suspense fallback={<h2 id="heading-development">{text.development}</h2>}>
           {developmentView === DEVELOPMENT_VIEW.NPC && <OpponentDeckBrowser text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />}
           {developmentView === DEVELOPMENT_VIEW.STARTING_DECKS && <StartingDeckEditor text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />}
           {developmentView === DEVELOPMENT_VIEW.SIMULATION && <AiSimulation text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />}
+          {developmentView === DEVELOPMENT_VIEW.CARD_STATS && CardStatistics && <CardStatistics text={locale} onBack={() => openDevelopment(DEVELOPMENT_VIEW.MENU)} />}
           {developmentView === DEVELOPMENT_VIEW.MENU && <DevelopmentMenu text={locale} onEdit={onDevelopment}
             onNpc={() => openDevelopment(DEVELOPMENT_VIEW.NPC)} onStartingDecks={() => openDevelopment(DEVELOPMENT_VIEW.STARTING_DECKS)}
+            onCardStats={() => openDevelopment(DEVELOPMENT_VIEW.CARD_STATS)}
             onSimulation={() => openDevelopment(DEVELOPMENT_VIEW.SIMULATION)} />}
         </Suspense>}
       </TitlePanel>}

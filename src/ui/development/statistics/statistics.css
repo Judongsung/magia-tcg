@@ -1,0 +1,35 @@
+.title-panel.card-statistics-panel {
+  width: min(68rem, calc(100% - 2rem));
+  height: min(50rem, calc(100dvh - 2rem));
+  padding: clamp(1rem, 3vw, 2rem);
+  overflow: auto;
+}
+.card-stats { display: flex; flex-direction: column; gap: 1rem; height: 100%; }
+.card-stats__header, .card-stats__filters { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.card-stats__filters select { font: inherit; }
+.card-stats__summary, .card-stats__cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; }
+.card-stats h3, .card-stats caption { margin: 0; text-align: left; font-size: 1rem; font-weight: 700; }
+.card-stats small { color: #c2b8aa; font-weight: 400; margin-inline-start: .4rem; }
+.card-stats__table { overflow-x: auto; }
+.card-stats table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.card-stats caption { margin-bottom: .5rem; }
+.card-stats th, .card-stats td { border-bottom: 1px solid #444; text-align: center; font-size: .87rem; }
+.card-stats th:first-child { text-align: left; white-space: nowrap; }
+.card-stats td button, .card-stats__chart button {
+  width: 100%; padding: .32rem .12rem; background: transparent; color: inherit;
+  border: 1px solid transparent; border-radius: .2rem; font: inherit; cursor: pointer;
+}
+.card-stats :is(td, .card-stats__chart) button:is(:hover, :focus-visible) { border-color: #aaa; }
+.card-stats :is(td, .card-stats__chart) button[aria-pressed='true'] { background: #393129; border-color: #dfbe8a; }
+.card-stats__chart { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: .12rem; margin-top: .7rem; }
+.card-stats__chart button { display: grid; gap: .4rem; font-size: .8rem; text-align: center; }
+.card-stats__track { height: 5.5rem; display: flex; align-items: end; justify-content: center; border-bottom: 1px solid #777; }
+.card-stats__track i { display: block; width: 70%; background: #82a9ca; }
+.card-stats__chart [aria-pressed='true'] i { background: #dfbe8a; }
+.card-stats__cards { flex: 1; min-height: 14rem; }
+.card-stats__list { overflow-y: auto; }
+@media (max-width: 720px) {
+  .card-stats__summary, .card-stats__cards { grid-template-columns: minmax(0, 1fr); }
+  .card-stats__cards { flex: none; }
+  .card-stats__list { max-height: 12rem; }
+}

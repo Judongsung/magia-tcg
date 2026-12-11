@@ -1,4 +1,15 @@
 {
+  "cardStats": {
+    "title": "카드 통계",
+    "scope": "집계 범위",
+    "buildable": "일반 덱 편성 가능",
+    "official": "전체 공식 카드",
+    "matrix": "세력별 카드 구성",
+    "total": "합계",
+    "mana": "마나 분포",
+    "cards": "카드 목록",
+    "count": "{count}종"
+  },
   "allOpponentDecks": "모든 상대 덱",
   "opponentDeckPlaystyle": "개발자 도구에서 추가한 상대 덱입니다.",
   "editRoles": "사용처 편집",
