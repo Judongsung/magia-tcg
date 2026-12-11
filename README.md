@@ -4,6 +4,8 @@
 
 전투 시스템은 **하스스톤**을 기반으로 하며, 세계관과 설정의 원작은 **마기의 나라 CYOA**다. 이 프로젝트는 CYOA 원작자가 만든 TCG 앱을 인계받아 개발하였다. 당시 앱은 원본 구현과 데이터를 확인할 수 있도록 보존하였다. [원본 앱](original-app/)
 
+개발 과정에서 OpenAI의 GPT 모델과 Google의 Gemini 모델을 보조 도구로 활용하였다.
+
 ## 게임 모드
 
 - **튜토리얼**에서 카드 사용, 하수인 배치와 공격 등 기본 조작을 익힌다.
@@ -68,6 +70,12 @@ npm run check
 - [효과 개발 가이드](docs/effect-development-guide.md)
 - [게임 문구 작성 지침](docs/text-style-guide.md)
 - [AI 평가 가중치](docs/ai-weights.md)
+
+## 라이선스
+
+마기의 나라 TCG는 원작자 이르메의 2차 창작 가이드라인을 따르며, 그에 따라 이 프로젝트의 상업적 이용을 금지한다. [마기의 나라 CYOA](https://thelandsofmagi.neocities.org/landsofmagi/)
+
+이 프로젝트의 자체 소스 코드에는 **PolyForm Noncommercial License 1.0.0**을 적용한다. `original-app/`에 보존된 원본과 인계받은 원작 자료, 폰트와 아이콘 등 제3자 리소스에는 각각의 권리자가 정한 이용 조건을 적용한다. [라이선스 전문](LICENSE)
 
 ## 리소스 출처
 
