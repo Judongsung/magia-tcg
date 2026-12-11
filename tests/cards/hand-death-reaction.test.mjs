@@ -137,7 +137,7 @@ test('이번 턴의 아군 사망 반응은 시전 이후에만 발동하고 최
   addUnit(state, 0, 'emp-recruit').health = 0
   collectDeaths(state)
   runEffects(state)
-  assert.deepEqual(bonus(guardId), { attack: 1, health: 1 })
+  assert.deepEqual(bonus(guardId), { attack: 0, health: 1 })
   assert.equal(bonus(recruitId), undefined)
 
   const cast = { type: 'cast', instanceId: caster.instanceId }
@@ -156,7 +156,7 @@ test('이번 턴의 아군 사망 반응은 시전 이후에만 발동하고 최
   collectDeaths(state)
   runEffects(state)
 
-  assert.deepEqual(bonus(guardId), { attack: 5, health: 5 })
+  assert.deepEqual(bonus(guardId), { attack: 2, health: 5 })
   assert.deepEqual(bonus(recruitId), { attack: 2, health: 2 })
   assert.equal(bonus(spellId), undefined)
   assert.equal(bonus(evolving.instanceId), undefined)
@@ -168,9 +168,9 @@ test('이번 턴의 아군 사망 반응은 시전 이후에만 발동하고 최
   collectDeaths(state)
   runEffects(state)
 
-  assert.deepEqual(bonus(guardId), { attack: 6, health: 6 })
+  assert.deepEqual(bonus(guardId), { attack: 2, health: 6 })
   assert.deepEqual(bonus(recruitId), { attack: 2, health: 2 })
-  assert.deepEqual(bonus(evolving.instanceId), { attack: 1, health: 1 })
+  assert.deepEqual(bonus(evolving.instanceId), { attack: 0, health: 1 })
   assert.ok(cardsById.get(guard).tags.includes('taunt'))
 })
 

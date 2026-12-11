@@ -3,7 +3,7 @@
   "faction": "empire",
   "type": "unit",
   "cost": 6,
-  "attack": 2,
+  "attack": 4,
   "health": 4,
   "tags": [
     "taunt",
@@ -16,7 +16,7 @@
       "activeZone": "hand",
       "type": "buff",
       "target": "selfCard",
-      "attack": 1,
+      "attack": 0,
       "health": 1
     }
   ],
