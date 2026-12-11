@@ -44,6 +44,7 @@
 |---|---|
 | 특정 규칙 재현 예시 | `node --test tests/battle/effect-results.test.mjs tests/battle/repeat.test.mjs` |
 | 공식 카드의 공방 복원 차이, 검증 실패, 입력란 미반응 검사 | `npm run check:workshop:strict` |
+| 린트, 전체 자동 테스트, 배포 빌드 | `npm run check` |
 | 전체 자동 테스트 | `npm test` |
 | 코드 린트 | `npm run lint` |
 | 타입 검사, 번역 검증, 배포 빌드 | `npm run build` |

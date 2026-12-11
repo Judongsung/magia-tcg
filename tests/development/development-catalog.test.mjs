@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -43,6 +43,7 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   const cityPath = 'src/data/cards/principia/principia-irrational-city.json'
   const localePath = 'src/locales/ko/cards/principia.json'
   const imagePath = 'public/assets/cards/principia-irrational-city.webp'
+  const artwork = Buffer.from('UklGRhoAAABXRUJQVlA4TA4AAAAvAAAAAAcQEf0PRET/Aw==', 'base64') // 1×1 WebP
   const rolesPath = 'src/data/decks/roles/opponents.json'
   const heroPath = 'src/data/heroes/hero-joshua.json'
   const heroLocalePath = 'src/locales/ko/heroes.json'
@@ -52,10 +53,12 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   let handle
 
   context.after(() => rmSync(root, { recursive: true, force: true }))
-  for (const path of [cityPath, localePath, imagePath, rolesPath, heroPath, heroLocalePath, 'src/locales/ko/keywords.json']) {
+  for (const path of [cityPath, localePath, rolesPath, heroPath, heroLocalePath, 'src/locales/ko/keywords.json']) {
     mkdirSync(join(root, dirname(path)), { recursive: true })
     copyFileSync(path, join(root, path))
   }
+  mkdirSync(join(root, dirname(imagePath)), { recursive: true })
+  writeFileSync(join(root, imagePath), artwork)
   plugin.configureServer({
     config: { root, server: {}, logger: { error(_message, options) { errors.push(options.error) } } },
     middlewares: { use(route, middleware) { assert.equal(route, DEVELOPMENT_CATALOG_ENDPOINT); handle = middleware } },
@@ -87,7 +90,7 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
 
   assert.deepEqual(read(join(backup.path, cityPath)), city.definition)
   assert.deepEqual(read(join(backup.path, rolesPath)), read(rolesPath))
-  assert.ok(existsSync(join(root, backup.path, imagePath)))
+  assert.deepEqual(readFileSync(join(root, backup.path, imagePath)), artwork)
 
   const edited = { ...city, definition: { ...city.definition, cost: 7 } }
   const malformed = { ...edited, definition: { ...edited.definition, type: 'project' } }
@@ -144,7 +147,7 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   assert.deepEqual(read(localePath)[newCard.definition.id], newCard.copy)
 
   const hero = { ...joshua, definition: { ...joshua.definition, id: 'hero-development-test',
-    portraitUrl: 'data:image/webp;base64,' + readFileSync(join(root, imagePath)).toString('base64') }, revision: null }
+    portraitUrl: 'data:image/webp;base64,' + artwork.toString('base64') }, revision: null }
 
   assert.equal(parseCatalogSource(hero.type, { ...hero.definition, maxHealth: 0 }, hero.copy), undefined)
   const invalidHero = structuredClone(hero)
@@ -164,7 +167,7 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   const storedHero = read('src/data/heroes/hero-development-test.json')
 
   assert.deepEqual(storedHero.power, joshua.definition.power)
-  assert.ok(existsSync(join(root, 'public', storedHero.portraitUrl)))
+  assert.deepEqual(readFileSync(join(root, 'public', storedHero.portraitUrl)), artwork)
   assert.deepEqual(read(heroLocalePath)[hero.definition.id], hero.copy)
 
   const fresh = await (await fetch(url)).json()

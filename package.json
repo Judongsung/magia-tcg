@@ -43,9 +43,10 @@
   },
   "scripts": {
     "ai:simulate": "node scripts/ai-simulation/cli.ts",
-    "test": "node --test tests/**/*.test.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\"",
     "dev": "vite",
     "build": "tsc -b && npm run check:locales && vite build",
+    "check": "npm run lint && npm test && npm run build",
     "check:workshop": "node scripts/workshop/check.mjs",
     "check:workshop:strict": "node scripts/workshop/check.mjs --strict",
     "check:locales": "node scripts/check-locales.ts",
