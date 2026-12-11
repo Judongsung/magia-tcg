@@ -1,8 +1,8 @@
+import { boardUnit } from './positions.ts'
 import { opponent } from '../players.ts'
 import { HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { MECHANICS, STATUS } from '../../../constants/battle/mechanics.ts'
-import { boardUnit } from '../effects/targets.ts'
 import type { BattleState, PlayerIndex, StatusStore } from '../types.ts'
 
 export function targetStatus(state: BattleState, owner: PlayerIndex, id: number | string) {

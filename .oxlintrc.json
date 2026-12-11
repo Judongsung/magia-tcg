@@ -2,6 +2,17 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "ignorePatterns": ["original-app/**", "dist/**"],
   "plugins": ["react", "typescript", "oxc"],
+  "overrides": [
+    {
+      "files": ["src/game/battle/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-globals": ["error", {
+          "globals": ["window", "document", "navigator", "HTMLElement", "Element", "Node", "DOMParser", "localStorage", "sessionStorage", "indexedDB", "caches"],
+          "checkGlobalObject": true
+        }]
+      }
+    }
+  ],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]

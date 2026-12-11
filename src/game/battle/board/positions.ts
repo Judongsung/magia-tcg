@@ -13,6 +13,14 @@ export function unitAtSlot(board: BattlePlayer['board'], slot: number) {
   return anchor?.occupiesWholeBoard ? anchor : board[slot]
 }
 
+export function boardUnit(state: BattleState, id: string | number | undefined) {
+  for (const player of state.players) {
+    const unit = player.board.find(entry => entry && entry.instanceId === id)
+
+    if (unit) return unit
+  }
+}
+
 export function boardPosition(owner: PlayerIndex, slot: number, boardSize: number) {
   return owner === 0 ? slot + 1 : boardSize - slot
 }

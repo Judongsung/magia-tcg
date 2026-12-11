@@ -1,10 +1,10 @@
+import { boardUnit } from '../../board/positions.ts'
 import { ABSORPTION_STATUS_SCORE, STATUS } from '../../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../../../constants/battle/rules.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
 import { canLeaveBoardByEffect } from '../../board/board.ts'
 import { buffUnit, grantTag } from '../../board/auras.ts'
 import { leaveBoard } from '../../board/zones.ts'
-import { boardUnit } from '../targets.ts'
 import type { EffectHandler } from '../types.ts'
 import type { BattleStatus } from '../../types.ts'
 

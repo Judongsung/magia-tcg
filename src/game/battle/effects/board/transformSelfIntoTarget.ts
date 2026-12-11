@@ -1,8 +1,9 @@
+import { boardUnit } from '../../board/positions.ts'
 import { COMBAT_TAGS } from '../../../../constants/battle/rules.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
 import { leaveBoard } from '../../board/zones.ts'
 import { canLeaveBoardByEffect, enterBoard, unitPlacementSlots, usesWholeBoard } from '../../board/board.ts'
-import { boardUnit, unitTargets } from '../targets.ts'
+import { unitTargets } from '../targets.ts'
 import type { EffectHandler } from '../types.ts'
 
 export const transformSelfIntoTarget: EffectHandler = {

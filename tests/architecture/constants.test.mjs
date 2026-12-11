@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { globSync, readFileSync } from 'node:fs'
+import { globSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 import { pathToFileURL } from 'node:url'
-import { parseSync, Visitor } from 'vite'
+import { importsOf } from './imports.mjs'
 
 const directory = resolve(import.meta.dirname, '../../src/constants')
 const root = pathToFileURL(directory).href + '/'
@@ -12,21 +12,9 @@ const files = globSync('**/*.{ts,tsx,js,mjs}', { cwd: directory })
 test('상수 모듈의 import와 재수출은 상수 디렉터리 안에서만 이루어진다', () => {
   for (const file of files) {
     const url = pathToFileURL(resolve(directory, file))
-    const { program, errors } = parseSync(file, readFileSync(url, 'utf8'))
-    assert.deepEqual(errors, [], file)
-
-    function checkSource({ source }) {
-      if (!source) return
-      const specifier = source.value
-
-      assert.ok(typeof specifier === 'string' && specifier.startsWith('.') && new URL(specifier, url).href.startsWith(root),
-        file + ' imports ' + (specifier ?? '<computed>'))
+    for (const { source } of importsOf(resolve(directory, file))) {
+      assert.ok(source.startsWith('.') && new URL(source, url).href.startsWith(root), file + ' imports ' + source)
     }
-
-    new Visitor({
-      ImportDeclaration: checkSource, ExportNamedDeclaration: checkSource, ExportAllDeclaration: checkSource,
-      ImportExpression: checkSource, TSImportType: checkSource,
-    }).visit(program)
   }
 })
 

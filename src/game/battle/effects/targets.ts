@@ -3,7 +3,7 @@ import { opponent } from '../players.ts'
 import { calculateBoardAuras } from '../board/calculateBoardAuras.ts'
 import { canChooseUnit, unitAtSlot } from '../board/board.ts'
 import { isChosenTarget, isChosenUnitTarget } from '../../cards/effectSpecs.ts'
-import { adjacentAllies, inFormation } from '../board/positions.ts'
+import { adjacentAllies, boardUnit, inFormation } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
@@ -16,14 +16,6 @@ import type { EffectContext } from './types.ts'
 
 export function effectTargetKey(effect: CardEffect, path: string) {
   return effect.targetKey ?? path
-}
-
-export function boardUnit(state: BattleState, id: string | number | undefined) {
-  for (const player of state.players) {
-    const unit = player.board.find(entry => entry && entry.instanceId === id)
-
-    if (unit) return unit
-  }
 }
 
 function targetQuery(
