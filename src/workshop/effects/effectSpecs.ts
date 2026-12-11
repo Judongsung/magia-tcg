@@ -1,10 +1,10 @@
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { BOARD_POSITION_TARGET, CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_TARGET, TRIGGER, isBoardPositionTarget } from '../../constants/cards/effects.ts'
+import { BOARD_POSITION_TARGET, CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { STAT, UNIQUE_SUMMONS_STAT } from '../../constants/battle/stats.ts'
 import type { CardDefinition, CardEffect } from '../../game/cards/definition.ts'
 import { officialCards } from '../../catalog/cards/index.ts'
-import { EFFECT_FIELD as F, EFFECT_SPECS, UNIT_TARGETS, type NumericField } from '../../game/cards/effectSpecs.ts'
+import { isBoardPositionTarget, EFFECT_FIELD as F, EFFECT_SPECS, UNIT_TARGETS, type NumericField } from '../../game/cards/effectSpecs.ts'
 export { BRANCH_KIND, EFFECT_FIELD, EFFECT_SPECS, RULE_PARAM, CREATION_ZONES as WORKSHOP_ZONES, sourceZones, nestedEffectTrigger } from '../../game/cards/effectSpecs.ts'
 
 const T = EFFECT_TARGET

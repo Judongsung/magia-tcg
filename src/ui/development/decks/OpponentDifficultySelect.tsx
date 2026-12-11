@@ -1,5 +1,6 @@
 import { DIFFICULTY_PREVIEWS } from '../../../constants/battle/ai.ts'
-import { DECK_DIFFICULTY, isDeckDifficulty, type DeckDifficulty } from '../../../constants/decks.ts'
+import { DECK_DIFFICULTY, type DeckDifficulty } from '../../../constants/decks.ts'
+import { isDeckDifficulty } from '../../../game/decks/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 
 export function OpponentDifficultySelect({ label, difficulty, text, onChange }: {

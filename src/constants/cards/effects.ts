@@ -141,10 +141,6 @@ export const BOARD_POSITION_TARGET = {
   FACING_ENEMY_UNIT: 'facingEnemyUnit',
 } as const
 
-export function isBoardPositionTarget(target?: string) {
-  return Object.values(BOARD_POSITION_TARGET).some(position => position === target)
-}
-
 export const EFFECT_TARGET = {
   ...BOARD_POSITION_TARGET,
   SELF_CARD: 'selfCard',
@@ -194,18 +190,11 @@ export const EFFECT_TARGET = {
   CHOSEN_ENEMY: 'chosenEnemy',
 } as const
 
-const CARD_BUFF_ZONES: Partial<Record<string, typeof CARD_ZONE.HAND | typeof CARD_ZONE.DECK>> = {
+export const CARD_BUFF_ZONES: Partial<Record<string, typeof CARD_ZONE.HAND | typeof CARD_ZONE.DECK>> = {
   [EFFECT_TARGET.SELF_CARD]: CARD_ZONE.HAND,
   [EFFECT_TARGET.HAND_UNITS]: CARD_ZONE.HAND,
   [EFFECT_TARGET.RANDOM_HAND_UNIT]: CARD_ZONE.HAND,
   [EFFECT_TARGET.DECK_UNITS]: CARD_ZONE.DECK,
 }
 
-export function cardBuffZone(target?: string) {
-  return target && Object.hasOwn(CARD_BUFF_ZONES, target) ? CARD_BUFF_ZONES[target] : undefined
-}
 export const COST_OPERATION = { ADD: 'add', SET: 'set' } as const
-
-export function isChosenTarget(selector?: string) {
-  return Boolean(selector?.startsWith(TARGET_PREFIX.CHOSEN) && selector !== EFFECT_TARGET.FRIENDLY_EMPTY_SLOT)
-}

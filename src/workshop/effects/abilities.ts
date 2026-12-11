@@ -1,6 +1,6 @@
 import { validValueModifier, type ValueModifier } from '../../game/cards/valueModifier.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
-import { isBoardEvent } from '../../constants/battle/hooks.ts'
+import { isBoardEvent } from '../../game/battle/boardEvents.ts'
 import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { validBoardPosition, validTargetLinks } from '../../game/cards/validateEffect.ts'
 import { AURA_ATTACK_SOURCE, AURA_TYPE, CARD_ZONE, EFFECT, EFFECT_SIDE } from '../../constants/cards/effects.ts'

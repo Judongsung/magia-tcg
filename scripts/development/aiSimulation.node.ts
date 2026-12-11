@@ -6,7 +6,7 @@ import {
   AI_SIMULATION_ENDPOINT, AI_SIMULATION_HISTORY_ENDPOINT, FIRST, MAX_SIMULATION_SEEDS, SIMULATION_COMMAND,
   SIMULATION_HISTORY_ID_PARAM, SIMULATION_MESSAGE, SIMULATION_STATUS,
 } from '../../src/constants/aiSimulation.ts'
-import { isDeckDifficulty } from '../../src/constants/decks.ts'
+import { isDeckDifficulty } from '../../src/game/decks/definition.ts'
 import { DEVELOPMENT_ERROR, DEVELOPMENT_HTTP } from '../../src/constants/development.ts'
 import { decks } from '../../src/catalog/decks/index.ts'
 import type { SimulationMessage, SimulationRun, SimulationSchedule } from '../../src/game/ai/simulationRun.ts'

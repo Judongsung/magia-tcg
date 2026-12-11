@@ -1,7 +1,7 @@
 import { MECHANICS } from '../../constants/battle/mechanics.ts'
 import type { CardEffect } from './definition.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
-import { BOARD_POSITION_TARGET, CARD_ZONE, EFFECT, EFFECT_TARGET, isChosenTarget, TRIGGER } from '../../constants/cards/effects.ts'
+import { BOARD_POSITION_TARGET, CARD_BUFF_ZONES, CARD_ZONE, EFFECT, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../constants/cards/effects.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../constants/workshop.ts'
 
 export const EFFECT_FIELD = {
@@ -17,6 +17,18 @@ export const UNIT_TARGETS = [T.CHOSEN_ENEMY_UNIT, T.CHOSEN_FRIENDLY_UNIT, T.ENEM
   T.POISONED_ENEMY, T.CONNECTED_ENEMY, T.EVENT_SOURCE_UNIT, T.EQUIPPED_HOST, ...Object.values(BOARD_POSITION_TARGET)]
 const HERO_TARGETS = [T.FRIENDLY_HERO, T.ENEMY_HERO, T.RANDOM_HERO]
 const CHARACTERS = [...UNIT_TARGETS, ...HERO_TARGETS, T.RANDOM_ENEMY, T.CHOSEN_ENEMY, T.ENEMY_OR_DAMAGED_HERO]
+
+export function isBoardPositionTarget(target?: string) {
+  return Object.values(BOARD_POSITION_TARGET).some(position => position === target)
+}
+
+export function cardBuffZone(target?: string) {
+  return target && Object.hasOwn(CARD_BUFF_ZONES, target) ? CARD_BUFF_ZONES[target] : undefined
+}
+
+export function isChosenTarget(selector?: string) {
+  return Boolean(selector?.startsWith(TARGET_PREFIX.CHOSEN) && selector !== EFFECT_TARGET.FRIENDLY_EMPTY_SLOT)
+}
 
 export function isChosenUnitTarget(selector?: string) {
   return isChosenTarget(selector) && CHARACTERS.some(target => target === selector)

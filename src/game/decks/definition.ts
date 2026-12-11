@@ -1,6 +1,10 @@
-import { DECK_MODE, DECK_FIELD, type DeckDifficulty } from '../../constants/decks.ts'
+import { DECK_DIFFICULTY, DECK_MODE, DECK_FIELD, type DeckDifficulty } from '../../constants/decks.ts'
 import type { DECK_ISSUES } from '../../constants/decks.ts'
 import type { HeroDefinition } from '../heroes/definition.ts'
+
+export function isDeckDifficulty(value: unknown): value is DeckDifficulty {
+  return Object.values<unknown>(DECK_DIFFICULTY).includes(value)
+}
 
 export type DeckIssue = (typeof DECK_ISSUES)[keyof typeof DECK_ISSUES]
 export type CardCountChange = 1 | -1

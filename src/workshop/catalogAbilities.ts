@@ -1,6 +1,6 @@
 import { cardTraits, projectOptions } from './cardRules.ts'
 import { AURA_ATTACK_SOURCE, AURA_TYPE, CARD_ZONE, COST_OPERATION, EFFECT_SIDE, TRIGGER } from '../constants/cards/effects.ts'
-import { isBoardEvent } from '../constants/battle/hooks.ts'
+import { isBoardEvent } from '../game/battle/boardEvents.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
 import { ABILITY_KIND, CARD_DRAFT_LIMITS, CONTINUOUS_EFFECT, WORKSHOP_AURA_TARGETS, WORKSHOP_AURA_TYPES } from '../constants/workshop.ts'
 import type { CardDefinition, CardEffect, CostModifier } from '../game/cards/definition.ts'

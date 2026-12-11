@@ -29,10 +29,6 @@ export const DECK_MODE = { STANDARD: 'standard', ADVENTURE: 'adventure', OPPONEN
 
 export type DeckDifficulty = (typeof DECK_DIFFICULTY)[keyof typeof DECK_DIFFICULTY]
 
-export function isDeckDifficulty(value: unknown): value is DeckDifficulty {
-  return Object.values<unknown>(DECK_DIFFICULTY).includes(value)
-}
-
 export const DECK_ISSUES = {
   SIZE: 'size',
   COPIES: 'copies',

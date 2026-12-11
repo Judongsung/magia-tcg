@@ -1,7 +1,8 @@
 import {
   ADVENTURE_ACT_COUNT, ADVENTURE_FIRST_ACT, ADVENTURE_REWARDS, ADVENTURE_STEP, REST_REWARDS,
 } from '../../constants/adventure.ts'
-import { DECK_MODE, PRESET_DECK_ID, isDeckDifficulty } from '../../constants/decks.ts'
+import { DECK_MODE, PRESET_DECK_ID } from '../../constants/decks.ts'
+import { isDeckDifficulty } from '../../game/decks/definition.ts'
 import { GAME_STORAGE_PREFIX } from '../../constants/storage.ts'
 import type { AdventureRewards } from '../../game/adventure/rewards.ts'
 import { limitRestOffer } from '../../game/adventure/restOffer.ts'
