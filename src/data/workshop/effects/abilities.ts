@@ -53,7 +53,6 @@ export interface AuraAbility {
   attackScale?: number
   healthScale?: number
   sourceInFormation?: boolean
-  includeImmune?: boolean
   target?: string
   conditions: DraftCondition[]
   template?: string
@@ -117,7 +116,6 @@ export function validAbilities(value: unknown, cardType: CardDefinition['type'],
       return validEffect && (row.filterTag === undefined || typeof row.filterTag === 'string')
       && (row.connected === undefined || typeof row.connected === 'boolean')
       && (row.attackFrom === undefined || type === AURA_TYPE.STAT && row.attackFrom === AURA_ATTACK_SOURCE)
-      && (row.includeImmune === undefined || typeof row.includeImmune === 'boolean')
       && (row.sourceInFormation === undefined || typeof row.sourceInFormation === 'boolean')
       && (row.target === undefined || WORKSHOP_AURA_TARGETS.includes(row.target))
       && Array.isArray(row.conditions) && validConditions(row.conditions, references)

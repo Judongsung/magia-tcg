@@ -169,7 +169,6 @@ export function draftAuras(abilities: DraftAbility[]) {
     type: row.auraType ?? AURA_TYPE.GRANT_TAG, target: row.target ?? EFFECT_TARGET.SELF,
     ...(row.tag && { tag: row.tag }), ...(row.attack !== undefined && { attack: row.attack }),
     ...(row.health !== undefined && { health: row.health }), ...(row.reduction !== undefined && { reduction: row.reduction }),
-    ...(row.includeImmune !== undefined && { includeImmune: row.includeImmune }),
     ...(row.sourceInFormation !== undefined && { sourceInFormation: row.sourceInFormation }),
     ...(row.attackFrom && { attackFrom: row.attackFrom }),
     ...(row.attackScale !== undefined && { attackScale: row.attackScale }),

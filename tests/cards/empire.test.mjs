@@ -151,9 +151,9 @@ test('문악은 실제로 희생한 아군의 현재 능력치를 합산하고 �
   assert.deepEqual(friendly.board.filter(Boolean).map(unit => unit.instanceId), [protectedAlly.instanceId, munak.instanceId])
   assert.equal(friendly.board[2].health, 1)
   assert.ok([first, second].every(unit => friendly.graveyard.some(card => card.instanceId === unit.instanceId)))
-  assert.deepEqual(enemy.board.filter(Boolean).map(unit => unit.instanceId), [equal.instanceId, immune.instanceId])
-  assert.deepEqual(enemy.graveyard.map(card => card.instanceId), [shielded.instanceId, hidden.instanceId])
-  assert.equal(friendly.stats[STAT.KILLS], 2)
+  assert.deepEqual(enemy.board.filter(Boolean).map(unit => unit.instanceId), [equal.instanceId])
+  assert.deepEqual(enemy.graveyard.map(card => card.instanceId), [shielded.instanceId, hidden.instanceId, immune.instanceId])
+  assert.equal(friendly.stats[STAT.KILLS], 3)
 })
 
 test('파괴 효과는 시전자와 적의 능력치를 독립적으로 비교하며 같은 값은 제외한다', () => {

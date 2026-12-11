@@ -1,7 +1,7 @@
 import { ABSORPTION_STATUS_SCORE, STATUS } from '../../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS } from '../../../../constants/battle/rules.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
-import { canLeaveBoardByEffect, canReceiveEffect } from '../../board/board.ts'
+import { canLeaveBoardByEffect } from '../../board/board.ts'
 import { buffUnit, grantTag } from '../../board/auras.ts'
 import { leaveBoard } from '../../board/zones.ts'
 import { boardUnit } from '../targets.ts'
@@ -37,13 +37,13 @@ export const absorbFriendlyUnits: EffectHandler = {
     const host = boardUnit(state, context.context?.hostId)
     const player = state.players[owner]
 
-    if (!host || !canReceiveEffect(host, context.effect)) return
+    if (!host) return
 
     let attack = 0
     let health = 0
 
     for (const [slot, unit] of player.board.entries()) {
-      if (!unit || unit === host || unit.health <= 0 || !canLeaveBoardByEffect(unit) || !canReceiveEffect(unit, context.effect)) continue
+      if (!unit || unit === host || unit.health <= 0 || !canLeaveBoardByEffect(unit)) continue
 
       const equipment = (unit.equipment ?? []).map(entry => battleCards(state).get(entry.cardId)!.equip!)
       const equipmentAttack = equipment.reduce((total, equip) => total + (equip.attack ?? 0), 0)

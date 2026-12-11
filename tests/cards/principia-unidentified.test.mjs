@@ -5,7 +5,7 @@ import { BATTLE_ACTION, BATTLE_RULES, COMBAT_TAGS, HERO_TARGET } from '../../src
 import { refreshAuras } from '../../src/game/battle/board/auras.ts'
 import { placeUnit } from '../../src/game/battle/board/board.ts'
 import { revealUnit } from '../../src/game/battle/board/concealment.ts'
-import { dealDamage } from '../../src/game/battle/combat/damage.ts'
+import { dealAreaDamage, dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
 import { runEffects } from '../../src/game/battle/resolution/runEffects.ts'
@@ -155,23 +155,25 @@ test('인형의 거리는 공격자의 손패가 가득 차면 공격자를 전�
   assert.equal(next.players[0].hand.length, BATTLE_RULES.HAND_LIMIT)
 })
 
-test('헤라클레스는 정체불명일 때 면역으로 효과 피해를 막고 공개된 공격에서 보호막으로 피해를 막는다', () => {
+test('헤라클레스는 광역 피해로 보호막을 잃어도 공격받기 전까지 비공개 상태를 유지한다', () => {
   const { state, attacker, action } = defense('principia-guardian-heracles', 3)
   const defender = state.players[1].board[0]
   const start = state.history.length
 
   assert.ok(legalBattleActions(state, 0).some(candidate => candidate.type === BATTLE_ACTION.ATTACK && candidate.target === HERO_TARGET))
-  assert.equal(dealDamage(state, 0, attacker.instanceId, defender.instanceId, 4), 0)
-  assert.ok(defender.tags.includes(COMBAT_TAGS.SHIELD))
-  assert.equal(state.history.length, start)
+  assert.equal(dealAreaDamage(state, 0, attacker.instanceId, defender.instanceId, 4), 0)
+  assert.ok(!defender.tags.includes(COMBAT_TAGS.SHIELD))
+  assert.ok(defender.concealedCost !== undefined)
 
   const next = applyBattleAction(state, 0, action)
   const revealed = next.players[1].board[0]
   const events = next.history.slice(start)
 
-  assert.equal(revealed.health, 4)
+  assert.equal(revealed.health, 1)
   assert.ok(!revealed.tags.includes(COMBAT_TAGS.SHIELD))
-  assert.ok(events.findIndex(event => event.kind === BATTLE_EVENT.REVEAL) < events.findIndex(event => event.kind === BATTLE_EVENT.SHIELD))
+  assert.equal(revealed.concealedCost, undefined)
+  assert.equal(events[0].kind, BATTLE_EVENT.SHIELD)
+  assert.ok(events.some(event => event.kind === BATTLE_EVENT.REVEAL))
 })
 
 test('유인은 덱과 무덤의 정체불명 하수인만 찾아 같은 사본을 한 번씩 손에 가져온다', () => {

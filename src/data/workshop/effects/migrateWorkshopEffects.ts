@@ -10,7 +10,7 @@ const EFFECT_LIST_FIELDS = ['abilities', 'effectRows', RULE_PARAM.EFFECTS, RULE_
 export function migrateWorkshopEffects(value: unknown, heroPower = false): unknown {
   if (!value || typeof value !== 'object') return value
 
-  const fields = value as Record<string, unknown>
+  const { includeImmune: _removed, ...fields } = value as Record<string, unknown>
   const amount = fields.amount
 
   if (fields.type === LEGACY_MANA.GAIN && typeof amount === 'number' && Number.isSafeInteger(amount) && amount > 0) {
@@ -32,6 +32,11 @@ export function migrateWorkshopEffects(value: unknown, heroPower = false): unkno
   const migrated = { ...fields }
 
   if (WORKSHOP_ABILITY_FIELD.RULE in fields) migrated.rule = migrateWorkshopEffects(fields.rule)
+  if (fields.modifier && typeof fields.modifier === 'object') {
+    const { includeImmune: _removed, ...modifier } = fields.modifier as Record<string, unknown>
+
+    migrated.modifier = modifier
+  }
   for (const key of EFFECT_LIST_FIELDS) {
     if (!Array.isArray(fields[key])) continue
 

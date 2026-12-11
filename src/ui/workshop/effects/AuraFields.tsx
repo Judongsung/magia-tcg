@@ -23,8 +23,6 @@ export function AuraFields({ row, text, onChange }: {
         healthScale: auraType === AURA_TYPE.STAT_FROM_SOLE_ENEMY_ATTACK ? 1 : undefined,
         attack: auraType === AURA_TYPE.STAT ? 1 : undefined, health: undefined,
         reduction: auraType === AURA_TYPE.DAMAGE_REDUCTION ? 1 : undefined, tag: auraType === AURA_TYPE.GRANT_TAG ? COMBAT_TAGS.STEALTH : undefined })} />
-    <label className="workshop-effects__optional"><input type="checkbox" checked={row.includeImmune ?? false}
-      onChange={e => onChange({ includeImmune: e.currentTarget.checked || undefined })} />{labels.params.includeImmune}</label>
     <label className="workshop-effects__optional"><input type="checkbox" checked={row.sourceInFormation ?? false}
       onChange={e => onChange({ sourceInFormation: e.currentTarget.checked || undefined })} />{labels.params.sourceInFormation}</label>
     <SelectField label={labels.params.filterTag} value={row.filterTag ?? ''} options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': labels.any }}

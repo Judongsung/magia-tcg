@@ -344,7 +344,7 @@
     "repeatDrawAny": "카드",
     "repeatDrawBody": "카드를 {amount}장 뽑는다.",
     "repeatBody": "다음 효과를 실행한다. {effects}.",
-    "originFilterTag": "마주 보는 아군의 태그", "includeImmune": "면역 하수인도 대상에 포함",
+    "originFilterTag": "마주 보는 아군의 태그",
     "attackerTag": "공격한 하수인의 태그", "turnLimit": "턴당 발동 횟수", "upgradedLimit": "조건 충족 시 턴당 횟수",
     "limitCondition": "횟수 변경 조건", "unitsInFormation": "전용 칸에 있는 하수인만 집계",
     "designatedSlot": "전용 칸", "sourceInFormation": "자신이 전용 칸에 있는 동안", "damageReduction": "받는 피해 감소",

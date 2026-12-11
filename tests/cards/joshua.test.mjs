@@ -74,7 +74,7 @@ test('선교사 조슈아 카드는 양쪽 진영에서 배치된 칸을 기준�
   const sourceSlot = 2
 
   for (const owner of [0, 1]) {
-    for (const blocked of [false, true]) {
+    for (const leftTag of [null, undefined, COMBAT_TAGS.IMMUNE]) {
       const state = scenario(cardId)
       const enemy = 1 - owner
       const direction = owner === 0 ? 1 : -1
@@ -93,8 +93,8 @@ test('선교사 조슈아 카드는 양쪽 진영에서 배치된 칸을 기준�
       state.players[owner].mana = 10
       state.players[owner].hand = [{ cardId, instanceId: state.nextInstanceId++ }]
 
-      const left = blocked ? null : place(owner, leftSlot)
-      const right = place(owner, rightSlot, blocked ? COMBAT_TAGS.IMMUNE : undefined)
+      const left = leftTag === null ? null : place(owner, leftSlot, leftTag)
+      const right = place(owner, rightSlot, leftTag)
       const distant = place(owner, distantSlot)
       place(enemy, sourceSlot, COMBAT_TAGS.STEALTH)
       place(enemy, rightSlot)
@@ -112,8 +112,8 @@ test('선교사 조슈아 카드는 양쪽 진영에서 배치된 칸을 기준�
         assert.equal(allies[leftSlot].attack, left.attack + 4)
         assert.ok(allies[leftSlot].tags.includes(COMBAT_TAGS.SHIELD))
       }
-      assert.equal(allies[rightSlot].health, right.health + (blocked ? 0 : 6))
-      assert.equal(allies[rightSlot].tags.includes(COMBAT_TAGS.TAUNT), !blocked)
+      assert.equal(allies[rightSlot].health, right.health + 6)
+      assert.equal(allies[rightSlot].tags.includes(COMBAT_TAGS.TAUNT), true)
       assert.equal(enemies[sourceSlot].statuses[STATUS.COOLING].duration, 2)
       assert.equal(enemies[rightSlot].statuses?.[STATUS.COOLING], undefined)
     }

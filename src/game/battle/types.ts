@@ -134,7 +134,6 @@ export interface PendingSummon {
   cardId: string
   entry?: BattleCard
   replace?: boolean
-  includeImmune?: boolean
   autoPlace?: boolean
   transform?: SummonTransform
   remaining: number

@@ -14,14 +14,13 @@ import type { DraftAbility } from './effects/abilities.ts'
 
 type Aura = NonNullable<CardDefinition['auras']>[number]
 
-export function editableCatalogAura({ type, target, tag, attack, health, attackFrom, attackScale, healthScale, reduction, sourceInFormation, includeImmune, filter, conditions, ...extra }: Aura) {
+export function editableCatalogAura({ type, target, tag, attack, health, attackFrom, attackScale, healthScale, reduction, sourceInFormation, filter, conditions, ...extra }: Aura) {
   const { tag: filterTag, connected, ...otherFilters } = filter ?? {}
 
   return WORKSHOP_AURA_TYPES.includes(type) && WORKSHOP_AURA_TARGETS.includes(target)
     && (type !== AURA_TYPE.GRANT_TAG || Boolean(tag))
     && (attackFrom === undefined || type === AURA_TYPE.STAT && attackFrom === AURA_ATTACK_SOURCE)
     && [attack, health, reduction, attackScale, healthScale].every(n => n === undefined || Number.isSafeInteger(n))
-    && (includeImmune === undefined || typeof includeImmune === 'boolean')
     && (filterTag === undefined || Boolean(filterTag)) && (connected === undefined || typeof connected === 'boolean')
     && !Object.keys(otherFilters).length && (sourceInFormation === undefined || typeof sourceInFormation === 'boolean')
     && (!conditions || conditions.length > 0) && !Object.keys(extra).length
@@ -74,7 +73,7 @@ export function catalogAbilities(source: CatalogSource) {
     if (editableCatalogAura(aura)) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.AURA, target: aura.target,
       auraType: aura.type, tag: aura.tag, attack: aura.attack, health: aura.health, reduction: aura.reduction,
       filterTag: aura.filter?.tag, connected: aura.filter?.connected, attackFrom: aura.attackFrom,
-      attackScale: aura.attackScale, healthScale: aura.healthScale, includeImmune: aura.includeImmune, sourceInFormation: aura.sourceInFormation, conditions: aura.conditions ?? [] })
+      attackScale: aura.attackScale, healthScale: aura.healthScale, sourceInFormation: aura.sourceInFormation, conditions: aura.conditions ?? [] })
   }
   for (const bonus of card?.positionBonuses ?? []) {
     if (bonus.slot !== undefined) rows.push({ id: crypto.randomUUID(), kind: ABILITY_KIND.POSITION, bonus: { ...bonus, slot: bonus.slot } })

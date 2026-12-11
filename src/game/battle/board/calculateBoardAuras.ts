@@ -4,7 +4,7 @@ import { unitDamageTaken } from './unitHealth.ts'
 import { activePositionBonuses, inFormation, adjacentAllies, isAdjacentTarget } from './positions.ts'
 import { AURA_ATTACK_SOURCE, AURA_TYPE, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { opponent } from '../players.ts'
-import { COMBAT_TAGS, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
+import { PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
 import { findHero } from '../../../data/heroes/index.ts'
 import type { CardDefinition } from '../../cards/definition.ts'
@@ -40,33 +40,11 @@ export function calculateBoardAuras(state: BattleState) {
     const friendly = player.board.filter(unit => unit !== null)
     const enemies = state.players[opponent(owner)].board.filter(unit => unit !== null)
     const projectTags = player.project ? catalog.get(player.project.cardId)?.project?.grantTagsToFriendlyUnits ?? [] : []
-    const immune = new Set<BattleUnit>()
-    const active: { aura: NonNullable<CardDefinition['auras']>[number]; targets: BattleUnit[]; source?: BattleUnit }[] = []
-
-    // Resolve immunity first so the result is independent of aura order and the previous refresh.
-    function collect(auras: CardDefinition['auras'], source?: BattleUnit) {
-      for (const aura of auras ?? []) {
-        const targets = auraTargets(state, owner, aura, friendly, source)
-
-        if (aura.type === AURA_TYPE.GRANT_TAG && aura.tag === COMBAT_TAGS.IMMUNE) {
-          for (const unit of targets) immune.add(unit)
-        } else active.push({ aura, targets, source })
-      }
-    }
-
-    collect(findHero(player.heroId)?.power.passive?.auras)
-    for (const unit of friendly) {
-      if (!unit.suppressIntrinsicAuras) collect(catalog.get(unit.cardId)!.auras, unit)
-    }
 
     for (const unit of friendly) {
       const tags = unit.intrinsicTags ?? catalog.get(unit.cardId)!.tags
-      const nativeImmune = unit.tags.includes(COMBAT_TAGS.IMMUNE) && (!unit.auraTags?.includes(COMBAT_TAGS.IMMUNE)
-        || tags.includes(COMBAT_TAGS.IMMUNE) || unit.permanentTags?.includes(COMBAT_TAGS.IMMUNE))
       const equipment = (unit.equipment ?? []).map(entry => catalog.get(entry.cardId)!.equip!)
       const positions = activePositionBonuses(state, owner, unit)
-      const grantsImmunity = immune.has(unit) || projectTags.includes(COMBAT_TAGS.IMMUNE)
-        || equipment.some(equip => equip.grantTags?.includes(COMBAT_TAGS.IMMUNE)) || positions.some(bonus => bonus.tag === COMBAT_TAGS.IMMUNE)
       const bonus = { attack: 0, health: 0, damageReduction: 0, tags: new Set<string>(), maxHealth: unit.maxHealth, currentHealth: unit.maxHealth - unitDamageTaken(unit) }
 
       bonuses.set(unit, bonus)
@@ -74,14 +52,11 @@ export function calculateBoardAuras(state: BattleState) {
         bonus.attack += buff.attack
         bonus.health += buff.health
       }
-      if (grantsImmunity) bonus.tags.add(COMBAT_TAGS.IMMUNE)
-      if (nativeImmune || grantsImmunity) immune.add(unit)
 
-      const options = { tags, immune: immune.has(unit) }
+      const options = { tags }
 
       bonus.attack += valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, options)
       bonus.health += valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, options)
-      if (options.immune) continue
 
       for (const equip of equipment) {
         bonus.attack += equip.attack ?? 0
@@ -95,9 +70,8 @@ export function calculateBoardAuras(state: BattleState) {
       }
     }
 
-    for (const { aura, targets, source } of active) {
-      for (const unit of targets) {
-        if (immune.has(unit) && aura.includeImmune !== true) continue
+    function applyAura(aura: NonNullable<CardDefinition['auras']>[number], source?: BattleUnit) {
+      for (const unit of auraTargets(state, owner, aura, friendly, source)) {
         const bonus = bonuses.get(unit)!
 
         if (aura.type === AURA_TYPE.GRANT_TAG) bonus.tags.add(aura.tag!)
@@ -117,6 +91,12 @@ export function calculateBoardAuras(state: BattleState) {
           duels.push({ target: unit, enemy: enemies[0], attack: aura.attackScale ?? 0, health: aura.healthScale ?? 0 })
         }
       }
+    }
+
+    for (const aura of findHero(player.heroId)?.power.passive?.auras ?? []) applyAura(aura)
+    for (const unit of friendly) {
+      if (unit.suppressIntrinsicAuras) continue
+      for (const aura of catalog.get(unit.cardId)!.auras ?? []) applyAura(aura, unit)
     }
   }
 

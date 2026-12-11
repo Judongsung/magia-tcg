@@ -23,8 +23,8 @@ export function canLeaveBoardByEffect(unit: BattleUnit) {
   return !unit.tags.includes(CARD_TAG.IRON_MOUNTAIN)
 }
 
-export function canReceiveEffect(unit: BattleUnit, rule?: { includeImmune?: boolean }) {
-  return rule?.includeImmune === true || !unit.tags.includes(COMBAT_TAGS.IMMUNE)
+export function canChooseUnit(unit: BattleUnit) {
+  return !unit.tags.includes(COMBAT_TAGS.IMMUNE)
 }
 
 export function summonCapacity(state: BattleState, player: BattlePlayer) {
@@ -48,13 +48,13 @@ export function unitPlacementSlots(state: BattleState, player: BattlePlayer, car
   return open.length === player.board.length ? [WHOLE_BOARD_ANCHOR] : []
 }
 
-export function canReplaceUnit(unit: BattleUnit, cardId: string, effect: { includeImmune?: boolean }) {
-  return unit.cardId !== cardId && canLeaveBoardByEffect(unit) && canReceiveEffect(unit, effect)
+export function canReplaceUnit(unit: BattleUnit, cardId: string) {
+  return unit.cardId !== cardId && canLeaveBoardByEffect(unit) && canChooseUnit(unit)
 }
 
 export function pendingSummonSlots(state: BattleState, player: BattlePlayer, pending: PendingSummon) {
   if (pending.replace) return player.board.flatMap((unit, slot) =>
-    unit && canReplaceUnit(unit, pending.cardId, pending) ? [slot] : [])
+    unit && canReplaceUnit(unit, pending.cardId) ? [slot] : [])
 
   return unitPlacementSlots(state, player, battleCards(state).get(pending.cardId)!)
 }

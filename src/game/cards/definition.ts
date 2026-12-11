@@ -98,7 +98,6 @@ export interface CardEffect extends CardRule {
   sourceInFormation?: boolean
   slot?: number
   originFilter?: CardFilter
-  includeImmune?: boolean
   eventFilter?: CardFilter
   turnLimit?: { count: number; upgrade?: { conditions: CardCondition[]; count: number } }
   effects?: CardEffect[]
@@ -220,7 +219,6 @@ export interface CardDefinition {
     conditions?: CardCondition[]
     filter?: CardFilter
     sourceInFormation?: boolean
-    includeImmune?: boolean
     reduction?: number
     attackScale?: number
     healthScale?: number

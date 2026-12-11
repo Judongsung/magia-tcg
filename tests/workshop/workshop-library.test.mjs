@@ -40,6 +40,19 @@ test('기존 공방의 중첩 카드 생성은 보정이 있는 경우에만 지
   }
 })
 
+test('기존 공방 카드와 영웅의 중첩 효과에서 면역 무시 설정만 제거한다', () => {
+  const damage = { type: 'damage', target: 'chosenEnemyUnit', amount: 2 }
+  const effect = { ...damage, includeImmune: true }
+  const rule = { type: 'chooseOne', trigger: 'onPlay', choiceId: 'pick', options: [{ id: 'hit', effects: [effect] }] }
+  const abilities = [{ id: 'choice', kind: 'triggered', rule }]
+  const card = parseWorkshopCard({ ...createCardDraft(), abilities })
+  const hero = parseWorkshopHero({ ...createHeroDraft(), name: '영웅', powerName: '피해', abilities })
+
+  for (const draft of [card, hero]) {
+    assert.deepEqual(draft.abilities[0].rule.options[0].effects, [damage])
+  }
+})
+
 test('제작 카드·영웅의 정상 항목을 불러오고 편집해도 판독 불가 항목이 보존된다', context => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   const entries = new Map()

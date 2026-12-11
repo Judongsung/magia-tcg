@@ -29,11 +29,7 @@ export function ValueModifierFields({ modifier, text, onChange }: {
     </select></label>}
     {isUnitStatValue(value) && <SelectField label={labels.params.filterTag}
       value={modifier.tag ?? ''} options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': labels.any }}
-      onChange={tag => onChange({ value, side, amount, tag: tag || undefined, includeImmune: modifier.includeImmune })} />}
-    {isUnitStatValue(value) && <label className="workshop-effects__optional">
-      <input type="checkbox" checked={modifier.includeImmune ?? false}
-        onChange={event => onChange({ ...modifier, includeImmune: event.currentTarget.checked || undefined })} />
-      {labels.params.includeImmune}</label>}
+      onChange={tag => onChange({ value, side, amount, tag: tag || undefined })} />}
     <label>{labels.side}<select value={modifier.side} onChange={event => {
       const side = Object.values(MODIFIER_SIDE).find(id => id === event.currentTarget.value)
 

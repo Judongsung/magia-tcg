@@ -3,7 +3,6 @@ import { RuleFilterFields } from './RuleFilterFields.tsx'
 import { UnitBonusFields } from './UnitBonusFields.tsx'
 import { EFFECT, EFFECT_TARGET, cardBuffZone } from '../../../constants/cards/effects.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { UNIT_TARGETS } from '../../../game/cards/effectSpecs.ts'
 import { EFFECT_MODIFIERS } from '../../../data/workshop/effects/modifiers.ts'
 import { WORKSHOP_TAGS as TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
@@ -15,11 +14,7 @@ export function RuleModifiers({ rule, text, onChange }: {
   const spec = EFFECT_MODIFIERS[rule.type]
   const labels = text.workshopEffects
 
-  const affectsUnits = UNIT_TARGETS.some(target => target === rule.target || target === rule.secondaryTarget)
-    || rule.target === EFFECT_TARGET.CHOSEN_ENEMY || rule.target === EFFECT_TARGET.RANDOM_ENEMY
-    || rule.replaceIfBoardFull || rule.target === EFFECT_TARGET.BRANCH_TARGET || rule.type === EFFECT.SHUFFLE_BOARD || rule.type === EFFECT.ABSORB_FRIENDLY_UNITS
-
-  if (!spec && !affectsUnits && rule.type !== EFFECT.APPLY_STATUS) return null
+  if (!spec && rule.type !== EFFECT.APPLY_STATUS) return null
 
   return <details className="card-workshop__wide workshop-setting__details"><summary>{labels.advanced}</summary>
     <div className="workshop-setting__inputs">
@@ -34,9 +29,6 @@ export function RuleModifiers({ rule, text, onChange }: {
         {labels.params.oncePerGame}
       </label>}
       <StatusRuleFields rule={rule} text={text} onChange={onChange} />
-      {affectsUnits && <label className="workshop-effects__optional">
-        <input type="checkbox" checked={rule.includeImmune ?? false} onChange={event => onChange({ includeImmune: event.currentTarget.checked || undefined })} />
-        {labels.params.includeImmune}</label>}
       {spec?.flags?.map(key => <label className="workshop-effects__optional" key={key}>
         <input type="checkbox" checked={rule[key] ?? false} onChange={event => onChange({ [key]: event.currentTarget.checked })} />
         {labels.params[key]}</label>)}

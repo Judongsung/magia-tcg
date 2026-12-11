@@ -152,7 +152,6 @@ function validFields(rule: CardEffect) {
     || !Object.values(UNIT_STAT).includes(rule.comparison.source) || !Object.values(UNIT_STAT).includes(rule.comparison.target))) return false
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false
-  if (rule.includeImmune !== undefined && typeof rule.includeImmune !== 'boolean') return false
   if (rule.type === EFFECT.EFFECT_AT_SLOT && !validBoardPosition(rule.slot)) return false
   if (rule.type === EFFECT.ADD_VALUE_MODIFIER && !validValueModifier(rule.modifier)) return false
   if (rule.amountPerFriendlyUnit !== undefined && (rule.type !== EFFECT.DAMAGE || !identifier(rule.amountPerFriendlyUnit?.tag))) return false

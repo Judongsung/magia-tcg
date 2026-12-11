@@ -1,7 +1,8 @@
 import { randomIndex } from '../random.ts'
 import { opponent } from '../players.ts'
 import { calculateBoardAuras } from '../board/calculateBoardAuras.ts'
-import { canReceiveEffect, unitAtSlot } from '../board/board.ts'
+import { canChooseUnit, unitAtSlot } from '../board/board.ts'
+import { isChosenUnitTarget } from '../../cards/effectSpecs.ts'
 import { adjacentAllies, inFormation } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
@@ -27,12 +28,14 @@ export function boardUnit(state: BattleState, id: string | number | undefined) {
 
 function targetQuery(
   state: BattleState, owner: PlayerIndex, sourceId: number, selector: string,
-  effect?: Pick<CardEffect, 'filter' | 'comparison' | 'originFilter' | 'includeImmune'>, context?: TriggerContext,
+  effect?: Pick<CardEffect, 'filter' | 'comparison' | 'originFilter'>, context?: TriggerContext,
 ) {
   const player = state.players[owner]
   const allies = player.board.filter(unit => unit && unit.health > 0) as BattleUnit[]
   const enemies = state.players[opponent(owner)].board.filter(unit => unit && unit.health > 0) as BattleUnit[]
-  const eligible = (units: BattleUnit[]) => units.filter(unit => canReceiveEffect(unit, effect) && matchesUnit(state, unit, effect?.filter))
+  const chosen = isChosenUnitTarget(selector)
+  const eligible = (units: BattleUnit[]) => units.filter(unit =>
+    (!chosen || canChooseUnit(unit)) && matchesUnit(state, unit, effect?.filter))
   const friendly = eligible(allies)
   const enemy = eligible(enemies).filter(unit => !isChosenTarget(selector) || !unit.tags.includes(COMBAT_TAGS.STEALTH))
 
@@ -62,11 +65,7 @@ function unitCardIds(state: BattleState, cards: BattleCard[], filter?: CardEffec
   }).map(entry => entry.instanceId)
 }
 
-const self: TargetFinder = ({ state, sourceId, effect }) => {
-  const unit = boardUnit(state, sourceId)
-
-  return !unit || canReceiveEffect(unit, effect) ? [sourceId] : []
-}
+const self: TargetFinder = ({ sourceId }) => [sourceId]
 const friendlyUnits: TargetFinder = ({ friendly }) => ids(friendly)
 const handCards: TargetFinder = ({ player, sourceId }) => player.hand.filter(card => card.instanceId !== sourceId).map(card => card.instanceId)
 const handUnits: TargetFinder = ({ state, player, context, effect }) => unitCardIds(state, player.hand, effect?.filter, context?.handAtEvent)
@@ -139,10 +138,10 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
     return [...new Set(targets)]
   },
   [EFFECT_TARGET.ENEMY_FACING_ATTACKER]: ({ context, enemy }) => ids(enemy.filter(unit => unit.instanceId === context?.facingId)),
-  [EFFECT_TARGET.EVENT_SOURCE_UNIT]({ state, context, effect }) {
+  [EFFECT_TARGET.EVENT_SOURCE_UNIT]({ state, context }) {
     const unit = boardUnit(state, context?.eventSourceId)
 
-    return unit && canReceiveEffect(unit, effect) ? [unit.instanceId] : []
+    return unit ? [unit.instanceId] : []
   },
   [EFFECT_TARGET.BRANCH_TARGET]: ({ context }) => context?.branchTarget === undefined ? [] : [context.branchTarget],
   [EFFECT_TARGET.FRIENDLY_HERO]: () => [EFFECT_TARGET.FRIENDLY_HERO],
@@ -188,7 +187,7 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
 
 export function targetCandidates(
   state: BattleState, owner: PlayerIndex, sourceId: number, selector?: string,
-  effect?: Pick<CardEffect, 'filter' | 'comparison' | 'originFilter' | 'includeImmune'>, context?: TriggerContext,
+  effect?: Pick<CardEffect, 'filter' | 'comparison' | 'originFilter'>, context?: TriggerContext,
 ): (number | string)[] {
   if (!selector) return []
   if (!Object.hasOwn(TARGET_FINDERS, selector)) throw new Error(`Unknown target selector '${selector}'`)
@@ -222,17 +221,22 @@ export function resolveEffectTargets(context: EffectContext) {
 }
 
 export function resolvedIds(context: EffectContext, secondary = false) {
-  return selectedIds(context, secondary).filter(id => {
+  const ids = selectedIds(context, secondary)
+  const selector = secondary ? context.effect.secondaryTarget : context.effect.target
+
+  if (!isChosenUnitTarget(selector)) return ids
+
+  return ids.filter(id => {
     const unit = boardUnit(context.state, id)
 
-    return !unit || canReceiveEffect(unit, context.effect)
+    return !unit || canChooseUnit(unit)
   })
 }
 
 export function unitTargets(context: EffectContext, secondary = false) {
-  return selectedIds(context, secondary).flatMap(id => {
+  return resolvedIds(context, secondary).flatMap(id => {
     const unit = boardUnit(context.state, id)
 
-    return unit && canReceiveEffect(unit, context.effect) ? [unit] : []
+    return unit ? [unit] : []
   })
 }

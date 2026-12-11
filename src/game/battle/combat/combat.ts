@@ -1,4 +1,3 @@
-import { canReceiveEffect } from '../board/board.ts'
 import { activePositionBonuses } from '../board/positions.ts'
 import { TRIGGER } from '../../../constants/cards/effects.ts'
 import { hasActiveTaunt, revealUnit } from '../board/concealment.ts'
@@ -155,7 +154,7 @@ export function afterAttack(state: BattleState, { owner, attackerId, attackerCar
 
   if (attacker && attacker.health > 0) {
     for (const bonus of activePositionBonuses(state, owner, attacker)) {
-      if (bonus.afterAttackTag && canReceiveEffect(attacker)) grantTag(attacker, bonus.afterAttackTag)
+      if (bonus.afterAttackTag) grantTag(attacker, bonus.afterAttackTag)
     }
     if (killed && rose && rose.extraAttackTurn !== state.turn) {
       rose.extraAttackTurn = state.turn

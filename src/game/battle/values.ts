@@ -1,4 +1,3 @@
-import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { BATTLE_VALUE, MODIFIER_SIDE } from '../../constants/battle/values.ts'
 import type { BattleValue, ValueModifier } from '../cards/valueModifier.ts'
 import { sourceValueModifiers, valueSources } from './hooks.ts'
@@ -6,10 +5,9 @@ import { effectOwner } from './players.ts'
 import type { BattleState, PlayerIndex } from './types.ts'
 
 export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: BattleValue, options: {
-  status?: string; tags?: readonly string[]; entering?: readonly ValueModifier[]; immune?: boolean
+  status?: string; tags?: readonly string[]; entering?: readonly ValueModifier[]
 } = {}) {
   const { status, tags, entering } = options
-  const immune = options.immune ?? tags?.includes(COMBAT_TAGS.IMMUNE)
   const sources = valueSources(state)
 
   if (!state.valueModifiers?.length && !sources?.length && !entering?.length) return 0
@@ -17,7 +15,6 @@ export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: B
   function contribution(sourceOwner: PlayerIndex, modifier: ValueModifier) {
     if (modifier.value !== value || modifier.status !== status) return 0
     if (modifier.side !== MODIFIER_SIDE.BOTH && effectOwner(sourceOwner, modifier.side) !== owner) return 0
-    if (immune && modifier.includeImmune !== true) return 0
     if (modifier.tag && !tags?.includes(modifier.tag)) return 0
 
     return modifier.amount

@@ -1,7 +1,7 @@
 import { MECHANICS } from '../../constants/battle/mechanics.ts'
 import type { CardEffect } from './definition.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
-import { BOARD_POSITION_TARGET, CARD_ZONE, EFFECT, EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
+import { BOARD_POSITION_TARGET, CARD_ZONE, EFFECT, EFFECT_TARGET, isChosenTarget, TRIGGER } from '../../constants/cards/effects.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../constants/workshop.ts'
 
 export const EFFECT_FIELD = {
@@ -17,6 +17,11 @@ export const UNIT_TARGETS = [T.CHOSEN_ENEMY_UNIT, T.CHOSEN_FRIENDLY_UNIT, T.ENEM
   T.POISONED_ENEMY, T.CONNECTED_ENEMY, T.EVENT_SOURCE_UNIT, T.EQUIPPED_HOST, ...Object.values(BOARD_POSITION_TARGET)]
 const HERO_TARGETS = [T.FRIENDLY_HERO, T.ENEMY_HERO, T.RANDOM_HERO]
 const CHARACTERS = [...UNIT_TARGETS, ...HERO_TARGETS, T.RANDOM_ENEMY, T.CHOSEN_ENEMY, T.ENEMY_OR_DAMAGED_HERO]
+
+export function isChosenUnitTarget(selector?: string) {
+  return isChosenTarget(selector) && CHARACTERS.some(target => target === selector)
+}
+
 const HAND = [T.RANDOM_HAND_CARD, T.CHOSEN_HAND_CARD]
 const MOVABLE = [...UNIT_TARGETS, ...HAND, T.SELF_CARD, T.GRAVEYARD_UNIT, T.RANDOM_GRAVEYARD_CARD, T.EXILED_CARD, T.ENEMY_EQUIPMENT, T.FRIENDLY_EQUIPMENT]
 export const BRANCH_KIND = { UNIT: 'unit', HERO: 'hero' } as const

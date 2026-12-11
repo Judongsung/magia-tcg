@@ -77,19 +77,19 @@ test('역병을 부르는 자는 중독이 풀린 대상에 피해 보정을 적
   assert.equal(withPoison.players[1].board[5].health, 1)
 })
 
-test('면역 하수인의 전장 능력치와 패 미리보기는 허용한 보정만 포함한다', () => {
+test('면역 하수인의 전장 능력치와 패 미리보기는 같은 지속 보정을 받는다', () => {
   const state = createTestBattle(TEST_BATTLE_DECKS)
   const card = cardsById.get('principia-guardian-heracles')
   const unit = summon(state, 0, 0, card.id)
   state.valueModifiers = [
     { owner: 0, modifier: { value: V.UNIT_ATTACK, side: 'friendly', tag: 'unidentified', amount: 1 } },
-    { owner: 0, modifier: { value: V.UNIT_HEALTH, side: 'friendly', amount: 2, includeImmune: true } },
+    { owner: 0, modifier: { value: V.UNIT_HEALTH, side: 'friendly', amount: 2 } },
   ]
 
   refreshAuras(state)
   const preview = battleCardView(state, 0, card, getGameText()).card
 
-  assert.equal(unit.attack, card.attack)
+  assert.equal(unit.attack, card.attack + 1)
   assert.equal(unit.maxHealth, card.health + 2)
   assert.deepEqual([preview.attack, preview.health], [unit.attack, unit.maxHealth])
 })
