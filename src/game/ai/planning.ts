@@ -28,8 +28,11 @@ export function planningPosition(state: BattleState, owner: PlayerIndex) {
   if (!own.opponentHandRevealed) enemy.hand = mask(enemy.hand)
 
   // Estimate an unidentified unit from its public cost. Its real abilities must not run in previews.
+  const concealedIds = new Set(enemy.board.flatMap(unit => unit?.concealedCost === undefined ? [] : [unit.instanceId]))
   for (const [slot, unit] of enemy.board.entries()) {
-    if (!unit || unit.concealedCost === undefined) continue
+    if (!unit) continue
+    if (unit.attackProtectorId !== undefined && concealedIds.has(unit.attackProtectorId)) delete unit.attackProtectorId
+    if (unit.concealedCost === undefined) continue
 
     const estimate = Math.max(1, unit.concealedCost)
 
@@ -38,6 +41,7 @@ export function planningPosition(state: BattleState, owner: PlayerIndex) {
       cardId: AI_SETTINGS.UNKNOWN_CARD, instanceId: unit.instanceId, attack: estimate, health: estimate, maxHealth: estimate,
       summonedTurn: unit.summonedTurn, attacked: unit.attacked, tags: [CARD_TAG.UNIDENTIFIED],
       concealedCost: unit.concealedCost, links: unit.links,
+      ...(unit.attackProtectorId !== undefined && { attackProtectorId: unit.attackProtectorId }),
       ...(unit.occupiesWholeBoard && { occupiesWholeBoard: unit.occupiesWholeBoard }),
     }
   }

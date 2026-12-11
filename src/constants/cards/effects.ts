@@ -50,6 +50,7 @@ export const EFFECT = {
   SUMMON: 'summon',
   GRANT_TAG: 'grantTag',
   CONNECT: 'connect',
+  REDIRECT_ATTACK: 'redirectAttack',
   APPLY_STATUS: 'applyStatus',
   REMOVE_STATUS: 'removeStatus',
   REMOVE_NEGATIVE_STATUSES: 'removeNegativeStatuses',

@@ -11,6 +11,7 @@ import { battleCards } from '../cards/cardCatalog.ts'
 import { grantTag } from '../board/auras.ts'
 import { addStat } from '../resolution/conditions.ts'
 import { dealDamage, healHero, loseTag } from './damage.ts'
+import { resolveAttackDefender } from './attackDefender.ts'
 import { heroCanBeAttacked, publishFriendlyAttack } from '../hooks.ts'
 import { cardSubject, heroSubject, recordBattleEvent } from '../history.ts'
 import type { AttackTarget, BattleAction, BattleState, BattleUnit, PlayerIndex, ResolutionStep } from '../types.ts'
@@ -54,10 +55,11 @@ export function attackActions(state: BattleState, owner: PlayerIndex): BattleAct
   return actions
 }
 
-export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId: number, target: AttackTarget, defenderOwner = opponent(owner)) {
+export function resolveAttack(state: BattleState, owner: PlayerIndex, attackerId: number, requestedTarget: AttackTarget, defenderOwner = opponent(owner)) {
   const player = state.players[owner]
   const attacker = player.board.find(unit => unit?.instanceId === attackerId)!
-  const defender = state.players[defenderOwner].board.find(unit => unit?.instanceId === target)
+  const defender = resolveAttackDefender(state.players[defenderOwner].board, attackerId, requestedTarget)
+  const target = defender?.instanceId ?? requestedTarget
 
   revealUnit(state, owner, attacker)
   if (defender) revealUnit(state, defenderOwner, defender)

@@ -26,6 +26,7 @@ import { absorbFriendlyUnits } from './board/absorbFriendlyUnits.ts'
 import { applyStatus } from './status/applyStatus.ts'
 import { branchByTargetKind } from './control/branchByTargetKind.ts'
 import { readyAttackedUnits } from './combat/readyAttackedUnits.ts'
+import { redirectAttack } from './combat/redirectAttack.ts'
 import { connect } from './status/connect.ts'
 import { consumeHandCard } from './cards/consumeHandCard.ts'
 import { consumeSelectedCards } from './cards/consumeSelectedCards.ts'
@@ -82,6 +83,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.SUMMON]: summon,
   [EFFECT.GRANT_TAG]: grantTag,
   [EFFECT.CONNECT]: connect,
+  [EFFECT.REDIRECT_ATTACK]: redirectAttack,
   [EFFECT.APPLY_STATUS]: applyStatus,
   [EFFECT.REMOVE_STATUS]: removeStatus,
   [EFFECT.REMOVE_NEGATIVE_STATUSES]: removeNegativeStatuses,

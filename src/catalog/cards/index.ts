@@ -9,7 +9,7 @@ for (const [path, card] of Object.entries(cardFiles)) {
     throw new Error(`Card ID and faction must match the file path: ${path}`)
   }
   if (officialById.has(card.id)) throw new Error(`Duplicate card ID "${card.id}" in ${path}`)
-  assertDefinitionEffects(card.effects, card.id + '.effects')
+  assertDefinitionEffects(card.effects, card.id + '.effects', card.type)
   officialById.set(card.id, card)
 }
 

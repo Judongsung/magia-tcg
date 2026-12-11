@@ -3,7 +3,7 @@ import { STATUS } from '../../constants/battle/mechanics.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
 import { isChosenTarget, EFFECT_FIELD, BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsSummonTransform } from './effectSpecs.ts'
-import type { CardCondition, CardEffect, StatBonus } from './definition.ts'
+import type { CardCondition, CardDefinition, CardEffect, StatBonus } from './definition.ts'
 import { validResultLinks } from './resultReferences.ts'
 import { unknownEffectField } from './effectFields.ts'
 import { validValueModifier } from './valueModifier.ts'
@@ -12,6 +12,7 @@ import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { OFFICIAL_CARD_FACTIONS } from '../../constants/factions.ts'
 
 interface EffectChecks {
+  sourceCardType?: CardDefinition['type']
   report?(detail: string): void
   conditions(value: unknown): boolean
   fields?(rule: CardEffect, trigger: string | undefined, branchTarget: boolean): boolean
@@ -167,6 +168,7 @@ function validFields(rule: CardEffect) {
   if (rule.optionalTarget !== undefined && typeof rule.optionalTarget !== 'boolean') return false
 
   if (spec.targets.length && !Object.values(EFFECT_TARGET).some(id => id === target)) return false
+  if (rule.type === EFFECT.REDIRECT_ATTACK && !spec.targets.includes(target ?? '')) return false
   if (!spec.targets.length && rule.target !== undefined && rule.target !== spec.defaultTarget) return false
   for (const field of spec.numbers) {
     if (field === EFFECT_FIELD.AMOUNT && rule.resultRefs?.amount && rule.amount === undefined) continue
@@ -193,6 +195,7 @@ export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: 
   const timing = trigger ?? rule.trigger
 
   if (spec.trigger !== undefined && timing !== spec.trigger) return false
+  if (spec.sourceCardType !== undefined && spec.sourceCardType !== checks.sourceCardType) return false
   if (!validFields(rule) || !validRepeat(rule, checks) || !checks.conditions(rule.conditions)) return false
   if (checks.fields && !checks.fields(rule, timing, branchTarget)) return false
 
@@ -217,14 +220,14 @@ export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: 
     && children(branch.effects, `${path}.branches[${i}]`, timing, true))
 }
 
-export function validDefinitionEffects(value: unknown, path: string, report?: (detail: string) => void): boolean {
+export function validDefinitionEffects(value: unknown, path: string, report?: (detail: string) => void, sourceCardType?: CardDefinition['type']): boolean {
   return Array.isArray(value) && value.every((effect, i) =>
-    validEffectTree(effect, { conditions: validConditionRows, report }, undefined, false, `${path}[${i}]`)) && validResultLinks(value)
+    validEffectTree(effect, { conditions: validConditionRows, report, sourceCardType }, undefined, false, `${path}[${i}]`)) && validResultLinks(value)
 }
 
-export function assertDefinitionEffects(value: unknown, path: string) {
+export function assertDefinitionEffects(value: unknown, path: string, sourceCardType?: CardDefinition['type']) {
   let detail: string | undefined
-  if (!validDefinitionEffects(value, path, issue => { detail = issue })) {
+  if (!validDefinitionEffects(value, path, issue => { detail = issue }, sourceCardType)) {
     throw new Error(detail ?? `Invalid effects: ${path}`)
   }
 }

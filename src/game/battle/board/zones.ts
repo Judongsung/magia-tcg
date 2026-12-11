@@ -47,6 +47,7 @@ export function leaveBoard(state: BattleState, owner: PlayerIndex, slot: number)
   }
   for (const other of state.players.flatMap(side => side.board)) {
     if (other?.links?.includes(unit.instanceId)) other.links = other.links.filter(id => id !== unit.instanceId)
+    if (other?.attackProtectorId === unit.instanceId) delete other.attackProtectorId
   }
   for (const entry of unit.equipment ?? []) detach(state, owner, unit, entry)
 

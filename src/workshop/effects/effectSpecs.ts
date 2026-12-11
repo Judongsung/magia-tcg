@@ -19,12 +19,14 @@ const CARD_SOURCE_EFFECTS = new Set<string>([EFFECT.CAST_SOURCE_FROM_HAND, EFFEC
 const CARD_SOURCE_TARGETS = new Set<string>([T.SELF, T.SELF_CARD, T.ENEMY_FACING_ATTACKER, T.EVENT_SOURCE_UNIT, T.EQUIPPED_HOST, T.CONNECTED_ALLIES,
   ...Object.values(BOARD_POSITION_TARGET)])
 export const HERO_EFFECT_SPECS: typeof EFFECT_SPECS = Object.fromEntries(Object.entries(EFFECT_SPECS)
-  .filter(([id]) => !CARD_SOURCE_EFFECTS.has(id))
+  .filter(([id, spec]) => !spec.sourceCardType && !CARD_SOURCE_EFFECTS.has(id))
   .map(([id, spec]) => [id, { ...spec, targets: spec.targets.filter(target => !CARD_SOURCE_TARGETS.has(target)) }]))
 export const SECONDARY_TARGETS = UNIT_TARGETS
 
-export function availableEffectTypes(specs: typeof EFFECT_SPECS, trigger?: string, selected?: string) {
-  return Object.keys(specs).filter(type => type === selected || specs[type].trigger === undefined || specs[type].trigger === trigger)
+export function availableEffectTypes(specs: typeof EFFECT_SPECS, trigger?: string, selected?: string, cardType?: CardDefinition['type']) {
+  return Object.entries(specs).filter(([type, spec]) => type === selected ||
+    (spec.trigger === undefined || spec.trigger === trigger) && (spec.sourceCardType === undefined || spec.sourceCardType === cardType))
+    .map(([type]) => type)
 }
 
 export function numericMinimum(field: NumericField, { type, operation }: Pick<CardEffect, 'type' | 'operation'>) {

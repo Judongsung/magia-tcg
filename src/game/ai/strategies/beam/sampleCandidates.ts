@@ -2,6 +2,7 @@ import { BATTLE_ACTION, HERO_TARGET } from '../../../../constants/battle/rules.t
 import { actionAt, actionGroupSize, type BattleActionGroup } from '../../../battle/actions.ts'
 import { designatedSlot } from '../../../battle/board/positions.ts'
 import { unitAtSlot } from '../../../battle/board/board.ts'
+import { resolveAttackDefender } from '../../../battle/combat/attackDefender.ts'
 import { opponent } from '../../../battle/players.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
 
@@ -18,11 +19,11 @@ function orderedPlacements(state: BattleState, owner: PlayerIndex, actions: Batt
   const ranked = actions.map((action, index) => {
     if (action.type === BATTLE_ACTION.ATTACK) {
       const attacker = board.find(unit => unit?.instanceId === action.attackerId)
-      const target = enemy.board.find(unit => unit?.instanceId === action.target)
+      const target = resolveAttackDefender(enemy.board, action.attackerId, action.target)
       const lethal = action.target === HERO_TARGET && (attacker?.attack ?? 0) >= enemy.health
       const trade = target && attacker && attacker.attack >= target.health
 
-      return { index, preferred: lethal, contacts: Number(Boolean(trade)), shape: String(action.target) }
+      return { index, preferred: lethal, contacts: Number(Boolean(trade)), shape: String(target?.instanceId ?? action.target) }
     }
     if (action.type !== BATTLE_ACTION.SUMMON && action.type !== BATTLE_ACTION.PLACE_SUMMON) {
       return { index, preferred: false, contacts: 0, shape: '' }

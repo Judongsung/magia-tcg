@@ -244,7 +244,7 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
         value={rule.trigger === TRIGGER.FRIENDLY_SPELL_PLAYED ? CARD_TYPES.SPELL : rule.playedCardType ?? ''}
         options={['', ...DRAFT_CARD_TYPES]} names={{ ...text.cardFrame.types, '': labels.any }}
         onChange={value => changeRule({ trigger: TRIGGER.FRIENDLY_CARD_PLAYED, playedCardType: DRAFT_CARD_TYPES.find(type => type === value) })} />}
-      <SelectField label={labels.effect} value={rule.type} options={availableEffectTypes(specs, rule.trigger, rule.type)} names={labels.names}
+      <SelectField label={labels.effect} value={rule.type} options={availableEffectTypes(specs, rule.trigger, rule.type, cardType)} names={labels.names}
         onChange={type => onChange({ ...newRule(type, rule.trigger), activeZone: rule.activeZone, playedCardType: rule.playedCardType, conditions: rule.conditions })} />
       {!!spec?.targets.length && <SelectField label={labels.target} value={rule.target ?? spec.defaultTarget} options={availableTargets(spec.targets, rule.trigger, cardType, rule)} names={labels.targets}
         onChange={target => changeRule({ target, optionalTarget: undefined, distinctSecondaryTarget: undefined, ...(rule.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }),

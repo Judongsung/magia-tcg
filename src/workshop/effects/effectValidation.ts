@@ -30,6 +30,7 @@ export function validDraftEffects(value: unknown, cardType: CardDefinition['type
 
   const ids = new Set<string>()
   const checks = {
+    sourceCardType: cardType,
     conditions: (value: unknown) => validConditions(value, references),
     fields: (rule: CardEffect, trigger: string | undefined, branch: boolean) => validDraftFields(rule, references, cardType, branch, trigger),
   }

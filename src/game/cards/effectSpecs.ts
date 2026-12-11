@@ -1,7 +1,8 @@
 import { MECHANICS } from '../../constants/battle/mechanics.ts'
-import type { CardEffect } from './definition.ts'
+import type { CardDefinition, CardEffect } from './definition.ts'
 import { BATTLE_RULES } from '../../constants/battle/rules.ts'
 import { BOARD_POSITION_TARGET, CARD_BUFF_ZONES, CARD_ZONE, EFFECT, EFFECT_TARGET, TARGET_PREFIX, TRIGGER } from '../../constants/cards/effects.ts'
+import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../constants/workshop.ts'
 
 export const EFFECT_FIELD = {
@@ -51,6 +52,7 @@ interface EffectSpec {
   targets: string[]
   numbers: NumericField[]
   trigger?: string
+  sourceCardType?: CardDefinition['type']
   numberDefaults?: Partial<Record<NumericField, number>>
   defaultTarget?: string
   referencesCard?: boolean
@@ -92,6 +94,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.REVEAL_ENEMY_HAND]: simple,
   [EFFECT.GRANT_TAG]: { targets: UNIT_TARGETS, numbers: [], params: [P.TAG] },
   [EFFECT.CONNECT]: { targets: UNIT_TARGETS, numbers: [], params: [P.SECONDARY] },
+  [EFFECT.REDIRECT_ATTACK]: { targets: [T.OTHER_FRIENDLY_UNIT], numbers: [], trigger: TRIGGER.PLAY, sourceCardType: CARD_TYPES.UNIT },
   [EFFECT.REMOVE_STATUS]: { targets: CHARACTERS, numbers: [], params: [P.STATUS] },
   [EFFECT.REMOVE_NEGATIVE_STATUSES]: { targets: CHARACTERS, numbers: [] },
   [EFFECT.EXTEND_STATUS]: { numberDefaults: { [F.DURATION]: 0 }, targets: CHARACTERS, numbers: [F.DURATION], params: [P.STATUS] },

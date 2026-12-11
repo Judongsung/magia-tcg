@@ -25,7 +25,6 @@ export interface DevelopmentCatalog {
 
 const CATALOG_ID = /^[a-z0-9][a-z0-9-]{0,95}$/
 const ID_SUFFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const TYPES = new Set<string>(Object.values(CARD_TYPES))
 const CARD_FACTIONS = new Set(OFFICIAL_CARD_FACTIONS)
 const CARD_REFERENCE_FIELDS = new Set(['cardId', 'excludeCardId', 'toCardId', 'nextProjectId', 'evolvesOnDeathTo'])
 const CARD_REFERENCE_LIST = 'cardIds'
@@ -54,7 +53,9 @@ function validModifierLists(source: Record<string, unknown>) {
 }
 
 function validCardShape(definition: Record<string, unknown>, copy: Record<string, unknown>, report?: (detail: string) => void) {
-  return typeof definition.type === 'string' && TYPES.has(definition.type) && isWholeNumber(definition.cost, CARD_DRAFT_LIMITS.MIN_COST)
+  const cardType = Object.values(CARD_TYPES).find(type => type === definition.type)
+
+  return cardType !== undefined && isWholeNumber(definition.cost, CARD_DRAFT_LIMITS.MIN_COST)
     && Array.isArray(definition.tags) && definition.tags.every(tag => typeof tag === 'string')
     && (definition.artUrl === undefined || typeof definition.artUrl === 'string')
     && (definition.designatedSlot === undefined || validBoardPosition(definition.designatedSlot))
@@ -66,7 +67,7 @@ function validCardShape(definition: Record<string, unknown>, copy: Record<string
     && validModifierLists(definition) && validConditionRows(definition.conditions) && validConditionRows(definition.admissionConditions)
     && (definition.auras === undefined || Array.isArray(definition.auras)
       && definition.auras.every(aura => isRecord(aura) && validConditionRows(aura.conditions)))
-    && validDefinitionEffects(definition.effects, definition.id + '.effects', report) && typeof copy.text === 'string'
+    && validDefinitionEffects(definition.effects, definition.id + '.effects', report, cardType) && typeof copy.text === 'string'
 }
 
 function validHeroShape(definition: Record<string, unknown>, copy: Record<string, unknown>, report?: (detail: string) => void) {

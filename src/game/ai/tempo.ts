@@ -1,5 +1,6 @@
 import { BATTLE_ACTION, COMBAT_TAGS, HERO_TARGET } from '../../constants/battle/rules.ts'
 import { attackActions } from '../battle/combat/combat.ts'
+import { resolveAttackDefender } from '../battle/combat/attackDefender.ts'
 import { opponent } from '../battle/players.ts'
 import type { BattleState, PlayerIndex } from '../battle/types.ts'
 import { nextAttackPosition } from './nextAttackPosition.ts'
@@ -17,7 +18,7 @@ export function tradeLossPenalty(view: BattleState, owner: PlayerIndex) {
   for (const action of attackActions(reply, other)) {
     if (action.type !== BATTLE_ACTION.ATTACK || action.target === HERO_TARGET) continue
 
-    const target = board.find(unit => unit?.instanceId === action.target)!
+    const target = resolveAttackDefender(board, action.attackerId, action.target)!
     if (target.attack <= largestLoss || target.tags.includes(COMBAT_TAGS.SHIELD)) continue
 
     const attacker = reply.players[other].board.find(unit => unit?.instanceId === action.attackerId)!

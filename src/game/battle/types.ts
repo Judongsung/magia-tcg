@@ -175,6 +175,7 @@ export interface BattleUnit extends BattleCard {
   occupiesWholeBoard?: true
   equipment?: BattleCard[]
   links?: number[]
+  attackProtectorId?: number
   tags: string[]
   summonedTurn: number
   attacked: boolean

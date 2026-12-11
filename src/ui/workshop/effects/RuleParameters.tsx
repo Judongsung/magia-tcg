@@ -48,7 +48,7 @@ function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType,
       return <fieldset key={index}><legend>{index + 1}. {labels.names[effect.type]}</legend>
         <label>{labels.effect}<select value={effect.type} onChange={event => replace(index, nestedRule(event.currentTarget.value))}>
           {!specs[effect.type] && <option value={effect.type}>{labels.names[effect.type] ?? effect.type}</option>}
-          {availableEffectTypes(specs, trigger, effect.type).map(id => <option key={id} value={id}>{labels.names[id]}</option>)}
+          {availableEffectTypes(specs, trigger, effect.type, cardType).map(id => <option key={id} value={id}>{labels.names[id]}</option>)}
         </select></label>
         {!!targets.length && <label>{labels.target}<select value={effect.target ?? spec?.defaultTarget} onChange={event => {
           const target = event.currentTarget.value
