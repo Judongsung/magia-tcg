@@ -1,4 +1,4 @@
-import { officialCardsById } from '../../../../data/cards/index.ts'
+import { officialCardsById } from '../../../../catalog/cards/index.ts'
 import type { CardDefinition } from '../../../../game/cards/definition.ts'
 import { KeywordText } from '../../KeywordText.tsx'
 import { KeywordMark } from '../../KeywordMark.tsx'

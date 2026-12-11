@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clearSavedGameData } from '../../src/data/settings/savedData.ts'
+import { clearSavedGameData } from '../../src/storage/settings/savedData.ts'
 
 test('저장 데이터 삭제는 기존 게임 키만 제거하고 같은 사이트의 다른 키를 보존한다', () => {
   const gameData = {

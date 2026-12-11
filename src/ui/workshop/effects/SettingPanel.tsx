@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import type { GameText } from '../../../locales/types.ts'
-import type { DescriptionPreview } from '../../../data/workshop/effects/effectCopy.ts'
+import type { DescriptionPreview } from '../../../workshop/effects/effectCopy.ts'
 import { KeywordText } from '../../shared/KeywordText.tsx'
 
 export function SelectField({ label, value, options, names, onChange }: {

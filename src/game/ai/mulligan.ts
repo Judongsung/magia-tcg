@@ -1,7 +1,7 @@
 import { BATTLE_ACTION } from '../../constants/battle/rules.ts'
 import { CARD_TYPES, CARD_TAG } from '../../constants/cards/definition.ts'
 import { MULLIGAN_SCORE as SCORE, MULLIGAN_ENGINE_TAGS, MULLIGAN_FINISHER_TAGS } from '../../constants/battle/ai.ts'
-import { officialCardsById } from '../../data/cards/index.ts'
+import { officialCardsById } from '../../catalog/cards/index.ts'
 import type { CardDefinition } from '../cards/definition.ts'
 import type { BattleAction, BattlePlayer } from '../battle/types.ts'
 import { strategyFor } from './strategy.ts'

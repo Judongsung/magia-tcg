@@ -5,7 +5,7 @@ import { placeUnit } from '../../src/game/battle/board/board.ts'
 import { refreshAuras } from '../../src/game/battle/board/auras.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { targetCandidates } from '../../src/game/battle/effects/targets.ts'
-import { cardsById } from '../../src/data/cards/index.ts'
+import { cardsById } from '../../src/game/cards/registry.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { plays } from '../helpers/actions.mjs'
 

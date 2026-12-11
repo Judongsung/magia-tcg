@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { auditCard, auditWorkshop } from '../../scripts/workshop/audit.mjs'
-import { officialCards } from '../../src/data/cards/index.ts'
+import { officialCards } from '../../src/catalog/cards/index.ts'
 import { getGameText } from '../../src/locales/index.ts'
 
 test('공식 카드의 원본 없는 복원, 공방 검증, 입력란 누락을 카드와 필드별로 추적한다', async () => {

@@ -1,6 +1,6 @@
 import { PLAYER_INDEX, PLAYER_INDICES } from '../constants/battle/rules.ts'
 import { PRESET_DECK_ID } from '../constants/decks.ts'
-import { decks } from '../data/decks/index.ts'
+import { decks } from '../catalog/decks/index.ts'
 import { placeUnit } from '../game/battle/board/board.ts'
 import { finishTestBattle, openTestBattle, TEST_BATTLE_DECKS } from '../game/battle/setup/testBattle.ts'
 import type { BattleDecks } from '../game/decks/definition.ts'

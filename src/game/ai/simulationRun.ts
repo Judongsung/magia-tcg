@@ -1,7 +1,7 @@
 import type { FIRST, SIMULATION_MESSAGE, SIMULATION_OUTCOME, SIMULATION_STATUS } from '../../constants/aiSimulation.ts'
 import type { DeckDifficulty } from '../../constants/decks.ts'
-import type { CardDraft } from '../../data/workshop/cardDraft.ts'
-import type { HeroDraft } from '../../data/workshop/heroDraft.ts'
+import type { CardDraft } from '../../workshop/cardDraft.ts'
+import type { HeroDraft } from '../../workshop/heroDraft.ts'
 import type { BattleResult } from '../battle/types.ts'
 import type { UserDeck } from '../decks/definition.ts'
 

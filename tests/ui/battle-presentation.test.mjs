@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
-import { cardsById, registerBattleCards } from '../../src/data/cards/index.ts'
+import { cardsById, registerBattleCards } from '../../src/game/cards/registry.ts'
 import { getGameText } from '../../src/locales/index.ts'
 import { battleActionGroups } from '../../src/game/battle/actions.ts'
 import { battleMotion } from '../../src/ui/battle/playback/battleMotion.ts'

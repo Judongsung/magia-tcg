@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
 import { hasReadyConditionalPlayEffect } from '../../src/game/battle/resolution/effectPlan.ts'
-import { cardsById, registerBattleTestCard } from '../../src/data/cards/index.ts'
+import { cardsById, registerBattleTestCard } from '../../src/game/cards/registry.ts'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
 
 function playUnit(state) {

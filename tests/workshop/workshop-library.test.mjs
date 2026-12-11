@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createCardDraft } from '../../src/data/workshop/cardDraft.ts'
-import { loadWorkshopCards, parseWorkshopCard, saveWorkshopCard } from '../../src/data/workshop/savedCards.ts'
-import { loadIncludedWorkshopCards } from '../../src/data/workshop/includedCards.ts'
-import { createHeroDraft, heroDefinition, loadHeroDrafts, parseWorkshopHero, saveHeroDraft, withWorkshopHeroes } from '../../src/data/workshop/heroDraft.ts'
-import { createAbility } from '../../src/data/workshop/effects/abilities.ts'
-import { findHero, registerTestHero, setWorkshopHeroes, workshopHeroes } from '../../src/data/heroes/index.ts'
+import { createCardDraft } from '../../src/workshop/cardDraft.ts'
+import { parseWorkshopCard } from '../../src/workshop/parseCard.ts'
+import { loadWorkshopCards, saveWorkshopCard } from '../../src/storage/workshop/savedCards.ts'
+import { loadIncludedWorkshopCards } from '../../src/workshop/includedCards.ts'
+import { createHeroDraft, heroDefinition, parseWorkshopHero } from '../../src/workshop/heroDraft.ts'
+import { loadHeroDrafts, saveHeroDraft } from '../../src/storage/workshop/savedHeroes.ts'
+import { withWorkshopHeroes } from '../../src/workshop/includedHeroes.ts'
+import { createAbility } from '../../src/workshop/effects/abilities.ts'
+import { findHero, registerTestHero, setWorkshopHeroes, workshopHeroes } from '../../src/game/heroes/registry.ts'
 import { getGameText } from '../../src/locales/index.ts'
-import { cardsById } from '../../src/data/cards/index.ts'
+import { cardsById } from '../../src/game/cards/registry.ts'
 
 test('기존 카드와 영웅의 마나 효과를 중첩 선택지까지 변환한다', () => {
   const effects = [{ type: 'gainMana', amount: 1 }, { type: 'reduceNextMana', side: 'enemy', amount: 2 }]

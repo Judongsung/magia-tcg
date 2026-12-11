@@ -8,7 +8,7 @@ import {
 } from '../../src/constants/aiSimulation.ts'
 import { isDeckDifficulty } from '../../src/constants/decks.ts'
 import { DEVELOPMENT_ERROR, DEVELOPMENT_HTTP } from '../../src/constants/development.ts'
-import { decks } from '../../src/data/decks/index.ts'
+import { decks } from '../../src/catalog/decks/index.ts'
 import type { SimulationMessage, SimulationRun, SimulationSchedule } from '../../src/game/ai/simulationRun.ts'
 import { isValidSeed } from '../../src/game/battle/random.ts'
 import type { DevelopmentSimulationJob } from '../ai-simulation/developmentWorker.ts'

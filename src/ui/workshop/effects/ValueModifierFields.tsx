@@ -1,6 +1,6 @@
 import { BATTLE_VALUE, MODIFIER_SIDE } from '../../../constants/battle/values.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
-import { WORKSHOP_TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
+import { WORKSHOP_TAGS } from '../../../workshop/effects/effectSpecs.ts'
 import { isUnitStatValue, newValueModifier, type ValueModifier } from '../../../game/cards/valueModifier.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { keywordNames } from './settingFields.ts'

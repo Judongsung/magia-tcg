@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { officialHeroes } from '../../data/heroes/index.ts'
+import { officialHeroes } from '../../catalog/heroes/index.ts'
 import { ArtViewer } from './ArtViewer.tsx'
 import type { GameText } from '../../locales/types.ts'
 import { HeroDetails } from '../heroes/HeroDetails.tsx'

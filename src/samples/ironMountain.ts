@@ -1,6 +1,6 @@
 import { SAMPLE_SCENE } from '../constants/battle/samples.ts'
 import { BATTLE_ACTION, PLAYER_INDEX } from '../constants/battle/rules.ts'
-import { getChallenge } from '../data/challenges/index.ts'
+import { getChallenge } from '../catalog/challenges/index.ts'
 import { applyBattleAction } from '../game/battle/index.ts'
 import { placeUnit } from '../game/battle/board/board.ts'
 import { prepareChallenge } from '../game/challenges/battle.ts'

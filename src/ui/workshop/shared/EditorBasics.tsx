@@ -3,7 +3,7 @@ import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { FACTION_ORDER } from '../../../constants/factions.ts'
 import { CARD_DRAFT_LIMITS } from '../../../constants/workshop.ts'
-import { DRAFT_CARD_TYPES, type CardDraft } from '../../../data/workshop/cardDraft.ts'
+import { DRAFT_CARD_TYPES, type CardDraft } from '../../../workshop/cardDraft.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { CardTagFields } from '../cards/CardTagFields.tsx'
 

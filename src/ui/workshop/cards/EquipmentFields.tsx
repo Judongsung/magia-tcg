@@ -1,6 +1,6 @@
 import { FilterCardField } from '../effects/RuleFilterFields.tsx'
 import { GrantedTagsField } from '../effects/UnitBonusFields.tsx'
-import { WORKSHOP_TAGS } from '../../../data/workshop/effects/effectSpecs.ts'
+import { WORKSHOP_TAGS } from '../../../workshop/effects/effectSpecs.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { SelectField } from '../effects/SettingPanel.tsx'

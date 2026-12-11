@@ -1,6 +1,6 @@
 import { BATTLE_EVENT } from '../../constants/battle/events.ts'
 import { BATTLE_FIELD } from '../../constants/battle/rules.ts'
-import { officialCardsById } from '../../data/cards/index.ts'
+import { officialCardsById } from '../../catalog/cards/index.ts'
 import type { CardDefinition } from '../cards/definition.ts'
 import type { BattleAction, BattleLogEntry, PlayerIndex } from '../battle/types.ts'
 

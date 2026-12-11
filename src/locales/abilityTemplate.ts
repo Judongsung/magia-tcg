@@ -1,7 +1,7 @@
 import { BATTLE_VALUE } from '../constants/battle/values.ts'
 import { BATTLE_RULES } from '../constants/battle/rules.ts'
 import { MECHANICS } from '../constants/battle/mechanics.ts'
-import { officialCardsById } from '../data/cards/index.ts'
+import { officialCardsById } from '../catalog/cards/index.ts'
 import { baseUnitStats, type CardDefinition, type CardEffect } from '../game/cards/definition.ts'
 import type { HeroPowerDefinition } from '../game/heroes/definition.ts'
 import type { AbilityText, GameText, RuleTextPart } from './types.ts'

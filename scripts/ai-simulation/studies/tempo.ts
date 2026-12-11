@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AI_SETTINGS, SEARCH_POLICY } from '../../../src/constants/battle/ai.ts'
-import { decks } from '../../../src/data/decks/index.ts'
+import { decks } from '../../../src/catalog/decks/index.ts'
 import { strategyFor, type Strategy } from '../../../src/game/ai/strategy.ts'
 import { chooseStandardAction } from '../../../src/game/ai/strategies/standard.ts'
 import { pairedResults, validationSeeds } from '../compare.ts'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { RESULT_FIELD, RESULT_USE, type ResultUse } from '../../../constants/cards/results.ts'
-import { WORKSHOP_STATUSES } from '../../../data/workshop/effects/effectSpecs.ts'
+import { WORKSHOP_STATUSES } from '../../../workshop/effects/effectSpecs.ts'
 import type { CardEffect, ResultReference } from '../../../game/cards/definition.ts'
 import { resultFields, resultUses } from '../../../game/cards/resultReferences.ts'
 import type { GameText } from '../../../locales/types.ts'

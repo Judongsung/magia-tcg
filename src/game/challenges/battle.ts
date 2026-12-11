@@ -1,6 +1,6 @@
 import { PLAYER_INDEX } from '../../constants/battle/rules.ts'
-import { decks } from '../../data/decks/index.ts'
-import { findHero } from '../../data/heroes/index.ts'
+import { decks } from '../../catalog/decks/index.ts'
+import { findHero } from '../heroes/registry.ts'
 import type { BattleDeck, BattleDecks } from '../decks/definition.ts'
 import { createBattle, type BattleOptions } from '../battle/setup/setup.ts'
 import type { ChallengeDefinition, ChallengeSide } from './definition.ts'

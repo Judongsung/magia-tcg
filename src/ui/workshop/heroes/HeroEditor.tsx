@@ -1,7 +1,7 @@
 import { useRef, type ReactNode, type Ref } from 'react'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND } from '../../../constants/workshop.ts'
-import { hasActivePower, type HeroDraft, type heroPowerPreview } from '../../../data/workshop/heroDraft.ts'
+import { hasActivePower, type HeroDraft, type heroPowerPreview } from '../../../workshop/heroDraft.ts'
 import type { AbilityText, GameText } from '../../../locales/types.ts'
 import { DeckHeroArt } from '../../decks/portrait/DeckHeroArt.tsx'
 import { PowerDescription } from '../../decks/portrait/HeroPowerDetails.tsx'

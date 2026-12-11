@@ -3,7 +3,7 @@ import { effectOwner } from '../players.ts'
 import { CONDITION, DEFAULT_CONDITION_MINIMUM } from '../../../constants/cards/effects.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
-import { findHero } from '../../../data/heroes/index.ts'
+import { findHero } from '../../heroes/registry.ts'
 import type { CardCondition, CardDefinition, CardFilter } from '../../cards/definition.ts'
 import type { BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 

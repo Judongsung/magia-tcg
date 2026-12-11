@@ -1,7 +1,7 @@
 import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE, MANA_TOKEN_ID } from '../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { battleCards } from './cards/cardCatalog.ts'
-import { findHero } from '../../data/heroes/index.ts'
+import { findHero } from '../heroes/registry.ts'
 import { heroPowerInstanceId } from './players.ts'
 import { emptySlots, unitPlacementSlots } from './board/board.ts'
 import { effectiveCardCost } from './cards/cardCost.ts'

@@ -4,7 +4,7 @@ import { applyBattleAction, legalBattleActions } from '../../src/game/battle/ind
 import { applyStatBuff, refreshAuras } from '../../src/game/battle/board/auras.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { BATTLE_ACTION } from '../../src/constants/battle/rules.ts'
-import { cardsById } from '../../src/data/cards/index.ts'
+import { cardsById } from '../../src/game/cards/registry.ts'
 import { effectiveCardCost } from '../../src/game/battle/cards/cardCost.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'
 import { runEffects } from '../../src/game/battle/resolution/runEffects.ts'

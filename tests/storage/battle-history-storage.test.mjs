@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { saveCompletedBattle } from '../../src/data/battle/history.ts'
+import { saveCompletedBattle } from '../../src/storage/battle/history.ts'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { scenario } from '../helpers/scenario.mjs'
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { remapResults, removeSubEffect } from '../../src/data/workshop/effects/resultLinks.ts'
+import { remapResults, removeSubEffect } from '../../src/workshop/effects/resultLinks.ts'
 import { validResultLinks } from '../../src/game/cards/resultReferences.ts'
 
 const draw = { type: 'draw', amount: 1 }

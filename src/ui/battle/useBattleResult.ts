@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { saveCompletedBattle, type BattleHistoryContext } from '../../data/battle/history.ts'
+import { saveCompletedBattle, type BattleHistoryContext } from '../../storage/battle/history.ts'
 import type { BattleResult, BattleState } from '../../game/battle/types.ts'
 import { battleResultText } from '../../locales/battleText.ts'
 import type { GameText } from '../../locales/types.ts'

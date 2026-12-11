@@ -1,7 +1,7 @@
 import { CHOICE_KIND } from '../../../../constants/battle/input.ts'
 import { EFFECT, CARD_ZONE } from '../../../../constants/cards/effects.ts'
 import { MECHANICS } from '../../../../constants/battle/mechanics.ts'
-import { officialCards } from '../../../../data/cards/index.ts'
+import { officialCards } from '../../../../catalog/cards/index.ts'
 import type { CardDefinition, CardEffect } from '../../../cards/definition.ts'
 import { matchesCard } from '../../resolution/conditions.ts'
 import { randomIndex } from '../../random.ts'

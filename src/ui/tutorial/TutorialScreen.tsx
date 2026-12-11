@@ -1,6 +1,6 @@
 import { TUTORIAL_WIN_ACTION } from '../../constants/tutorial.ts'
 import { useState } from 'react'
-import type { TutorialChapter } from '../../data/tutorial/chapters.ts'
+import type { TutorialChapter } from '../../game/tutorial/chapters.ts'
 import { createTrainingBattle, TRAINING_DECKS } from '../../game/tutorial/training.ts'
 import type { BattleState } from '../../game/battle/types.ts'
 import type { GameText } from '../../locales/types.ts'

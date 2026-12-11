@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { officialCards } from '../../data/cards/index.ts'
-import { loadIncludedWorkshopCards } from '../../data/workshop/includedCards.ts'
+import { officialCards } from '../../catalog/cards/index.ts'
+import { loadIncludedWorkshopCards } from '../../workshop/includedCards.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardDetails } from './CardDetails.tsx'
 import { CardLibrary } from './CardLibrary.tsx'

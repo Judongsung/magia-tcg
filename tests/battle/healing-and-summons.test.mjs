@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
-import { cardsById } from '../../src/data/cards/index.ts'
+import { cardsById } from '../../src/game/cards/registry.ts'
 import { randomIndex } from '../../src/game/battle/random.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { plays, place } from '../helpers/actions.mjs'

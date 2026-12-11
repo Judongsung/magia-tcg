@@ -1,4 +1,5 @@
-import { cardsById, officialCardsById } from '../../../data/cards/index.ts'
+import { cardsById } from '../../cards/registry.ts'
+import { officialCardsById } from '../../../catalog/cards/index.ts'
 import type { CardDefinition } from '../../cards/definition.ts'
 import type { BattleState } from '../types.ts'
 

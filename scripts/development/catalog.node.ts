@@ -10,8 +10,8 @@ import { BASE_LOCALE } from '../../src/constants/locales.ts'
 import {
   validCatalogLinks, canSaveCatalogSource, officialCatalogId, parseCatalogSource,
   type CardCopy, type CatalogEntry, type CatalogSource, type DevelopmentCatalog, type HeroCopy,
-} from '../../src/data/developmentCatalog.ts'
-import { readJsonFiles } from '../../src/data/readJsonFiles.node.ts'
+} from '../../src/workshop/developmentCatalog.ts'
+import { readJsonFiles } from '../../src/catalog/readJsonFiles.node.ts'
 import type { CardDefinition } from '../../src/game/cards/definition.ts'
 import type { HeroDefinition } from '../../src/game/heroes/definition.ts'
 import { renderRuleText, resolveAbilityText } from '../../src/locales/abilityTemplate.ts'

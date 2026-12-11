@@ -1,5 +1,5 @@
 import { DEVELOPMENT_CATALOG_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HTTP, DEVELOPMENT_UPDATE } from '../../../constants/development.ts'
-import type { CatalogUpdate, DevelopmentCatalog } from '../../../data/developmentCatalog.ts'
+import type { CatalogUpdate, DevelopmentCatalog } from '../../../workshop/developmentCatalog.ts'
 import type { GameText } from '../../../locales/types.ts'
 
 type BackupRequest = { type: typeof DEVELOPMENT_UPDATE.BACKUP }

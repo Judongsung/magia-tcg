@@ -1,6 +1,6 @@
 import { parentPort, workerData } from 'node:worker_threads'
 import { SIMULATION_COMMAND, SIMULATION_MESSAGE } from '../../src/constants/aiSimulation.ts'
-import { decks } from '../../src/data/decks/index.ts'
+import { decks } from '../../src/catalog/decks/index.ts'
 import type { SimulationMessage, SimulationSchedule } from '../../src/game/ai/simulationRun.ts'
 import type { DeckDefinition } from '../../src/game/decks/definition.ts'
 import type { SimulationCatalog } from './matches/catalog.ts'

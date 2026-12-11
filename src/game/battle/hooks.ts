@@ -1,4 +1,4 @@
-import { findHero } from '../../data/heroes/index.ts'
+import { findHero } from '../heroes/registry.ts'
 import { heroPowerInstanceId, opponent } from './players.ts'
 import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { PLAYER_INDICES } from '../../constants/battle/rules.ts'

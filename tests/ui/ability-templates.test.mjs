@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { localeFiles } from '#locale-files'
-import { cardsById } from '../../src/data/cards/index.ts'
+import { cardsById } from '../../src/game/cards/registry.ts'
 import { resolveAbilityText } from '../../src/locales/abilityTemplate.ts'
 import { getGameText } from '../../src/locales/index.ts'
 import { cardKeywords } from '../../src/ui/shared/cards/hover/cardKeywords.ts'

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ENCOUNTER_STAGE } from '../../../constants/adventure.ts'
 import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS } from '../../../constants/decks.ts'
-import { cardsById } from '../../../data/cards/index.ts'
+import { cardsById } from '../../../game/cards/registry.ts'
 import type { OpponentDeckSource } from '../../../game/decks/definition.ts'
 import { encounterDifficulty, validOpponentDeck, validOpponentRoles, type EncounterStage, type OpponentRoles } from '../../../game/decks/opponentRoles.ts'
 import { OpponentDifficultySelect } from './OpponentDifficultySelect.tsx'

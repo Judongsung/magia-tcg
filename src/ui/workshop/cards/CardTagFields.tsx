@@ -1,6 +1,6 @@
 import { CARD_TAG } from '../../../constants/cards/definition.ts'
 import { useMemo } from 'react'
-import { officialCards } from '../../../data/cards/index.ts'
+import { officialCards } from '../../../catalog/cards/index.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { WorkshopChips } from '../shared/WorkshopChips.tsx'
 

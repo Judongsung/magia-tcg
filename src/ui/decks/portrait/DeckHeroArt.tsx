@@ -1,4 +1,4 @@
-import { findHero } from '../../../data/heroes/index.ts'
+import { findHero } from '../../../game/heroes/registry.ts'
 import type { DeckDefinition } from '../../../game/decks/definition.ts'
 import { AssetImage } from '../../shared/artwork/AssetImage.tsx'
 

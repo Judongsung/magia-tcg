@@ -5,36 +5,36 @@
   "type": "module",
   "imports": {
     "#challenge-files": {
-      "node": "./src/data/challenges/files.node.ts",
-      "default": "./src/data/challenges/files.vite.ts"
+      "node": "./src/catalog/challenges/files.node.ts",
+      "default": "./src/catalog/challenges/files.vite.ts"
     },
     "#card-files": {
-      "node": "./src/data/cards/files.node.ts",
-      "default": "./src/data/cards/files.vite.ts"
+      "node": "./src/catalog/cards/files.node.ts",
+      "default": "./src/catalog/cards/files.vite.ts"
     },
     "#opponent-preset-files": {
-      "node": "./src/data/decks/opponents/files.node.ts",
-      "default": "./src/data/decks/opponents/files.vite.ts"
+      "node": "./src/catalog/decks/opponents/files.node.ts",
+      "default": "./src/catalog/decks/opponents/files.vite.ts"
     },
     "#hero-files": {
-      "node": "./src/data/heroes/files.node.ts",
-      "default": "./src/data/heroes/files.vite.ts"
+      "node": "./src/catalog/heroes/files.node.ts",
+      "default": "./src/catalog/heroes/files.vite.ts"
     },
     "#deck-files": {
-      "node": "./src/data/decks/files.node.ts",
-      "default": "./src/data/decks/files.vite.ts"
+      "node": "./src/catalog/decks/files.node.ts",
+      "default": "./src/catalog/decks/files.vite.ts"
     },
     "#ai-profile-files": {
-      "node": "./src/data/ai/files.node.ts",
-      "default": "./src/data/ai/files.vite.ts"
+      "node": "./src/catalog/ai/files.node.ts",
+      "default": "./src/catalog/ai/files.vite.ts"
     },
     "#adventure-starting-decks": {
-      "node": "./src/data/adventure/starting-decks/files.node.ts",
-      "default": "./src/data/adventure/starting-decks/files.vite.ts"
+      "node": "./src/catalog/adventure/starting-decks/files.node.ts",
+      "default": "./src/catalog/adventure/starting-decks/files.vite.ts"
     },
     "#adventure-opponent-decks": {
-      "node": "./src/data/adventure/opponent-decks/files.node.ts",
-      "default": "./src/data/adventure/opponent-decks/files.vite.ts"
+      "node": "./src/catalog/adventure/opponent-decks/files.node.ts",
+      "default": "./src/catalog/adventure/opponent-decks/files.vite.ts"
     },
     "#locale-files": {
       "node": "./src/locales/files.node.ts",

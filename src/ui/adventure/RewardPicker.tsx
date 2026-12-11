@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cardsById } from '../../data/cards/index.ts'
+import { cardsById } from '../../game/cards/registry.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardChoiceButton } from '../shared/cards/CardChoiceButton.tsx'
 

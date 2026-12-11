@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { TUTORIAL_CHAPTERS } from '../../src/data/tutorial/chapters.ts'
+import { TUTORIAL_CHAPTERS } from '../../src/game/tutorial/chapters.ts'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
 import { createTrainingBattle, matchesTrainingStep } from '../../src/game/tutorial/training.ts'
 

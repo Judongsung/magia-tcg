@@ -9,7 +9,7 @@ import { battleCards } from '../../../game/battle/cards/cardCatalog.ts'
 import type { BattleResolution } from './battleResolution.ts'
 import { BATTLE_MOTION_MS } from '../../../constants/battle/input.ts'
 import { BATTLE_DRAW_MOTION_MS, OPPONENT_PLAY_HOLD_MS } from '../../../constants/battle/presentation.ts'
-import { loadOpponentPlaySpeed } from '../../../data/battle/presentationSettings.ts'
+import { loadOpponentPlaySpeed } from '../../../storage/battle/presentationSettings.ts'
 import { battleMotion } from './battleMotion.ts'
 
 const BATTLE_MOTION_PAUSE_MS = 160

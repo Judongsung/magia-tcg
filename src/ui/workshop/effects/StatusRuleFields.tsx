@@ -1,6 +1,6 @@
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { EFFECT, EFFECT_SIDE } from '../../../constants/cards/effects.ts'
-import { WORKSHOP_STATUSES } from '../../../data/workshop/effects/effectSpecs.ts'
+import { WORKSHOP_STATUSES } from '../../../workshop/effects/effectSpecs.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { SelectField } from './SettingPanel.tsx'

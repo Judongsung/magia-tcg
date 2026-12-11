@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { DevelopmentCatalog } from '../../../data/developmentCatalog.ts'
+import type { DevelopmentCatalog } from '../../../workshop/developmentCatalog.ts'
 import { resolveAbilityText } from '../../../locales/abilityTemplate.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { CardPicker } from '../../collection/CardPicker.tsx'

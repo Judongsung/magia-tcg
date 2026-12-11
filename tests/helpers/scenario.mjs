@@ -1,4 +1,4 @@
-import { officialCards, decks } from '../../src/data/index.ts'
+import { officialCards, decks } from '../../src/catalog/index.ts'
 import { createBattle, applyBattleAction } from '../../src/game/battle/index.ts'
 
 export function scenario(cardId, pair = [decks[0], decks[1]], customCards) {

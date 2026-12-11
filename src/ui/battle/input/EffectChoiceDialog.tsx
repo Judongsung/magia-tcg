@@ -1,7 +1,7 @@
 import { battlePowerText } from '../../../locales/battleAbility.ts'
 import { battleMessage } from '../../../locales/battleText.ts'
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
-import { findHero } from '../../../data/heroes/index.ts'
+import { findHero } from '../../../game/heroes/registry.ts'
 import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
 import { KeywordText } from '../../shared/KeywordText.tsx'
 import { useId, useLayoutEffect, useContext, useRef, type ReactNode } from 'react'

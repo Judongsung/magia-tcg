@@ -1,0 +1,15 @@
+import { cardFiles } from '#card-files'
+import type { CardDefinition } from '../../game/cards/definition.ts'
+
+const officialById = new Map<string, (typeof cardFiles)[string]>()
+
+for (const [path, card] of Object.entries(cardFiles)) {
+  if (!card?.id || path !== `./${card.faction}/${card.id}.json`) {
+    throw new Error(`Card ID and faction must match the file path: ${path}`)
+  }
+  if (officialById.has(card.id)) throw new Error(`Duplicate card ID "${card.id}" in ${path}`)
+  officialById.set(card.id, card)
+}
+
+export const officialCards: readonly CardDefinition[] = [...officialById.keys()].sort().map(id => officialById.get(id)!)
+export const officialCardsById: ReadonlyMap<string, CardDefinition> = officialById

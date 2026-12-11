@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cardsById } from '../../src/data/cards/index.ts'
+import { cardsById } from '../../src/game/cards/registry.ts'
 import { planningPosition } from '../../src/game/ai/planning.ts'
 import { ACTION_STRATEGIES } from '../../src/game/ai/strategies/index.ts'
 import { resolveOpponentChoices } from '../../src/game/ai/strategies/beam/opponentChoices.ts'

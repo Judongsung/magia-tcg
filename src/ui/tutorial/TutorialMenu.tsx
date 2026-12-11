@@ -1,4 +1,4 @@
-import { TUTORIAL_CHAPTERS, type TutorialChapter } from '../../data/tutorial/chapters.ts'
+import { TUTORIAL_CHAPTERS, type TutorialChapter } from '../../game/tutorial/chapters.ts'
 import type { GameText } from '../../locales/types.ts'
 import './tutorial.css'
 

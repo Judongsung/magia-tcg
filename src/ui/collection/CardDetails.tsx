@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { KeywordText } from '../shared/KeywordText.tsx'
 import { ArtViewer } from './ArtViewer.tsx'
-import { decks } from '../../data/decks/index.ts'
+import { decks } from '../../catalog/decks/index.ts'
 import type { CardDefinition } from '../../game/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardFrame } from '../shared/cards/CardFrame.tsx'

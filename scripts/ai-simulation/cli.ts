@@ -1,5 +1,5 @@
 import { SEARCH_POLICY } from '../../src/constants/battle/ai.ts'
-import { decks } from '../../src/data/decks/index.ts'
+import { decks } from '../../src/catalog/decks/index.ts'
 import { isValidSeed } from '../../src/game/battle/random.ts'
 import type { PlayerIndex } from '../../src/game/battle/types.ts'
 import { DEFAULT_SIMULATION_SEEDS, FIRST } from '../../src/constants/aiSimulation.ts'

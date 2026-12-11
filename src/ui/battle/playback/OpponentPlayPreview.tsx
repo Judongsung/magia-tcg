@@ -1,5 +1,5 @@
 import { battlePowerText } from '../../../locales/battleAbility.ts'
-import { findHero } from '../../../data/heroes/index.ts'
+import { findHero } from '../../../game/heroes/registry.ts'
 import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
 import { LOG_SUBJECT } from '../../../constants/battle/events.ts'
 import type { BattleState } from '../../../game/battle/types.ts'

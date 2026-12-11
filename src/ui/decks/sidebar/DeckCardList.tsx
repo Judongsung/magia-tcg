@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { cardsById } from '../../../data/cards/index.ts'
+import { cardsById } from '../../../game/cards/registry.ts'
 import type { CardHoverTarget } from '../../shared/cards/hover/cardHoverTarget.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { DeckCardEntry } from '../../../game/decks/definition.ts'

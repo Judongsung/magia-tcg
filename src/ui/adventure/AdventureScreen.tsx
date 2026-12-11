@@ -5,11 +5,11 @@ import {
   ADVENTURE_REWARDS,
   ADVENTURE_STEP,
 } from '../../constants/adventure.ts'
-import { ACT_ONE_ENCOUNTERS } from '../../data/adventure/encounters.ts'
-import { adventureHeroes, adventureStartingCards } from '../../data/adventure/starting-decks/index.ts'
-import type { AdventureCheckpoint } from '../../data/adventure/save.ts'
+import { ACT_ONE_ENCOUNTERS } from '../../game/adventure/encounters.ts'
+import { adventureHeroes, adventureStartingCards } from '../../catalog/adventure/starting-decks/index.ts'
+import type { AdventureCheckpoint } from '../../storage/adventure/save.ts'
 import { encounterDeck } from '../../game/adventure/encounter.ts'
-import { findHero } from '../../data/heroes/index.ts'
+import { findHero } from '../../game/heroes/registry.ts'
 import {
   chooseAdventureReward, chooseRestReward, finishAdventureBattle,
   isCardRewardStep, startAdventureRewards, type AdventureRewards,

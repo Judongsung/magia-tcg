@@ -1,6 +1,6 @@
 import { BATTLE_FIELD } from '../../constants/battle/rules.ts'
 import { CARD_TAG, CARD_TYPES } from '../../constants/cards/definition.ts'
-import { officialCardsById } from '../../data/cards/index.ts'
+import { officialCardsById } from '../../catalog/cards/index.ts'
 import type { OpponentDeckSource } from '../decks/definition.ts'
 import type { DeckClue } from './deckObservation.ts'
 

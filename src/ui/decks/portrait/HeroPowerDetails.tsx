@@ -1,5 +1,5 @@
 import { KeywordText } from '../../shared/KeywordText.tsx'
-import { findHero } from '../../../data/heroes/index.ts'
+import { findHero } from '../../../game/heroes/registry.ts'
 import type { AbilityText, GameText } from '../../../locales/types.ts'
 
 export function HeroPowerDetails({ heroId, text, copy }: { heroId: string; text: GameText; copy?: AbilityText }) {

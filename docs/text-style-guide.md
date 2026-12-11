@@ -90,7 +90,7 @@
 - 착수 전 기록을 소급 인정하는 프로젝트는 `{projectStart} 후`를 쓰지 않고 소급 규칙을 명시한다.
 
 ### 공방 템플릿 (`workshopEffects.json` · `effectCopy.ts`)
-- 편집기 드롭다운 라벨(`triggers`, `targets`, `names`)은 평문 한국어를 유지하고, 카드 텍스트를 조립하는 `effectCopy.ts`에서 키워드 트리거(`{onPlay}`, `{onEnter}`, `{onDeath}`, `{turnStart}`, `{turnEnd}`, `{onProjectComplete}`)를 토큰으로 변환한다. [공방 설명 생성기](../src/data/workshop/effects/effectCopy.ts)
+- 편집기 드롭다운 라벨(`triggers`, `targets`, `names`)은 평문 한국어를 유지하고, 카드 텍스트를 조립하는 `effectCopy.ts`에서 키워드 트리거(`{onPlay}`, `{onEnter}`, `{onDeath}`, `{turnStart}`, `{turnEnd}`, `{onProjectComplete}`)를 토큰으로 변환한다. [공방 설명 생성기](../src/workshop/effects/effectCopy.ts)
 - `effectCopy.ts`가 `{card}`, `{toCard}`에 `:card` 포맷터를 주입하므로 `workshopEffects.json` 템플릿에서 `{card}`를 `‘{card}’`로 다시 감싸지 않는다.
 
 ## 검증 절차

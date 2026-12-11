@@ -1,5 +1,6 @@
 import { FACTION_ORDER } from '../../constants/factions.ts'
-import { playableOfficialHeroes, workshopHeroes } from '../../data/heroes/index.ts'
+import { playableOfficialHeroes } from '../../catalog/heroes/index.ts'
+import { workshopHeroes } from '../../game/heroes/registry.ts'
 
 function factionRank(faction: string) {
   const index = FACTION_ORDER.indexOf(faction)

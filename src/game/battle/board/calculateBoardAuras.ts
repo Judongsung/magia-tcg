@@ -6,7 +6,7 @@ import { AURA_ATTACK_SOURCE, AURA_TYPE, EFFECT_TARGET } from '../../../constants
 import { opponent } from '../players.ts'
 import { PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
-import { findHero } from '../../../data/heroes/index.ts'
+import { findHero } from '../../heroes/registry.ts'
 import type { CardDefinition } from '../../cards/definition.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'

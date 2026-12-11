@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { EFFECT_TARGET, TARGET_PREFIX } from '../src/constants/cards/effects.ts'
-import { officialCards, decks, officialHeroes } from '../src/data/index.ts'
-import { challenges } from '../src/data/challenges/index.ts'
+import { officialCards, decks, officialHeroes } from '../src/catalog/index.ts'
+import { challenges } from '../src/catalog/challenges/index.ts'
 import { availableLocales, BASE_LOCALE, getGameText } from '../src/locales/index.ts'
 import { checkAbility, checkString } from '../src/locales/validate.node.ts'
 

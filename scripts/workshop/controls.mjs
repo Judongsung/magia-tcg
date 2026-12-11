@@ -1,11 +1,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
-import { officialCardsById } from '../../src/data/cards/index.ts'
-import { draftCardDefinition } from '../../src/data/workshop/cardDraft.ts'
+import { officialCardsById } from '../../src/catalog/cards/index.ts'
+import { draftCardDefinition } from '../../src/workshop/cardDraft.ts'
 import { ABILITY_KIND, CONTINUOUS_EFFECT } from '../../src/constants/workshop.ts'
 import { EFFECT, EFFECT_TARGET } from '../../src/constants/cards/effects.ts'
-import { newRule } from '../../src/data/workshop/effects/effectDraft.ts'
+import { newRule } from '../../src/workshop/effects/effectDraft.ts'
 
 // Only compare form controls. Text in a heading, preview or description cannot prove editability.
 const CONTROL = /<input\b[^>]*>|<option\b[^>]* selected=""[^>]*>[^<]*|<button\b[^>]* aria-label="[^"]*"[^>]*>/g

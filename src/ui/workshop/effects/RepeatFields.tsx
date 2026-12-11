@@ -1,7 +1,7 @@
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { REPEAT_MODE } from '../../../constants/cards/effects.ts'
 import { DEFAULT_REPEAT_COUNT } from '../../../constants/workshop.ts'
-import { newCondition } from '../../../data/workshop/effects/effectDraft.ts'
+import { newCondition } from '../../../workshop/effects/effectDraft.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { ConditionFields } from './ConditionFields.tsx'

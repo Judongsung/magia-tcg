@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cardsById, registerBattleCards } from '../../src/data/cards/index.ts'
+import { cardsById, registerBattleCards } from '../../src/game/cards/registry.ts'
 import { applyBattleAction, previewBattleAction } from '../../src/game/battle/index.ts'
 import { placeUnit } from '../../src/game/battle/board/board.ts'
 import { moveCard } from '../../src/game/battle/board/zones.ts'
