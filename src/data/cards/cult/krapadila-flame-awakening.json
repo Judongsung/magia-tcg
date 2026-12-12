@@ -1,0 +1,23 @@
+{
+  "id": "krapadila-flame-awakening",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 3,
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "addValueModifier",
+      "modifier": {
+        "value": "effectDamage",
+        "side": "friendly",
+        "tag": "undying-ember",
+        "amount": 1
+      }
+    }
+  ],
+  "tags": [
+    "krapadila",
+    "eternal-flame",
+    "engine"
+  ]
+}

@@ -112,6 +112,13 @@ export function effectTemplate(row: DraftEffect, text: GameText) {
     }
   }
   if (rule.applierSide === EFFECT_SIDE.ENEMY) description += labels.params.enemyApplierText
+  const multiplier = rule.resultRefs?.amount?.multiplier
+
+  if (typeof multiplier === 'object') {
+    const tag = text.keywords[multiplier.tag]?.name ?? text.cardFrame.tags[multiplier.tag] ?? multiplier.tag
+
+    description += labels.params.resultDamageTagText.replace('{tag}', tag)
+  }
 
   return description
 }
@@ -412,7 +419,9 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       } else if (use === RESULT_USE.TARGET) {
         tokens.target = labels.params.resultTarget.replace('{target}', tokens.target).replace('{result}', result)
       } else {
-        tokens[use] = '(' + result + (ref.multiplier !== undefined ? ' × ' + ref.multiplier : '')
+        const multiplier = ref.multiplier === undefined ? '' : ` × {${path}.resultRefs.${use}.multiplier}`
+
+        tokens[use] = '(' + result + multiplier
           + (ref.offset ? (ref.offset > 0 ? ' + ' : ' − ') + Math.abs(ref.offset) : '') + ')'
       }
     }

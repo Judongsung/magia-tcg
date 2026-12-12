@@ -16,7 +16,7 @@
             {
               "type": "damage",
               "target": "branchTarget",
-              "amount": 2
+              "amount": 1
             },
             {
               "type": "createCard",

@@ -1,6 +1,7 @@
 import { setUnitHealth } from '../board/unitHealth.ts'
 import { effectDamage } from '../values.ts'
 import { boardUnit, activePositionBonuses } from '../board/positions.ts'
+import { battleCards } from '../cards/cardCatalog.ts'
 import { heroPowerInstanceId, opponent } from '../players.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
@@ -71,16 +72,20 @@ export function damageHero(state: BattleState, owner: PlayerIndex, amount: numbe
   return actual
 }
 
+function sourceTags(state: BattleState, sourceId: number, cardId = boardUnit(state, sourceId)?.cardId) {
+  return sourceId > 0 && cardId ? battleCards(state).get(cardId)?.tags : undefined
+}
+
 export function dealDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
   amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND] = DAMAGE_KIND.EFFECT, spread = true): number {
-  const resolved = kind === DAMAGE_KIND.EFFECT ? effectDamage(state, owner, amount) : amount
+  const resolved = kind === DAMAGE_KIND.EFFECT ? effectDamage(state, owner, amount, sourceTags(state, sourceId)) : amount
 
   return applyDamage(state, owner, sourceId, target, resolved, kind, spread)
 }
 
 export function dealCardDamage({ state, owner, source, effect, result }: EffectContext, target: string | number, amount: number) {
   const area = effect.target?.startsWith(TARGET_PREFIX.ALL) ?? false
-  const resolved = effectDamage(state, owner, amount)
+  const resolved = effectDamage(state, owner, amount, sourceTags(state, source.instanceId, source.cardId))
   const dealt = applyDamage(state, owner, source.instanceId, target, resolved, DAMAGE_KIND.EFFECT, !area, { area })
 
   if (result) result.damageDealt = (result.damageDealt ?? 0) + dealt
@@ -89,7 +94,7 @@ export function dealCardDamage({ state, owner, source, effect, result }: EffectC
 }
 
 export function dealAreaDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number, amount: number) {
-  const resolved = effectDamage(state, owner, amount)
+  const resolved = effectDamage(state, owner, amount, sourceTags(state, sourceId))
 
   return applyDamage(state, owner, sourceId, target, resolved, DAMAGE_KIND.EFFECT, false, { area: true })
 }

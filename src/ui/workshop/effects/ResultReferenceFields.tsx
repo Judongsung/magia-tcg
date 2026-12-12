@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { BATTLE_VALUE } from '../../../constants/battle/values.ts'
 import { RESULT_FIELD, RESULT_USE, type ResultUse } from '../../../constants/cards/results.ts'
-import { WORKSHOP_STATUSES } from '../../../workshop/effects/effectSpecs.ts'
+import { WORKSHOP_STATUSES, WORKSHOP_TAGS } from '../../../workshop/effects/effectSpecs.ts'
 import type { CardEffect, ResultReference } from '../../../game/cards/definition.ts'
-import { resultFields, resultUses } from '../../../game/cards/resultReferences.ts'
+import { resultFields, resultUses, supportsDamageMultiplier } from '../../../game/cards/resultReferences.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { OptionalNumber, SelectField } from './SettingPanel.tsx'
 import { keywordNames } from './settingFields.ts'
@@ -58,7 +59,7 @@ export function ResultReferenceFields({ sources, rule, text, onChange }: Props) 
           {options.map(item => <option key={referenceKey(item)} value={referenceKey(item)}>{item.name}</option>)}
         </select>
       </label>
-      {current && <ReferenceParameters use={use} refValue={current} text={text} onChange={update} />}
+      {current && <ReferenceParameters rule={rule} use={use} refValue={current} text={text} onChange={update} />}
     </div>
   })
 
@@ -70,11 +71,13 @@ export function ResultReferenceFields({ sources, rule, text, onChange }: Props) 
   </details>
 }
 
-function ReferenceParameters({ use, refValue: ref, text, onChange }: {
-  use: ResultUse; refValue: ResultReference; text: GameText; onChange: (ref: ResultReference) => void
+function ReferenceParameters({ rule, use, refValue: ref, text, onChange }: {
+  rule: CardEffect; use: ResultUse; refValue: ResultReference; text: GameText; onChange: (ref: ResultReference) => void
 }) {
   const labels = text.workshopEffects
   const params = labels.params
+  const tagged = typeof ref.multiplier === 'object' ? ref.multiplier : undefined
+  const base = typeof ref.multiplier === 'number' ? ref.multiplier : tagged?.base
 
   return <>
     {ref.field === RESULT_FIELD.PRIOR_STATUS && <SelectField label={labels.status} options={WORKSHOP_STATUSES}
@@ -83,8 +86,14 @@ function ReferenceParameters({ use, refValue: ref, text, onChange }: {
       <OptionalNumber label={params.resultMin} value={ref.min} min={0} onChange={min => onChange({ ...ref, min })} />
       <OptionalNumber label={params.resultMax} value={ref.max} min={0} onChange={max => onChange({ ...ref, max })} />
     </> : use !== RESULT_USE.TARGET && <>
-      <OptionalNumber label={params.resultMultiplier} value={ref.multiplier} min={Number.MIN_SAFE_INTEGER}
-        onChange={multiplier => onChange({ ...ref, multiplier })} />
+      <OptionalNumber label={params.resultMultiplier} value={base} min={tagged ? 0 : Number.MIN_SAFE_INTEGER}
+        onChange={multiplier => onChange({ ...ref, multiplier: tagged ? { ...tagged, base: multiplier ?? 1 } : multiplier })} />
+      {supportsDamageMultiplier(rule, use) && <SelectField label={params.resultDamageTag}
+        options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': params.fixedMultiplier }}
+        value={tagged?.value === BATTLE_VALUE.EFFECT_DAMAGE ? tagged.tag : ''}
+        onChange={tag => onChange({ ...ref, multiplier: tag
+          ? { base: Math.max(0, base ?? 1), value: BATTLE_VALUE.EFFECT_DAMAGE, tag }
+          : base })} />}
       <OptionalNumber label={params.resultOffset} value={ref.offset} min={Number.MIN_SAFE_INTEGER}
         onChange={offset => onChange({ ...ref, offset })} />
     </>}

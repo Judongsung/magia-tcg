@@ -3,6 +3,7 @@ import { BATTLE_RULES } from '../constants/battle/rules.ts'
 import { MECHANICS } from '../constants/battle/mechanics.ts'
 import { officialCardsById } from '../catalog/cards/index.ts'
 import { baseUnitStats, type CardDefinition, type CardEffect } from '../game/cards/definition.ts'
+import { isTaggedDamageMultiplier } from '../game/cards/resultReferences.ts'
 import type { HeroPowerDefinition } from '../game/heroes/definition.ts'
 import type { AbilityText, GameText, RuleTextPart } from './types.ts'
 
@@ -79,6 +80,7 @@ function ruleField(path: string, rules: Rules, location: string, cardDefinitions
 function numericField(path: string, read: (path: string) => unknown, location: string) {
   const value = read(path)
 
+  if (isTaggedDamageMultiplier(value)) return value.base
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`Expected number {${path}} at ${location}`)
 
   return value

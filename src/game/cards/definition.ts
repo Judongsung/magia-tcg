@@ -1,5 +1,6 @@
 import type { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { STAT } from '../../constants/battle/stats.ts'
+import type { BATTLE_VALUE } from '../../constants/battle/values.ts'
 import type { BATTLE_END_REASON } from '../../constants/battle/rules.ts'
 import type { AURA_ATTACK_SOURCE, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT_SIDE, REPEAT_MODE, TURN_REACTION_TRIGGERS, UnitStat } from '../../constants/cards/effects.ts'
 
@@ -79,13 +80,19 @@ export interface CardEffectOption extends CardRule {
   conditions?: CardCondition[]
 }
 
+export interface TaggedDamageMultiplier {
+  base: number
+  value: typeof BATTLE_VALUE.EFFECT_DAMAGE
+  tag: string
+}
+
 export interface ResultReference {
   resultIndex: number
   field: ResultField
   status?: string
   min?: number
   max?: number
-  multiplier?: number
+  multiplier?: number | TaggedDamageMultiplier
   offset?: number
 }
 

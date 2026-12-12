@@ -13,7 +13,7 @@ function leaves(...keys: string[]): Fields {
 const FILTER = leaves('inFormation', 'cardId', 'excludeCardId', 'faction', 'tag', 'excludeTag', 'type',
   'collectible', 'maxCost', 'damaged', 'equipped', 'connected', 'status')
 const CONDITION = { ...leaves('type', 'side', 'stat', 'min', 'max', 'not', 'faction', 'cardId', 'status', 'template'), filter: FILTER }
-const REFERENCE = leaves('resultIndex', 'field', 'status', 'min', 'max', 'multiplier', 'offset')
+const REFERENCE = { ...leaves('resultIndex', 'field', 'status', 'min', 'max', 'offset'), multiplier: leaves('base', 'value', 'tag') }
 const TRANSFORM = { ...leaves('baseAttack', 'baseHealth', 'grantTags', 'suppressIntrinsicAuras'), statBonus: leaves('attack', 'health') }
 const COMMON = {
   ...leaves('type', 'id', 'textKey', 'trigger', 'activeZone', 'sourceInFormation', 'playedCardType',

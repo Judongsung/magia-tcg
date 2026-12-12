@@ -9,12 +9,30 @@ import { draftPreview } from '../../src/workshop/effects/effectCopy.ts'
 import { workshopReferenceText, workshopBattleLibrary } from '../../src/workshop/includedCards.ts'
 import { parseWorkshopCard } from '../../src/workshop/parseCard.ts'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
+import { battleCardView } from '../../src/locales/battleAbility.ts'
 import { canBuildWith } from '../../src/game/decks/rules.ts'
 import { getGameText } from '../../src/locales/index.ts'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
 
 const text = getGameText()
 const copy = id => copyOfficialCard(officialCardsById.get(id), text.cardTemplates[id])
+
+test('화로 개방의 공방 복사본은 자동 설명에서도 저장한 태그의 보정 배율을 표시한다', () => {
+  const draft = copy('krapadila-open-brazier')
+  delete draft.description
+  const ref = draft.abilities[1].rule.resultRefs.amount
+  ref.multiplier = { base: 2, value: 'effectDamage', tag: 'machine' }
+
+  const restored = parseWorkshopCard(JSON.parse(JSON.stringify(draft)))
+  const library = workshopBattleLibrary(text, [restored])
+  const card = library.customCards[0]
+  const state = scenario(card.id, undefined, library.customCards)
+
+  assert.deepEqual(card.effects[1].resultRefs.amount.multiplier, ref.multiplier)
+  assert.match(library.text.cards[card.id].text, /× 2 .*기계/)
+  state.valueModifiers = [{ owner: 0, modifier: { value: 'effectDamage', side: 'friendly', tag: 'machine', amount: 1 } }]
+  assert.match(battleCardView(state, 0, card, library.text).copy.text, /× 3 .*기계/)
+})
 
 test('모든 공식 카드는 새 ID로 복사하고 공식 일러스트를 유지한 채 저장하고 복원할 수 있다', () => {
   for (const card of officialCards) {

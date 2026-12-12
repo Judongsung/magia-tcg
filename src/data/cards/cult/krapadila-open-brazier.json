@@ -22,7 +22,11 @@
           "resultIndex": 0,
           "field": "consumedCount",
           "offset": 4,
-          "multiplier": 3
+          "multiplier": {
+            "base": 1,
+            "value": "effectDamage",
+            "tag": "undying-ember"
+          }
         }
       }
     }

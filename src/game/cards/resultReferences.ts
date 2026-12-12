@@ -1,8 +1,9 @@
 import { EFFECT, EFFECT_TARGET, CARD_ZONE } from '../../constants/cards/effects.ts'
 import { RESULT_FIELD as F, RESULT_USE as U, type ResultField, type ResultUse } from '../../constants/cards/results.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
+import { BATTLE_VALUE } from '../../constants/battle/values.ts'
 import { supportsSummonTransform } from './effectSpecs.ts'
-import type { CardEffect, ResultReference } from './definition.ts'
+import type { CardEffect, ResultReference, TaggedDamageMultiplier } from './definition.ts'
 
 const OUTPUTS: Record<string, ResultField[]> = {
   [EFFECT.DRAW]: [F.DRAWN], [EFFECT.DRAW_TO_HAND_LIMIT]: [F.DRAWN],
@@ -47,6 +48,20 @@ export function resultFields(source: CardEffect, use: ResultUse): ResultField[] 
   return use === U.TARGET ? fields.filter(field => CARD_RESULTS.has(field)) : fields
 }
 
+export function supportsDamageMultiplier(rule: CardEffect, use: ResultUse) {
+  return rule.type === EFFECT.DAMAGE && use === U.AMOUNT
+}
+
+export function isTaggedDamageMultiplier(input: unknown): input is TaggedDamageMultiplier {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
+
+  const multiplier = input as Partial<TaggedDamageMultiplier>
+
+  return multiplier.value === BATTLE_VALUE.EFFECT_DAMAGE && multiplier.base !== undefined
+    && Number.isSafeInteger(multiplier.base) && multiplier.base >= 0
+    && typeof multiplier.tag === 'string' && multiplier.tag.trim().length > 0
+}
+
 export function validResultReference(source: CardEffect | undefined, rule: CardEffect, use: ResultUse, ref: ResultReference) {
   if (!source || source.trigger !== rule.trigger || source.activeZone !== rule.activeZone) return false
   if (!resultUses(rule).includes(use) || !resultFields(source, use).includes(ref.field)) return false
@@ -58,7 +73,10 @@ export function validResultReference(source: CardEffect | undefined, rule: CardE
       && (ref.max === undefined || ref.max >= (ref.min ?? 1))
   }
 
-  return [ref.multiplier, ref.offset].every(n => n === undefined || Number.isSafeInteger(n))
+  if (ref.offset !== undefined && !Number.isSafeInteger(ref.offset)) return false
+
+  return ref.multiplier === undefined || Number.isSafeInteger(ref.multiplier)
+    || (supportsDamageMultiplier(rule, use) && isTaggedDamageMultiplier(ref.multiplier))
 }
 
 export function validResultLinks(rules: CardEffect[]) {

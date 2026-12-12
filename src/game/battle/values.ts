@@ -1,11 +1,12 @@
 import { BATTLE_VALUE, MODIFIER_SIDE } from '../../constants/battle/values.ts'
 import type { BattleValue, ValueModifier } from '../cards/valueModifier.ts'
+import type { TaggedDamageMultiplier } from '../cards/definition.ts'
 import { sourceValueModifiers, valueSources } from './hooks.ts'
 import { effectOwner } from './players.ts'
 import type { BattleState, PlayerIndex } from './types.ts'
 
 export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: BattleValue, options: {
-  status?: string; tags?: readonly string[]; entering?: readonly ValueModifier[]
+  status?: string; tags?: readonly string[]; entering?: readonly ValueModifier[]; taggedOnly?: boolean
 } = {}) {
   const { status, tags, entering } = options
   const sources = valueSources(state)
@@ -15,6 +16,7 @@ export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: B
   function contribution(sourceOwner: PlayerIndex, modifier: ValueModifier) {
     if (modifier.value !== value || modifier.status !== status) return 0
     if (modifier.side !== MODIFIER_SIDE.BOTH && effectOwner(sourceOwner, modifier.side) !== owner) return 0
+    if (options.taggedOnly && !modifier.tag) return 0
     if (modifier.tag && !tags?.includes(modifier.tag)) return 0
 
     return modifier.amount
@@ -31,8 +33,15 @@ export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: B
   return adjustment
 }
 
-export function effectDamage(state: BattleState, owner: PlayerIndex, amount: number) {
-  return Math.max(0, amount + valueAdjustment(state, owner, BATTLE_VALUE.EFFECT_DAMAGE))
+export function damageMultiplier(state: BattleState, owner: PlayerIndex, multiplier: TaggedDamageMultiplier) {
+  // Untagged damage bonuses apply once to the final hit.
+  const adjustment = valueAdjustment(state, owner, multiplier.value, { tags: [multiplier.tag], taggedOnly: true })
+
+  return Math.max(0, multiplier.base + adjustment)
+}
+
+export function effectDamage(state: BattleState, owner: PlayerIndex, amount: number, tags?: readonly string[]) {
+  return Math.max(0, amount + valueAdjustment(state, owner, BATTLE_VALUE.EFFECT_DAMAGE, { tags }))
 }
 
 export function statusStacks(state: BattleState, owner: PlayerIndex, status: string, stacks = 1) {

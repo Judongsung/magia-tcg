@@ -3,7 +3,7 @@ import { RESULT_FIELD as F, RESULT_USE as U, type ResultUse } from '../../../con
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { statBuffGain } from '../values.ts'
+import { damageMultiplier, statBuffGain } from '../values.ts'
 import type { CardEffect, ResultReference } from '../../cards/definition.ts'
 import type { BattleState, EffectResult, EffectResults, PlayerIndex } from '../types.ts'
 
@@ -43,7 +43,8 @@ export function resolveReferences(state: BattleState, owner: PlayerIndex, rule: 
       continue
     }
 
-    const amount = number * (ref.multiplier ?? 1) + (ref.offset ?? 0)
+    const multiplier = typeof ref.multiplier === 'object' ? damageMultiplier(state, owner, ref.multiplier) : ref.multiplier ?? 1
+    const amount = number * multiplier + (ref.offset ?? 0)
     if (!Number.isSafeInteger(amount)) throw new Error('Invalid computed effect amount')
     if (use === U.SUMMON_ATTACK || use === U.SUMMON_HEALTH) {
       bonus = { attack: bonus?.attack ?? 0, health: bonus?.health ?? 0, [use === U.SUMMON_ATTACK ? U.ATTACK : U.HEALTH]: amount }

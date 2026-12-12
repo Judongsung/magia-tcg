@@ -72,6 +72,10 @@
       "name": "점화한 불씨"
     }
   },
+  "krapadila-flame-awakening": {
+    "name": "대연소",
+    "text": "이번 대전 동안 내 {cards.krapadila-undying-ember:card}의 피해가 {effects.addValueModifier.modifier.amount} 증가한다."
+  },
   "krapadila-flame-bearer": {
     "name": "영원화염 운반자",
     "text": "{onPlay}: 이번 대전에서 {cards.krapadila-undying-ember:card}를 사용했다면 상대 영웅에게 {effects.damage.amount} 피해를 준다."
@@ -94,7 +98,7 @@
   },
   "krapadila-open-brazier": {
     "name": "화로 개방",
-    "text": "선택한 적에게 {effects.damage.resultRefs.amount.offset} 피해를 준다. 내 패의 {effects.consumeSelectedCards.cardIds.0:card} 또는 {effects.consumeSelectedCards.cardIds.1:card}를 원하는 만큼 소모할 수 있으며, 소모한 카드 1장마다 피해가 {effects.damage.resultRefs.amount.multiplier} 증가한다.",
+    "text": "선택한 적에게 {effects.damage.resultRefs.amount.offset} 피해를 준다. 내 패의 {effects.consumeSelectedCards.cardIds.0:card} 또는 {effects.consumeSelectedCards.cardIds.1:card}를 원하는 만큼 소모할 수 있다. 소모한 카드 1장마다 피해가 {cards.krapadila-undying-ember:card}의 피해량만큼 증가한다.",
     "effects": {
       "fuel": {
         "text": "{cards.krapadila-open-brazier:card}에 바칠 {effects.consumeSelectedCards.cardIds.0:card}와 {effects.consumeSelectedCards.cardIds.1:card}를 선택하세요."
