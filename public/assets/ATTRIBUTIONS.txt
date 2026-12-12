@@ -2,3 +2,12 @@ Breastplate by Lorc (assets/icons/breastplate.png)
 https://game-icons.net/1x1/lorc/breastplate.html
 Licensed under CC BY 3.0 Unported.
 https://creativecommons.org/licenses/by/3.0/
+
+Hood by Magnific from Flaticon (assets/icons/hood.png)
+https://www.flaticon.com/kr/free-icon/hood_3786543
+
+Map by adriansyah from Flaticon (assets/icons/map.png)
+https://www.flaticon.com/kr/free-icon/map_4671636
+
+Both Flaticon icons are displayed in a light tint under the Flaticon Free License with attribution.
+https://www.flaticon.com/legal

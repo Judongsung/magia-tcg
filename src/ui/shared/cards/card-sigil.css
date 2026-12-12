@@ -1,0 +1,45 @@
+.card-sigil {
+  display: grid;
+  place-items: center;
+  color: #efdfc7;
+  font: 700 1em/1 var(--font-ui), "Segoe UI Symbol", sans-serif;
+}
+.card-sigil > * { display: grid; place-items: center; width: 1em; height: 1em; }
+.card-sigil img[data-invert] { filter: invert(1) sepia(.24) brightness(.94); }
+
+.card-cost-badge {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  font-size: 5cqi;
+}
+.card-cost-badge__value {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(31em / 12);
+  aspect-ratio: 1;
+  border: 1px solid #a0c6d5;
+  border-radius: 50%;
+  color: white;
+  background: #133548db;
+  box-shadow: 0 1px 5px #05060666;
+  font-weight: 680;
+  line-height: 1;
+}
+.card-cost-badge__value b { font: inherit; font-size: calc(19em / 12); }
+.card-cost-badge__value b[data-digits="2"] { font-size: 1.25em; }
+.card-cost-badge__value b[data-digits="3"] { font-size: 1em; }
+.card-cost-badge .card-sigil {
+  --overlap: calc(15.5em / 12);
+  width: calc(40em / 12);
+  height: calc(25em / 12);
+  margin-left: calc(-1 * var(--overlap));
+  padding-left: var(--overlap);
+  mask: radial-gradient(circle at left center, transparent calc(14.5em / 12), #000 1.25em);
+  background: #1b1718eb;
+  border: 1px solid #a09178;
+  border-radius: 0 2em 2em 0;
+}
+.card-cost-badge .card-sigil > * { translate: calc(-2em / 12) 0; }

@@ -55,7 +55,7 @@
   min-height: 0;
   gap: .75rem;
 }
-.catalog-item { position: relative; width: min(100%, 10rem); }
+.catalog-item { position: relative; width: min(100%, var(--compact-card-width)); }
 .catalog-select {
   position: absolute;
   inset: 0;
@@ -63,7 +63,7 @@
   place-items: center;
   width: 100%;
   border: 0;
-  border-radius: .9rem;
+  border-radius: var(--card-frame-radius);
   background: transparent;
   cursor: pointer;
 }
@@ -83,13 +83,7 @@
   padding: 1rem;
   overflow-wrap: anywhere;
 }
-.catalog-detail > .game-card {
-  margin: 0 auto .8rem;
-  aspect-ratio: auto;
-  grid-template-rows: 2.45rem auto minmax(4.5rem, max-content) 1.6rem;
-}
-.catalog-detail > .game-card .game-card__crop { aspect-ratio: 10 / 7; }
-.catalog-detail > .game-card .game-card__rules { overflow-y: visible; }
+.catalog-detail > .game-card { margin: 0 auto .8rem; }
 .catalog-detail-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .catalog-detail-actions > .menu-button { flex: 1 0 auto; width: auto; }
 .catalog-detail h3 { font-size: 1.15rem; margin: .9rem 0 .6rem; }

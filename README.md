@@ -79,6 +79,15 @@ npm run check
 
 ## 리소스 출처
 
-- [아이콘 출처와 라이선스](public/assets/ATTRIBUTIONS.txt)
+### 카드 종류 아이콘
+
+- 하수인 · [Hood designed by Magnific from Flaticon](https://www.flaticon.com/kr/free-icon/hood_3786543)
+- 프로젝트 · [Map designed by adriansyah from Flaticon](https://www.flaticon.com/kr/free-icon/map_4671636)
+- 장비 · [Breastplate by Lorc, Game-icons.net](https://game-icons.net/1x1/lorc/breastplate.html) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+
+하수인과 프로젝트 아이콘은 화면에서 밝은 색으로 표시한다. [아이콘별 라이선스 및 배포본 출처 표기](public/assets/ATTRIBUTIONS.txt)
+
+### 글꼴
+
 - [나눔손글씨 와일드 라이선스](public/fonts/nanum-wairdeu/OFL.txt)
 - [Pretendard 라이선스](public/fonts/pretendard/OFL.txt)

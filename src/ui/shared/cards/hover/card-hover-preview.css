@@ -1,5 +1,5 @@
 .card-hover-preview {
-  --hover-card-width: 15rem;
+  --hover-card-width: var(--detailed-card-width);
   position: fixed;
   z-index: 1;
   pointer-events: none;
@@ -7,13 +7,7 @@
   max-width: calc(100vw - 1rem);
   filter: drop-shadow(0 .3rem .65rem #000b);
 }
-.card-hover-preview .game-card {
-  width: 100%;
-  max-height: calc(100dvh - 1rem);
-  aspect-ratio: auto;
-  grid-template-rows: 2.45rem minmax(0, auto) auto 1.6rem;
-}
-.card-hover-preview .game-card__crop { aspect-ratio: 1.5; max-height: 26dvh; }
+.card-hover-preview .game-card { width: 100%; }
 .card-hover-layout {
   display: flex;
   align-items: flex-start;
@@ -24,8 +18,7 @@
 }
 .card-hover-preview[data-opens-left] .card-hover-layout { flex-direction: row-reverse; }
 .card-hover-layout > .game-card { width: var(--hover-card-width); min-width: 0; }
-.card-hover-related { display: grid; gap: .4rem; width: 11.25rem; min-width: 0; }
-.card-hover-related .game-card { zoom: .75; max-height: none; }
+.card-hover-related { display: grid; gap: .4rem; width: calc(var(--hover-card-width) * .75); min-width: 0; }
 @media (min-width: 42.01rem) {
   .card-hover-layout { overflow: visible; }
   .card-hover-layout > * {
