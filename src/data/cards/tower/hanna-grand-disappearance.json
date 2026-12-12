@@ -6,7 +6,7 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "exile",
+      "type": "destroyAndExile",
       "target": "chosenEnemyUnit",
       "targetKey": "grandVictim"
     },

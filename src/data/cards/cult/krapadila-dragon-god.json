@@ -30,12 +30,6 @@
       "type": "summon",
       "cardId": "krapadila-rekindled-avatar",
       "amount": 1
-    },
-    {
-      "trigger": "onExile",
-      "type": "summon",
-      "cardId": "krapadila-rekindled-avatar",
-      "amount": 1
     }
   ],
   "artUrl": "assets/cards/krapadila-dragon-god.webp",

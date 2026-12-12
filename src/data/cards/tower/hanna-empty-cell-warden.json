@@ -21,6 +21,7 @@
       "to": "board",
       "filter": {
         "type": "unit",
+        "excludeCardId": "hanna-empty-cell-warden",
         "maxCost": 6
       },
       "allowExileRecovery": true,

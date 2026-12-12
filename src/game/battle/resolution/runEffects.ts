@@ -2,7 +2,7 @@ import { setUnitHealth } from '../board/unitHealth.ts'
 import { designatedSlot } from '../board/positions.ts'
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES } from '../../../constants/battle/rules.ts'
-import { EFFECT, TRIGGER } from '../../../constants/cards/effects.ts'
+import { TRIGGER } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
@@ -187,7 +187,7 @@ const STEP_HANDLERS: StepHandlers = {
       pending.result = result
     }
 
-    if (step.effect.type === EFFECT.DESTROY_WEAKER_ENEMY && queue[0]?.kind === RESOLUTION_STEP.DEATHS) {
+    if (result.destroyedUnits && queue[0]?.kind === RESOLUTION_STEP.DEATHS) {
       queue[0].destroyed = result
     }
     if (Array.isArray(branch)) queue.unshift(...branch)

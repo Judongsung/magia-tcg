@@ -2,7 +2,7 @@ import { validProjectChain } from '../game/cards/projectLinks.ts'
 import { BATTLE_END_REASON, BATTLE_RULES } from '../constants/battle/rules.ts'
 import { UNIQUE_SUMMONS_STAT } from '../constants/battle/stats.ts'
 import { CARD_TYPES } from '../constants/cards/definition.ts'
-import { DESTROY_ON_EXILE, EFFECT_SIDE } from '../constants/cards/effects.ts'
+import { EFFECT_SIDE } from '../constants/cards/effects.ts'
 import type { CardDefinition, ProjectRule } from '../game/cards/definition.ts'
 import type { CardDraft } from './cardDraft.ts'
 import { WORKSHOP_STATUSES } from './effects/effectSpecs.ts'
@@ -11,7 +11,7 @@ import { validConditions, type CardReferences } from './effects/effectValidation
 export const UNIT_FLAGS = ['forcedPlayFromHand', 'ignoresTaunt', 'ignoresStealth'] as const
 export const UNIT_AMOUNTS = ['heavyMachineArmorReserveOnDeath'] as const
 export const VICTORY_REASONS = [BATTLE_END_REASON.GEHENNA, BATTLE_END_REASON.VICTORY_SPELL] as const
-const TRAITS = [...UNIT_FLAGS, ...UNIT_AMOUNTS, 'exileReplacement', 'equipmentAttachedBuff', 'evolvesOnDeathTo',
+const TRAITS = [...UNIT_FLAGS, ...UNIT_AMOUNTS, 'equipmentAttachedBuff', 'evolvesOnDeathTo',
   'extraAttackOnCombatKill', 'heroAttackWinGoal', 'victoryReason'] as const
 
 export type CardTraits = Pick<CardDefinition, typeof TRAITS[number]>
@@ -45,7 +45,6 @@ export function validCardRules(draft: CardDraft, references: CardReferences) {
   if (typeof traits !== 'object' || Array.isArray(traits)) return false
   if (traits.victoryReason !== undefined && !VICTORY_REASONS.includes(traits.victoryReason)) return false
   if (!unitReference(traits.evolvesOnDeathTo)) return false
-  if (traits.exileReplacement !== undefined && traits.exileReplacement !== DESTROY_ON_EXILE) return false
   if (![...UNIT_FLAGS.map(key => traits[key]), traits.extraAttackOnCombatKill].every(value => value === undefined || typeof value === 'boolean')) return false
   if (![...UNIT_AMOUNTS.map(key => traits[key]), traits.heroAttackWinGoal].every(value => optionalNumber(value))) return false
   if (buff !== undefined && (!buff || typeof buff !== 'object' || Array.isArray(buff)

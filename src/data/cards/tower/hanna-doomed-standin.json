@@ -17,13 +17,15 @@
       "type": "moveCard",
       "target": "chosenEnemyUnit",
       "targetKey": "standinVictim",
-      "to": "exile"
+      "to": "exile",
+      "temporaryExile": true
     },
     {
       "trigger": "onEnter",
       "type": "moveCard",
       "target": "self",
       "to": "exile",
+      "temporaryExile": true,
       "resultRefs": {
         "condition": {
           "resultIndex": 0,

@@ -55,7 +55,7 @@
   },
   "krapadila-dragon-god": {
     "name": "용신 크라파딜라",
-    "text": "{taunt}.\n{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.\n죽거나 {exile}될 때 {cards.krapadila-rekindled-avatar:card}을 소환한다."
+    "text": "{taunt}.\n{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다.\n{onDeath}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "krapadila-dragon-revelation": {
     "name": "용신의 계시",

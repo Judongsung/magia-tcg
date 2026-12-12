@@ -1,4 +1,3 @@
-export const DESTROY_ON_EXILE = 'destroy'
 export const CHOICE_SUFFIX = {
   SECONDARY: '/secondary',
   DISCARD: '/discard',
@@ -58,6 +57,7 @@ export const EFFECT = {
   DAMAGE_FROM_STATUS: 'damageFromStatus',
   MOVE_CARD: 'moveCard',
   EXILE: 'exile',
+  DESTROY_AND_EXILE: 'destroyAndExile',
   DESTROY_EQUIPMENT: 'destroyEquipment',
   DESTROY_WEAKER_ENEMY: 'destroyWeakerEnemy',
   SACRIFICE_UNIT: 'sacrificeUnit',

@@ -244,7 +244,6 @@ export interface CardDefinition {
   heavyMachineArmorReserveOnDeath?: number
   evolvesOnDeathTo?: string
   deathReplacement?: string
-  exileReplacement?: string
   conditions?: CardCondition[]
   admissionConditions?: CardCondition[]
   additionalCosts?: CardRule[]

@@ -57,7 +57,7 @@
   },
   "bloodline-natalia": {
     "name": "나탈리아 카스투노바",
-    "text": "{rush}. {lifesteal}.\n상대 효과로 {exile}될 경우, 대신 파괴된다.\n{onDeath}: 내 패에 {effects.createCard.conditions.handCard.filter.cardId:card}이 없다면 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+    "text": "{rush}. {lifesteal}.\n{onDeath}: 내 패에 {effects.createCard.conditions.handCard.filter.cardId:card}이 없다면 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "bloodline-night-banquet": {
     "name": "밤의 연회",
@@ -81,11 +81,11 @@
   },
   "bloodline-reinvitation": {
     "name": "핏빛 재초대장",
-    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 희생에 성공하면 내 무덤에서 {effects.searchCard.cardId:card}를 전장에 소환한다."
+    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 희생에 성공하면 내 무덤 또는 {exile} 공간에서 {effects.searchCard.cardId:card}를 소환한다."
   },
   "bloodline-return": {
     "name": "당주의 귀환",
-    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 내 무덤에서 {effects.searchCard.cardId:card}를 {revive}시키고 {sacrificeUnit}한 하수인의 공격력과 생명력을 부여한다. 이번 대전 동안 내 {effects.setCardCost.cardId:card}의 비용이 {effects.setCardCost.amount:abs} 감소한다."
+    "text": "선택한 아군 혈족을 {sacrificeUnit}한다. 희생에 성공하면 내 무덤 또는 {exile} 공간에서 {effects.searchCard.cardId:card}를 소환하고 {sacrificeUnit}한 하수인의 공격력과 생명력을 부여한다. 이번 대전 동안 내 {effects.setCardCost.cardId:card}의 비용이 {effects.setCardCost.amount:abs} 감소한다."
   },
   "bloodline-rose-familiar": {
     "name": "핏빛 장미의 권속",
@@ -135,7 +135,7 @@
   },
   "hanna-cell-exchange": {
     "name": "트릭스터의 자리바꿈",
-    "text": "내 {exile} 공간에서 선택한 하수인을 패로 가져올 수 있다. 그 후 선택한 적 하수인을 {exile}한다."
+    "text": "내 {exile} 공간에서 선택한 하수인을 패로 가져올 수 있다. 그 후 선택한 적 하수인을 파괴한 뒤 {exile}한다."
   },
   "hanna-cell-magician": {
     "name": "축제 잠입 마술사",
@@ -143,11 +143,11 @@
   },
   "hanna-doomed-standin": {
     "name": "원한 맺힌 대역",
-    "text": "{exileOnDeath}.\n{onEnter}: 선택한 적 하수인을 {exile}한다. 유폐에 성공하면 자신을 유폐한다."
+    "text": "{exileOnDeath}.\n{onEnter}: 선택한 적 하수인을 {temporary-exile}한다. 유폐에 성공하면 자신도 {temporary-exile}된다."
   },
   "hanna-empty-cell-warden": {
     "name": "환락의 문지기",
-    "text": "{taunt}. {exileOnDeath}.\n{onEnter}: 내 {exile} 공간에서 선택한 비용 {effects.moveCard.filter.maxCost} 이하 하수인을 빈 아군 전장 칸으로 돌려보낼 수 있다."
+    "text": "{taunt}. {exileOnDeath}.\n{onEnter}: 내 {exile} 공간에서 {effects.moveCard.filter.excludeCardId:card}를 제외한 비용 {effects.moveCard.filter.maxCost} 이하 하수인을 선택하여 빈 아군 전장 칸으로 돌려보낼 수 있다."
   },
   "hanna-escape-act": {
     "name": "탈출 연기",
@@ -159,7 +159,7 @@
   },
   "hanna-grand-disappearance": {
     "name": "트릭스터의 만화경",
-    "text": "선택한 적 하수인을 {exile}한다. 내 {exile} 공간에서 선택한 하수인을 빈 아군 전장 칸으로 돌려보낼 수 있다."
+    "text": "선택한 적 하수인을 파괴한 뒤 {exile}한다. 내 {exile} 공간에서 선택한 하수인을 빈 아군 전장 칸으로 돌려보낼 수 있다."
   },
   "hanna-lockpick-familiar": {
     "name": "자물쇠 따는 사역마",

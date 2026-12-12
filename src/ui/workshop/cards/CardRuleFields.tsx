@@ -1,6 +1,5 @@
 import { OptionalNumber } from '../effects/SettingPanel.tsx'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { DESTROY_ON_EXILE } from '../../../constants/cards/effects.ts'
 import type { CardDraft } from '../../../workshop/cardDraft.ts'
 import { UNIT_AMOUNTS, UNIT_FLAGS, VICTORY_REASONS, type CardTraits } from '../../../workshop/cardRules.ts'
 import type { GameText } from '../../../locales/types.ts'
@@ -29,11 +28,6 @@ export function CardRuleFields({ draft, text, update }: CardRuleProps) {
             <input type="checkbox" checked={traits[key] ?? false}
               onChange={event => change({ [key]: event.currentTarget.checked || undefined })} />{names[key]}
           </label>)}
-          <label className="workshop-effects__optional">
-            <input type="checkbox" checked={traits.exileReplacement === DESTROY_ON_EXILE}
-              onChange={event => change({ exileReplacement: event.currentTarget.checked ? DESTROY_ON_EXILE : undefined })} />
-            {names.exileReplacement}
-          </label>
           <FilterCardField label={names.evolvesOnDeathTo} value={traits.evolvesOnDeathTo} unitsOnly text={text}
             onChange={evolvesOnDeathTo => change({ evolvesOnDeathTo })} />
           {UNIT_AMOUNTS.map(key => <OptionalNumber key={key} label={names[key]} value={traits[key]} onChange={value => change({ [key]: value })} />)}

@@ -1,4 +1,3 @@
-import { setUnitHealth } from './unitHealth.ts'
 import { designatedSlot } from './positions.ts'
 import { RESOLUTION_STEP, BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
@@ -7,7 +6,7 @@ import { BATTLE_RULES, PLAYER_INDICES } from '../../../constants/battle/rules.ts
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardSubject, historySubject, recordBattleEvent } from '../history.ts'
-import { DESTROY_ON_EXILE, CARD_ZONE, TRIGGER } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, TRIGGER } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { applyCardCostAdjustment } from '../cards/cardCost.ts'
@@ -90,12 +89,6 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
       return true
     }
     if (!effect.to || !pileName(effect.to)) throw new Error(`Invalid destination '${effect.to}'`)
-    if (effect.to === CARD_ZONE.EXILE && unit && card.exileReplacement === DESTROY_ON_EXILE && controller !== owner) {
-      setUnitHealth(unit, 0)
-      unit.lastDamagedBy = { owner: controller, instanceId: 0 }
-
-      return true
-    }
 
     let moved = entry
 

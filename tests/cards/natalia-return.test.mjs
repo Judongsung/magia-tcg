@@ -9,7 +9,29 @@ import { effectiveCardCost } from '../../src/game/battle/cards/cardCost.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'
 import { runEffects } from '../../src/game/battle/resolution/runEffects.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
-import { plays, place } from '../helpers/actions.mjs'
+import { pass, plays, place, play } from '../helpers/actions.mjs'
+
+for (const spell of ['bloodline-reinvitation', 'bloodline-return']) {
+  test(`${spell}은 유폐 공간의 나탈리아를 소환하고 임시 유폐 복귀를 중복 처리하지 않는다`, () => {
+    const state = scenario(spell)
+    const natalia = { cardId: 'bloodline-natalia', instanceId: state.nextInstanceId++, returnTurn: state.turn + 2, lastSlot: 1 }
+    const offering = addUnit(state, 0, 'bloodline-rose-familiar', ['bloodline'])
+    state.players[0].exile.push(natalia)
+
+    const result = place(play(state), 0)
+    const player = result.players[0]
+    const summoned = player.board[0]
+    const base = cardsById.get(natalia.cardId)
+    const inherit = spell === 'bloodline-return'
+
+    assert.equal(player.exile.length, 0)
+    assert.equal(summoned.instanceId, natalia.instanceId)
+    assert.equal(summoned.attack, base.attack + (inherit ? offering.attack : 0))
+    assert.equal(summoned.health, base.health + (inherit ? offering.health : 0))
+    const nextTurn = pass(pass(result))
+    assert.deepEqual(nextTurn.players[0].board.filter(Boolean).map(unit => unit.instanceId), [natalia.instanceId])
+  })
+}
 
 test('당주의 귀환은 희생한 혈족의 능력치를 나탈리아에게 부여하고 재초대장 비용을 1 감소시킨다', () => {
   const state = scenario('bloodline-return')

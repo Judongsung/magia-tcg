@@ -33,7 +33,7 @@ import { consumeSelectedCards } from './cards/consumeSelectedCards.ts'
 import { consumeSourceCard } from './cards/consumeSourceCard.ts'
 import { damageFromStatus } from './combat/damageFromStatus.ts'
 import { destroyEquipment } from './board/destroyEquipment.ts'
-import { destroyWeakerEnemy } from './board/destroyWeakerEnemy.ts'
+import { destroyUnit } from './board/destroyUnit.ts'
 import { discoverCard } from './cards/discoverCard.ts'
 import { discardFromHand } from './cards/discardFromHand.ts'
 import { effectAtSlot } from './control/effectAtSlot.ts'
@@ -92,7 +92,8 @@ const EFFECT_HANDLERS = {
   [EFFECT.MOVE_CARD]: moveCard,
   [EFFECT.EXILE]: exile,
   [EFFECT.DESTROY_EQUIPMENT]: destroyEquipment,
-  [EFFECT.DESTROY_WEAKER_ENEMY]: destroyWeakerEnemy,
+  [EFFECT.DESTROY_WEAKER_ENEMY]: destroyUnit,
+  [EFFECT.DESTROY_AND_EXILE]: destroyUnit,
   [EFFECT.SACRIFICE_UNIT]: sacrificeUnit,
   [EFFECT.CONSUME_SOURCE_CARD]: consumeSourceCard,
   [EFFECT.CONSUME_HAND_CARD]: consumeHandCard,

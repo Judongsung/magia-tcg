@@ -2,18 +2,154 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_EVENT } from '../../src/constants/battle/events.ts'
 import { DAMAGE_KIND } from '../../src/constants/battle/mechanics.ts'
+import { STAT } from '../../src/constants/battle/stats.ts'
 import { BATTLE_ACTION, BATTLE_RULES, HERO_TARGET } from '../../src/constants/battle/rules.ts'
 import { cardsById } from '../../src/game/cards/registry.ts'
 import { decks } from '../../src/catalog/decks/index.ts'
 import { chooseStandardAction } from '../../src/game/ai/strategies/standard.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../../src/game/battle/index.ts'
+import { placeUnit } from '../../src/game/battle/board/board.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { drawCards } from '../../src/game/battle/turn/drawCards.ts'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
-import { play } from '../helpers/actions.mjs'
+import { pass, place, play } from '../helpers/actions.mjs'
 
 const hanna = decks.find(deck => deck.id === 'hellfire-hanna')
 const pair = [decks[0], hanna]
+
+for (const spell of ['hanna-cell-exchange', 'hanna-grand-disappearance']) {
+  test(`${spell} 사용 시 적의 죽음 효과를 한 번 발동시키고 유폐하며 아군을 회수한다`, () => {
+    const state = scenario(spell)
+    const victim = addUnit(state, 1, 'bloodline-coffin-keeper')
+    const ally = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
+    state.players[0].exile.push(ally)
+
+    const pending = play(state)
+    const choice = legalBattleActions(pending, 0).find(action => action.type === BATTLE_ACTION.SELECT_EFFECT
+      && Object.values(action.choices).includes(ally.instanceId))
+
+    assert.ok(choice)
+
+    const selected = applyBattleAction(pending, 0, choice)
+    const result = spell === 'hanna-grand-disappearance' ? place(selected, 0) : selected
+    const [player, enemy] = result.players
+    const events = result.history.filter(event => event.kind === BATTLE_EVENT.DEATH || event.kind === BATTLE_EVENT.EXILE)
+
+    assert.deepEqual(events.map(event => event.kind), [BATTLE_EVENT.DEATH, BATTLE_EVENT.EXILE])
+    assert.deepEqual(enemy.exile.map(card => card.instanceId), [victim.instanceId])
+    assert.equal(enemy.graveyard.length, 0)
+    assert.deepEqual(enemy.board.filter(Boolean).map(unit => unit.cardId), ['bloodline-rose-familiar', 'bloodline-rose-familiar'])
+    assert.equal(player.stats[STAT.KILLS], 1)
+    assert.equal(player.stats[STAT.EXILES], 1)
+    assert.equal(player.exile.length, 0)
+    assert.equal((spell === 'hanna-grand-disappearance' ? player.board[0] : player.hand[0]).instanceId, ally.instanceId)
+  })
+}
+
+test('용신 크라파딜라는 일반 유폐 시 화신을 소환하지 않고 파괴 후 유폐 시 1장만 소환한다', () => {
+  for (const spell of ['neutral-rift', 'hanna-cell-exchange', 'hanna-grand-disappearance']) {
+    const state = scenario(spell)
+    const dragon = addUnit(state, 1, 'krapadila-dragon-god')
+    const enemy = play(state).players[1]
+    const expected = spell === 'neutral-rift' ? [] : ['krapadila-rekindled-avatar']
+
+    assert.deepEqual(enemy.exile.map(card => card.instanceId), [dragon.instanceId], spell)
+    assert.deepEqual(enemy.board.filter(Boolean).map(unit => unit.cardId), expected, spell)
+  }
+})
+
+test('파괴 후 유폐와 퇴장이 겹쳐도 유폐 효과와 통계는 한 번만 적용된다', () => {
+  const state = scenario('hanna-cell-exchange')
+  const entry = { cardId: 'hanna-backstage-double', instanceId: state.nextInstanceId++ }
+  placeUnit(state, 1, 0, entry)
+  state.players[1].hand = [{ cardId: 'bloodline-coffin-keeper', instanceId: state.nextInstanceId++ }]
+
+  const result = play(state)
+  const [player, enemy] = result.players
+
+  assert.deepEqual(enemy.exile.map(card => card.instanceId), [entry.instanceId])
+  assert.equal(enemy.hand[0].costAdjustment, -1)
+  assert.equal(player.stats[STAT.EXILES], 1)
+  assert.equal(enemy.stats[STAT.EXILES] ?? 0, 0)
+})
+
+test('파괴 후 유폐는 장비로 살아남은 하수인을 유폐하지 않는다', () => {
+  const state = scenario('hanna-cell-exchange')
+  const unit = addUnit(state, 1, 'principia-engineer-heart-spark')
+  unit.equipment = [{ cardId: 'principia-engineer-heart-jacket', instanceId: state.nextInstanceId++ }]
+
+  const result = play(state)
+  const enemy = result.players[1]
+
+  assert.equal(enemy.board[0].health, 1)
+  assert.equal(enemy.board[0].lastDamagedBy, undefined)
+  assert.equal(enemy.exile.length, 0)
+  assert.deepEqual(enemy.graveyard.map(card => card.cardId), ['principia-engineer-heart-jacket'])
+})
+
+for (const [spell, destroyed] of [['neutral-rift', false], ['hanna-grand-disappearance', true]]) {
+  test(`${spell}로 유폐된 나탈리아는 파괴된 경우에만 핏빛 재초대장을 생성한다`, () => {
+    const state = scenario(spell)
+    const unit = addUnit(state, 1, 'bloodline-natalia')
+    state.players[1].hand = []
+
+    const result = play(state)
+    const enemy = result.players[1]
+
+    assert.equal(enemy.graveyard.length, 0)
+    assert.deepEqual(enemy.exile.map(card => card.instanceId), [unit.instanceId])
+    assert.deepEqual(enemy.hand.map(card => card.cardId), destroyed ? ['bloodline-reinvitation'] : [])
+    assert.equal(result.history.filter(event => event.kind === BATTLE_EVENT.DEATH).length, Number(destroyed))
+    assert.equal(result.players[0].stats[STAT.EXILES], 1)
+  })
+}
+
+test('복귀한 문지기는 다른 문지기를 부를 수 없고, 불러온 대역과 적은 각자 턴에 복귀한다', () => {
+  const state = scenario('hanna-stage-door')
+  const [first, second, standin] = ['hanna-empty-cell-warden', 'hanna-empty-cell-warden', 'hanna-doomed-standin']
+    .map(cardId => ({ cardId, instanceId: state.nextInstanceId++ }))
+  const enemy = addUnit(state, 1, 'bloodline-coffin-keeper')
+  const other = addUnit(state, 1, 'emp-recruit')
+  state.players[0].exile.push(first, second, standin)
+
+  function choose(position, target) {
+    const action = legalBattleActions(position, 0).find(candidate => candidate.type === BATTLE_ACTION.SELECT_EFFECT
+      && Object.values(candidate.choices).includes(target.instanceId))
+
+    assert.ok(action)
+
+    return applyBattleAction(position, 0, action)
+  }
+
+  const entered = place(choose(play(state), first), 0)
+  assert.ok(!legalBattleActions(entered, 0).some(action => Object.values(action.choices ?? {}).includes(second.instanceId)))
+
+  const returned = place(choose(entered, standin), 1)
+  const done = choose(returned, enemy)
+
+  assert.equal(done.players[0].board[0].instanceId, first.instanceId)
+  assert.deepEqual(done.players[0].exile.map(card => card.instanceId), [second.instanceId, standin.instanceId])
+  assert.equal(done.players[0].exile[1].returnTurn, done.players[1].exile[0].returnTurn)
+  assert.equal(done.players[1].exile[0].instanceId, enemy.instanceId)
+  assert.equal(done.players[1].graveyard.length, 0)
+  assert.equal(done.players[1].board[0], null)
+
+  const firstEnemyTurn = pass(done)
+  assert.equal(firstEnemyTurn.players[1].board[0], null)
+  assert.equal(firstEnemyTurn.players[0].board[1], null)
+
+  const allyTurn = pass(firstEnemyTurn)
+  assert.equal(allyTurn.players[0].board[1].instanceId, standin.instanceId)
+  assert.deepEqual(allyTurn.players[0].exile.map(card => card.instanceId), [second.instanceId])
+  assert.equal(allyTurn.players[1].board[0], null)
+  assert.equal(allyTurn.players[1].board[1].instanceId, other.instanceId)
+  assert.ok(!allyTurn.pendingChoice)
+
+  const back = pass(allyTurn)
+  assert.equal(back.players[1].board[0].instanceId, enemy.instanceId)
+  assert.equal(back.players[1].exile.length, 0)
+  assert.equal(back.players[0].board[1].instanceId, standin.instanceId)
+})
 
 for (const [cardId, targetOwner] of [
   ['hanna-cell-magician', 0], ['hanna-prison-merchant', 0], ['hanna-doomed-standin', 1],
@@ -37,10 +173,13 @@ for (const [cardId, targetOwner] of [
       const player = result.players[0]
       const victim = result.players[targetOwner]
       const source = player.board[1]
-      const exiled = targetId === 'emp-recruit'
+      const exiled = targetId !== 'sample-iron-mountain'
 
       assert.equal(victim.exile.some(entry => entry.instanceId === target.instanceId), exiled, targetId)
-      if (targetId === 'bloodline-natalia') assert.ok(victim.graveyard.some(entry => entry.instanceId === target.instanceId))
+      if (targetId === 'bloodline-natalia') {
+        assert.deepEqual(victim.hand, state.players[1].hand)
+        assert.equal(pass(pass(pass(result))).players[1].board[0].instanceId, target.instanceId)
+      }
       if (cardId === 'hanna-cell-magician') {
         const bonus = exiled ? 2 : 0
 

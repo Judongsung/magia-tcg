@@ -18,8 +18,10 @@
       "type": "searchCard",
       "cardId": "bloodline-natalia",
       "fromZones": [
-        "graveyard"
+        "graveyard",
+        "exile"
       ],
+      "allowExileRecovery": true,
       "to": "board",
       "optionalTarget": true,
       "resultRefs": {
