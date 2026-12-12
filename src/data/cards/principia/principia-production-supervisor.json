@@ -2,7 +2,7 @@
   "id": "principia-production-supervisor",
   "faction": "principia",
   "type": "unit",
-  "cost": 3,
+  "cost": 4,
   "attack": 3,
   "health": 5,
   "tags": [

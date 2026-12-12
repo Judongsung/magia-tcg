@@ -153,7 +153,7 @@ test('상대가 죽음 효과로 두 하수인을 어느 자리에 소환해도 
   const state = opponentTurn('emp-recruit')
   const small = addUnit(state, 1, 'emp-recruit')
   const finisher = addUnit(state, 1, 'emp-guard')
-  const blocker = addUnit(state, 0, 'seria-funeral-cocoon', ['taunt'])
+  const blocker = addUnit(state, 0, 'seria-cocoon-sentinel', ['taunt'])
   const decide = ACTION_STRATEGIES['beam-combined']
 
   state.players[1].mana = 0

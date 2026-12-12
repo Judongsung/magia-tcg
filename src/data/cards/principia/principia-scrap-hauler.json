@@ -2,7 +2,7 @@
   "id": "principia-scrap-hauler",
   "faction": "principia",
   "type": "unit",
-  "cost": 4,
+  "cost": 5,
   "attack": 4,
   "health": 6,
   "tags": [

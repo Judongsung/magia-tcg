@@ -91,7 +91,7 @@ test('단서 기록의 발견 선택을 사용 행동과 같은 깊이에서 해
 test('상대 죽음 효과의 자리를 선택하는 동안은 미완료이며, 선택이 끝난 뒤 내 턴 종료까지 탐색한다', () => {
   const state = scenario('emp-recruit')
   const attacker = addUnit(state, 0, 'emp-recruit')
-  const defender = addUnit(state, 1, 'seria-funeral-cocoon')
+  const defender = addUnit(state, 1, 'seria-cocoon-sentinel')
 
   state.deferOpponentChoices = true
   state.players[0].hand = []

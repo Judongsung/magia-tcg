@@ -135,7 +135,7 @@
   },
   "seria-cocoon-sentinel": {
     "name": "고치 파수꾼",
-    "text": "{onDeath}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
+    "text": "{taunt}.\n{onDeath}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "seria-cross-stitcher": {
     "name": "교차 봉합사",
@@ -151,7 +151,7 @@
   },
   "seria-funeral-cocoon": {
     "name": "장송 고치 직조자",
-    "text": "{onDeath}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
+    "text": "{onPlay}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다. 소환한 하수인들과 {link}한다."
   },
   "seria-goddess": {
     "name": "거미모신 세리아",

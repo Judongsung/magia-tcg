@@ -2,7 +2,7 @@
   "id": "emp-imperial-campaign",
   "faction": "empire",
   "type": "spell",
-  "cost": 9,
+  "cost": 7,
   "effects": [
     {
       "trigger": "onPlay",

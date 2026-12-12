@@ -5,7 +5,7 @@
   "type": "unit",
   "cost": 4,
   "attack": 3,
-  "health": 5,
+  "health": 4,
   "tags": [
     "taunt",
     "shield",

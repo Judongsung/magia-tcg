@@ -73,7 +73,7 @@ test('모신의 대직조는 최대 생명력과 현재 생명력을 함께 강�
 
   assert.deepEqual([done.board[0].health, done.board[0].maxHealth], [5, 6])
   assert.deepEqual([done.board[1].health, done.board[1].maxHealth], [4, 4])
-  for (const slot of [4, 2]) assert.deepEqual([done.board[slot].attack, done.board[slot].health], [2, 3])
+  for (const slot of [4, 2]) assert.deepEqual([done.board[slot].attack, done.board[slot].health], [2, 4])
   assert.equal(done.repairsPerformed, 3)
   assert.equal(done.hand.length, 1)
 })

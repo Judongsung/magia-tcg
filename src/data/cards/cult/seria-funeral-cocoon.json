@@ -7,16 +7,28 @@
   "health": 5,
   "tags": [
     "seria",
-    "death",
+    "link",
     "token",
     "branch-token"
   ],
   "effects": [
     {
-      "trigger": "onDeath",
+      "trigger": "onPlay",
       "type": "summon",
       "cardId": "seria-silk-token",
       "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "connect",
+      "target": "allOtherFriendlyUnits",
+      "secondaryTarget": "self",
+      "resultRefs": {
+        "target": {
+          "resultIndex": 0,
+          "field": "summonedUnits"
+        }
+      }
     }
   ],
   "artUrl": "assets/cards/seria-funeral-cocoon.webp"

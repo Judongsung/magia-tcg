@@ -169,7 +169,7 @@ test('도발 제거로 상대의 소환 선택이 열리면 미결 전장을 승
   const { state, first, taunt } = blockedAttack()
 
   state.deferOpponentChoices = true
-  taunt.cardId = 'seria-funeral-cocoon'
+  taunt.cardId = 'seria-cocoon-sentinel'
   taunt.health = 1
 
   const interrupted = applyBattleAction(state, 0, { type: 'attack', attackerId: first.instanceId, target: taunt.instanceId })

@@ -124,7 +124,7 @@
   },
   "neutral-armored-champion": {
     "name": "갑옷 용사",
-    "text": "이 하수인은 {taunt}과 {stealth}을 무시한다."
+    "text": "{rush}.\n이 하수인은 {taunt}과 {stealth}을 무시한다."
   },
   "neutral-balanced-blade": {
     "name": "균형의 검",
@@ -199,7 +199,7 @@
   },
   "neutral-echo-lord": {
     "name": "잔향의 군주 레퀴엠",
-    "text": "{onPlay}: 내 무덤에서 선택한 하수인을 패로 가져올 수 있다."
+    "text": "{taunt}.\n{onPlay}: 내 무덤에서 선택한 하수인을 패로 가져올 수 있다."
   },
   "neutral-evidence-locker": {
     "name": "겁에 질린 증인",

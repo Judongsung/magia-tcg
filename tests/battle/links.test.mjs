@@ -5,7 +5,34 @@ import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { DAMAGE_KIND } from '../../src/constants/battle/mechanics.ts'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
-import { play, pass } from '../helpers/actions.mjs'
+import { play, pass, place } from '../helpers/actions.mjs'
+
+test('장송 고치 직조자는 출전 효과로 실제 소환한 실거미와만 연결된다', () => {
+  for (const space of [2, 1, 0]) {
+    const state = scenario('seria-funeral-cocoon')
+    const board = state.players[0].board
+
+    for (let index = 0; index < board.length - 1 - space; index++) addUnit(state, 0, 'seria-silk-token')
+
+    const slot = board.indexOf(null)
+    let next = play(state, undefined, slot)
+
+    for (let index = 0; index < space; index++) next = place(next, slot + index + 1)
+
+    const units = next.players[0].board
+    const weaver = units[slot]
+    const spiders = units.slice(slot + 1)
+
+    assert.equal(next.pendingSummon, null)
+    assert.equal(spiders.length, space)
+    assert.deepEqual([...(weaver.links ?? [])].sort(), spiders.map(unit => unit.instanceId).sort())
+    for (const spider of spiders) {
+      assert.equal(spider.cardId, 'seria-silk-token')
+      assert.deepEqual(spider.links, [weaver.instanceId])
+    }
+    assert.ok(units.slice(0, slot).every(unit => !unit.links?.length))
+  }
+})
 
 test('세리아 출전 직후 연결된 신병은 2/3이 되고 곧바로 2피해를 준다', () => {
   const state = scenario('seria-goddess')

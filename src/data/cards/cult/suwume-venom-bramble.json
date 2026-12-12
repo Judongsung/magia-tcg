@@ -2,9 +2,9 @@
   "id": "suwume-venom-bramble",
   "faction": "cult",
   "type": "unit",
-  "cost": 3,
-  "attack": 3,
-  "health": 5,
+  "cost": 4,
+  "attack": 2,
+  "health": 6,
   "tags": [
     "taunt",
     "suwume",

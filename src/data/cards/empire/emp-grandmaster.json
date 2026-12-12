@@ -12,8 +12,8 @@
       "type": "buff",
       "trigger": "onPlay",
       "target": "randomFriendlyHandUnit",
-      "attack": 4,
-      "health": 4
+      "attack": 3,
+      "health": 3
     }
   ],
   "artUrl": "assets/cards/emp-grandmaster-25b5ffa29b10.webp",

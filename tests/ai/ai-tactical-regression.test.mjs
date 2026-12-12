@@ -80,7 +80,7 @@ test('자기 턴에 상대에게 두 번의 소환 선택권이 넘어가도 같
   const directory = mkdtempSync(join(tmpdir(), 'forced-choice-tactics-'))
   const suite = new TacticalSuite('standard', join(directory, 'cases.jsonl'), true)
   const state = scenario('emp-recruit')
-  const blocker = addUnit(state, 1, 'seria-funeral-cocoon', ['taunt'])
+  const blocker = addUnit(state, 1, 'seria-cocoon-sentinel', ['taunt'])
   const actors = []
   const observed = observeWinningTurn(0, example => suite.add(example))
   let position = state
