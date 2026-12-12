@@ -3,6 +3,7 @@ export const TITLE_MENU = {
   TUTORIAL: 'tutorial',
   ENCYCLOPEDIA: 'encyclopedia',
   SETTINGS: 'settings',
+  CREDITS: 'credits',
   WORKSHOP: 'workshop',
   DEVELOPMENT: 'development',
   ROGUELIKE: 'roguelike',

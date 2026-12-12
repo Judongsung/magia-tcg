@@ -4,7 +4,7 @@ import type { TitleMenuItem } from './types.ts'
 
 const DIALOG_ITEMS = new Set<TitleMenuItem>([
   TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP, TITLE_MENU.SETTINGS, TITLE_MENU.FREE_BATTLE,
-  TITLE_MENU.ADVENTURE_RESTART, TITLE_MENU.DEVELOPMENT,
+  TITLE_MENU.ADVENTURE_RESTART, TITLE_MENU.DEVELOPMENT, TITLE_MENU.CREDITS,
 ])
 
 interface TitleMenuProps {
@@ -24,7 +24,7 @@ export function TitleMenu({ items, labels, onSelect }: TitleMenuProps) {
             aria-haspopup={DIALOG_ITEMS.has(item) ? 'dialog' : undefined}
             onClick={() => onSelect(item)}
           >
-            {labels[item]}
+            <span>{labels[item]}</span>
           </button>
         </li>
       ))}

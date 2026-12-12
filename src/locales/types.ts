@@ -134,6 +134,11 @@ export interface GameText {
     tutorial: string
     encyclopedia: string
     settings: string
+    credits: string
+    creditLabels: {
+      original: string; originalTitle: string; icons: string; fonts: string
+      titleFont: string; bodyFont: string; tools: string; models: string
+    }
     language: string
     workshop: string
     development: string

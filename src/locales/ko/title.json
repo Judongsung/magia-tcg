@@ -14,6 +14,17 @@
   "tutorial": "튜토리얼",
   "encyclopedia": "백과사전",
   "settings": "설정",
+  "credits": "크레딧",
+  "creditLabels": {
+    "original": "원작 및 원본 앱",
+    "originalTitle": "마기의 나라 CYOA · 이르메",
+    "icons": "카드 종류 아이콘",
+    "fonts": "글꼴",
+    "titleFont": "나눔손글씨 와일드 · 네이버",
+    "bodyFont": "Pretendard · 길형진",
+    "tools": "개발 보조",
+    "models": "OpenAI GPT · Google Gemini"
+  },
   "language": "언어",
   "workshop": "해리의 바다",
   "development": "개발자 도구",

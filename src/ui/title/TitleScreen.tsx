@@ -9,6 +9,7 @@ import type { prepareChallenge } from '../../game/challenges/battle.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
 import { TitlePanel } from './TitlePanel.tsx'
+import { CreditsPanel } from './CreditsPanel.tsx'
 import type { BattleSetupView, TitleMenuItem } from './types.ts'
 import { Encyclopedia } from '../collection/Encyclopedia.tsx'
 import { SettingsPanel } from '../settings/SettingsPanel.tsx'
@@ -28,7 +29,7 @@ const BUILD_DATE: string = import.meta.env.VITE_BUILD_DATE
 const MENU_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.START, TITLE_MENU.TUTORIAL, TITLE_MENU.ENCYCLOPEDIA, TITLE_MENU.WORKSHOP,
   ...(import.meta.env.DEV ? [TITLE_MENU.DEVELOPMENT] : []),
-  TITLE_MENU.SETTINGS,
+  TITLE_MENU.SETTINGS, TITLE_MENU.CREDITS,
 ]
 const CHALLENGE_ITEMS = ChallengeSetup ? [TITLE_MENU.CHALLENGE] : []
 const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, ...CHALLENGE_ITEMS, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
@@ -191,6 +192,7 @@ export function TitleScreen({
         </div>
       </TitlePanel>
       <SettingsPanel text={text} language={language} onLanguageChange={onLanguageChange} ref={element => { panels.current.settings = element }} />
+      <CreditsPanel text={locale} ref={element => { panels.current.credits = element }} />
       <Encyclopedia text={locale} ref={element => { panels.current.encyclopedia = element }} />
       {DevelopmentMenu && OpponentDeckBrowser && StartingDeckEditor && AiSimulation && <TitlePanel
         className={developmentView === DEVELOPMENT_VIEW.NPC || developmentView === DEVELOPMENT_VIEW.STARTING_DECKS ? 'opponent-decks-panel'
