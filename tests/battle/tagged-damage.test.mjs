@@ -9,7 +9,7 @@ import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { play, pass } from '../helpers/actions.mjs'
 
 const EMBER = 'krapadila-undying-ember'
-const AWAKENING = 'krapadila-flame-awakening'
+const ETERNAL_FLAME_POWER = 'krapadila-eternal-flame-power'
 const BRAZIER = 'krapadila-open-brazier'
 const BASTARD = 'krapadila-defiled-bastard'
 
@@ -30,12 +30,12 @@ function cast(state, cardId, target) {
   return applyBattleAction(state, owner, action)
 }
 
-test('대연소는 기존 불씨와 다시 생성한 불씨의 피해와 표시만 누적해서 높인다', () => {
+test('영원한 불의 권능은 기존 불씨와 다시 생성한 불씨의 피해와 표시만 누적해서 높인다', () => {
   const text = getGameText()
   const initial = scenario(EMBER)
   const target = addUnit(initial, 1, 'krapadila-dragon-god')
-  const first = give(initial, AWAKENING)
-  const second = give(initial, AWAKENING)
+  const first = give(initial, ETERNAL_FLAME_POWER)
+  const second = give(initial, ETERNAL_FLAME_POWER)
   const once = play(initial, first)
   const twice = play(once, second)
 
@@ -57,8 +57,8 @@ test('대연소는 기존 불씨와 다시 생성한 불씨의 피해와 표시�
   assert.match(text.cards[EMBER].text, /1 피해/)
 })
 
-test('대연소는 회복량, 다른 주문, 상대 불씨에 영향을 주지 않는다', () => {
-  const initial = scenario(AWAKENING)
+test('영원한 불의 권능은 회복량, 다른 주문, 상대 불씨에 영향을 주지 않는다', () => {
+  const initial = scenario(ETERNAL_FLAME_POWER)
   const ally = addUnit(initial, 0, 'emp-guard')
   initial.deferOpponentChoices = true
   initial.players[0].health = 20
@@ -92,7 +92,35 @@ test('태그 보정과 공용 보정은 연결 피해를 분배하기 전에 각
   assert.deepEqual([left.health, right.health], [a.health - 2, b.health - 1])
 })
 
-test('화로 개방은 대연소 사용 횟수에 따라 소모한 불씨와 사생아 한 장당 1, 2, 3 피해를 더한다', () => {
+test('연소는 불씨만 원하는 만큼 소모하고 이번 턴 마나만 최대 10까지 늘린다', () => {
+  const state = scenario('krapadila-flame-awakening')
+  const player = state.players[0]
+  const source = player.hand[0]
+  const actions = () => legalBattleActions(state, 0).filter(action => action.instanceId === source.instanceId)
+  player.mana = 0
+  const other = give(state, BASTARD)
+
+  assert.equal(actions().length, 1)
+  assert.equal(play(state).players[0].mana, 0)
+  for (let i = 0; i < 4; i++) give(state, EMBER)
+
+  for (const mana of [0, 6, 9]) {
+    player.maxMana = Math.max(1, mana)
+    player.mana = mana
+    const choices = actions()
+    assert.deepEqual(choices.map(action => action.choices['effects/0/' + EMBER]), [0, 1, 2, 3, 4])
+    for (const [count, action] of choices.entries()) {
+      const next = applyBattleAction(state, 0, action).players[0]
+
+      assert.equal(next.mana, Math.min(10, mana + count))
+      assert.equal(next.maxMana, player.maxMana)
+      assert.equal(next.hand.filter(card => card.cardId === EMBER).length, 4 - count)
+      assert.ok(next.hand.some(card => card.instanceId === other))
+    }
+  }
+})
+
+test('화로 개방은 영원한 불의 권능 사용 횟수에 따라 소모한 불씨와 사생아 한 장당 1, 2, 3 피해를 더한다', () => {
   const text = getGameText()
   const card = cardsById.get(BRAZIER)
   let state = scenario(BRAZIER)
@@ -100,7 +128,7 @@ test('화로 개방은 대연소 사용 횟수에 따라 소모한 불씨와 사
 
   for (const id of [EMBER, EMBER, BASTARD]) give(state, id)
   for (const bonus of [0, 1, 2]) {
-    if (bonus) state = play(state, give(state, AWAKENING))
+    if (bonus) state = play(state, give(state, ETERNAL_FLAME_POWER))
     const actions = legalBattleActions(state, 0).filter(action => action.instanceId === source.instanceId)
     const view = battleCardView(state, 0, card, text)
     const opponent = battleCardView(state, 1, card, text)
@@ -129,7 +157,7 @@ test('화로 개방은 공용 피해 보정을 최종 타격에 한 번만 적�
   const initial = scenario(BRAZIER)
   const target = addUnit(initial, 1, 'krapadila-dragon-god')
   target.health = target.maxHealth = 12
-  const state = play(initial, give(initial, AWAKENING))
+  const state = play(initial, give(initial, ETERNAL_FLAME_POWER))
   const modifier = { value: 'effectDamage', side: 'friendly', amount: 1 }
 
   give(state, EMBER)

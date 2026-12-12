@@ -71,8 +71,11 @@ function modifierTokens(modifier: ValueModifier, text: GameText) {
   const value = modifier.value === BATTLE_VALUE.STATUS_STACKS
     ? `{${modifier.status}} ${valueLabel}` : valueLabel
   const tagLabel = tag && (text.keywords[tag] ? `{${tag}}` : text.cardFrame.tags[tag] ?? tag)
+  const linkLabel = modifier.linkedToSide && labels.params.linkedToSideText.replace('{side}', labels.sides[modifier.linkedToSide])
 
-  return { side: labels.sides[modifier.side], value: tagLabel ? `${tagLabel} ${value}` : value, amount: String(modifier.amount) }
+  const description = tagLabel ? `${tagLabel} ${value}` : value
+
+  return { side: labels.sides[modifier.side], value: linkLabel ? `${description} (${linkLabel})` : description, amount: String(modifier.amount) }
 }
 
 export function conditionTemplate(condition: DraftCondition, text: GameText) {

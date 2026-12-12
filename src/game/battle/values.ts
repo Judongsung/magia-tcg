@@ -6,9 +6,9 @@ import { effectOwner } from './players.ts'
 import type { BattleState, PlayerIndex } from './types.ts'
 
 export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: BattleValue, options: {
-  status?: string; tags?: readonly string[]; entering?: readonly ValueModifier[]; taggedOnly?: boolean
+  status?: string; tags?: readonly string[]; links?: readonly number[]; entering?: readonly ValueModifier[]; taggedOnly?: boolean
 } = {}) {
-  const { status, tags, entering } = options
+  const { status, tags, links, entering } = options
   const sources = valueSources(state)
 
   if (!state.valueModifiers?.length && !sources?.length && !entering?.length) return 0
@@ -18,6 +18,11 @@ export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: B
     if (modifier.side !== MODIFIER_SIDE.BOTH && effectOwner(sourceOwner, modifier.side) !== owner) return 0
     if (options.taggedOnly && !modifier.tag) return 0
     if (modifier.tag && !tags?.includes(modifier.tag)) return 0
+    if (modifier.linkedToSide) {
+      const side = effectOwner(sourceOwner, modifier.linkedToSide)
+
+      if (!links?.length || !state.players[side].board.some(unit => unit && links.includes(unit.instanceId))) return 0
+    }
 
     return modifier.amount
   }

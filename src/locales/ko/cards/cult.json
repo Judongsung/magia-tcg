@@ -72,9 +72,18 @@
       "name": "점화한 불씨"
     }
   },
-  "krapadila-flame-awakening": {
-    "name": "대연소",
+  "krapadila-eternal-flame-power": {
+    "name": "영원한 불의 권능",
     "text": "이번 대전 동안 내 {cards.krapadila-undying-ember:card}의 피해가 {effects.addValueModifier.modifier.amount} 증가한다."
+  },
+  "krapadila-flame-awakening": {
+    "name": "연소",
+    "text": "내 패의 {effects.consumeSelectedCards.cardIds.0:card}를 원하는 만큼 소모할 수 있다. 이번 턴에 사용할 수 있는 마나를 소모한 수만큼 얻는다.",
+    "effects": {
+      "fuel": {
+        "text": "소모할 {effects.consumeSelectedCards.cardIds.0:card}의 수를 선택하세요."
+      }
+    }
   },
   "krapadila-flame-bearer": {
     "name": "영원화염 운반자",
@@ -159,7 +168,7 @@
   },
   "seria-goddess": {
     "name": "거미모신 세리아",
-    "text": "{taunt}.\n{onPlay}: 선택한 다른 아군 하수인 최대 {battle.linkLimit}장과 {link}하고 상처 입은 모든 아군 하수인을 {effects.1.amount} {repair}한 뒤 카드를 {effects.draw.amount}장 뽑는다.\n{link}된 다른 아군 하수인은 +{auras.stat.attack}/+{auras.stat.health} 얻는다.\n{turnStart}: 상처 입은 모든 아군 하수인을 {effects.3.amount} {repair}한다."
+    "text": "{taunt}.\n{onPlay}: 선택한 다른 아군 하수인 최대 {battle.linkLimit}장과 {link}하고 상처 입은 모든 아군 하수인을 {effects.1.amount} {repair}한 뒤 카드를 {effects.draw.amount}장 뽑는다.\n{link}된 다른 아군 하수인은 +{auras.stat.attack}/+{auras.stat.health} 얻는다.\n{turnEnd}: 상처 입은 모든 아군 하수인을 {effects.3.amount} {repair}한다."
   },
   "seria-grand-weaving": {
     "name": "모신의 대직조",
@@ -167,7 +176,7 @@
   },
   "seria-grand-web-project": {
     "name": "모신의 대망 직조",
-    "text": "{projectStart} 후 {link}을 {project.goal}회 만들면 {onProjectComplete}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성하고 카드를 {effects.draw.amount}장 뽑는다.",
+    "text": "{projectStart} 후 {link}을 {project.goal}회 만들면 {onProjectComplete}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성하고 카드를 {effects.draw.amount}장 뽑는다. 이번 대전 동안 아군 하수인과 {link}된 적 하수인은 공격력을 {effects.addValueModifier.modifier.amount:abs} 잃는다.",
     "project": {
       "name": "만든 연결"
     }

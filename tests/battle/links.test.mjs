@@ -4,8 +4,47 @@ import { COMBAT_TAGS } from '../../src/constants/battle/rules.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { DAMAGE_KIND } from '../../src/constants/battle/mechanics.ts'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
+import { moveCard } from '../../src/game/battle/board/zones.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { play, pass, place } from '../helpers/actions.mjs'
+
+test('모신의 대망 직조 완료 후 아군과 직접 연결된 적만 연결 수와 무관하게 공격력을 1 잃는다', () => {
+  let state = play(scenario('seria-grand-web-project'))
+  const [a, b, c] = Array.from({ length: 3 }, () => addUnit(state, 0, 'emp-guard'))
+  const [first, second, third, fourth] = Array.from({ length: 4 }, () => addUnit(state, 1, 'emp-guard'))
+  third.links = [fourth.instanceId]
+  fourth.links = [third.instanceId]
+
+  function link(ally, enemy) {
+    const spell = { cardId: 'seria-duel-web', instanceId: state.nextInstanceId++ }
+    state.players[0].hand.push(spell)
+    const action = legalBattleActions(state, 0).find(candidate => candidate.instanceId === spell.instanceId
+      && candidate.choices.ally === ally.instanceId && candidate.choices.enemy === enemy.instanceId)
+
+    assert.ok(action)
+    state = applyBattleAction(state, 0, action)
+  }
+
+  const attacks = owner => state.players[owner].board.filter(Boolean).map(unit => unit.attack)
+  link(a, first)
+  link(b, first)
+  assert.deepEqual(attacks(1), [2, 2, 2, 2])
+  const draw = state.players[0].deck.at(-1)
+  link(b, second)
+  assert.ok(state.players[0].project.completed)
+  assert.ok(state.players[0].hand.some(entry => entry.cardId === 'seria-mother-thread'))
+  assert.ok(state.players[0].hand.some(entry => entry.instanceId === draw.instanceId))
+  assert.deepEqual(attacks(0), [2, 2, 2])
+  assert.deepEqual(attacks(1), [1, 1, 2, 2])
+
+  state = pass(pass(state))
+  link(c, third)
+  assert.deepEqual(attacks(1), [1, 1, 1, 2])
+  moveCard(state, 0, a.instanceId, { to: 'hand' })
+  assert.deepEqual(attacks(1), [1, 1, 1, 2])
+  moveCard(state, 0, b.instanceId, { to: 'hand' })
+  assert.deepEqual(attacks(1), [2, 2, 1, 2])
+})
 
 test('장송 고치 직조자는 출전 효과로 실제 소환한 실거미와만 연결된다', () => {
   for (const space of [2, 1, 0]) {

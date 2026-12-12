@@ -20,6 +20,16 @@
       "trigger": "onProjectComplete",
       "type": "draw",
       "amount": 1
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "addValueModifier",
+      "modifier": {
+        "value": "unitAttack",
+        "side": "enemy",
+        "linkedToSide": "friendly",
+        "amount": -1
+      }
     }
   ],
   "tags": [

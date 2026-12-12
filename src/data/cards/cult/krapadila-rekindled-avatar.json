@@ -3,8 +3,8 @@
   "faction": "cult",
   "type": "unit",
   "cost": 6,
-  "attack": 6,
-  "health": 6,
+  "attack": 5,
+  "health": 5,
   "tags": [
     "rush",
     "krapadila",

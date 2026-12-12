@@ -1,0 +1,33 @@
+{
+  "id": "krapadila-eternal-flame-power",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 3,
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "addValueModifier",
+      "modifier": {
+        "value": "effectDamage",
+        "side": "friendly",
+        "tag": "undying-ember",
+        "amount": 1
+      }
+    }
+  ],
+  "tags": [
+    "krapadila",
+    "eternal-flame",
+    "engine"
+  ],
+  "artUrl": "assets/cards/krapadila-flame-awakening-5395e36d4d12.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.4069194072698106,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 0.4069194072698106
+    }
+  }
+}

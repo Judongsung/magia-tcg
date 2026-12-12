@@ -17,6 +17,21 @@ import { addUnit, scenario } from '../helpers/scenario.mjs'
 const text = getGameText()
 const copy = id => copyOfficialCard(officialCardsById.get(id), text.cardTemplates[id])
 
+test('모신의 대망 직조는 공방에서 연결 상대와 태그를 함께 보존하고 두 조건을 표시한다', () => {
+  const draft = copy('seria-grand-web-project')
+  delete draft.description
+  const modifier = draft.abilities.find(row => row.rule?.type === 'addValueModifier').rule.modifier
+
+  assert.equal(modifier.linkedToSide, 'friendly')
+  modifier.tag = 'machine'
+  const restored = parseWorkshopCard(JSON.parse(JSON.stringify(draft)))
+  const library = workshopBattleLibrary(text, [restored])
+  const card = library.customCards[0]
+
+  assert.deepEqual(card.effects.find(effect => effect.type === 'addValueModifier').modifier, modifier)
+  assert.match(library.text.cards[card.id].text, /기계 하수인 공격력 .*아군 하수인과 연결된 경우만/)
+})
+
 test('화로 개방의 공방 복사본은 자동 설명에서도 저장한 태그의 보정 배율을 표시한다', () => {
   const draft = copy('krapadila-open-brazier')
   delete draft.description

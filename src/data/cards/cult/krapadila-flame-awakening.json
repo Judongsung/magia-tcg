@@ -2,22 +2,30 @@
   "id": "krapadila-flame-awakening",
   "faction": "cult",
   "type": "spell",
-  "cost": 3,
+  "cost": 0,
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "addValueModifier",
-      "modifier": {
-        "value": "effectDamage",
-        "side": "friendly",
-        "tag": "undying-ember",
-        "amount": 1
+      "type": "consumeSelectedCards",
+      "cardIds": [
+        "krapadila-undying-ember"
+      ],
+      "textKey": "fuel"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "changeMana",
+      "resultRefs": {
+        "amount": {
+          "resultIndex": 0,
+          "field": "consumedCount"
+        }
       }
     }
   ],
   "tags": [
     "krapadila",
     "eternal-flame",
-    "engine"
+    "ember-consumer"
   ]
 }

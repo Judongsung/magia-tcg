@@ -53,7 +53,7 @@ export function calculateBoardAuras(state: BattleState) {
         bonus.health += buff.health
       }
 
-      const options = { tags }
+      const options = { tags, links: unit.links }
 
       bonus.attack += valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, options)
       bonus.health += valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, options)

@@ -31,7 +31,7 @@
       "amount": 1
     },
     {
-      "trigger": "turnStart",
+      "trigger": "turnEnd",
       "type": "repair",
       "target": "allDamagedFriendlyUnits",
       "amount": 1

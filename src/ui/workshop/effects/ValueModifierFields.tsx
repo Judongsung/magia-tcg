@@ -1,7 +1,8 @@
 import { BATTLE_VALUE, MODIFIER_SIDE } from '../../../constants/battle/values.ts'
+import { EFFECT_SIDE } from '../../../constants/cards/effects.ts'
 import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { WORKSHOP_TAGS } from '../../../workshop/effects/effectSpecs.ts'
-import { newValueModifier, supportsTagFilter, type ValueModifier } from '../../../game/cards/valueModifier.ts'
+import { newValueModifier, supportsLinkFilter, supportsTagFilter, type ValueModifier } from '../../../game/cards/valueModifier.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { keywordNames } from './settingFields.ts'
 import { SelectField } from './SettingPanel.tsx'
@@ -10,7 +11,7 @@ export function ValueModifierFields({ modifier, text, onChange }: {
   modifier: ValueModifier; text: GameText; onChange: (modifier: ValueModifier) => void
 }) {
   const labels = text.workshopEffects
-  const { value, side, amount } = modifier
+  const { value, side, amount, linkedToSide } = modifier
 
   return <>
     <label>{labels.effect}<select value={modifier.value} onChange={event => {
@@ -29,7 +30,10 @@ export function ValueModifierFields({ modifier, text, onChange }: {
     </select></label>}
     {supportsTagFilter(value) && <SelectField label={labels.params.filterTag}
       value={modifier.tag ?? ''} options={['', ...WORKSHOP_TAGS]} names={{ ...keywordNames(text), '': labels.any }}
-      onChange={tag => onChange({ value, side, amount, tag: tag || undefined })} />}
+      onChange={tag => onChange({ value, side, amount, linkedToSide, tag: tag || undefined })} />}
+    {supportsLinkFilter(value) && <SelectField label={labels.params.linkedToSide}
+      value={linkedToSide ?? ''} options={['', ...Object.values(EFFECT_SIDE)]} names={{ ...labels.sides, '': labels.any }}
+      onChange={choice => onChange({ ...modifier, linkedToSide: Object.values(EFFECT_SIDE).find(id => id === choice) })} />}
     <label>{labels.side}<select value={modifier.side} onChange={event => {
       const side = Object.values(MODIFIER_SIDE).find(id => id === event.currentTarget.value)
 

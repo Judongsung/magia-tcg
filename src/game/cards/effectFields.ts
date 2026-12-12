@@ -28,7 +28,7 @@ const SPECIAL: Record<string, Fields> = {
   [EFFECT.APPLY_STATUS]: { ...leaves('duration', 'applierSide'), ifTargetHasStatus: leaves('status', 'applyStatus', 'stacks', 'duration') },
   [EFFECT.BUFF]: leaves('duration'),
   [EFFECT.CHOOSE_ONE]: leaves('choiceId'),
-  [EFFECT.ADD_VALUE_MODIFIER]: { modifier: leaves('value', 'amount', 'status', 'side', 'tag') },
+  [EFFECT.ADD_VALUE_MODIFIER]: { modifier: leaves('value', 'amount', 'status', 'side', 'tag', 'linkedToSide') },
   [EFFECT.REPEAT]: { amount: null, repeatWhile: { type: null, conditions: CONDITION, filter: FILTER } },
   [EFFECT.DISCOVER_CARD]: leaves('cardIds'),
   [EFFECT.SEARCH_CARD]: { ...leaves('amount', 'cardIds'), summonTransform: TRANSFORM },

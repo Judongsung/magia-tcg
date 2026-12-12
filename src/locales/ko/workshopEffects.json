@@ -365,6 +365,8 @@
     "auraSource": "{condition}{target}의 공격력이 이 하수인의 공격력만큼 증가한다.",
     "auraCopy": "{condition}{target}의 공격력이 이 하수인의 공격력과 같아진다.",
     "connectedTarget": "연결된 대상만",
+    "linkedToSide": "연결 상대",
+    "linkedToSideText": "{side} 하수인과 {link}된 경우만",
     "unconnectedTarget": "연결되지 않은 대상만",
     "auraStats": "{condition}{target}의 공격력과 생명력이 각각 {attack}, {health} 증가한다.",
     "auraKeyword": "{condition}{target}에게 {tag} 키워드를 부여한다.",

@@ -11,14 +11,14 @@ import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { scenario } from '../helpers/scenario.mjs'
 import { play } from '../helpers/actions.mjs'
 
-const AWAKENING = 'krapadila-flame-awakening'
+const ETERNAL_FLAME_POWER = 'krapadila-eternal-flame-power'
 const EMBER = 'krapadila-undying-ember'
 const BRAZIER = 'krapadila-open-brazier'
 const GENERATOR = 'krapadila-kindling'
 const OFF = { ...AI_SETTINGS, SYNERGY: 0 }
 
 function opening(hand = [], deck = []) {
-  const state = scenario(AWAKENING)
+  const state = scenario(ETERNAL_FLAME_POWER)
   const player = state.players[0]
   const entry = cardId => ({ cardId, instanceId: state.nextInstanceId++ })
 
@@ -32,11 +32,11 @@ function opening(hand = [], deck = []) {
   return state
 }
 
-test('세 불씨 덱은 대연소 2장을 사용하며 일반 상대는 기본 덱과 같은 전략을 쓴다', () => {
+test('세 불씨 덱은 영원한 불의 권능 2장을 사용하며 일반 상대는 기본 덱과 같은 전략을 쓴다', () => {
   for (const id of ['deck-krapadila', 'npc-krapadila', 'hellfire-abraham']) {
     const deck = decks.find(d => d.id === id)
     assert.equal(deck.cards.reduce((n, c) => n + c.count, 0), 30)
-    assert.equal(deck.cards.find(c => c.cardId === AWAKENING).count, 2)
+    assert.equal(deck.cards.find(c => c.cardId === ETERNAL_FLAME_POWER).count, 2)
     assert.ok(!deck.cards.some(c => ['neutral-rupture', 'neutral-suppression-wave'].includes(c.cardId)))
     assert.ok(strategyFor(deck.strategyId ?? id).synergy > 0)
     if (id === 'npc-krapadila') assert.equal(deck.strategyId, 'deck-krapadila')
@@ -87,7 +87,7 @@ test('같은 보정도 연관 카드가 많을수록 가점 증가폭은 작아�
   assert.equal(score(0), createPositionScorer(root, 0, profile, OFF)(next))
 })
 
-test('즉시 피해가 없어도 두 전략 모두 연관 카드가 있을 때 대연소에 투자한다', () => {
+test('즉시 피해가 없어도 두 전략 모두 연관 카드가 있을 때 영원한 불의 권능에 투자한다', () => {
   const state = opening([EMBER, EMBER], [GENERATOR, BRAZIER])
   const unsupported = opening([], ['emp-recruit'])
   const initial = structuredClone(state)
