@@ -8,6 +8,7 @@ import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { AbilityText, GameText } from '../../../locales/types.ts'
 import { CardFrame } from '../../shared/cards/CardFrame.tsx'
 import { CardArtworkField } from '../shared/CardArtworkField.tsx'
+import { WorkshopPreview } from '../shared/WorkshopLayout.tsx'
 import { CardBasics } from '../shared/EditorBasics.tsx'
 import { EquipmentFields } from './EquipmentFields.tsx'
 import { ConditionFields } from '../effects/ConditionFields.tsx'
@@ -24,22 +25,20 @@ interface CardEditorProps {
   factions: readonly string[]
   update: (changes: Partial<CardDraft>) => void
   previewRef?: Ref<HTMLDivElement>
-  previewAction?: ReactNode
   idField?: ReactNode
   children?: ReactNode
 }
 
-export function CardEditor({ draft, definition, copy, text, factions, update, preview, previewRef, previewAction, idField, children }: CardEditorProps) {
+export function CardEditor({ draft, definition, copy, text, factions, update, preview, previewRef, idField, children }: CardEditorProps) {
   const frame = useRef<HTMLSpanElement>(null)
   const labels = text.workshopEffects
   const manual = draft.description !== undefined
   const admission = draft.type === CARD_TYPES.UNIT && (draft.admissionConditions?.length || draft.tags.includes(ADMISSION_KEYWORD))
 
   return <>
-    <div className="card-workshop__preview" ref={previewRef}>
+    <WorkshopPreview previewRef={previewRef}>
       <CardFrame card={definition} text={text} copy={copy} artworkRef={frame} />
-      {previewAction}
-    </div>
+    </WorkshopPreview>
     <div className="card-workshop__fields">
       <CardArtworkField artwork={draft.artwork} frame={frame} name={copy.name} text={text} onChange={artwork => update({ artwork })} />
       <CardBasics selected={draft} text={text} factions={factions} update={update} idField={idField}

@@ -25,7 +25,7 @@ import { CardWorkshopDialog } from '../shared/CardWorkshopDialog.tsx'
 import { OfficialIdField } from '../shared/OfficialIdField.tsx'
 import { useWorkshopDraft } from '../shared/useWorkshopDraft.ts'
 import { useWorkshopSave, workshopSaveError, type WorkshopPublisher } from '../shared/useWorkshopSave.ts'
-import '../card-workshop.css'
+import { WorkshopLayout } from '../shared/WorkshopLayout.tsx'
 
 interface CardWorkshopProps {
   text: GameText
@@ -229,13 +229,17 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         <button type="button" className="menu-button" onClick={() => guardNavigation(onBackToTitle)}>{text.title.back}</button>
       </div>
     </header>
-    <div className="card-workshop__layout" inert={busy}>
-      <div className="card-workshop__rail">
-        <button type="button" className="menu-button" onClick={() => guardNavigation(() => openDraft(createCardDraft()))}>{labels.newCard}</button>
-        {!publish && <WorkshopActionButton hint={labels.copyOfficialCardHint} aria-haspopup="dialog"
-          onClick={() => setPickingCard(true)}>{labels.copyOfficialCard}</WorkshopActionButton>}
-        <ImageImportButton label={labels.importCardImage} hint={labels.importCardImageHint}
-          onPick={file => guardNavigation(() => { void importImage(file) })} />
+    <WorkshopLayout inert={busy} rail={
+      <>
+        <div className="card-workshop__actions">
+          <button type="button" className="menu-button" onClick={() => guardNavigation(() => openDraft(createCardDraft()))}>{labels.newCard}</button>
+          {selected && <WorkshopActionButton hint={labels.exportCardImageHint}
+            disabled={!preview?.valid} onClick={exportImage}>{labels.exportImage}</WorkshopActionButton>}
+          {!publish && <WorkshopActionButton hint={labels.copyOfficialCardHint} aria-haspopup="dialog"
+            onClick={() => setPickingCard(true)}>{labels.copyOfficialCard}</WorkshopActionButton>}
+          <ImageImportButton label={labels.importCardImage} hint={labels.importCardImageHint}
+            onPick={file => guardNavigation(() => { void importImage(file) })} />
+        </div>
         {!publish && <aside className="card-workshop__sidebar" aria-labelledby="workshop-card-list">
           <h2 id="workshop-card-list">{labels.cardList}</h2>
           <div className="card-workshop__card-list">
@@ -255,13 +259,12 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         </aside>}
         {storage.message && <p className="card-workshop__status" role="status">{storage.message}</p>}
         {storage.loadFailed && <p className="card-workshop__status" role="alert">{labels.readError}</p>}
-      </div>
+      </>
+    }>
       {selected ? <section key={selected.id} className="card-workshop__editor" aria-label={labels.editCard}>
         <CardEditor draft={selected} definition={draftCardDefinition(selected)} text={text} preview={preview ?? undefined}
           copy={preview?.copy ?? { name: draftName(selected), text: selected.effectText }} update={update}
           factions={DRAFT_CARD_FACTIONS} previewRef={cardPreview}
-          previewAction={<WorkshopActionButton hint={labels.exportCardImageHint}
-            disabled={!preview?.valid} onClick={exportImage}>{labels.exportImage}</WorkshopActionButton>}
           idField={prefix && <OfficialIdField prefix={prefix} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />}>
           {preview && !preview.valid && <p role="alert">{text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">
@@ -274,7 +277,7 @@ export function CardWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
           </div>
         </CardEditor>
       </section> : <p className="card-workshop__empty">{labels.selectCard}</p>}
-    </div>
+    </WorkshopLayout>
     {hovered && <CardHoverPreview findCard={id => catalog.find(card => card.id === id)} {...hovered} onDismiss={dismissCardPreview} />}
     {pickingCard && !publish && <CardPicker cards={officialCards} text={baseText} heading={labels.copyOfficialCard}
       onClose={() => setPickingCard(false)} onPick={id => {

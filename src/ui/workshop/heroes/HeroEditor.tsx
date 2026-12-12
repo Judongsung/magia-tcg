@@ -6,6 +6,7 @@ import type { AbilityText, GameText } from '../../../locales/types.ts'
 import { DeckHeroArt } from '../../decks/portrait/DeckHeroArt.tsx'
 import { PowerDescription } from '../../decks/portrait/HeroPowerDetails.tsx'
 import { CardArtworkField } from '../shared/CardArtworkField.tsx'
+import { WorkshopPreview } from '../shared/WorkshopLayout.tsx'
 import { HeroBasics } from '../shared/EditorBasics.tsx'
 import { HeroDialogueFields } from './HeroDialogueFields.tsx'
 import { AbilityFields } from '../effects/EffectFields.tsx'
@@ -18,12 +19,11 @@ interface HeroEditorProps {
   preview?: ReturnType<typeof heroPowerPreview>
   update: (changes: Partial<HeroDraft>) => void
   previewRef?: Ref<HTMLDivElement>
-  previewAction?: ReactNode
   idField?: ReactNode
   children?: ReactNode
 }
 
-export function HeroEditor({ draft, text, copy, update, preview, previewRef, previewAction, idField, children }: HeroEditorProps) {
+export function HeroEditor({ draft, text, copy, update, preview, previewRef, idField, children }: HeroEditorProps) {
   const frame = useRef<HTMLSpanElement>(null)
   const labels = text.workshop
   const heading = draft.name.trim() || labels.newHero
@@ -32,15 +32,14 @@ export function HeroEditor({ draft, text, copy, update, preview, previewRef, pre
   const passive = draft.passiveDescription !== undefined || draft.abilities.some(row => row.kind === ABILITY_KIND.CONTINUOUS)
 
   return <>
-    <div className="card-workshop__preview">
+    <WorkshopPreview>
       <div ref={previewRef} className="hero-workshop__sheet">
         <span className="hero-workshop__portrait" ref={frame}><DeckHeroArt deck={{ heroId: draft.id,
           heroPresentation: { portraitUrl: draft.artwork?.url, portraitCrop: draft.artwork?.crop } }} /></span>
         <strong>{heading}</strong>
         <PowerDescription power={copy} text={text} cost={active ? draft.cost : undefined} />
       </div>
-      {previewAction}
-    </div>
+    </WorkshopPreview>
     <div className="card-workshop__fields">
       <CardArtworkField artwork={draft.artwork} frame={frame} name={heading} text={text} onChange={artwork => update({ artwork })} />
       <HeroBasics draft={draft} active={active} text={text} update={update} idField={idField} />

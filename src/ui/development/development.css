@@ -1,5 +1,8 @@
 .development-backup-notice { overflow-wrap: anywhere; }
-.development-catalog__source { display: block; margin-top: .85rem; }
+.development-catalog .card-workshop__fields { margin-top: .85rem; padding-top: 1rem; border-top: 1px solid #524c43; }
+.development-catalog__source { display: block; }
+.development-catalog__actions { display: grid; justify-items: center; gap: .65rem; padding-top: 1rem; }
+.development-catalog__actions .menu-button { width: auto; }
 .development-catalog__source summary { cursor: pointer; }
 .development-catalog__source label { margin-top: .6rem; }
 .development-catalog__source textarea { font-family: monospace; tab-size: 2; }

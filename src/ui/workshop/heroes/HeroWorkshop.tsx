@@ -15,7 +15,7 @@ import { useWorkshopDraft } from '../shared/useWorkshopDraft.ts'
 import { useWorkshopSave, workshopSaveError, type WorkshopPublisher } from '../shared/useWorkshopSave.ts'
 import { HeroEditor } from './HeroEditor.tsx'
 import { useWorkshopBattle } from '../battle/useWorkshopBattle.tsx'
-import '../card-workshop.css'
+import { WorkshopLayout } from '../shared/WorkshopLayout.tsx'
 
 const NAME_PLACEHOLDER = '{name}'
 
@@ -172,10 +172,13 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         <button className="menu-button" onClick={() => navigate(onBackToTitle)}>{text.title.back}</button>
       </div>
     </header>
-    <div className="card-workshop__layout" inert={busy}>
-      <div className="card-workshop__rail">
-        <button className="menu-button" onClick={() => navigate(() => openDraft(createHeroDraft()))}>{labels.addHero}</button>
-        <ImageImportButton label={labels.importHeroImage} onPick={file => navigate(() => { void importImage(file) })} />
+    <WorkshopLayout inert={busy} rail={
+      <>
+        <div className="card-workshop__actions">
+          <button className="menu-button" onClick={() => navigate(() => openDraft(createHeroDraft()))}>{labels.addHero}</button>
+          {draft && preview && <button type="button" className="menu-button" disabled={!complete} onClick={exportImage}>{labels.exportImage}</button>}
+          <ImageImportButton label={labels.importHeroImage} onPick={file => navigate(() => { void importImage(file) })} />
+        </div>
         {!publish && <aside className="card-workshop__sidebar"><h2>{labels.heroList}</h2>
           <div className="card-workshop__card-list">
             <CardList label={labels.heroList} text={text} selectedId={draft?.id} rows={library.heroes.map(hero => ({
@@ -193,10 +196,10 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
         </aside>}
         {library.message && <p role="status">{library.message}</p>}
         {library.loadFailed && <p role="alert">{labels.heroReadError}</p>}
-      </div>
+      </>
+    }>
       {draft && preview ? <section key={draft.id} className="card-workshop__editor">
         <HeroEditor draft={draft} text={text} copy={preview.copy} preview={preview} update={update} previewRef={heroPreview}
-          previewAction={<button type="button" className="menu-button" disabled={!complete} onClick={exportImage}>{labels.exportImage}</button>}
           idField={publish && <OfficialIdField prefix={OFFICIAL_HERO_ID_PREFIX} suffix={officialSuffix} id={officialId} text={text} onChange={setOfficialSuffix} />}>
           {!complete && <p className="card-workshop__wide">{preview.valid ? labels.heroRequired : text.workshopEffects.invalid}</p>}
           <div className="card-workshop__wide card-workshop__actions">
@@ -206,7 +209,7 @@ export function HeroWorkshop({ text: baseText, onBack, onBackToTitle, publish }:
           </div>
         </HeroEditor>
       </section> : <p className="card-workshop__empty">{labels.selectHero}</p>}
-    </div>
+    </WorkshopLayout>
     {pendingNavigation && <CardWorkshopDialog title={labels.confirmHeroSave.replace(NAME_PLACEHOLDER, () => heading)}
       message={library.message} onCancel={() => { if (!publishing) cancelNavigation() }}>
       <button className="menu-button" disabled={publishing || !canSave} onClick={() => confirmNavigation(save)}>{saveLabel}</button>

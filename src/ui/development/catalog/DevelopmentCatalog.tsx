@@ -14,7 +14,7 @@ import { CatalogEditor } from './CatalogEditor.tsx'
 import { useWorkshopBattle } from '../../workshop/battle/useWorkshopBattle.tsx'
 import { DevelopmentCardPicker } from './DevelopmentCardPicker.tsx'
 import { loadCatalog, saveCatalog } from './catalogRequests.ts'
-import '../../workshop/card-workshop.css'
+import { WorkshopLayout } from '../../workshop/shared/WorkshopLayout.tsx'
 import '../development.css'
 
 type EditorDraft = { entry: CatalogEntry; definition: string; copy: string; invalidDescription?: boolean }
@@ -185,13 +185,15 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
         <button className="menu-button" type="button" onClick={() => navigate(onBackToTitle)}>{text.title.back}</button>
       </div>
     </header>
-    <div className="card-workshop__layout">
-      <div className="card-workshop__rail">
-        <button className="menu-button" type="button" disabled={!catalog} onClick={() => navigate(() => setCreating(true))}>
-          {cardEditor ? text.workshop.newCard : text.workshop.addHero}
-        </button>
-        {cardEditor && <button className="menu-button" type="button" aria-haspopup="dialog" disabled={!catalog}
-          onClick={() => setPickingCard(true)}>{labels.pickCardFromCatalog}</button>}
+    <WorkshopLayout rail={
+      <>
+        <div className="card-workshop__actions">
+          <button className="menu-button" type="button" disabled={!catalog} onClick={() => navigate(() => setCreating(true))}>
+            {cardEditor ? text.workshop.newCard : text.workshop.addHero}
+          </button>
+          {cardEditor && <button className="menu-button" type="button" aria-haspopup="dialog" disabled={!catalog}
+            onClick={() => setPickingCard(true)}>{labels.pickCardFromCatalog}</button>}
+        </div>
         <aside className="card-workshop__sidebar">
           <input type="search" aria-label={labels.searchEntry} placeholder={labels.searchEntry} value={query} onChange={event => setQuery(event.currentTarget.value)} />
           <div className="card-workshop__card-list">
@@ -199,7 +201,8 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
           </div>
         </aside>
         {notice && <p role="status">{notice}</p>}
-      </div>
+      </>
+    }>
       {draft ? <section className="card-workshop__editor" key={draft.entry.definition.id}>
         <small>{labels.officialId} <code>{draft.entry.definition.id}</code></small>
         {source && preview && <CatalogEditor source={source} copy={preview.copy} text={text} onChange={(changed, valid) => edit({
@@ -213,12 +216,12 @@ export default function DevelopmentCatalog({ text, editor, onBack, onBackToTitle
         {preview && (!preview.valid || draft.invalidDescription) && <p role="alert">{text.workshopEffects.invalid} {preview.error}</p>}
         {source && !linksValid && <p role="alert">{labels.invalidLinks}</p>}
         {(!source || !canSaveCatalogSource(source)) && <p role="alert">{source ? labels.missingCatalogNames : labels.invalidJson} {issue}</p>}
-        <div className="card-workshop__preview">
+        <div className="development-catalog__actions">
           <button type="button" className="menu-button" disabled={!canSave || saving} onClick={startTest}>{text.workshopEffects.test}</button>
           <button type="button" className="menu-button" disabled={!canSave || saving} onClick={save}>{labels.save}</button>
         </div>
       </section> : <p className="card-workshop__empty">{catalog ? labels.selectEntry : notice || labels.loading}</p>}
-    </div>
+    </WorkshopLayout>
     {cardEditor && pickingCard && catalog && <DevelopmentCardPicker entries={catalog.cards} text={text}
       onClose={() => setPickingCard(false)} onPick={id => {
         setPickingCard(false)
