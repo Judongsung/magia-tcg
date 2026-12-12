@@ -10,7 +10,7 @@
     + 2 * var(--mana-crystal-inset) + var(--resource-padding) + var(--resource-border)
   );
   display: grid;
-  align-self: center;
+  align-content: center;
   grid-template-columns: var(--resource-width) minmax(0,1fr) var(--resource-width);
   column-gap: .65rem;
   background: #171c19;
@@ -83,7 +83,7 @@
 .arena-mana i[data-full="true"] { background: #97bec8; border-color: #a5d3d9; }
 
 @media (max-width: 760px) {
-  .arena-field { --mana-crystal-size: .31rem; --mana-crystal-gap: .17rem; --resource-padding: .25rem; column-gap: .25rem; }
+  .arena-field { align-self: center; --mana-crystal-size: .31rem; --mana-crystal-gap: .17rem; --resource-padding: .25rem; column-gap: .25rem; }
   .arena-project { font-size: .65rem; }
   .arena-mana strong { font-size: 1.2rem; }
   .arena-mana small { font-size: .63rem; }

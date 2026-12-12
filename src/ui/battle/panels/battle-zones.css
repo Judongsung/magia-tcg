@@ -1,4 +1,4 @@
-.arena-rail { align-self: center; border: 1px solid #42493f; border-radius: 7px; background: #1a201c; padding: clamp(.4rem,.9vw,1rem); display: grid; gap: .85rem; }
+.arena-rail { border: 1px solid #42493f; border-radius: 7px; background: #1a201c; padding: clamp(.4rem,.9vw,1rem); display: grid; gap: .85rem; }
 .arena-zones { display: grid; gap: .32rem; }
 .arena-zones h3 { display: flex; align-items: center; gap: .45rem; margin: .25rem .15rem; }
 .arena-dot { width: .43rem; height: .43rem; border-radius: 50%; background: var(--enemy); }
@@ -14,8 +14,20 @@
 .arena-end:disabled { opacity: .48; }
 .arena-end:hover:enabled { background: #f0dfbd; }
 
+@media (min-width: 761px) {
+  .arena-rail {
+    grid-template-rows: 3fr 1fr 3fr;
+    gap: min(1.2vh, 1rem);
+    padding-block: min(1.4vh, 1rem);
+  }
+  .arena-zones { grid-template-rows: auto repeat(3, 1fr); gap: min(.6vh, .45rem); }
+  .arena-zones h3 { margin-block: 0; }
+  .arena-zones button { min-height: 1.4rem; padding-block: .1rem; }
+  .arena .arena-end { min-height: 2rem; padding-block: .2rem; }
+}
+
 @media (max-width: 760px) {
-  .arena-rail { padding: .3rem; }
+  .arena-rail { align-self: center; padding: .3rem; }
 }
 
 @media (max-width: 480px) {
