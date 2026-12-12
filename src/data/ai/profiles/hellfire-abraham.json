@@ -2,6 +2,7 @@
   "aggression": 0.52,
   "control": 0.96,
   "engine": 1,
+  "synergy": 1,
   "resource": 0.86,
   "swarm": 0.28,
   "preservation": 0.98,
@@ -16,7 +17,6 @@
     ],
     "softKeepIds": [
       "krapadila-scale-priest",
-      "neutral-rupture",
       "neutral-insight"
     ],
     "coreIds": [

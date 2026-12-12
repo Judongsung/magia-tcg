@@ -5,7 +5,7 @@ import { battleCards } from '../../../battle/cards/cardCatalog.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
 import { hasActiveTaunt } from '../../../battle/board/concealment.ts'
 import { opponent } from '../../../battle/players.ts'
-import { evaluatePosition } from '../../evaluate.ts'
+import { createPositionScorer } from '../../evaluate.ts'
 import { chooseMulligan } from '../../mulligan.ts'
 import { planningPosition } from '../../planning.ts'
 import { decisionOwner, searchPreviews, winningHeroAttack, type PreviewBudget } from '../../search.ts'
@@ -89,8 +89,8 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
   const profile = strategyFor(own.strategyId ?? own.deckId)
   const { followups, sampler } = policy
   const unlock = policy.unlock?.(view, owner)
-  const score = (next: BattleState) => evaluatePosition(next, owner, profile, weights) +
-    (unlock && !next.result ? unlock(next) : 0)
+  const evaluate = createPositionScorer(view, owner, profile, weights)
+  const score = (next: BattleState) => evaluate(next) + (unlock && !next.result ? unlock(next) : 0)
   const finalists: Branch[] = []
   const reserve = policy.reply
     ? Math.min(BEAM_SETTINGS.REPLY_PREVIEWS, Math.floor((budget.limit - budget.used) * BEAM_SETTINGS.REPLY_BUDGET_SHARE)) : 0
@@ -99,7 +99,7 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
       && attacks.some(action => action.type === BATTLE_ACTION.ATTACK && action.target === unit.instanceId)))
   const tauntReserve = canProbeTaunt ? Math.min(policy.tauntReserve ?? 0, Math.max(0, budget.limit - budget.used - reserve - 1)) : 0
   const ownBudget = reserve || tauntReserve ? { limit: budget.limit - reserve - tauntReserve, used: budget.used } : budget
-  let frontier: Branch[] = [{ state: view, depth: 0, score: evaluatePosition(view, owner, profile, weights) }]
+  let frontier: Branch[] = [{ state: view, depth: 0, score: evaluate(view) }]
   let finished: Branch | undefined
   let partial: Branch | undefined
 

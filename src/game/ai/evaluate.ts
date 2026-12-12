@@ -9,6 +9,15 @@ import { heroCanPreventDamage } from '../battle/hooks.ts'
 import type { BattleState, PlayerIndex } from '../battle/types.ts'
 import type { Strategy } from './strategy.ts'
 import { remainingBoardAttack } from './tempo.ts'
+import { synergyBonus } from './synergy.ts'
+
+export function createPositionScorer(root: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights,
+  evaluate = evaluatePosition) {
+  const weight = (profile.synergy ?? 0) * weights.SYNERGY
+  const synergy = weight ? synergyBonus(root, owner) : undefined
+
+  return (next: BattleState) => evaluate(next, owner, profile, weights) + (synergy ? weight * synergy(next) : 0)
+}
 
 function boardValue(state: BattleState, side: PlayerIndex, profile: Strategy, weights: EvaluationWeights) {
   let total = 0

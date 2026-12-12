@@ -2,6 +2,7 @@
   "aggression": 0.7,
   "control": 0.58,
   "engine": 0.92,
+  "synergy": 1,
   "resource": 0.62,
   "swarm": 0.32,
   "preservation": 0.62,

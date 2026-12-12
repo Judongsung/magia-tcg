@@ -13,12 +13,18 @@ export const EVALUATION_WEIGHTS = {
   PENDING_SUMMON: 2.5,
   PROJECT: 4,
   PROJECT_PROGRESS: 3,
+  SYNERGY: 4,
   CARD_POTENTIAL: 0.12,
   DISCOUNT: 0.35,
   MANA_TOKEN_RESERVE: 0.4,
 } as const
 
 export type EvaluationWeights = Record<keyof typeof EVALUATION_WEIGHTS, number>
+
+export const SYNERGY_SUPPORT = {
+  HAND: { DIRECT: 1, GENERATOR: 0.6 },
+  DECK: { DIRECT: 0.3, GENERATOR: 0.2 },
+} as const
 
 export const AI_SETTINGS = {
   ...EVALUATION_WEIGHTS,

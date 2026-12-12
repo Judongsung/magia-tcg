@@ -6,7 +6,7 @@ import { battleCards } from '../../battle/cards/cardCatalog.ts'
 import { effectiveCardCost } from '../../battle/cards/cardCost.ts'
 import { actionAt, actionGroupSize, battleActionGroups, type BattleActionGroup } from '../../battle/actions.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../battle/types.ts'
-import { evaluatePosition } from '../evaluate.ts'
+import { createPositionScorer, evaluatePosition } from '../evaluate.ts'
 import { chooseMulligan } from '../mulligan.ts'
 import { planningPosition } from '../planning.ts'
 import { winningAttackThroughTaunt } from '../tauntLethal.ts'
@@ -27,12 +27,12 @@ function tokenFollowups(state: BattleState, owner: PlayerIndex, before: BattleAc
   })].filter(group => actionGroupSize(group))
 }
 
-function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strategy, weights: EvaluationWeights, evaluate: typeof evaluatePosition, budget: PreviewBudget) {
+function scoreAfterPlay(state: BattleState, owner: PlayerIndex, evaluate: (state: BattleState) => number, budget: PreviewBudget) {
   const choice = state.pendingChoice
 
   if (choice?.owner !== owner || !(choice.committedPlay ||
     (choice.step.kind === RESOLUTION_STEP.EFFECT && choice.step.effect.type === EFFECT.DISCOVER_CARD))) {
-    return evaluate(state, owner, profile, weights)
+    return evaluate(state)
   }
 
   // Compare the completed outcomes using only the simulation's offers and RNG.
@@ -40,10 +40,10 @@ function scoreAfterPlay(state: BattleState, owner: PlayerIndex, profile: Strateg
   let best = -Infinity
 
   for (const { next } of searchPreviews(state, owner, shortlist(groups), groups, budget)) {
-    best = Math.max(best, evaluate(next, owner, profile, weights))
+    best = Math.max(best, evaluate(next))
   }
 
-  return best === -Infinity ? evaluate(state, owner, profile, weights) : best
+  return best === -Infinity ? evaluate(state) : best
 }
 
 export function chooseStandardAction(state: BattleState, owner: PlayerIndex, weights: EvaluationWeights = SCORE,
@@ -83,8 +83,9 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
 
   // Other candidates are scored on this turn. Only a terminal result overrides that baseline.
   const baseline = ended?.result ? ended : view
+  const scorePosition = createPositionScorer(view, owner, profile, weights, evaluate)
   let remainingCandidates = candidates.length
-  let bestScore = best ? evaluate(baseline, owner, profile, weights) : -Infinity
+  let bestScore = best ? scorePosition(baseline) : -Infinity
   let openingProject: { action: BattleAction; score: number } | undefined
 
   for (const { action, next } of searchPreviews(view, owner, candidates, previews, budget)) {
@@ -93,7 +94,7 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
     // Reserve a first preview for each remaining root action before exploring this action's continuations.
     remainingCandidates--
     const extra = { used: 0, limit: Math.max(0, budget.limit - budget.used - remainingCandidates) }
-    let score = scoreAfterPlay(next, owner, profile, weights, evaluate, extra)
+    let score = scoreAfterPlay(next, owner, scorePosition, extra)
 
     if (action.type === BATTLE_ACTION.MANA_TOKEN && !next.result) {
       const unlocked = tokenFollowups(next, owner, previews)
@@ -103,7 +104,7 @@ export function chooseStandardAction(state: BattleState, owner: PlayerIndex, wei
           budget.used += extra.used
           return action
         }
-        score = Math.max(score, scoreAfterPlay(outcome, owner, profile, weights, evaluate, extra))
+        score = Math.max(score, scoreAfterPlay(outcome, owner, scorePosition, extra))
       }
     }
     budget.used += extra.used
