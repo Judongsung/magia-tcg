@@ -2,7 +2,7 @@
   "id": "npc-haran-duel",
   "playerPresetId": "deck-haran-duel",
   "strategyId": "deck-haran-duel",
-  "heroId": "hero-pyeonggang",
+  "heroId": "hero-emperor",
   "faction": "empire",
   "cards": [
     {

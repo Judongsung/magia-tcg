@@ -50,7 +50,7 @@
     },
     {
       "cardId": "krapadila-flame-eater",
-      "count": 1
+      "count": 2
     },
     {
       "cardId": "krapadila-high-priest",
@@ -69,12 +69,12 @@
       "count": 2
     },
     {
-      "cardId": "neutral-warden",
+      "cardId": "krapadila-eternal-flame-power",
       "count": 2
     },
     {
-      "cardId": "krapadila-eternal-flame-power",
-      "count": 2
+      "cardId": "krapadila-flame-awakening",
+      "count": 1
     }
   ],
   "official": false,

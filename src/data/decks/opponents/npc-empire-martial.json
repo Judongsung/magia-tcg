@@ -23,15 +23,15 @@
     },
     {
       "cardId": "emp-flowing-step-swordswoman",
-      "count": 2
+      "count": 1
     },
     {
       "cardId": "emp-incheok-fist",
-      "count": 2
+      "count": 1
     },
     {
       "cardId": "emp-stance-transition",
-      "count": 2
+      "count": 1
     },
     {
       "cardId": "emp-bishin-master",
@@ -47,11 +47,11 @@
     },
     {
       "cardId": "emp-grand-tournament",
-      "count": 2
+      "count": 1
     },
     {
       "cardId": "emp-rider",
-      "count": 2
+      "count": 1
     },
     {
       "cardId": "emp-general",
@@ -67,10 +67,34 @@
     },
     {
       "cardId": "neutral-martial-scribe",
-      "count": 2
+      "count": 1
     },
     {
       "cardId": "emp-pyeonggang",
+      "count": 1
+    },
+    {
+      "cardId": "emp-martial-training",
+      "count": 1
+    },
+    {
+      "cardId": "emp-nagne-duo",
+      "count": 1
+    },
+    {
+      "cardId": "emp-grandmaster",
+      "count": 1
+    },
+    {
+      "cardId": "emp-munak",
+      "count": 1
+    },
+    {
+      "cardId": "emp-bone-shattering",
+      "count": 1
+    },
+    {
+      "cardId": "emp-soul-harvest",
       "count": 1
     }
   ],
