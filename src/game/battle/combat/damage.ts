@@ -99,6 +99,44 @@ export function dealAreaDamage(state: BattleState, owner: PlayerIndex, sourceId:
   return applyDamage(state, owner, sourceId, target, resolved, DAMAGE_KIND.EFFECT, false, { area: true })
 }
 
+function damageReduction(state: BattleState, side: PlayerIndex, unit: BattleUnit) {
+  const board = state.players[side].board
+  const slot = board.indexOf(unit)
+  const protections = [board[slot - 1], board[slot + 1]].flatMap(ally =>
+    ally ? activePositionBonuses(state, side, ally).map(bonus => bonus.adjacentReduction ?? 0) : [])
+
+  return Math.max(unit.damageReduction ?? 0, ...protections)
+}
+
+function splitLinkedDamage(state: BattleState, side: PlayerIndex, recipients: BattleUnit[], amount: number) {
+  // Plan the entire hit before applying shields, damage reduction and damage triggers once per unit.
+  const shares = recipients.map(unit => ({
+    unit, amount: 0, health: unit.health,
+    reduction: unit.tags.includes(COMBAT_TAGS.SHIELD) ? Infinity : damageReduction(state, side, unit),
+  }))
+  let survivors = shares
+  let remaining = amount
+
+  while (remaining > 0 && survivors.length) {
+    const share = Math.floor(remaining / survivors.length)
+    const remainder = remaining % survivors.length
+    // Stable sorting preserves board order on ties, including after redistribution.
+    const ordered = survivors.toSorted((left, right) => right.health - left.health)
+
+    remaining = 0
+    for (const [index, entry] of ordered.entries()) {
+      const assigned = entry.amount + share + Number(index < remainder)
+
+      entry.amount = Math.min(assigned, entry.unit.health + entry.reduction)
+      entry.health = entry.unit.health - Math.max(0, entry.amount - entry.reduction)
+      remaining += assigned - entry.amount
+    }
+    if (remaining > 0) survivors = survivors.filter(entry => entry.health > 0)
+  }
+
+  return shares
+}
+
 function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, target: string | number,
   amount: number, kind: (typeof DAMAGE_KIND)[keyof typeof DAMAGE_KIND], spread: boolean, options?: { area?: boolean }): number {
   if (amount <= 0) return 0
@@ -123,20 +161,20 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
     const linked = unit.links
     const recipients = board.filter((ally): ally is BattleUnit => ally !== null && ally.health > 0
       && (ally === unit || linked.includes(ally.instanceId)))
-    const share = Math.floor(amount / recipients.length)
-    const remainder = amount % recipients.length
-    // Stable sorting keeps the leftmost slot first when current health is tied.
-    const extra = new Set(recipients.toSorted((left, right) => right.health - left.health).slice(0, remainder))
-    const damageShare = (recipient: BattleUnit) => share + Number(extra.has(recipient))
-    const allies = recipients.filter(recipient => recipient !== unit && damageShare(recipient) > 0)
+    const shares = splitLinkedDamage(state, side, recipients, amount)
+    const allies = shares.filter(entry => entry.unit !== unit && entry.amount > 0)
 
     if (allies.length) {
       let dealt = 0
 
-      recordBattleEvent(state, side, { kind: BATTLE_EVENT.LINK_SPREAD }, { source: cardSubject(side, unit), targets: allies.map(ally => cardSubject(side, ally)) })
-      for (const ally of allies) dealt += applyDamage(state, owner, sourceId, ally.instanceId, damageShare(ally), kind, false, options)
+      recordBattleEvent(state, side, { kind: BATTLE_EVENT.LINK_SPREAD }, {
+        source: cardSubject(side, unit), targets: allies.map(ally => cardSubject(side, ally.unit)),
+      })
+      for (const ally of allies) dealt += applyDamage(state, owner, sourceId, ally.unit.instanceId, ally.amount, kind, false, options)
 
-      return dealt + applyDamage(state, owner, sourceId, target, damageShare(unit), kind, false, options)
+      const targetShare = shares.find(entry => entry.unit === unit)!
+
+      return dealt + applyDamage(state, owner, sourceId, target, targetShare.amount, kind, false, options)
     }
   }
 
@@ -149,10 +187,7 @@ function applyDamage(state: BattleState, owner: PlayerIndex, sourceId: number, t
     return 0
   }
 
-  const slot = board.indexOf(unit)
-  const protections = [board[slot - 1], board[slot + 1]].flatMap(ally =>
-    ally ? activePositionBonuses(state, side, ally).map(bonus => bonus.adjacentReduction ?? 0) : [])
-  const reduction = Math.max(unit.damageReduction ?? 0, ...protections)
+  const reduction = damageReduction(state, side, unit)
   const dealt = Math.min(unit.health, Math.max(0, impact - reduction))
 
   if (dealt === 0) return 0

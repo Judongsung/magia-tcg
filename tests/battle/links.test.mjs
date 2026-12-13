@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { cardsById } from '../../src/game/cards/registry.ts'
 import { COMBAT_TAGS } from '../../src/constants/battle/rules.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { DAMAGE_KIND } from '../../src/constants/battle/mechanics.ts'
@@ -78,10 +79,11 @@ test('세리아 출전 직후 연결된 신병은 2/3이 되고 곧바로 2피�
   const recruit = addUnit(state, 0, 'emp-recruit')
   const summoned = play(state)
   const [ally, seria] = summoned.players[0].board
+  const base = cardsById.get(seria.cardId)
 
   assert.deepEqual(ally.links, [seria.instanceId])
   assert.deepEqual([ally.attack, ally.health, ally.maxHealth], [2, 3, 3])
-  assert.deepEqual([seria.attack, seria.maxHealth], [5, 9])
+  assert.deepEqual([seria.attack, seria.maxHealth], [base.attack, base.health])
 
   const attacked = applyBattleAction(summoned, 0, { type: 'attack', attackerId: recruit.instanceId, target: 'hero' })
 
@@ -170,4 +172,63 @@ test('연결은 피해를 균등하게 나누고 현재 생명력과 화면 칸 
   assert.deepEqual(hit(2, undefined, true, rightAlly), [1, 5, 2, 4, 4])
   assert.deepEqual(hit(2, board => { board[0].tags.push(COMBAT_TAGS.SHIELD) }), [2, 5, 3, 4, 4])
   assert.deepEqual(hit(2, undefined, false), [0, 5, 3, 4, 4])
+  assert.deepEqual(hit(9), [0, 1, 0, 4, 4])
+  assert.deepEqual(hit(20), [0, 0, 0, 4, 4])
+})
+
+test('연결 피해의 초과분은 생존자끼리 다시 나누고 각 하수인은 한 번만 피해를 받는다', () => {
+  const state = scenario('neutral-missile')
+  const source = addUnit(state, 0, 'emp-guard')
+  const target = addUnit(state, 1, 'seria-goddess')
+  const ally = addUnit(state, 1, 'emp-guard')
+  const spider = addUnit(state, 1, 'seria-silk-token')
+
+  target.links = [ally.instanceId, spider.instanceId]
+  ally.links = [target.instanceId]
+  spider.links = [target.instanceId]
+  target.health = 6
+  spider.health = 1
+
+  assert.equal(dealDamage(state, 0, source.instanceId, target.instanceId, 9, DAMAGE_KIND.COMBAT), 9)
+  assert.deepEqual([target.health, ally.health, spider.health], [2, 0, 0])
+  assert.deepEqual(state.history.filter(event => event.kind === 'unitDamage').map(event => event.amount), [4, 1, 4])
+  assert.equal(state.events.filter(event => event.trigger === 'onTakeDamage').length, 3)
+})
+
+test('재분배 중 초과 피해가 다시 생기면 마지막 생존자가 남은 피해를 받는다', () => {
+  const state = scenario('neutral-missile')
+  const source = addUnit(state, 0, 'emp-guard')
+  const [target, ally, spider] = [9, 6, 1].map(health => {
+    const unit = addUnit(state, 1, 'emp-guard')
+    unit.health = unit.maxHealth = health
+
+    return unit
+  })
+
+  target.links = [ally.instanceId, spider.instanceId]
+  ally.links = [target.instanceId]
+  spider.links = [target.instanceId]
+
+  // 5/5/5 → 7/7/1 → 8/6/1
+  assert.equal(dealDamage(state, 0, source.instanceId, target.instanceId, 15), 15)
+  assert.deepEqual([target.health, ally.health, spider.health], [1, 0, 0])
+})
+
+test('보호막과 피해 감소로 막은 양은 연결 초과 피해로 넘어가지 않는다', () => {
+  const state = scenario('neutral-missile')
+  const source = addUnit(state, 0, 'emp-guard')
+  const target = addUnit(state, 1, 'emp-guard')
+  const ally = addUnit(state, 1, 'emp-guard')
+
+  target.links = [ally.instanceId]
+  ally.links = [target.instanceId]
+  ally.health = 1
+  ally.tags.push(COMBAT_TAGS.SHIELD)
+  assert.equal(dealDamage(state, 0, source.instanceId, target.instanceId, 4), 2)
+  assert.deepEqual([target.health, ally.health, ally.tags], [2, 1, []])
+
+  target.health = 4
+  ally.damageReduction = 1
+  assert.equal(dealDamage(state, 0, source.instanceId, target.instanceId, 6), 5)
+  assert.deepEqual([target.health, ally.health], [0, 0])
 })

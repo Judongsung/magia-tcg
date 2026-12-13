@@ -4,7 +4,7 @@
   "type": "unit",
   "cost": 7,
   "attack": 5,
-  "health": 9,
+  "health": 8,
   "tags": [
     "unique",
     "lead",
@@ -17,13 +17,6 @@
       "type": "connect",
       "target": "self",
       "secondaryTarget": "allOtherFriendlyUnits"
-    },
-    {
-      "trigger": "onPlay",
-      "type": "repair",
-      "target": "allDamagedFriendlyUnits",
-      "amount": 2,
-      "optionalTarget": true
     },
     {
       "trigger": "onPlay",
