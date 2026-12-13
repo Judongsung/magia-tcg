@@ -29,5 +29,15 @@
         }
       }
     }
-  ]
+  ],
+  "artUrl": "assets/cards/emp-bone-shattering-0b0b07a9ae49.webp",
+  "artCrop": {
+    "x": 0.8891487371375134,
+    "y": 0.5,
+    "zoom": 1,
+    "origin": {
+      "x": 0.8891487371375134,
+      "y": 0.5
+    }
+  }
 }

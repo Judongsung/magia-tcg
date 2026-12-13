@@ -14,5 +14,15 @@
       "cardId": "emp-recruit",
       "amount": 3
     }
-  ]
+  ],
+  "artUrl": "assets/cards/emp-conscription-6a3d6306d997.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 1,
+    "y": 0,
+    "origin": {
+      "x": 1,
+      "y": 0
+    }
+  }
 }

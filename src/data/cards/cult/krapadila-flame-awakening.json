@@ -27,5 +27,15 @@
     "krapadila",
     "eternal-flame",
     "ember-consumer"
-  ]
+  ],
+  "artUrl": "assets/cards/krapadila-flame-awakening-5d474f6aa78d.webp",
+  "artCrop": {
+    "zoom": 1.4918246976412703,
+    "x": 0.4768506236723451,
+    "y": 0,
+    "origin": {
+      "x": 0.4768506236723451,
+      "y": 0
+    }
+  }
 }
