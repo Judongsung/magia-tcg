@@ -1,0 +1,25 @@
+{
+  "id": "nemeria-mark",
+  "faction": "cult",
+  "type": "equipment",
+  "cost": 3,
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host",
+    "attack": 0,
+    "health": 3
+  },
+  "effects": [
+    {
+      "trigger": "turnEnd",
+      "type": "repair",
+      "target": "allFriendlyUnits",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "cult",
+    "unique"
+  ],
+  "artUrl": "assets/cards/nemeria-mark-5498c3f151a4.webp"
+}

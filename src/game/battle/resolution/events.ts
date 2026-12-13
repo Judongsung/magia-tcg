@@ -1,5 +1,5 @@
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
-import { LIVE_SOURCE_TRIGGERS } from '../../../constants/battle/hooks.ts'
+import { LIVE_SOURCE_TRIGGERS, TURN_EVENTS } from '../../../constants/battle/hooks.ts'
 import { CARD_ZONE } from '../../../constants/cards/effects.ts'
 import { targetCandidates } from '../effects/targets.ts'
 import type { CardEffect } from '../../cards/definition.ts'
@@ -32,10 +32,15 @@ export function prepareReaction(state: BattleState, step: TriggerStep): TriggerS
 
   const player = state.players[owner]
   const hero = source.instanceId === heroPowerInstanceId(owner)
-  const unit = player.board.find(entry => entry?.instanceId === source.instanceId && entry.cardId === source.cardId)
-  const subscriber = hero ? player : unit
+  const hostId = TURN_EVENTS.some(event => event === trigger) ? step.context?.hostId : undefined
+  const unit = hostId === undefined
+    ? player.board.find(entry => entry?.instanceId === source.instanceId && entry.cardId === source.cardId)
+    : player.board.find(entry => entry?.instanceId === hostId)
+  const card = hostId === undefined ? unit
+    : unit?.equipment?.find(item => item.instanceId === source.instanceId && item.cardId === source.cardId)
+  const subscriber = hero ? player : card
 
-  if (!hero && LIVE_SOURCE_TRIGGERS.some(event => event === trigger) && (!unit || unit.health <= 0)) return
+  if (!hero && LIVE_SOURCE_TRIGGERS.some(event => event === trigger) && (!unit || unit.health <= 0 || !card)) return
 
   const effects = []
 

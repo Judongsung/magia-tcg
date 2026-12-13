@@ -9,8 +9,7 @@ import { newValueModifier } from '../../../game/cards/valueModifier.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { ABILITY_KIND, CONTINUOUS_EFFECT, CONTINUOUS_EFFECT_IDS, MIN_CONTINUOUS_AMOUNT, OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
-import { BOARD_EVENTS } from '../../../constants/battle/hooks.ts'
-import { boardEventFor, isBoardEvent } from '../../../game/battle/boardEvents.ts'
+import { boardEventFor, boardEventsFor, isBoardEvent } from '../../../game/battle/boardEvents.ts'
 import { effectRows, createAbility, hasContinuousEffect, hasEffectRule, type AbilityKind, type DraftAbility, type TriggeredAbility, type SubscriptionAbility } from '../../../workshop/effects/abilities.ts'
 import { DRAFT_CARD_TYPES, supportsAbility } from '../../../workshop/cardDraft.ts'
 import { RuleParameters } from './RuleParameters.tsx'
@@ -29,7 +28,6 @@ import { useItemReorder } from '../../shared/useItemReorder.ts'
 const POSITION_NUMBERS = ['attack', 'adjacentReduction'] as const
 const POSITION_TAGS = ['tag', 'afterAttackTag'] as const
 const ALWAYS_ACTIVE = 'always'
-const CONTINUOUS_CONDITIONS = [ALWAYS_ACTIVE, ...BOARD_EVENTS]
 
 export function EffectTriggerField({ trigger, options, text, onChange }: {
   trigger?: string; options: readonly string[]; text: GameText; onChange: (trigger: string) => void
@@ -51,6 +49,7 @@ interface AbilityFieldsProps {
 
 export function AbilityFields({ rows, previews, cardType, text, onChange, heroPower }: AbilityFieldsProps) {
   const labels = text.workshopEffects
+  const boardEvents = boardEventsFor(cardType)
   const [opened, setOpened] = useState<Set<string>>(() => new Set())
   const [choosing, setChoosing] = useState(false)
   const reorder = useItemReorder((from, to) => {
@@ -108,9 +107,9 @@ export function AbilityFields({ rows, previews, cardType, text, onChange, heroPo
           onToggle={() => setOpened(previous => toggleSetting(previous, row.id))}
           onRemove={() => remove(row.id)} removeLabel={labels.remove}
           drag={{ id: row.id, label: labels.reorder, target: row.id === reorder.targetId }}>
-          {row.kind === ABILITY_KIND.CONTINUOUS && cardType === CARD_TYPES.UNIT && <SelectField label={labels.activationCondition}
+          {row.kind === ABILITY_KIND.CONTINUOUS && boardEvents.length > 0 && <SelectField label={labels.activationCondition}
             value={hasEffectRule(row) ? boardEventFor(row.rule.trigger) : ALWAYS_ACTIVE}
-            options={CONTINUOUS_CONDITIONS} names={{ ...labels.triggers, [ALWAYS_ACTIVE]: heroPower ? text.workshop.heroAlways : labels.alwaysActive }} onChange={trigger => {
+            options={[ALWAYS_ACTIVE, ...boardEvents]} names={{ ...labels.triggers, [ALWAYS_ACTIVE]: heroPower ? text.workshop.heroAlways : labels.alwaysActive }} onChange={trigger => {
               if (trigger === ALWAYS_ACTIVE) update(createAbility.continuous(row.id))
               else if (hasEffectRule(row)) update({ ...row, rule: { ...row.rule, trigger, activeZone: undefined,
                 target: row.rule.type === EFFECT.BUFF && row.rule.target === EFFECT_TARGET.SELF_CARD ? EFFECT_TARGET.SELF : row.rule.target,

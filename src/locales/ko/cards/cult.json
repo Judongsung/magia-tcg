@@ -134,6 +134,10 @@
     "name": "식지 않는 화재",
     "text": "모든 적 하수인에게 {effects.0.amount} 피해를 준다. 이번 대전에서 {cards.krapadila-undying-ember:card}를 {effects.1.conditions.gameStat.min}회 이상 사용했다면 추가로 {effects.1.amount} 피해를 준다."
   },
+  "nemeria-mark": {
+    "name": "네메리아의 징표",
+    "text": "장착한 하수인은 생명력 +{equip.health} 얻는다.\n{turnEnd}: 모든 아군 하수인을 {effects.repair.amount} {repair}한다."
+  },
   "neutral-dawn-pilgrim": {
     "name": "그림달의 여주교",
     "text": "{onPlay}: 선택한 적 하수인으로 {transform}한다."

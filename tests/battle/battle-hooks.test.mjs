@@ -8,7 +8,7 @@ import { newRule } from '../../src/workshop/effects/effectDraft.ts'
 import { placeUnit } from '../../src/game/battle/board/board.ts'
 import { publishBoardEvent, publishCardPlayed, deathDestination, updateBoardHookSlots } from '../../src/game/battle/hooks.ts'
 import { effectiveCardCost } from '../../src/game/battle/cards/cardCost.ts'
-import { leaveBoard, moveCard, returnExiles } from '../../src/game/battle/board/zones.ts'
+import { detach, leaveBoard, moveCard, returnExiles } from '../../src/game/battle/board/zones.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'
 import { dealDamage } from '../../src/game/battle/combat/damage.ts'
 import { queueTrigger } from '../../src/game/battle/resolution/events.ts'
@@ -154,6 +154,60 @@ test('아군 사망 반응에서 동시에 사망한 수와 관계없이 효과�
   runEffects(state)
 
   assert.equal(state.players[1].health, before - 5)
+})
+
+test('네메리아의 징표는 생명력 3을 더하고 내 턴 종료에만 장착 대상과 다른 아군 하수인을 1씩 회복한다', () => {
+  const state = scenario('nemeria-mark')
+  const [player, opponent] = state.players
+
+  for (const [owner, slot] of [[0, 0], [0, 1], [0, 2], [1, 0]]) {
+    placeUnit(state, owner, slot, { cardId: 'seria-stitcher', instanceId: state.nextInstanceId++ })
+  }
+  player.health -= 2
+  const equip = legalBattleActions(state, 0).find(action => action.choices?.host === player.board[0].instanceId)
+  const equipped = applyBattleAction(state, 0, equip)
+  const [host, ally] = equipped.players[0].board
+
+  assert.equal(equipped.players[0].mana, player.mana - 3)
+  assert.equal(host.health, player.board[0].health + 3)
+  assert.equal(host.maxHealth, player.board[0].maxHealth + 3)
+  for (const unit of [host, ally, opponent.board[0]]) dealDamage(equipped, 1, opponent.board[0].instanceId, unit.instanceId, 2)
+
+  const end = applyBattleAction(equipped, 0, { type: 'end-turn' })
+  const health = battle => battle.players[0].board.filter(Boolean).map(unit => unit.health)
+  assert.deepEqual(health(end), [host.health + 1, ally.health + 1, player.board[2].maxHealth])
+  assert.equal(end.players[0].health, player.health)
+  assert.equal(end.players[1].board[0].health, opponent.board[0].health - 2)
+  assert.equal(end.players[0].repairsPerformed, 2)
+
+  const next = applyBattleAction(end, 1, { type: 'end-turn' })
+  assert.deepEqual(health(next), health(end))
+
+  publishBoardEvent(next, 0, 'turnEnd')
+  leaveBoard(next, 0, 0)
+  runEffects(next)
+  assert.equal(next.players[0].board[1].health, ally.health + 1)
+})
+
+test('장비의 턴 시작 효과는 장착한 하수인에게 발동하며 처리 전에 장비가 해제되면 취소된다', () => {
+  const equipment = { ...cardsById.get('nemeria-mark'), id: 'test-turn-start-equipment',
+    effects: [{ type: 'repair', trigger: 'turnStart', target: 'equippedHost', amount: 1 }] }
+  const state = scenario(equipment.id, undefined, [equipment])
+
+  placeUnit(state, 0, 0, { cardId: 'seria-stitcher', instanceId: state.nextInstanceId++ })
+  const action = legalBattleActions(state, 0).find(option => option.instanceId === state.players[0].hand[0].instanceId)
+  const equipped = applyBattleAction(state, 0, action)
+  const host = equipped.players[0].board[0]
+
+  dealDamage(equipped, 1, 0, host.instanceId, 2)
+  publishBoardEvent(equipped, 0, 'turnStart')
+  runEffects(equipped)
+  assert.equal(host.health, host.maxHealth - 1)
+
+  publishBoardEvent(equipped, 0, 'turnStart')
+  detach(equipped, 0, host, host.equipment[0])
+  runEffects(equipped)
+  assert.equal(equipped.players[0].repairsPerformed, 1)
 })
 
 test('임시 유폐와 복귀 시 하수인 규칙을 해제·재등록하고 장비 할인은 해제된다', () => {

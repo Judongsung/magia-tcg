@@ -73,7 +73,7 @@ export function changeCardType(draft: CardDraft, type: CardDraft['type']): Parti
   const triggers = availableTriggers(type)
   const unit = type === CARD_TYPES.UNIT
   const abilities = draft.abilities.filter(row => supportsAbility(type, row.kind)
-    && (unit || row.kind !== ABILITY_KIND.CONTINUOUS || !hasEffectRule(row)))
+    && (row.kind !== ABILITY_KIND.CONTINUOUS || !hasEffectRule(row) || triggers.includes(row.rule.trigger!)))
     .map(row => row.kind !== ABILITY_KIND.TRIGGERED || triggers.includes(row.rule.trigger!)
       ? row : { ...row, rule: { ...row.rule, trigger: TRIGGER.PLAY } })
 
@@ -87,8 +87,7 @@ export function changeCardType(draft: CardDraft, type: CardDraft['type']): Parti
 }
 
 export function validCardAbilities(draft: CardDraft, references?: CardReferences) {
-  const compatible = draft.abilities.every(row => supportsAbility(draft.type, row.kind)
-    && (draft.type === CARD_TYPES.UNIT || row.kind !== ABILITY_KIND.CONTINUOUS || !hasEffectRule(row)))
+  const compatible = draft.abilities.every(row => supportsAbility(draft.type, row.kind))
   const host = draft.equip?.filter?.cardId
 
   return compatible && validCardRules(draft, references === undefined ? officialCardsById : references)

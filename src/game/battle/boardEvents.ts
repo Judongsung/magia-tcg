@@ -1,5 +1,14 @@
-import { BATTLE_HOOK, BOARD_EVENTS } from '../../constants/battle/hooks.ts'
+import { BATTLE_HOOK, BOARD_EVENTS, TURN_EVENTS } from '../../constants/battle/hooks.ts'
 import { TRIGGER } from '../../constants/cards/effects.ts'
+import { CARD_TYPES } from '../../constants/cards/definition.ts'
+import type { CardDefinition } from '../cards/definition.ts'
+
+export function boardEventsFor(type: CardDefinition['type']) {
+  if (type === CARD_TYPES.UNIT) return BOARD_EVENTS
+  if (type === CARD_TYPES.EQUIPMENT) return TURN_EVENTS
+
+  return []
+}
 
 // Older workshop cards stored the spell filter in the trigger name.
 export function boardEventFor(trigger?: string) {

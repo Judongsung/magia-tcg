@@ -1,3 +1,4 @@
+import { TURN_EVENTS } from '../../constants/battle/hooks.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { BOARD_POSITION_TARGET, CARD_ZONE, CONDITION, COST_OPERATION, EFFECT, EFFECT_TARGET, TRIGGER } from '../../constants/cards/effects.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
@@ -40,9 +41,9 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
   const common = [TRIGGER.PLAY, TRIGGER.DRAW, TRIGGER.EXILE]
 
   if (type === CARD_TYPES.PROJECT) return [...common, TRIGGER.PROJECT]
-  if (type === CARD_TYPES.EQUIPMENT) return [...common, TRIGGER.EQUIP, TRIGGER.UNEQUIP]
+  if (type === CARD_TYPES.EQUIPMENT) return [...common, TRIGGER.EQUIP, TRIGGER.UNEQUIP, ...TURN_EVENTS]
 
-  return type === CARD_TYPES.UNIT ? [...common, TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END,
+  return type === CARD_TYPES.UNIT ? [...common, TRIGGER.ENTER, TRIGGER.DEATH, ...TURN_EVENTS,
     TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH, TRIGGER.ATTACKING, TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED,
     TRIGGER.COMBAT_RESOLVED, TRIGGER.COMBAT_SURVIVED, TRIGGER.ATTACK_SURVIVED,
     TRIGGER.TAKE_DAMAGE, TRIGGER.FRIENDLY_CARD_PLAYED, TRIGGER.FRIENDLY_SPELL_PLAYED, TRIGGER.FRIENDLY_UNIT_ATTACK, TRIGGER.FRIENDLY_UNIT_DEATH] : common
@@ -58,11 +59,14 @@ export function availableTargets(targets: readonly string[], trigger?: string, c
   const boardSource = (!cardType || cardType === CARD_TYPES.UNIT) && rule?.activeZone !== CARD_ZONE.HAND
     && (trigger === undefined || !OFF_BOARD_TRIGGERS.has(trigger))
 
+  const hasHost = trigger === TRIGGER.EQUIP || trigger === TRIGGER.UNEQUIP
+    || (cardType === CARD_TYPES.EQUIPMENT && TURN_EVENTS.some(event => event === trigger))
+
   return candidates.filter(target => (target !== T.SELF || !cardType || cardType === CARD_TYPES.UNIT)
     && (boardSource || !isBoardPositionTarget(target))
     && (target !== T.ENEMY_FACING_ATTACKER || trigger === TRIGGER.FRIENDLY_UNIT_ATTACK)
     && (target !== T.EVENT_SOURCE_UNIT || SOURCE_EVENTS.has(trigger ?? ''))
-    && (target !== T.EQUIPPED_HOST || trigger === TRIGGER.EQUIP || trigger === TRIGGER.UNEQUIP))
+    && (target !== T.EQUIPPED_HOST || hasHost))
 }
 
 export function referenceCards(type: string, catalog: readonly CardDefinition[] = officialCards) {

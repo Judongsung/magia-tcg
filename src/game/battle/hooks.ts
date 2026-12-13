@@ -2,8 +2,8 @@ import { findHero } from '../heroes/registry.ts'
 import { heroPowerInstanceId, opponent } from './players.ts'
 import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { PLAYER_INDICES } from '../../constants/battle/rules.ts'
-import { BATTLE_HOOK, BOARD_EVENTS } from '../../constants/battle/hooks.ts'
-import { boardEventFor } from './boardEvents.ts'
+import { BATTLE_HOOK, BOARD_EVENTS, TURN_EVENTS } from '../../constants/battle/hooks.ts'
+import { boardEventFor, boardEventsFor } from './boardEvents.ts'
 import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { CARD_ZONE, TRIGGER } from '../../constants/cards/effects.ts'
 import { battleCards } from './cards/cardCatalog.ts'
@@ -30,9 +30,9 @@ function register(state: BattleState, hooks: BattleHooks, owner: PlayerIndex, sl
   if (card.type === CARD_TYPES.UNIT) {
     if (card.deathReplacement === CARD_ZONE.EXILE) timings.push(BATTLE_HOOK.DEATH_DESTINATION)
     if (card.blocksEnemyExileReturn && !entry.suppressIntrinsicAuras) timings.push(BATTLE_HOOK.EXILE_RETURN)
-    for (const event of BOARD_EVENTS) {
-      if (card.effects.some(effect => effect.activeZone !== CARD_ZONE.HAND && boardEventFor(effect.trigger) === event)) timings.push(event)
-    }
+  }
+  for (const event of boardEventsFor(card.type)) {
+    if (card.effects.some(effect => effect.activeZone !== CARD_ZONE.HAND && boardEventFor(effect.trigger) === event)) timings.push(event)
   }
   subscribe(hooks, owner, slot, entry, timings)
 }
@@ -201,7 +201,7 @@ function boardReactions(state: BattleState, owner: PlayerIndex, trigger: BoardTr
   const reactions: TriggerStep[] = []
   const catalog = battleCards(state)
 
-  function collect(source: BattleCard, rules: readonly CardEffect[], zone: typeof CARD_ZONE.BOARD | typeof CARD_ZONE.HAND) {
+  function collect(source: BattleCard, rules: readonly CardEffect[], zone: typeof CARD_ZONE.BOARD | typeof CARD_ZONE.HAND, hostId?: number) {
     for (const event of events) {
       if (trigger === TRIGGER.FRIENDLY_CARD_PLAYED && event.context?.eventSourceId === source.instanceId) continue
 
@@ -209,7 +209,9 @@ function boardReactions(state: BattleState, owner: PlayerIndex, trigger: BoardTr
         (rule.activeZone ?? CARD_ZONE.BOARD) === zone && matchesEvent(state, rule, trigger, event) ? [{ rule, index }] : [])
 
       if (candidates.length) {
-        reactions.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger, context: event.context, candidates })
+        const context = hostId === undefined ? event.context : { ...event.context, hostId }
+
+        reactions.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source, trigger, context, candidates })
       }
     }
   }
@@ -227,8 +229,11 @@ function boardReactions(state: BattleState, owner: PlayerIndex, trigger: BoardTr
     const unit = player.board[sub.slot]
 
     // Attack reactions happen after retaliation and before simultaneous deaths.
-    if (unit?.instanceId !== sub.source.instanceId || (unit.health <= 0 && trigger !== TRIGGER.FRIENDLY_UNIT_ATTACK)) continue
-    collect(sub.source, catalog.get(sub.source.cardId)!.effects, CARD_ZONE.BOARD)
+    if (!unit || (unit.health <= 0 && trigger !== TRIGGER.FRIENDLY_UNIT_ATTACK)) continue
+    const attached = unit.instanceId !== sub.source.instanceId
+
+    if (attached && !unit.equipment?.some(item => item.instanceId === sub.source.instanceId)) continue
+    collect(sub.source, catalog.get(sub.source.cardId)!.effects, CARD_ZONE.BOARD, attached ? unit.instanceId : undefined)
   }
 
   return reactions
@@ -282,6 +287,6 @@ export function publishFriendlyAttack(state: BattleState, owner: PlayerIndex, at
   state.events.unshift(...boardReactions(state, owner, trigger, [{ unit: attacker, context }]))
 }
 
-export function publishBoardEvent(state: BattleState, owner: PlayerIndex, event: typeof TRIGGER.TURN_START | typeof TRIGGER.TURN_END) {
+export function publishBoardEvent(state: BattleState, owner: PlayerIndex, event: typeof TURN_EVENTS[number]) {
   state.events.push(...boardReactions(state, owner, event, [{}]))
 }

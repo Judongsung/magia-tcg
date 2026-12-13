@@ -122,7 +122,7 @@ export function validAbilities(value: unknown, cardType: CardDefinition['type'],
     }
     if (row.kind === ABILITY_KIND.TRIGGERED) return validDraftEffects([row], cardType, references)
     if (row.kind === ABILITY_KIND.CONTINUOUS) {
-      if (WORKSHOP_ABILITY_FIELD.RULE in row) return !!row.rule && isBoardEvent(row.rule.trigger) && validDraftEffects([row], CARD_TYPES.UNIT, references)
+      if (WORKSHOP_ABILITY_FIELD.RULE in row) return !!row.rule && isBoardEvent(row.rule.trigger) && validDraftEffects([row], cardType, references)
 
       if (row.effect === CONTINUOUS_EFFECT.VALUE_MODIFIER) return validValueModifier(row.modifier)
 
