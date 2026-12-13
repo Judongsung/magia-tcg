@@ -5,6 +5,7 @@ import { DAMAGE_KIND } from '../../src/constants/battle/mechanics.ts'
 import { STAT } from '../../src/constants/battle/stats.ts'
 import { BATTLE_ACTION, BATTLE_RULES, HERO_TARGET } from '../../src/constants/battle/rules.ts'
 import { cardsById } from '../../src/game/cards/registry.ts'
+import { findHero, registerTestHero } from '../../src/game/heroes/registry.ts'
 import { decks } from '../../src/catalog/decks/index.ts'
 import { chooseStandardAction } from '../../src/game/ai/strategies/standard.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../../src/game/battle/index.ts'
@@ -320,8 +321,23 @@ test('AI는 한나의 첫 피해 방어를 소모한 뒤 영웅을 처치할 수
   assert.equal(applyBattleAction(afterBlock, 0, second).result.winner, 0)
 })
 
-test('만화경은 마나 4로 비용 4 이하의 유폐된 아군 하수인을 빈 칸에 배치한다', () => {
+test('만화경은 유폐된 아군 하수인과 충분한 마나가 있어도 사용 능력이 없다', () => {
   const state = applyBattleAction(scenario('emp-recruit', pair), 0, { type: BATTLE_ACTION.END_TURN })
+  state.players[1].mana = 10
+  state.players[1].exile.push({ cardId: 'hanna-cell-magician', instanceId: state.nextInstanceId++ })
+
+  assert.ok(!legalBattleActions(state, 1).some(action => action.type === BATTLE_ACTION.POWER))
+})
+
+test('유폐 복귀 영웅 능력은 마나 4로 비용 4 이하의 유폐된 아군 하수인을 빈 칸에 배치한다', t => {
+  const heroId = 'test-exile-recovery'
+  const effect = {
+    type: 'moveCard', target: 'chosenFriendlyExileCard', to: 'board',
+    filter: { type: 'unit', maxCost: 4 }, allowExileRecovery: true,
+  }
+  t.after(registerTestHero({ ...findHero(hanna.heroId), id: heroId, power: { cost: 4, effects: [effect] } }))
+  const initial = scenario('emp-recruit', [decks[0], { ...hanna, heroId }])
+  const state = applyBattleAction(initial, 0, { type: BATTLE_ACTION.END_TURN })
   const player = state.players[1]
   const ally = { cardId: 'hanna-cell-magician', instanceId: state.nextInstanceId++ }
   const expensive = { cardId: 'hanna-empty-cell-warden', instanceId: state.nextInstanceId++ }

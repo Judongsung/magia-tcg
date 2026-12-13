@@ -76,7 +76,7 @@
     "power": {
       "name": "함정 설치",
       "text": "",
-      "passiveText": "내 전장에 하수인이 존재하면 공격 대상이 되지 않는다."
+      "passiveText": "내 전장에 하수인이 존재하면 공격 대상이 되지 않는다.\n내 {unidentified} 하수인은 공격력 +{passive.valueModifiers.0.amount} 얻는다."
     },
     "dialogues": []
   },
@@ -134,7 +134,7 @@
     "name": "트릭스터 한나",
     "power": {
       "name": "만화경",
-      "text": "내 {exile} 공간에서 선택한 비용 {effects.moveCard.filter.maxCost} 이하 하수인을 빈 아군 전장 칸으로 돌려보낸다.",
+      "text": "",
       "passiveText": "상대 턴마다 처음 받는 피해를 무효로 한다."
     },
     "dialogues": []

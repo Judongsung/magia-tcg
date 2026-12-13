@@ -3,7 +3,7 @@
   "faction": "tower",
   "type": "unit",
   "cost": 8,
-  "attack": 6,
+  "attack": 5,
   "health": 3,
   "tags": [
     "unique",

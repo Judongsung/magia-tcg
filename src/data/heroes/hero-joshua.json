@@ -8,6 +8,14 @@
     "effects": [],
     "passive": {
       "effects": [],
+      "valueModifiers": [
+        {
+          "value": "unitAttack",
+          "side": "friendly",
+          "tag": "unidentified",
+          "amount": 1
+        }
+      ],
       "preventHeroAttackWhile": [
         {
           "type": "unitCount",

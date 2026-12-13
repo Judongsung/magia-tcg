@@ -25,7 +25,7 @@ function killHanna(state) {
   assert.ok(state.players[0].exile.some(entry => entry.cardId === HANNA))
 }
 
-test('한나는 8마나 6/3 은신 하수인이며 등장 시 비용 6 이하 적 중 한 장만 선택한다', () => {
+test('한나는 8마나 5/3 은신 하수인이며 등장 시 비용 6 이하 적 중 한 장만 선택한다', () => {
   const state = scenario(HANNA)
   const six = addUnit(state, 1, 'principia-engineer-heart-rose')
   const cheap = addUnit(state, 1, 'emp-guard')
@@ -37,7 +37,7 @@ test('한나는 8마나 6/3 은신 하수인이며 등장 시 비용 6 이하 �
   const entered = play(state)
   const player = entered.players[0]
   assert.equal(player.mana, 0)
-  assert.deepEqual([player.board[0].attack, player.board[0].health], [6, 3])
+  assert.deepEqual([player.board[0].attack, player.board[0].health], [5, 3])
   assert.ok(player.board[0].tags.includes('stealth'))
   const choices = legalBattleActions(entered, 0).filter(action => action.type === 'select-effect')
   assert.deepEqual(choices.map(action => Object.values(action.choices)), [[six.instanceId], [cheap.instanceId]])

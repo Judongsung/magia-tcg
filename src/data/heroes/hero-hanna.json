@@ -5,18 +5,7 @@
   "maxHealth": 30,
   "power": {
     "cost": 4,
-    "effects": [
-      {
-        "type": "moveCard",
-        "target": "chosenFriendlyExileCard",
-        "to": "board",
-        "filter": {
-          "type": "unit",
-          "maxCost": 4
-        },
-        "allowExileRecovery": true
-      }
-    ],
+    "effects": [],
     "passive": {
       "effects": [],
       "preventFirstDamageEachEnemyTurn": true

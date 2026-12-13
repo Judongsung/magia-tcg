@@ -70,6 +70,30 @@ test('선교사 조슈아는 상대 편으로만 전투에 들어갈 수 있다'
   assert.equal(state.players[1].heroId, joshua.id)
 })
 
+test('조슈아의 정체불명 공격력 보너스는 공개 전후 모두 아군에게만 한 번 적용된다', () => {
+  const state = scenario('emp-recruit', [playerDeck, opposingDeck])
+  const entry = cardId => ({ cardId, instanceId: state.nextInstanceId++ })
+  const cardId = 'principia-mana-absorber'
+
+  placeUnit(state, 0, 0, entry(cardId))
+  placeUnit(state, 1, 0, entry(cardId))
+  placeUnit(state, 1, 1, entry('emp-recruit'))
+  const [hidden, recruit] = state.players[1].board
+  const baseAttack = hidden.attack
+  const recruitAttack = recruit.attack
+
+  refreshAuras(state)
+  assert.notEqual(hidden.concealedCost, undefined)
+  assert.equal(hidden.attack, baseAttack + 1)
+  assert.equal(state.players[0].board[0].attack, baseAttack)
+  assert.equal(recruit.attack, recruitAttack)
+
+  revealUnit(state, 1, hidden)
+  refreshAuras(state)
+  assert.equal(hidden.concealedCost, undefined)
+  assert.equal(hidden.attack, baseAttack + 1)
+})
+
 test('선교사 조슈아 카드는 양쪽 진영에서 배치된 칸을 기준으로 출전 효과를 적용한다', () => {
   const cardId = 'principia-missionary-joshua'
   const sourceSlot = 2
