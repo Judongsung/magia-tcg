@@ -212,7 +212,7 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
       {!heroPower && row.kind === ABILITY_KIND.TRIGGERED && <EffectTriggerField trigger={rule.trigger}
         options={availableTriggers(cardType).filter(trigger => !isBoardEvent(trigger))} text={text}
         onChange={trigger => changeRule((!spec || availableTargets(spec.targets, trigger, cardType).includes(rule.target ?? spec.targets[0]))
-          ? { trigger } : { trigger, target: spec.targets[0], targetKey: spec.targets[0]?.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
+          ? { trigger } : { trigger, selection: undefined, target: spec.targets[0], targetKey: spec.targets[0]?.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
       {!heroPower && rule.trigger === TRIGGER.FRIENDLY_UNIT_DEATH && <SelectField label={labels.activeZone}
         value={rule.activeZone ?? CARD_ZONE.BOARD} options={[CARD_ZONE.BOARD, CARD_ZONE.HAND]} names={labels.zones}
         onChange={value => {
@@ -246,9 +246,9 @@ function TriggeredFields({ heroPower, row, rows, index, cardType, text, preview,
       <SelectField label={labels.effect} value={rule.type} options={availableEffectTypes(specs, rule.trigger, rule.type, cardType)} names={labels.names}
         onChange={type => onChange({ ...newRule(type, rule.trigger), activeZone: rule.activeZone, playedCardType: rule.playedCardType, conditions: rule.conditions })} />
       {!!spec?.targets.length && <SelectField label={labels.target} value={rule.target ?? spec.defaultTarget} options={availableTargets(spec.targets, rule.trigger, cardType, rule)} names={labels.targets}
-        onChange={target => changeRule({ target, optionalTarget: undefined, distinctSecondaryTarget: undefined, ...(rule.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }),
+        onChange={target => changeRule({ target, selection: undefined, optionalTarget: undefined, distinctSecondaryTarget: undefined, ...(rule.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }),
           targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined })} />}
-      {rule.target?.startsWith(TARGET_PREFIX.CHOSEN) && previous.length > 0 && <label>{labels.reference}
+      {!rule.selection && rule.target?.startsWith(TARGET_PREFIX.CHOSEN) && previous.length > 0 && <label>{labels.reference}
         <select value={shared?.id ?? ''} onChange={event => linkTarget(event.currentTarget.value, false)}>
           <option value="">{labels.independent}</option>
           {previous.map(other => <option key={other.id} value={other.id}>{labels.reuse.replace(OPTION_NUMBER_PLACEHOLDER, String(rows.indexOf(other) + 1))}</option>)}

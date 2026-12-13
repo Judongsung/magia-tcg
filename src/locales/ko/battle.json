@@ -128,6 +128,9 @@
   "chosenDamagedFriendlyUnit": "회복할 상처 입은 아군 하수인을 선택하세요.",
   "chosenFriendlyEmptySlot": "소환을 시작할 빈 칸을 선택하세요.",
   "chooseTarget": "대상을 선택하세요.",
+  "chooseMultiple": "{min}~{max}장을 선택한 뒤 완료를 누르세요.",
+  "chooseExactly": "{count}장을 선택한 뒤 완료를 누르세요.",
+  "chooseUpTo": "최대 {count}장까지 선택할 수 있습니다. 선택을 마치면 완료를 누르세요.",
   "chooseMode": "하나를 선택하세요.",
   "discover": "발견한 카드 중 하나를 선택하세요.",
   "fuel": "소모할 카드를 선택하세요.",
@@ -137,12 +140,11 @@
   "secondaryConnect": "연결할 두 번째 하수인을 선택하세요.",
   "secondaryExile": "두 번째로 임시 유폐할 적 하수인을 선택하세요.",
   "fuelNone": "소모하지 않음",
-  "fuelItem": "{name} {count}장",
   "fuelTotal": "총 {count}장 소모 · {damage} 피해",
   "summonSlot": "{name}의 소환 위치를 선택하세요.",
   "summonSlotInSequence": "{name} ({ordinal}/{total})의 소환 위치를 선택하세요.",
   "summonBySacrifice": "{name}의 소환 위치를 선택하세요. 선택한 칸의 하수인은 희생됩니다.",
   "reviveMember": "부활시킬 엔지니어 하트 {ordinal}번째를 선택하세요.",
-  "discard": "버릴 카드 1장을 선택하세요.",
+  "discard": "버릴 카드 1장을 선택한 뒤 완료를 누르세요.",
   "damageEnemyUnit": "피해를 줄 적 하수인을 선택하세요."
 }

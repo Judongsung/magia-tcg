@@ -20,6 +20,7 @@
 
 - **사용 조건과 발동 조건**을 구분한다. 하수인의 출전 조건은 카드를 내기 전 상태로 판정한다. 출전 후 아군 전체를 강화하면 실행 시점에 전장에 있는 자신도 대상에 포함될 수 있다. [출전 조건 판정](../src/game/battle/resolution/unitPlay.ts)
 - **선택한 대상**을 다시 사용할 때는 선택 키를 공유한다. **실제로 이동하거나 소환된 카드**가 필요하면 앞선 효과의 결과를 참조한다. 같은 카드가 여러 장이면 개별 카드 ID(`instanceId`)로 구분한다. [무인 양성](../src/data/cards/empire/emp-martial-training.json)
+- **복수 대상**은 지정 대상 효과의 `selection`에 최소 선택 수 `min`과 선택 사항인 최대 선택 수 `max`를 둔다. 최대를 생략하면 후보 수가 상한이다. 선택을 확정하면 영역 순서로 처리하되 소환은 전용 칸이 있는 하수인을 먼저 배치하고, 후속 효과는 실제 처리 결과를 참조한다. 드로우 뒤 버리기처럼 실행 시점에 후보가 바뀌면 `chooseMembers`를 사용한다. 함께 선택할 수 없는 사본은 같은 그룹으로 묶는다. [선택 규칙](../src/game/battle/resolution/multipleTargets.ts) · [취혼경](../src/data/cards/empire/emp-soul-harvest.json)
 - **지속 효과**는 적용 조건이 사라지는 시점까지 정한다. 전장에 있는 동안 부여하는 능력은 오라로, 특정 사건이 발생할 때 실행하는 동작은 해당 이벤트로 표현한다. 오라 갱신과 사망 처리는 공용 처리 순서를 따른다. 순서를 바꿀 때는 다음 효과가 읽는 능력치와 죽음 효과의 발동 순서를 함께 확인한다. [오라](../src/game/battle/board/auras.ts) · [이벤트](../src/game/battle/hooks.ts) · [효과 실행](../src/game/battle/resolution/runEffects.ts)
 
 ### 이전 효과 결과와 반복

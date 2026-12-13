@@ -50,8 +50,8 @@ export interface TriggerContext {
   eventSourceId?: number
   branchTarget?: number | string
   searchedCardIds?: number[]
+  nextMoveIndex?: number
   handAtEvent?: number[]
-  placedSlots?: number[]
 }
 
 export interface TriggerStep {

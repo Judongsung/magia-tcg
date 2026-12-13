@@ -211,19 +211,16 @@ test('극적인 재결합은 부활 후보가 세 장이어도 최대 두 장까
   player.graveyard.push(...cards.map(cardId => ({ cardId, instanceId: state.nextInstanceId++ })))
 
   const pending = play(state)
-  const first = applyBattleAction(pending, 0, legalBattleActions(pending, 0)[0])
-  const choices = legalBattleActions(first, 0)
-  const stop = choices.find(action => Object.values(action.choices).includes('stop'))
-
-  assert.ok(stop)
-  assert.deepEqual(first.pendingChoice.step.context.placedSlots, [1])
-  assert.equal(first.players[0].board[1].cardId, cards[0])
-  assert.equal(first.players[0].board[1].attacked, true)
-
-  const stopped = applyBattleAction(first, 0, stop)
-  const completed = applyBattleAction(first, 0, choices.find(action => action !== stop))
+  const choices = legalBattleActions(pending, 0)
+  assert.equal(choices.length, 6)
+  assert.equal(pending.players[0].board.filter(Boolean).length, 0)
+  const selected = count => choices.find(action => Object.values(action.choices).filter(Number.isInteger).length === count)
+  const stopped = applyBattleAction(pending, 0, selected(1))
+  const completed = applyBattleAction(pending, 0, selected(2))
 
   assert.equal(stopped.players[0].board.filter(Boolean).length, 1)
+  assert.equal(stopped.players[0].board[1].cardId, cards[0])
+  assert.equal(stopped.players[0].board[1].attacked, true)
   assert.equal(completed.players[0].board[2].cardId, cards[1])
   assert.ok(completed.players[0].graveyard.some(entry => entry.cardId === cards[2]))
   assert.equal(completed.pendingChoice, null)
@@ -240,11 +237,9 @@ test('부활 선택 순서와 관계없이 선택을 마친 후 지정 칸 순�
   let current = play(state)
   const drawCount = current.players[0].deck.length
 
-  for (const entry of pile) {
-    assert.equal(current.players[0].deck.length, drawCount)
-    const pick = legalBattleActions(current, 0).find(action => Object.values(action.choices).includes(entry.instanceId))
-    current = applyBattleAction(structuredClone(current), 0, pick)
-  }
+  const pick = legalBattleActions(current, 0).find(action => pile.every(entry => Object.values(action.choices).includes(entry.instanceId)))
+  current = applyBattleAction(structuredClone(current), 0, pick)
+  assert.equal(current.players[0].deck.length, drawCount - 2)
   assert.deepEqual(current.history.filter(event => event.kind === 'draw').slice(-2).map(event => event.source.id),
     [...definitions].reverse().map(card => card.id))
 })

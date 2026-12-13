@@ -5,6 +5,7 @@ type ChoiceValue = EffectSelections[string]
 export interface ChoiceDisplay {
   kind: typeof CHOICE_KIND[keyof typeof CHOICE_KIND]
   cardId?: string
+  multiple?: { key: string; groups: number[][]; min: number; max: number }
 }
 
 type Choice = readonly [key: string, value: ChoiceValue, display?: ChoiceDisplay]

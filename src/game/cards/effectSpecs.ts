@@ -37,6 +37,18 @@ export function isChosenUnitTarget(selector?: string) {
 
 const HAND = [T.RANDOM_HAND_CARD, T.CHOSEN_HAND_CARD]
 const MOVABLE = [...UNIT_TARGETS, ...HAND, T.SELF_CARD, T.GRAVEYARD_UNIT, T.RANDOM_GRAVEYARD_CARD, T.EXILED_CARD, T.ENEMY_EQUIPMENT, T.FRIENDLY_EQUIPMENT]
+const MULTI_TARGET_EFFECTS = new Set<string>([
+  EFFECT.SACRIFICE_UNIT, EFFECT.BUFF, EFFECT.GRANT_TAG, EFFECT.DAMAGE, EFFECT.REPAIR, EFFECT.SET_HEALTH,
+  EFFECT.APPLY_STATUS, EFFECT.EXILE, EFFECT.MOVE_CARD, EFFECT.REDUCE_RANDOM_HAND_COST,
+])
+
+export function supportsMultipleTargets(rule: CardEffect) {
+  if (!MULTI_TARGET_EFFECTS.has(rule.type) || rule.secondaryTarget || !isChosenTarget(rule.target)) return false
+
+  return UNIT_TARGETS.some(target => target === rule.target) || rule.target === T.CHOSEN_HAND_CARD
+    || rule.target === T.GRAVEYARD_UNIT || rule.target === T.EXILED_CARD
+}
+
 export const BRANCH_KIND = { UNIT: 'unit', HERO: 'hero' } as const
 export const RULE_PARAM = {
   EFFECTS: 'effects',

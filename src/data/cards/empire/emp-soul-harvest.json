@@ -1,0 +1,39 @@
+{
+  "id": "emp-soul-harvest",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 0,
+  "tags": [
+    "empire"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "sacrificeUnit",
+      "target": "chosenFriendlyUnit",
+      "selection": {
+        "min": 1
+      }
+    },
+    {
+      "trigger": "onPlay",
+      "type": "changeMana",
+      "resultRefs": {
+        "amount": {
+          "resultIndex": 0,
+          "field": "sacrificedCount"
+        }
+      }
+    }
+  ],
+  "artUrl": "assets/cards/emp-soul-harvest-6ce45bbb747e.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 0.21299966040987872,
+    "y": 0,
+    "origin": {
+      "x": 0.21299966040987872,
+      "y": 0
+    }
+  }
+}

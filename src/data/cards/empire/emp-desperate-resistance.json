@@ -9,24 +9,22 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "repeat",
-      "amount": 2,
-      "effects": [
-        {
-          "type": "moveCard",
-          "target": "chosenFriendlyGraveyardUnit",
-          "filter": {
-            "maxCost": 3
-          },
-          "to": "board",
-          "optionalTarget": true,
-          "summonTransform": {
-            "grantTags": [
-              "rush"
-            ]
-          }
-        }
-      ]
+      "type": "moveCard",
+      "target": "chosenFriendlyGraveyardUnit",
+      "selection": {
+        "min": 1,
+        "max": 2
+      },
+      "filter": {
+        "maxCost": 3
+      },
+      "to": "board",
+      "optionalTarget": true,
+      "summonTransform": {
+        "grantTags": [
+          "rush"
+        ]
+      }
     }
   ],
   "artUrl": "assets/cards/emp-desperate-resistance-b205d1d308ad.webp"

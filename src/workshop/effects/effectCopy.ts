@@ -361,6 +361,11 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     if (rule.target === EFFECT_TARGET.CHOSEN_ENEMY_UNIT && rule.filter?.maxCost !== undefined) {
       tokens.target = labels.params.chosenEnemyUnitMaxCost.replace('{cost}', `{${path}.filter.maxCost}`)
     }
+    if (rule.selection) {
+      const range = rule.selection.max === undefined ? labels.params.minimumTargetsText : labels.params.targetRangeText
+
+      tokens.target += range.replace('{min}', `{${path}.selection.min}`).replace('{max}', `{${path}.selection.max}`)
+    }
     if (rule.activeZone === CARD_ZONE.HAND) tokens.trigger = labels.whileInHand.replace('{trigger}', tokens.trigger)
     if (rule.type === EFFECT.REPEAT) {
       const conditions = rule.repeatWhile?.type === REPEAT_MODE.CONDITIONS ? rule.repeatWhile.conditions : []

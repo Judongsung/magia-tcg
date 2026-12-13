@@ -1,7 +1,7 @@
 import { battleCards } from '../cards/cardCatalog.ts'
 import { EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { PLAYER_INDEX } from '../../../constants/battle/rules.ts'
-import type { BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
+import type { BattleCard, BattlePlayer, BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
 export const WHOLE_BOARD_ANCHOR = 0
 
@@ -58,6 +58,25 @@ export function designatedSlot(state: BattleState, owner: PlayerIndex, cardId: s
   if (number === undefined) return undefined
 
   return owner === 0 ? number - 1 : state.players[owner].board.length - number
+}
+
+// Resolve fixed slots first so a freely placed unit cannot take another selection's only slot.
+export function summonTargetGroups(state: BattleState, owner: PlayerIndex, cards: BattleCard[]) {
+  const fixed = new Map<number, number[]>()
+  const flexible: number[][] = []
+
+  for (const card of cards) {
+    const slot = designatedSlot(state, owner, card.cardId)
+
+    if (slot === undefined) flexible.push([card.instanceId])
+    else {
+      const ids = fixed.get(slot) ?? []
+      ids.push(card.instanceId)
+      fixed.set(slot, ids)
+    }
+  }
+
+  return [...fixed.values(), ...flexible]
 }
 
 export function inFormation(state: BattleState, owner: PlayerIndex, unit: BattleUnit) {

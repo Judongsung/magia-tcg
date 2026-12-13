@@ -1,6 +1,5 @@
 export const CHOICE_SUFFIX = {
   SECONDARY: '/secondary',
-  DISCARD: '/discard',
   ENEMY: '/enemy',
   MEMBER: '/member/',
 } as const
@@ -120,7 +119,6 @@ export const TURN_REACTION_TRIGGERS = [TRIGGER.FRIENDLY_CARD_PLAYED, TRIGGER.FRI
 
 export const ROOT_EFFECT_PATH = 'effects'
 export const EQUIPMENT_HOST_KEY = 'host'
-export const STOP_SELECTION = 'stop'
 
 export const DEFAULT_CONDITION_MINIMUM = 1
 export const CONDITION = {

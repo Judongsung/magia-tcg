@@ -1,26 +1,29 @@
 import { CARD_VARIANT } from '../../../constants/cards/definition.ts'
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
-import { CardFrame } from './CardFrame.tsx'
+import { CardFrame, type CardVariant } from './CardFrame.tsx'
 import { CardHoverPreview } from './hover/CardHoverPreview.tsx'
 
-export function CardChoiceButton({ card, text, selected, unavailable, onPick }: {
+export function CardChoiceButton({ card, text, selected, unavailable, onPick, variant = CARD_VARIANT.COMPACT, children }: {
   card: CardDefinition; text: GameText; selected?: boolean; unavailable?: boolean; onPick: () => void
+  variant?: CardVariant; children?: ReactNode
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const dismiss = useCallback(() => setAnchor(null), [])
+  const detailed = variant === CARD_VARIANT.DETAILED
 
   return <>
-    <button type="button" aria-label={text.cards[card.id].name} aria-pressed={selected} aria-disabled={unavailable}
+    <button type="button" className="card-choice" aria-label={text.cards[card.id].name} aria-pressed={selected} aria-disabled={unavailable}
       onPointerEnter={event => { if (event.pointerType !== 'touch') setAnchor(event.currentTarget) }}
       onPointerLeave={dismiss} onClick={() => {
         if (unavailable) return
-        dismiss()
+        if (!detailed) dismiss()
         onPick()
       }}>
-      <CardFrame card={card} owner={0} text={text} variant={CARD_VARIANT.COMPACT} />
+      <CardFrame card={card} owner={detailed ? undefined : 0} text={text} variant={variant} />
+      {children}
     </button>
-    {anchor && <CardHoverPreview card={card} anchor={anchor} text={text} onDismiss={dismiss} />}
+    {anchor && <CardHoverPreview card={card} anchor={anchor} text={text} onDismiss={dismiss} notesOnly={detailed} />}
   </>
 }

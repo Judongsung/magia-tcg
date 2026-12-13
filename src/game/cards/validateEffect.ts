@@ -2,7 +2,7 @@ import { CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
-import { isChosenTarget, EFFECT_FIELD, BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsSummonTransform } from './effectSpecs.ts'
+import { isChosenTarget, EFFECT_FIELD, BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsMultipleTargets, supportsSummonTransform } from './effectSpecs.ts'
 import type { CardCondition, CardDefinition, CardEffect, StatBonus } from './definition.ts'
 import { validResultLinks } from './resultReferences.ts'
 import { unknownEffectField } from './effectFields.ts'
@@ -96,7 +96,7 @@ function validSummonTransform(rule: CardEffect) {
 }
 
 export function canRequireTarget(source: CardEffect, rule: CardEffect) {
-  return source.trigger === rule.trigger && source.activeZone === rule.activeZone && isChosenTarget(source.target)
+  return !source.selection && source.trigger === rule.trigger && source.activeZone === rule.activeZone && isChosenTarget(source.target)
 }
 
 export function validTargetLinks(effects: CardEffect[]) {
@@ -155,6 +155,12 @@ function validFields(rule: CardEffect) {
     || !Object.values(UNIT_STAT).includes(rule.comparison.source) || !Object.values(UNIT_STAT).includes(rule.comparison.target))) return false
   if (rule.reactionTrigger !== undefined && !params.includes(RULE_PARAM.REACTION_TRIGGER)) return false
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false
+  if (rule.selection !== undefined) {
+    if (!rule.selection || !supportsMultipleTargets(rule) || !spec.targets.includes(target ?? '')) return false
+    const { min, max } = rule.selection
+
+    if (!Number.isSafeInteger(min) || min < 1 || (max !== undefined && (!Number.isSafeInteger(max) || max < min))) return false
+  }
   if (rule.type === EFFECT.EFFECT_AT_SLOT && !validBoardPosition(rule.slot)) return false
   if (rule.type === EFFECT.DELAY_EXILE_RETURN && (rule.duration ?? 0) < 1) return false
   if (rule.type === EFFECT.SET_HEALTH && (rule.amount ?? 0) < CARD_DRAFT_LIMITS.MIN_HEALTH) return false

@@ -26,16 +26,20 @@ test('결사 항쟁은 무덤에서 선택한 비용 3 이하 하수인을 빈 �
     opponent.graveyard.push(fallen('emp-guard'))
     for (let slot = openSlots; slot < player.board.length; slot++) addUnit(state, 0, 'emp-recruit')
 
-    let result = play(state)
-    const selected = []
+    const selected = eligible.slice(-Math.min(openSlots, eligibleCount)).map(entry => entry.instanceId)
+    const choices = plays(state)
+    const pick = choices.find(action => selected.every(id => Object.values(action.choices).includes(id)))
+    assert.ok(pick)
+    assert.ok(choices.some(action => Object.values(action.choices).filter(Number.isInteger).length === 1))
+    for (const action of choices) {
+      const ids = Object.values(action.choices).filter(Number.isInteger)
+      assert.ok(ids.length >= 1 && ids.length <= Math.min(2, openSlots))
+      assert.ok(ids.every(id => eligible.some(entry => entry.instanceId === id)))
+    }
+    let result = applyBattleAction(state, 0, pick)
 
-    for (let index = 0; index < Math.min(openSlots, eligibleCount); index++) {
-      const choices = legalBattleActions(result, 0).filter(action => action.type === BATTLE_ACTION.SELECT_EFFECT)
-      const remaining = eligible.filter(entry => !selected.includes(entry.instanceId))
-
-      assert.deepEqual(choices.flatMap(action => Object.values(action.choices)), remaining.map(entry => entry.instanceId))
-      selected.push(remaining.at(-1).instanceId)
-      result = applyBattleAction(result, 0, choices.at(-1))
+    for (const id of selected) {
+      assert.equal(result.pendingSummon.entry.instanceId, id)
       result = place(result, result.players[0].board.indexOf(null))
     }
 

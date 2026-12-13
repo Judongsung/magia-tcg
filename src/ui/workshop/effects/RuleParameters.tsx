@@ -6,7 +6,8 @@ import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { HERO_EFFECT_SPECS } from '../../../workshop/effects/effectSpecs.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
 import { CARD_ZONE, COST_OPERATION, CREATED_CARD_SOURCE, DEFAULT_UNIT_STAT_COMPARISON, UNIT_STAT, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TARGET_PREFIX, TURN_REACTION_TRIGGERS } from '../../../constants/cards/effects.ts'
-import { cardBuffZone } from '../../../game/cards/effectSpecs.ts'
+import { cardBuffZone, supportsMultipleTargets } from '../../../game/cards/effectSpecs.ts'
+import { OptionalNumber } from './SettingPanel.tsx'
 import { EFFECT_FIELD, availableEffectTypes, availableTargets, EFFECT_SPECS, RULE_PARAM, SECONDARY_TARGETS, WORKSHOP_STATUSES, WORKSHOP_ZONES, nestedEffectTrigger, numericMinimum, referenceCards, sourceZones } from '../../../workshop/effects/effectSpecs.ts'
 import { nestedRule, newOption, searchCardReferences, searchCardSelection } from '../../../workshop/effects/effectDraft.ts'
 import { useContext } from 'react'
@@ -55,7 +56,7 @@ function SubEffects({ effects, text, branch, specs, onChange, trigger, cardType,
         {!!targets.length && <label>{labels.target}<select value={effect.target ?? spec?.defaultTarget} onChange={event => {
           const target = event.currentTarget.value
 
-          patch({ target, optionalTarget: undefined, distinctSecondaryTarget: undefined, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined,
+          patch({ target, selection: undefined, optionalTarget: undefined, distinctSecondaryTarget: undefined, targetKey: target.startsWith(TARGET_PREFIX.CHOSEN) ? crypto.randomUUID() : undefined,
             ...(effect.type === EFFECT.BUFF && cardBuffZone(target) && { duration: undefined }) })
         }}>
           {effect.target && !targets.includes(effect.target) && <option value={effect.target}>{labels.targets[effect.target] ?? effect.target}</option>}
@@ -98,6 +99,21 @@ export function RuleParameters({ sources = [], rule, text, cardType, trigger = r
 
   return <>
     {rule.type === EFFECT.REPEAT && <RepeatFields rule={rule} text={text} onChange={onChange} />}
+    {supportsMultipleTargets(rule) && <label className="workshop-effects__optional">
+      <input type="checkbox" checked={Boolean(rule.selection)} onChange={event =>
+        onChange({ selection: event.currentTarget.checked ? { min: 1 } : undefined, targetKey: undefined })} />
+      {labels.params.multipleTargets}
+    </label>}
+    {rule.selection && <>
+      <label>{labels.params.minimumTargets}<input type="number" min={1} value={rule.selection.min} onChange={event => {
+        const min = Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1)
+        const max = rule.selection?.max
+
+        onChange({ selection: { min, max: max === undefined ? undefined : Math.max(min, max) } })
+      }} /></label>
+      <OptionalNumber label={labels.params.maximumTargets} value={rule.selection.max} min={rule.selection.min}
+        onChange={max => onChange({ selection: { min: rule.selection!.min, max } })} />
+    </>}
     {canSkipTarget && <label className="workshop-effects__optional">
       <input type="checkbox" checked={rule.optionalTarget ?? false} onChange={event => onChange({ optionalTarget: event.currentTarget.checked })} />
       {labels.optionalTarget}
@@ -137,7 +153,7 @@ export function RuleParameters({ sources = [], rule, text, cardType, trigger = r
     {params.includes(RULE_PARAM.TAG) && select(labels.params.tag, rule.tag, Object.values(COMBAT_TAGS), keywordName, tag => onChange({ tag }))}
     {params.includes(RULE_PARAM.REACTION_TRIGGER) && select(labels.params[RULE_PARAM.REACTION_TRIGGER], rule.reactionTrigger,
       TURN_REACTION_TRIGGERS, id => labels.triggers[id], id => onChange({ reactionTrigger: TURN_REACTION_TRIGGERS.find(trigger => trigger === id) }))}
-    {secondaryTargets.length > 0 && select(labels.params.secondaryTarget, rule.secondaryTarget ?? '',
+    {!rule.selection && secondaryTargets.length > 0 && select(labels.params.secondaryTarget, rule.secondaryTarget ?? '',
       spec.optionalSecondary ? ['', ...secondaryTargets] : secondaryTargets, id => id ? labels.targets[id] : labels.any,
       secondaryTarget => onChange({
         secondaryTarget: secondaryTarget || undefined,

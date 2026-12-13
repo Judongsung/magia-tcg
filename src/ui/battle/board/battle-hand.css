@@ -27,6 +27,8 @@
   box-shadow: 0 0 7px #e8d47565;
 }
 .arena-hand__cards button[data-selected="true"] > .arena-face { outline: 2px solid var(--brass); }
+.arena-hand__cards button[aria-pressed="false"] { outline: 0; }
+.arena-hand__cards button[aria-pressed="false"][aria-disabled="false"] > .arena-face { outline: 2px solid var(--friendly); }
 .arena-hand__cards button[data-condition-ready="true"][data-selected="true"] > .arena-face { box-shadow: none; }
 .arena-hand--mine { --hand-lift: translateY(-.25rem) scale(1.08); }
 .arena-hand--mine button[data-selected="true"] { z-index: 1; }

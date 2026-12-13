@@ -18,7 +18,7 @@ const TRANSFORM = { ...leaves('baseAttack', 'baseHealth', 'grantTags', 'suppress
 const COMMON = {
   ...leaves('type', 'id', 'textKey', 'trigger', 'activeZone', 'sourceInFormation', 'playedCardType',
     'oncePerGameKey', 'requiresTargetKey', 'optionalTarget'),
-  conditions: CONDITION, eventFilter: FILTER, originFilter: FILTER,
+  conditions: CONDITION, eventFilter: FILTER, originFilter: FILTER, selection: leaves('min', 'max'),
   turnLimit: { count: null, upgrade: { count: null, conditions: CONDITION } },
   resultRefs: Object.fromEntries(Object.values(RESULT_USE).map(use => [use, REFERENCE])),
 }

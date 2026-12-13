@@ -10,7 +10,7 @@
 }
 .arena-effect-choices h2 { margin: 0 0 .75rem; text-align: center; }
 .arena-effect-choices__prompt { margin: 0 0 .75rem; text-align: center; }
-.arena-effect-choices .arena-divider__actions { width: fit-content; margin: .75rem auto 0; }
+.arena-effect-choices .arena-divider__actions { position: sticky; bottom: 0; width: fit-content; margin: .75rem auto 0; }
 .arena-effect-choices__options { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6rem; }
 .arena-effect-option {
   flex: 0 1 auto;
@@ -26,11 +26,6 @@
 }
 .arena-effect-option:hover { border-color: var(--brass); }
 .arena-effect-option span { color: var(--muted); font-size: .82rem; }
-.arena-effect-choices__options > button:has(.game-card) {
-  width: clamp(7rem, 21vw, var(--compact-card-width));
-  border: 0;
-  padding: 0;
-  border-radius: var(--card-frame-radius);
-  background: transparent;
-}
-.arena-effect-choices__options > button:hover:has(.game-card) { outline: 2px solid var(--brass); }
+.arena-effect-choices__options .card-choice { width: clamp(7rem, 21vw, var(--compact-card-width)); }
+.arena-effect-choices__options .card-choice:hover { outline: 2px solid var(--brass); }
+.arena-effect-choices__options .card-choice[aria-pressed="true"] { outline-width: 3px; transform: translateY(-.25rem); }

@@ -4,7 +4,6 @@
 .arena-mulligan__body { display: grid; justify-items: center; gap: 1rem; }
 .arena-mulligan__body p { margin: 0; }
 .arena-mulligan__cards { display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; }
-.arena-mulligan__cards > button { position: relative; width: min(var(--detailed-card-width), 20vw, 42dvh); background: transparent; padding: 0; border: 0; border-radius: var(--card-frame-radius); }
-.arena-mulligan__cards > button[aria-pressed="true"] { outline: 2px solid var(--brass); }
+.arena-mulligan__cards .card-choice { width: min(var(--detailed-card-width), 20vw, 42dvh); }
 .arena-mulligan__mark { position: absolute; inset: 40% 0 auto; background: #211a12ed; color: var(--brass); padding: .35rem; }
 .arena-mulligan__body > .menu-button { width: auto; min-width: 8rem; color: #111; }

@@ -46,7 +46,8 @@ export function BattleHand({ state, owner, text, input, drawnInstanceId, onHover
         data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)} data-drawn={drawn}
         data-drag-source={playable && !effect ? BATTLE_SELECTION.HAND : undefined}
         data-condition-ready={conditionReady || undefined}
-        aria-disabled={!playable && !effect} data-selected={selection?.kind === BATTLE_SELECTION.HAND && selection.id === entry.instanceId}
+        aria-disabled={effect ? Boolean(effect.unavailable) : !playable} aria-pressed={effect?.selected}
+        data-selected={effect?.selected || (selection?.kind === BATTLE_SELECTION.HAND && selection.id === entry.instanceId)}
         onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(owner, entry, event.currentTarget, undefined, cost) }}
         onPointerLeave={dismissHover} onClick={() => { if (effect) pickEffect(effect); else if (playable) selectHand(entry.instanceId) }}>
         <CardFace entry={entry} text={text} expected={expectedUnitStats(state, owner, card, entry)} cost={cost}

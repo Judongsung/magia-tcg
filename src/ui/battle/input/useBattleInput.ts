@@ -9,6 +9,7 @@ import type { TutorialStep } from '../../../game/tutorial/chapters.ts'
 import { resolveBattleAction, type BattleResolution } from '../playback/battleResolution.ts'
 import { nextEffectChoices, type EffectOption } from './effectChoices.ts'
 import { useBattleDrag } from './useBattleDrag.ts'
+import { useMultiSelection } from './useMultiSelection.ts'
 
 export type BattleInput = ReturnType<typeof useBattleInput>
 
@@ -26,6 +27,7 @@ export function useBattleInput({ state, busy, step, onTrainingTurnEnd, onCommit,
 }) {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [picked, setPicked] = useState<EffectSelections>({})
+  const { selected: targets, toggle: toggleTarget, clear: clearTargets } = useMultiSelection()
   const groupsByAction = useMemo(() => {
     const groups = busy ? [] : step ? trainingActionGroups(state, step) : battleActionGroups(state, 0)
 
@@ -50,7 +52,7 @@ export function useBattleInput({ state, busy, step, onTrainingTurnEnd, onCommit,
   }
 
   const choiceGroup = choiceAction && groupsByAction.get(choiceAction)
-  const decision = nextEffectChoices(choiceGroup, choiceAction, picked, state)
+  const decision = nextEffectChoices(choiceGroup, choiceAction, picked, state, targets)
   const directOption = (value: number | string | undefined) => decision.options.find(option => option.direct && option.value === value)
   const menuOptions = decision.options.filter(option => !option.direct)
   const activeCard = selection?.kind === BATTLE_SELECTION.HAND ? state.players[0].hand.find(entry => entry.instanceId === selection.id)?.cardId
@@ -58,13 +60,27 @@ export function useBattleInput({ state, busy, step, onTrainingTurnEnd, onCommit,
 
   function select(next: Selection | null) {
     setPicked({})
+    clearTargets()
     setSelection(next)
   }
 
   function pickEffect(option: EffectOption) {
-    const next = { ...picked, [option.key]: option.value }
+    if (option.unavailable) return
+    if (decision.multiple && typeof option.value === 'number') {
+      toggleTarget(option.value)
+      dismissHover()
+
+      return
+    }
+
+    advance({ [option.key]: option.value })
+  }
+
+  function advance(choices: EffectSelections) {
+    const next = { ...picked, ...choices }
     const remaining = nextEffectChoices(choiceGroup, choiceAction, next, state)
 
+    clearTargets()
     if (remaining.complete && !remaining.options.length) act(remaining.complete)
     else setPicked(next)
   }
@@ -219,5 +235,6 @@ export function useBattleInput({ state, busy, step, onTrainingTurnEnd, onCommit,
 
   return { actions, selection, pendingSummon, isPlacement, choiceAction, decision, directOption, menuOptions, activeCard,
     heroAttack, powers, allyHero, enemyHero, drag, commit, act, selectHand, selectPower, pickSlot, slotActions, pickEffect,
+    targets, confirmSelection: () => { if (decision.confirmed) advance(decision.confirmed) },
     cancelSelection: () => select(null) }
 }

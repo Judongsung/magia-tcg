@@ -1,4 +1,5 @@
 import { randomIndex } from '../random.ts'
+import { selectedTargets } from '../resolution/multipleTargets.ts'
 import { opponent } from '../players.ts'
 import { calculateBoardAuras } from '../board/calculateBoardAuras.ts'
 import { canChooseUnit, unitAtSlot } from '../board/board.ts'
@@ -59,7 +60,8 @@ function unitCardIds(state: BattleState, cards: BattleCard[], filter?: CardEffec
 
 const self: TargetFinder = ({ sourceId }) => [sourceId]
 const friendlyUnits: TargetFinder = ({ friendly }) => ids(friendly)
-const handCards: TargetFinder = ({ player, sourceId }) => player.hand.filter(card => card.instanceId !== sourceId).map(card => card.instanceId)
+const handCards: TargetFinder = ({ state, player, sourceId, effect }) => player.hand.filter(card =>
+  card.instanceId !== sourceId && (!effect?.filter || matchesCard(battleCards(state).get(card.cardId)!, effect.filter))).map(card => card.instanceId)
 const handUnits: TargetFinder = ({ state, player, context, effect }) => unitCardIds(state, player.hand, effect?.filter, context?.handAtEvent)
 const otherFriendlyUnits: TargetFinder = ({ friendly, sourceId }) => ids(friendly.filter(unit => unit.instanceId !== sourceId))
 const enemyUnits: TargetFinder = ({ enemy }) => ids(enemy)
@@ -195,6 +197,7 @@ function selectedIds(context: EffectContext, secondary: boolean) {
   const planned = secondary ? context.secondaryIds : context.targetIds
 
   if (planned) return planned
+  if (!secondary && effect.selection) return selectedTargets(path, choices)
   if (selector && isChosenTarget(selector)) {
     const key = secondary ? effect.secondaryTargetKey ?? path + CHOICE_SUFFIX.SECONDARY : effectTargetKey(effect, path)
 

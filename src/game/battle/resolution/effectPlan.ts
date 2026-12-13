@@ -1,5 +1,5 @@
 import { CHOICE_KIND } from '../../../constants/battle/input.ts'
-import { boardUnit, designatedSlot } from '../board/positions.ts'
+import { boardUnit, designatedSlot, summonTargetGroups } from '../board/positions.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { EFFECT, EFFECT_TARGET, ROOT_EFFECT_PATH, TRIGGER, CARD_ZONE, EQUIPMENT_HOST_KEY, CHOICE_SUFFIX } from '../../../constants/cards/effects.ts'
@@ -12,6 +12,7 @@ import { summonCapacity, unitPlacementSlots, usesWholeBoard } from '../board/boa
 import { getEffectHandler } from '../effects/registry.ts'
 import { effectTargetKey, targetCandidates } from '../effects/targets.ts'
 import { effectOwner } from '../players.ts'
+import { multipleTargetPlan } from './multipleTargets.ts'
 import type { BattleState, EffectSelections, PlayerIndex, TriggerContext } from '../types.ts'
 import { COMPLETE_CHOICE, joinChoices, normalizeSelections, omitChoices, type ChoiceDisplay, type ChoicePlan } from './choicePlan.ts'
 
@@ -79,20 +80,22 @@ function selectValue(key: string, values: ChoiceValue[], picked: EffectSelection
   return joinChoices(values.map(value => ({ choice: [key, value, display], next: next.build({ ...picked, [key]: value }) })))
 }
 
-function boardMoveTargets(query: Pick<PlanQuery, 'state' | 'owner' | 'sourceId'>, values: ChoiceValue[], reserveSlot: boolean) {
-  const { state, owner, sourceId } = query
+function boardMoveTargets(query: Pick<PlanQuery, 'state' | 'owner'>, values: ChoiceValue[], reserveSlot: boolean) {
+  const { state, owner } = query
   const player = state.players[owner]
-  const reserved = reserveSlot && !boardUnit(state, sourceId) ? 1 : 0
   const capacity = summonCapacity(state, player)
 
-  if (capacity <= reserved) return []
+  if (capacity <= Number(reserveSlot)) return []
 
-  return values.filter(id => {
-    const entry = [...player.graveyard, ...player.exile].find(card => card.instanceId === id)
-    const card = entry && battleCards(state).get(entry.cardId)
+  const ids = new Set(values)
+  const catalog = battleCards(state)
+
+  return [...player.graveyard, ...player.exile, ...player.hand].filter(entry => {
+    if (!ids.has(entry.instanceId)) return false
+    const card = catalog.get(entry.cardId)
 
     if (card?.type !== CARD_TYPES.UNIT || !conditionsMet(state, owner, card.admissionConditions)) return false
-    if (reserved && usesWholeBoard(card)) return false
+    if (reserveSlot && usesWholeBoard(card)) return false
 
     const fixed = designatedSlot(state, owner, card.id)
     const slots = unitPlacementSlots(state, player, card)
@@ -137,11 +140,11 @@ export function hasReadyConditionalPlayEffect(state: BattleState, owner: PlayerI
       const ids = targetCandidates(state, owner, sourceId, selector, effect)
 
       return effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.BOARD && isChosenTarget(selector)
-        ? boardMoveTargets(query, ids, unitPlay) : ids
+        ? boardMoveTargets(query, ids, unitPlay && !boardUnit(state, sourceId)).map(entry => entry.instanceId) : ids
     }
 
     const primary = effect.target && effect.target !== EFFECT_TARGET.FRIENDLY_EMPTY_SLOT ? validTargets(effect.target) : undefined
-    if (primary && !primary.length) return false
+    if (primary && primary.length < (effect.selection?.min ?? 1)) return false
     if (!effect.secondaryTarget || effect.optionalSecondaryTarget && effect.type !== EFFECT.CONNECT) return true
 
     const secondary = validTargets(effect.secondaryTarget)
@@ -166,18 +169,31 @@ function targetStage(query: PlanQuery, effect: CardEffect, path: string, seconda
   const required = effect.requiresTargetKey
   const reads = new Set([...next.reads, key])
   const targets = targetCandidates(state, owner, sourceId, selector, effect, context)
-  const values = effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.BOARD
-    ? boardMoveTargets(query, targets, unitPlay && trigger === TRIGGER.PLAY) : targets
+  const movingToBoard = effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.BOARD
+  const reserveSlot = movingToBoard && unitPlay && trigger === TRIGGER.PLAY && !boardUnit(state, sourceId)
+  const summons = movingToBoard ? boardMoveTargets(query, targets, reserveSlot) : undefined
+  const values = summons?.map(entry => entry.instanceId) ?? targets
 
   if (required) reads.add(required)
   if (distinct) reads.add(primaryKey)
-  if (CARD_TARGETS.has(selector)) query.deferred.add(key)
+  if (CARD_TARGETS.has(selector) && !effect.selection) query.deferred.add(key)
 
   return selectionStage(reads, picked => {
     if (required && !Object.hasOwn(picked, required)) return next.build(picked)
 
     const candidates = distinct ? distinctTargets(state, values, picked[primaryKey] ?? sourceId, effect.type === EFFECT.CONNECT) : values
 
+    if (!secondary && effect.selection) {
+      const groups = summons ? summonTargetGroups(state, owner, summons)
+        : candidates.flatMap(id => typeof id === 'number' ? [[id]] : [])
+      const selection = summons && !effect.replaceIfBoardFull
+        ? { ...effect.selection, max: Math.min(effect.selection.max ?? groups.length,
+          summonCapacity(state, state.players[owner]) - Number(reserveSlot)) } : effect.selection
+
+      if (Math.min(groups.length, selection.max ?? groups.length) < selection.min) return optional || unitPlay ? next.build(picked) : null
+
+      return multipleTargetPlan(path, groups, selection, CARD_TARGETS.has(selector) ? CHOICE_KIND.CARD : CHOICE_KIND.TARGET, next.build(picked))
+    }
     if (!candidates.length && (optional || unitPlay)) return next.build(picked)
 
     return selectValue(key, candidates, picked, next, { kind: CARD_TARGETS.has(selector) ? CHOICE_KIND.CARD : CHOICE_KIND.TARGET })
@@ -216,18 +232,16 @@ function effectStages(query: PlanQuery, effects: PreparedPlayEffect[], trigger: 
     if (handler.canPlay && !handler.canPlay(state, owner, effect)) return BLOCKED_STAGE
     if (effect.type === EFFECT.CHOOSE_ONE) return optionStage(query, effect, path, next)
 
+    if (effect.type === EFFECT.CONSUME_SELECTED_CARDS) {
+      const groups = state.players[owner].hand
+        .filter(card => card.instanceId !== query.sourceId && effect.cardIds!.includes(card.cardId))
+        .map(card => [card.instanceId])
+
+      return selectionStage(next.reads, picked => multipleTargetPlan(path, groups, { min: 0 }, CHOICE_KIND.TARGET, next.build(picked)))
+    }
     const secondary = targetStage(query, effect, path, true, unitPlay, trigger, next)
-    const primary = targetStage(query, effect, path, false, unitPlay, trigger, secondary)
 
-    if (effect.type !== EFFECT.CONSUME_SELECTED_CARDS) return primary
-
-    return effect.cardIds!.reduceRight((stage, id) => {
-      const key = path + '/' + id
-      const copies = state.players[owner].hand.filter(entry => entry.cardId === id).length
-      const values = Array.from({ length: copies + 1 }, (_, count) => count)
-
-      return selectionStage([key, ...stage.reads], picked => selectValue(key, values, picked, stage, { kind: CHOICE_KIND.COUNT, cardId: id }))
-    }, primary)
+    return targetStage(query, effect, path, false, unitPlay, trigger, secondary)
   }, continuation)
 }
 

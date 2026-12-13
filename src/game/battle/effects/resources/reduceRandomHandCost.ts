@@ -11,16 +11,16 @@ export const reduceRandomHandCost: EffectHandler = {
 
     if (!hand.length) return
 
-    const target = effect.target ? resolvedIds(context)[0] : hand[randomIndex(state, hand.length)].instanceId
-    const entry = hand.find(card => card.instanceId === target)
-
-    if (!entry) return
+    const targets = effect.target ? resolvedIds(context) : [hand[randomIndex(state, hand.length)].instanceId]
     const minimum = effect.minimumCost ?? 0
-    const reduction = Math.min(effect.amount ?? 1, effectiveCardCost(entry, battleCards(state).get(entry.cardId)!, state, owner) - minimum)
 
-    if (reduction <= 0) return
+    for (const entry of hand) {
+      if (!targets.includes(entry.instanceId)) continue
+      const reduction = Math.min(effect.amount ?? 1, effectiveCardCost(entry, battleCards(state).get(entry.cardId)!, state, owner) - minimum)
 
-    entry.costAdjustment = (entry.costAdjustment ?? 0) - reduction
-    if (minimum) entry.minimumCost = Math.max(entry.minimumCost ?? 0, minimum)
+      if (reduction <= 0) continue
+      entry.costAdjustment = (entry.costAdjustment ?? 0) - reduction
+      if (minimum) entry.minimumCost = Math.max(entry.minimumCost ?? 0, minimum)
+    }
   },
 }

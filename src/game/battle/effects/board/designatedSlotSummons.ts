@@ -1,13 +1,13 @@
-import { designatedSlot } from '../../board/positions.ts'
-import { emptySlots, placeUnit } from '../../board/board.ts'
+import { designatedSlot, summonTargetGroups } from '../../board/positions.ts'
+import { emptySlots, placeUnit, summonCapacity } from '../../board/board.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
 import { matchesCard } from '../../resolution/conditions.ts'
 import { randomIndex } from '../../random.ts'
 import { queueTrigger } from '../../resolution/events.ts'
 import { CHOICE_KIND } from '../../../../constants/battle/input.ts'
 import { MECHANICS } from '../../../../constants/battle/mechanics.ts'
-import { CHOICE_SUFFIX, TRIGGER, STOP_SELECTION } from '../../../../constants/cards/effects.ts'
-import { effectDecision } from '../decision.ts'
+import { TRIGGER } from '../../../../constants/cards/effects.ts'
+import { chooseMembers } from '../decision.ts'
 import { recordSummon } from './summon.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../../types.ts'
 import type { CardFilter } from '../../../cards/definition.ts'
@@ -58,29 +58,23 @@ export const reviveToDesignatedSlots: EffectHandler = {
   apply(context) {
     const { state, owner, effect } = context
     const player = state.players[owner]
-    const placed = context.context?.placedSlots ?? []
     const candidates = candidatesForSlots(state, owner, player.graveyard, effect.filter)
+    const groups = summonTargetGroups(state, owner, candidates)
+    const limit = Math.min(effect.amount ?? MECHANICS.DEFAULT_REVIVE_COUNT, summonCapacity(state, player))
+    const picked = chooseMembers(context, groups, limit, CHOICE_KIND.CARD)
 
-    if (placed.length < (effect.amount ?? MECHANICS.DEFAULT_REVIVE_COUNT) && candidates.length) {
-      const key = context.path + CHOICE_SUFFIX.MEMBER + placed.length
-      const options: (number | string)[] = candidates.map(entry => entry.instanceId)
+    if (!picked) return
+    const placed: number[] = []
 
-      if (placed.length) options.push(STOP_SELECTION)
+    for (const id of picked) {
+      const index = player.graveyard.findIndex(entry => entry.instanceId === id)
+      const [entry] = player.graveyard.splice(index, 1)
+      const slot = designatedSlot(state, owner, entry.cardId)!
 
-      const picked = effectDecision(context, key, options, CHOICE_KIND.CARD)
-
-      if (picked === undefined) return
-      if (picked !== STOP_SELECTION) {
-        const index = player.graveyard.findIndex(entry => entry.instanceId === picked)
-        const [entry] = player.graveyard.splice(index, 1)
-        const slot = designatedSlot(state, owner, entry.cardId)!
-
-        placeUnit(state, owner, slot, { instanceId: entry.instanceId, cardId: entry.cardId })
-        recordSummon(context.result, owner, entry)
-        player.board[slot]!.attacked = true
-
-        return { resume: true, effects: [effect], path: context.path, context: { ...context.context, placedSlots: [...placed, slot] } }
-      }
+      placeUnit(state, owner, slot, { instanceId: entry.instanceId, cardId: entry.cardId })
+      recordSummon(context.result, owner, entry)
+      player.board[slot]!.attacked = true
+      placed.push(slot)
     }
     queueEnterEffects(state, owner, placed)
   },

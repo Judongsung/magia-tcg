@@ -25,10 +25,11 @@ function FieldMarks({ marks }: { marks: KeywordMarkId[] }) {
   </span>
 }
 
-export function FieldRow({ board, owner, text, enabled, selected, attacker, hitUnits, revealedUnits, canDrag, onSlot, onHover, onHoverUnidentified, hideHealth }: {
+export function FieldRow({ board, owner, text, enabled, selected, targets, attacker, hitUnits, revealedUnits, canDrag, onSlot, onHover, onHoverUnidentified, hideHealth }: {
   board: BattlePlayer['board']; owner: PlayerIndex; text: GameText
   enabled: (index: number) => boolean; selected?: number; onSlot: (index: number) => void
   revealedUnits?: ReadonlySet<number>
+  targets?: ReadonlySet<number>
   attacker?: number; hitUnits?: ReadonlySet<number>; canDrag?: (index: number) => boolean
   onHover: CardHoverHandler
   onHoverUnidentified?: (cost: number, anchor: HTMLElement) => void
@@ -64,7 +65,8 @@ export function FieldRow({ board, owner, text, enabled, selected, attacker, hitU
         data-drag-source={unit && canDrag?.(index) ? BATTLE_SELECTION.ATTACK : undefined}
         data-attacking={unit && unit.instanceId === attacker ? true : undefined}
         data-hit={unit && hitUnits?.has(unit.instanceId) ? true : undefined}
-        data-occupied={Boolean(unit)} data-selected={unit !== null && selected === unit.instanceId}
+        data-occupied={Boolean(unit)} data-selected={unit !== null && (selected === unit.instanceId || Boolean(targets?.has(unit.instanceId)))}
+        aria-pressed={unit && targets?.size ? targets.has(unit.instanceId) : undefined}
         data-available={available} onClick={() => { if (available) onSlot(index) }}
         onPointerEnter={event => {
           if (!unit || event.pointerType === 'touch') return

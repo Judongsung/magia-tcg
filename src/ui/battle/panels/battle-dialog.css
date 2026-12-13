@@ -4,6 +4,9 @@
 .arena-dialog h2 { font-size: 1.15rem; margin: .2rem 0 0; }
 .arena-dialog small,.arena-dialog h2 span { color: #b5b8a9; }
 .arena-dialog p { font-size: .85rem; }
+.arena-dialog .card-choice { position: relative; border: 0; padding: 0; border-radius: var(--card-frame-radius); background: transparent; }
+.arena-dialog .card-choice[aria-pressed="true"] { outline: 2px solid var(--brass); }
+.arena-dialog .card-choice[aria-disabled="true"] { opacity: .5; cursor: default; }
 .arena-leave { margin: auto; }
 .arena-leave__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .arena-leave__actions .menu-button { color: #111; }

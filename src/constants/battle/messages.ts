@@ -5,6 +5,9 @@ export const BATTLE_MESSAGE_KEY = {
   SECONDARY_EXILE: 'secondaryExile',
   SECONDARY_TARGET: 'secondaryTarget',
   CHOOSE_TARGET: 'chooseTarget',
+  CHOOSE_MULTIPLE: 'chooseMultiple',
+  CHOOSE_EXACTLY: 'chooseExactly',
+  CHOOSE_UP_TO: 'chooseUpTo',
   CHOOSE_MODE: 'chooseMode',
   REPEAT_CHOICE_PROGRESS: 'repeatChoiceProgress',
   DISCOVER: 'discover',
@@ -13,6 +16,5 @@ export const BATTLE_MESSAGE_KEY = {
   OPPONENT_TURN_NUMBER: 'opponentTurnNumber',
   SLOT: 'slot',
   REPLACE_OPENING: 'replaceOpening',
-  FUEL_ITEM: 'fuelItem',
   TURN_NUMBER: 'turnNumber',
 } as const

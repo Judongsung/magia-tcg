@@ -9,7 +9,7 @@ import type { BattleState } from '../../../game/battle/types.ts'
 import type { GameText } from '../../../locales/types.ts'
 import { CardChoiceButton } from '../../shared/cards/CardChoiceButton.tsx'
 import { BATTLE_FIELD } from '../../../constants/battle/rules.ts'
-import { optionLabel, optionPrompt } from './effectChoices.ts'
+import { multipleTargetPrompt, optionLabel, optionPrompt } from './effectChoices.ts'
 import type { BattleInput } from './useBattleInput.ts'
 
 export function EffectChoiceDialog({ state, input, text, onCancel, actions }: {
@@ -28,7 +28,7 @@ export function EffectChoiceDialog({ state, input, text, onCancel, actions }: {
   const selectedHero = selectedCard ? undefined : findHero(activeCard ?? state.players[abilityOwner].heroId)
   const ability = selectedCard ? viewCard(selectedCard, abilityOwner).copy
     : selectedHero && battlePowerText(state, abilityOwner, selectedHero, text)
-  const prompt = optionPrompt(menuOptions[0], ability)
+  const prompt = decision.multiple ? { text: multipleTargetPrompt(text, decision.multiple) } : optionPrompt(menuOptions[0], ability)
   const repeatProgress = step && 'context' in step ? step.context?.repeatProgress : undefined
   const progress = repeatProgress && battleMessage(text, BATTLE_MESSAGE_KEY.REPEAT_CHOICE_PROGRESS, repeatProgress)
   const title = ability?.name ?? text.battle.chooseMode
@@ -56,7 +56,8 @@ export function EffectChoiceDialog({ state, input, text, onCancel, actions }: {
         const key = option.key + ':' + option.value
 
         if (option.cardId) {
-          return <CardChoiceButton key={key} card={cards.get(option.cardId)!} text={text} onPick={() => pickEffect(option)} />
+          return <CardChoiceButton key={key} card={cards.get(option.cardId)!} text={text} onPick={() => pickEffect(option)}
+            selected={option.selected} unavailable={option.unavailable} />
         }
 
         const label = optionLabel(option, text, ability)

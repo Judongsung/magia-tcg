@@ -1,7 +1,7 @@
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { CHOICE_KIND } from '../../../constants/battle/input.ts'
-import { STOP_SELECTION } from '../../../constants/cards/effects.ts'
 import { describedBattleChoices, type BattleActionGroup } from '../../../game/battle/actions.ts'
+import { targetSelection } from '../../../game/battle/resolution/multipleTargets.ts'
 import { historySubject } from '../../../game/battle/history.ts'
 import type { BattleAction, BattleState, EffectSelections } from '../../../game/battle/types.ts'
 import type { AbilityText, GameText } from '../../../locales/types.ts'
@@ -12,7 +12,15 @@ export interface EffectOption {
   value: string | number
   direct: boolean
   cardId?: string
-  fuelId?: string
+  selected?: boolean
+  unavailable?: boolean
+}
+
+export function multipleTargetPrompt(text: GameText, range: { min: number; max: number }) {
+  if (!range.min) return battleMessage(text, BATTLE_MESSAGE_KEY.CHOOSE_UP_TO, { count: range.max })
+  if (range.min === range.max) return battleMessage(text, BATTLE_MESSAGE_KEY.CHOOSE_EXACTLY, { count: range.min })
+
+  return battleMessage(text, BATTLE_MESSAGE_KEY.CHOOSE_MULTIPLE, { min: range.min, max: range.max })
 }
 
 export function optionPrompt(option: EffectOption | undefined, ability?: AbilityText) {
@@ -23,13 +31,7 @@ export function optionPrompt(option: EffectOption | undefined, ability?: Ability
 
 export function optionLabel(option: EffectOption, text: GameText, ability?: AbilityText) {
   const { key, value, cardId } = option
-  const fuel = option.fuelId
-
-  if (typeof value === 'number' && fuel) {
-    return { text: battleMessage(text, BATTLE_MESSAGE_KEY.FUEL_ITEM, { name: text.cards[fuel].name, count: value }) }
-  }
   if (cardId) return { text: text.cards[cardId].name }
-  if (value === STOP_SELECTION) return { text: text.freeBattle.done }
 
   const effect = ability?.effects?.[key] ?? Object.values(ability?.effects ?? {}).find(entry => entry.options?.[value])
   const label = effect?.options?.[value]
@@ -42,16 +44,30 @@ export function optionLabel(option: EffectOption, text: GameText, ability?: Abil
 }
 
 export function nextEffectChoices(group: BattleActionGroup | undefined, action: BattleAction | undefined,
-  picked: EffectSelections, state: BattleState) {
+  picked: EffectSelections, state: BattleState, selected = new Set<number>()) {
   if (!group || !action) return { options: [] }
 
   const decision = describedBattleChoices(group, action, picked)
+  const display = decision.options[0]?.[2]
+  const multiple = display?.multiple
+
+  if (multiple) {
+    const direct = display.kind === CHOICE_KIND.TARGET
+    const batch = targetSelection(multiple, selected)
+    const options: EffectOption[] = batch.options.map(option => ({
+      ...option, key: multiple.key, direct,
+      cardId: direct ? undefined : historySubject(state, state.active, option.value)?.id,
+    }))
+
+    return { options, multiple, confirmed: batch.confirmed }
+  }
+
   const options: EffectOption[] = decision.options.map(([key, value, display]) => {
     const kind = display?.kind
     const cardId = kind === CHOICE_KIND.CARD
       ? display?.cardId ?? (typeof value === 'string' ? value : historySubject(state, state.active, value)?.id) : undefined
 
-    return { key, value, direct: kind === CHOICE_KIND.TARGET, cardId, fuelId: kind === CHOICE_KIND.COUNT ? display?.cardId : undefined }
+    return { key, value, direct: kind === CHOICE_KIND.TARGET, cardId }
   })
 
   return { options, complete: decision.complete }

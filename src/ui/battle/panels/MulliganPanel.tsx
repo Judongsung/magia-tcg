@@ -1,13 +1,13 @@
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_ACTION } from '../../../constants/battle/rules.ts'
-import { useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { CardHoverPreview } from '../../shared/cards/hover/CardHoverPreview.tsx'
-import type { CardHoverTarget } from '../../shared/cards/hover/cardHoverTarget.ts'
+import { CARD_VARIANT } from '../../../constants/cards/definition.ts'
+import { useContext, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
 import type { BattleAction, BattleCard } from '../../../game/battle/types.ts'
 import { battleMessage } from '../../../locales/battleText.ts'
 import type { GameText } from '../../../locales/types.ts'
-import { CardFrame } from '../../shared/cards/CardFrame.tsx'
+import { CardChoiceButton } from '../../shared/cards/CardChoiceButton.tsx'
+import { useMultiSelection } from '../input/useMultiSelection.ts'
 
 type MulliganAction = Extract<BattleAction, { type: typeof BATTLE_ACTION.MULLIGAN }>
 
@@ -21,10 +21,8 @@ interface MulliganPanelProps {
 
 export function MulliganPanel({ hand, actions, text, headerAction, onConfirm }: MulliganPanelProps) {
   const ref = useRef<HTMLDialogElement>(null)
-  const [selected, setSelected] = useState<number[]>([])
-  const [hover, setHover] = useState<CardHoverTarget | null>(null)
-  const dismiss = useCallback(() => setHover(null), [])
-  const action = actions.find(option => option.replace.length === selected.length && option.replace.every(id => selected.includes(id)))
+  const { selected, toggle } = useMultiSelection()
+  const action = actions.find(option => option.replace.length === selected.size && option.replace.every(id => selected.has(id)))
   const labels = text.battle
   const { cards } = useContext(BattleCardViewContext)!
 
@@ -36,10 +34,6 @@ export function MulliganPanel({ hand, actions, text, headerAction, onConfirm }: 
     return () => dialog.close()
   }, [])
 
-  function toggle(id: number) {
-    setSelected(previous => previous.includes(id) ? previous.filter(value => value !== id) : [...previous, id])
-  }
-
   return <dialog ref={ref} className="arena-dialog arena-mulligan" aria-labelledby="mulligan-title"
     aria-describedby="mulligan-prompt" onCancel={event => event.preventDefault()}>
     <header>
@@ -50,16 +44,13 @@ export function MulliganPanel({ hand, actions, text, headerAction, onConfirm }: 
       <p id="mulligan-prompt">{labels.mulliganPrompt}</p>
       <div className="arena-mulligan__cards">
         {hand.map(entry => {
-          const replacing = selected.includes(entry.instanceId)
+          const replacing = selected.has(entry.instanceId)
           const card = cards.get(entry.cardId)!
 
-          return <button type="button" key={entry.instanceId} aria-label={text.cards[entry.cardId].name}
-            onPointerEnter={event => { if (event.pointerType !== 'touch') setHover({ card, anchor: event.currentTarget }) }}
-            onPointerLeave={dismiss}
-            aria-pressed={replacing} onClick={() => toggle(entry.instanceId)}>
-            <CardFrame card={card} text={text} />
+          return <CardChoiceButton key={entry.instanceId} card={card} text={text} variant={CARD_VARIANT.DETAILED}
+            selected={replacing} onPick={() => toggle(entry.instanceId)}>
             {replacing && <span className="arena-mulligan__mark">{labels.replaceCard}</span>}
-          </button>
+          </CardChoiceButton>
         })}
       </div>
       <button type="button" className="menu-button" disabled={!action} onClick={() => {
@@ -68,9 +59,8 @@ export function MulliganPanel({ hand, actions, text, headerAction, onConfirm }: 
         onConfirm(action)
         ref.current?.close()
       }}>
-        {selected.length ? battleMessage(text, BATTLE_MESSAGE_KEY.REPLACE_OPENING, { count: selected.length }) : labels.keepOpening}
+        {selected.size ? battleMessage(text, BATTLE_MESSAGE_KEY.REPLACE_OPENING, { count: selected.size }) : labels.keepOpening}
       </button>
     </div>
-    {hover && <CardHoverPreview {...hover} text={text} onDismiss={dismiss} notesOnly />}
   </dialog>
 }

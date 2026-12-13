@@ -99,7 +99,10 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
   )
   const confirmAction = decision.complete
   const canCancel = selection !== null && !state.pendingChoice
-  const selectionControls = (confirmAction || canCancel) && <div className="arena-divider__actions">
+  const selectionControls = (confirmAction || canCancel || decision.multiple) && <div className="arena-divider__actions">
+    {decision.multiple && <button type="button" disabled={!decision.confirmed} onClick={input.confirmSelection}>
+      {text.freeBattle.done} ({input.targets.size}/{decision.multiple.max})
+    </button>}
     {confirmAction && <button type="button" onClick={() => act(confirmAction)}>
       {selection?.kind === BATTLE_SELECTION.HAND ? labels.useCard : confirmAction.type === BATTLE_ACTION.POWER ? labels.usePower : text.freeBattle.done}
     </button>}

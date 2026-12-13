@@ -5,6 +5,7 @@ import { cardsById } from '../../src/game/cards/registry.ts'
 import { validValueModifier } from '../../src/game/cards/valueModifier.ts'
 import { battleCardView } from '../../src/locales/battleAbility.ts'
 import { getGameText } from '../../src/locales/index.ts'
+import { selectedTargets } from '../../src/game/battle/resolution/multipleTargets.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { play, pass } from '../helpers/actions.mjs'
 
@@ -108,9 +109,14 @@ test('연소는 불씨만 원하는 만큼 소모하고 이번 턴 마나만 최
     player.maxMana = Math.max(1, mana)
     player.mana = mana
     const choices = actions()
-    assert.deepEqual(choices.map(action => action.choices['effects/0/' + EMBER]), [0, 1, 2, 3, 4])
-    for (const [count, action] of choices.entries()) {
+    assert.equal(choices.length, 16)
+    assert.deepEqual([...new Set(choices.map(action => selectedTargets('effects/0', action.choices).length))].sort(), [0, 1, 2, 3, 4])
+    for (const action of choices) {
+      const selected = selectedTargets('effects/0', action.choices)
+      const count = selected.length
       const next = applyBattleAction(state, 0, action).players[0]
+
+      assert.deepEqual(next.hand, player.hand.filter(entry => entry !== source && !selected.includes(entry.instanceId)))
 
       assert.equal(next.mana, Math.min(10, mana + count))
       assert.equal(next.maxMana, player.maxMana)
@@ -133,7 +139,7 @@ test('화로 개방은 영원한 불의 권능 사용 횟수에 따라 소모한
     const view = battleCardView(state, 0, card, text)
     const opponent = battleCardView(state, 1, card, text)
 
-    assert.equal(actions.length, 6)
+    assert.equal(actions.length, 8)
     assert.ok(view.copy.textParts.some(part => part.cardId === EMBER))
     assert.match(view.copy.text, /1장마다 피해가 ‘꺼지지 않는 불씨’의 피해량만큼 증가/)
     for (const [side, expected] of [[view, 1 + bonus], [opponent, 1]]) {
@@ -141,7 +147,7 @@ test('화로 개방은 영원한 불의 권능 사용 횟수에 따라 소모한
       assert.equal(typeof multiplier === 'number' ? multiplier : multiplier.base, expected)
     }
     for (const action of actions) {
-      const count = action.choices['effects/0/' + EMBER] + action.choices['effects/0/' + BASTARD]
+      const count = selectedTargets('effects/0', action.choices).length
       const next = applyBattleAction(state, 0, action)
 
       assert.equal(next.players[1].health, state.players[1].health - 4 - count * (1 + bonus))
@@ -164,8 +170,7 @@ test('화로 개방은 공용 피해 보정을 최종 타격에 한 번만 적�
   give(state, BASTARD)
   state.valueModifiers.push({ owner: 0, modifier }, { owner: 0, modifier: { ...modifier, tag: 'machine' } })
   const action = legalBattleActions(state, 0).find(candidate => candidate.instanceId === state.players[0].hand[0].instanceId
-    && candidate.choices['effects/1'] === target.instanceId && candidate.choices['effects/0/' + EMBER] === 1
-    && candidate.choices['effects/0/' + BASTARD] === 1)
+    && candidate.choices['effects/1'] === target.instanceId && selectedTargets('effects/0', candidate.choices).length === 2)
 
   assert.ok(action)
   const view = battleCardView(state, 0, cardsById.get(BRAZIER), getGameText())

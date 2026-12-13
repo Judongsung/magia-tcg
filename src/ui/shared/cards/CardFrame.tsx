@@ -14,7 +14,7 @@ import { AssetImage } from '../artwork/AssetImage.tsx'
 import { artImageStyle } from '../artwork/artImageStyle.ts'
 import './card-frame.css'
 
-type CardVariant = (typeof CARD_VARIANT)[keyof typeof CARD_VARIANT]
+export type CardVariant = (typeof CARD_VARIANT)[keyof typeof CARD_VARIANT]
 
 type CardFrameProps = {
   text: GameText

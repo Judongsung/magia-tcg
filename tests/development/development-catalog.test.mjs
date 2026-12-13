@@ -119,7 +119,7 @@ test('개발자 도구는 공식 데이터, 번역, 일러스트를 저장하고
   const resistance = JSON.parse(readFileSync(cardPath, 'utf8'))
   const copy = JSON.parse(readFileSync(empireCopyPath, 'utf8'))[resistance.id]
   const proposal = { type: DEVELOPMENT_UPDATE.CARD, definition: resistance, copy, revision: null }
-  const reaction = resistance.effects[0]
+  const reaction = { type: 'repeat', trigger: 'onPlay', amount: 2, effects: [{ type: 'draw', amount: 1 }] }
   const malformedRules = [
     { type: 'summon', trigger: 'onPlay', amount: 1 },
     { ...reaction, effects: [{ type: 'summon', amount: 1 }] },

@@ -110,7 +110,7 @@ test('제작 카드·영웅의 정상 항목을 불러오고 편집해도 판독
     { trigger: 'onPlay', type: 'summon', amount: 1 },
     { ...rule, effects: [{ type: 'summon', amount: 1 }] },
     { ...rule, effects: [] },
-    { trigger: 'onPlay', type: 'draw', amount: 1, effects: rule.effects },
+    { trigger: 'onPlay', type: 'draw', amount: 1, effects: [{ type: 'draw', amount: 1 }] },
   ]) {
     assert.throws(() => saveWorkshopCard({ ...spell, abilities: [{ ...spell.abilities[0], rule: invalid }] }), /Invalid workshop card/)
   }

@@ -126,6 +126,7 @@ export interface CardEffect extends CardRule {
   attack?: number
   health?: number
   targetKey?: string
+  selection?: { min: number; max?: number }
   optionalTarget?: boolean
   cardId?: string
   cardIds?: string[]
