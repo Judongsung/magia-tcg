@@ -292,7 +292,7 @@ export function BattleSetup({ text: baseText, heading, challengeOpponents, initi
 
               if (!deck) return null
 
-              return <DeckPortrait key={slot} deck={deck} text={text} sideLabel={labels[slot]}
+              return <DeckPortrait key={slot} deck={deck} text={text} sideLabel={labels.heroSide[slot]}
                 selected={side === slot} onInspect={() => setSide(slot)}>
                 <button type="button" className="menu-button free-battle__deck-choice"
                   aria-label={`${labels[slot]} · ${labels.selectDeck}`} onClick={() => openDeckPicker(slot, deck)}>

@@ -1,6 +1,10 @@
 {
   "player": "내 덱",
   "opponent": "상대 덱",
+  "heroSide": {
+    "player": "내 영웅",
+    "opponent": "상대 영웅"
+  },
   "selectDeck": "덱 선택",
   "startMatch": "대전 시작",
   "edit": "덱 편집",

@@ -90,6 +90,7 @@ export interface GameText {
     chapters: Record<string, { title: string; subtitle: string; steps: Record<string, { title: string; text: string; hint: string }> }>
   }
   freeBattle: {
+    heroSide: { player: string; opponent: string }
     player: string; opponent: string; selectDeck: string; startMatch: string; edit: string; viewCards: string
     editDeckList: string; deleteSelectedDecks: string; confirmDeleteDecks: string; deleteError: string
     presets: string; userDecks: string; deckGroup: string; reorder: string; addDeck: string
