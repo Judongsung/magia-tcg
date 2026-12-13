@@ -133,13 +133,13 @@
 
 .title-content .menu-button:is(:hover, :focus-visible) {
   --diamond-scale: .8;
-  color: #ffe0a1;
+  color: #fff;
   font-weight: 710;
-  text-shadow: 0 0 14px #e39e4470, 0 2px 5px #000;
+  text-shadow: 0 0 14px #ffffff70, 0 2px 5px #000;
 }
 
 .title-content .menu-button:is(:hover, :focus-visible)::before {
-  background: linear-gradient(90deg, transparent, #734726b3 28%, #774e26ce 52%, #734726b3 72%, transparent);
+  background: linear-gradient(90deg, transparent, #ffffff29 28%, #ffffff40 52%, #ffffff29 72%, transparent);
 }
 
 .title-content .menu-button span { position: relative; }
