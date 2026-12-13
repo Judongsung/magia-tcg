@@ -35,6 +35,7 @@ export const EFFECT = {
   RANDOM_ATTACK_RAMPAGE: 'randomAttackRampage',
   HEAL: 'heal',
   REPAIR: 'repair',
+  SET_HEALTH: 'setHealth',
   BUFF: 'buff',
   DRAW: 'draw',
   CAST_SOURCE_FROM_HAND: 'castSourceFromHand',

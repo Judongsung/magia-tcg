@@ -157,6 +157,7 @@ function validFields(rule: CardEffect) {
   if (rule.type === EFFECT.CHOOSE_ONE && !identifier(rule.choiceId)) return false
   if (rule.type === EFFECT.EFFECT_AT_SLOT && !validBoardPosition(rule.slot)) return false
   if (rule.type === EFFECT.DELAY_EXILE_RETURN && (rule.duration ?? 0) < 1) return false
+  if (rule.type === EFFECT.SET_HEALTH && (rule.amount ?? 0) < CARD_DRAFT_LIMITS.MIN_HEALTH) return false
   if (rule.type === EFFECT.ADD_VALUE_MODIFIER && !validValueModifier(rule.modifier)) return false
   if (rule.amountPerFriendlyUnit !== undefined && (rule.type !== EFFECT.DAMAGE || !identifier(rule.amountPerFriendlyUnit?.tag))) return false
   if (rule.secondaryTarget !== undefined && !params.includes(RULE_PARAM.SECONDARY)) return false
@@ -197,6 +198,8 @@ export function validEffectTree(value: unknown, checks: EffectChecks, trigger?: 
 
   if (spec.trigger !== undefined && timing !== spec.trigger) return false
   if (spec.sourceCardType !== undefined && spec.sourceCardType !== checks.sourceCardType) return false
+  if (rule.type === EFFECT.SET_HEALTH && !spec.targets.includes(rule.target ?? '')
+    && !(branchTarget && rule.target === EFFECT_TARGET.BRANCH_TARGET)) return false
   if (rule.copySourceStats !== undefined && (typeof rule.copySourceStats !== 'boolean'
     || (rule.copySourceStats && (checks.sourceCardType !== CARD_TYPES.UNIT
       || rule.summonTransform?.baseAttack !== undefined || rule.summonTransform?.baseHealth !== undefined)))) return false

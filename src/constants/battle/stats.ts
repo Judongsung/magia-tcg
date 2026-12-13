@@ -5,6 +5,7 @@ export const STAT = {
   UNITS_PLAYED: 'unitsPlayed',
   SUMMONS: 'unitsSummoned',
   KILLS: 'unitsDestroyed',
+  TURN_FRIENDLY_DEATHS: 'friendlyDeathsThisTurn',
   SPELLS: 'spellsPlayed',
   TURN_SPELLS: 'spellsThisTurn',
   SPELL_MANA: 'spellManaSpent',

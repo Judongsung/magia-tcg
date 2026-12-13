@@ -2,6 +2,7 @@ import { addValueModifier } from './status/addValueModifier.ts'
 import { setCardCost } from './resources/setCardCost.ts'
 import { EFFECT } from '../../../constants/cards/effects.ts'
 import { buff } from './status/buff.ts'
+import { setHealth } from './status/setHealth.ts'
 import { reactThisTurn } from './control/reactThisTurn.ts'
 import { scheduleTurnStart } from './control/scheduleTurnStart.ts'
 import { shuffleBoard } from './board/shuffleBoard.ts'
@@ -71,6 +72,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.HEAL]: heal,
   [EFFECT.REPAIR]: repair,
   [EFFECT.BUFF]: buff,
+  [EFFECT.SET_HEALTH]: setHealth,
   [EFFECT.DRAW]: draw,
   [EFFECT.CAST_SOURCE_FROM_HAND]: castSourceFromHand,
   [EFFECT.DRAW_TO_HAND_LIMIT]: drawToHandLimit,

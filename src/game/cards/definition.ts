@@ -25,10 +25,15 @@ export interface CardFilter {
   status?: string
 }
 
+export interface StatCostModifier {
+  stat: (typeof STAT)[keyof typeof STAT]
+  multiplier: number
+}
+
 export interface CostModifier {
   side?: string
   operation: string
-  amount: number | { stat: (typeof STAT)[keyof typeof STAT]; multiplier: number }
+  amount: number | StatCostModifier
   filter?: CardFilter
   priority?: number
 }
@@ -250,6 +255,7 @@ export interface CardDefinition {
   additionalCosts?: CardRule[]
   valueModifiers?: ValueModifier[]
   costModifiers?: CostModifier[]
+  selfCostModifier?: StatCostModifier
   collectible?: boolean
   token?: boolean
   [mechanic: string]: unknown

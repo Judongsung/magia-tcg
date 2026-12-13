@@ -9,7 +9,7 @@
   },
   "emp-arsenal-ledger": {
     "name": "군수 병기대장",
-    "text": "내 덱에서 {effects.searchCard.cardIds.0:card} 또는 {effects.searchCard.cardIds.1:card} 중 무작위 1장을 찾아 패로 가져온다. 찾지 못했다면 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "{effects.summon.cardId:card} {effects.summon.amount}장을 소환한다. 내 덱에서 비용 {effects.searchCard.filter.maxCost} 이하의 무작위 하수인 {effects.searchCard.amount}장을 패로 가져온다."
   },
   "emp-bishin-master": {
     "name": "비신강술 사범",
@@ -19,6 +19,10 @@
     "name": "수월검",
     "text": "장착한 하수인은 {rush}과 공격력 +{equip.attack} 얻는다."
   },
+  "emp-bone-shattering": {
+    "name": "마공: 분골쇄신",
+    "text": "선택한 아군 하수인의 생명력을 {effects.setHealth.amount}로 만들고, 잃은 생명력만큼 공격력을 부여한다."
+  },
   "emp-cheonha-general": {
     "name": "천하대장군",
     "text": "{rush}.\n{onPlay}: 장비가 장착된 아군 하수인이 있다면 공격력 +{effects.buff.attack} 얻는다.\n{auras.stat.conditions.unitCount.filter.cardId:card}과 함께 전장에 있는 동안 +{auras.stat.attack}/+{auras.stat.health} 얻는다."
@@ -26,6 +30,10 @@
   "emp-command": {
     "name": "진군 명령",
     "text": "모든 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
+  },
+  "emp-conscription": {
+    "name": "징집령",
+    "text": "{effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "emp-continental-campaign": {
     "name": "대륙 원정 계획",
@@ -126,7 +134,7 @@
     "text": "{taunt}.\n{auras.stat.conditions.unitCount.filter.cardId:card}과 함께 전장에 있는 동안 +{auras.stat.attack}/+{auras.stat.health} 얻는다."
   },
   "emp-last-guard": {
-    "name": "최후의 친위대",
+    "name": "결사 친위대",
     "text": "{taunt}.\n이 카드가 내 패에 있는 동안 아군 하수인이 죽을 때마다 +{effects.buff.attack}/+{effects.buff.health} 얻는다."
   },
   "emp-martial-disciple": {
@@ -180,6 +188,10 @@
   "emp-rider": {
     "name": "평원 기마병",
     "text": "{charge}."
+  },
+  "emp-royal-guard-captain": {
+    "name": "황실 친위대장",
+    "text": "이 하수인이 전장에 있는 동안 내 다른 친위대 하수인은 +{auras.stat.attack}/+{auras.stat.health} 얻는다."
   },
   "emp-royal-summons": {
     "name": "황실 소집령",
@@ -239,6 +251,10 @@
   "emp-volley": {
     "name": "제국식 일제사격",
     "text": "모든 적 하수인에게 {effects.damage.amount} 피해를 준다."
+  },
+  "emp-war-of-attrition": {
+    "name": "소모전",
+    "text": "카드를 {effects.draw.amount}장 뽑는다.\n이번 턴에 죽은 아군 하수인 1장당 이 카드의 비용이 {selfCostModifier.multiplier:abs} 감소한다."
   },
   "emp-watermoon-swordmaster": {
     "name": "수월검의 달인",

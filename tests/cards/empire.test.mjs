@@ -53,6 +53,59 @@ test('결사 항쟁은 무덤에서 선택한 비용 3 이하 하수인을 빈 �
   }
 })
 
+test('황실 친위대장은 다른 아군 친위대만 강화하고 서로의 오라는 독립적으로 사라진다', () => {
+  const state = scenario('emp-royal-guard-captain')
+  const stats = unit => [unit.attack, unit.health]
+
+  placeUnit(state, 0, 0, { cardId: 'emp-guard', instanceId: state.nextInstanceId++ })
+  placeUnit(state, 0, 1, { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+  placeUnit(state, 1, 0, { cardId: 'emp-guard', instanceId: state.nextInstanceId++ })
+
+  const first = play(state, undefined, 2)
+  const player = first.players[0]
+
+  assert.equal(player.mana, 6)
+  assert.deepEqual(player.board.slice(0, 3).map(stats), [[3, 5], [1, 2], [3, 5]])
+  assert.deepEqual(stats(first.players[1].board[0]), [2, 4])
+
+  player.hand.push({ cardId: 'emp-royal-guard-captain', instanceId: first.nextInstanceId++ })
+  const second = play(first, undefined, 3)
+  const [guard, , captain, other] = second.players[0].board
+
+  assert.deepEqual([guard, captain, other].map(stats), [[4, 6], [4, 6], [4, 6]])
+  captain.health = 0
+  collectDeaths(second)
+  assert.deepEqual([guard, other].map(stats), [[3, 5], [3, 5]])
+  other.health = 0
+  collectDeaths(second)
+  assert.deepEqual(stats(guard), [2, 4])
+})
+
+test('징집령은 빈 칸에 제국 신병을 최대 3장 소환하고 신병의 출전 효과는 발동하지 않는다', () => {
+  for (const space of [4, 2, 1, 0]) {
+    const state = scenario('emp-conscription')
+    const player = state.players[0]
+    const start = player.board.length - space
+
+    player.health = 20
+    for (let slot = 0; slot < start; slot++) addUnit(state, 0, 'emp-guard')
+    if (!space) {
+      assert.deepEqual(plays(state), [])
+      continue
+    }
+
+    const count = Math.min(space, 3)
+    let next = play(state)
+
+    for (let index = 0; index < count; index++) next = place(next, start + index)
+
+    assert.equal(next.pendingSummon, null)
+    assert.equal(next.players[0].mana, 7)
+    assert.equal(next.players[0].health, 20)
+    assert.deepEqual(next.players[0].board.slice(start).filter(Boolean).map(unit => unit.cardId), Array(count).fill('emp-recruit'))
+  }
+})
+
 test('황녀 평강은 현재 공격력을 아군 친위대에 더하고 전장을 떠나면 오라를 해제한다', () => {
   const state = scenario('emp-pyeonggang')
 

@@ -80,6 +80,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.DAMAGE]: { targets: CHARACTERS, numbers: [F.AMOUNT] },
   [EFFECT.HEAL]: { targets: HERO_TARGETS, numbers: [F.AMOUNT] },
   [EFFECT.REPAIR]: { targets: UNIT_TARGETS, numbers: [F.AMOUNT] },
+  [EFFECT.SET_HEALTH]: { targets: UNIT_TARGETS, numbers: [F.AMOUNT] },
   [EFFECT.DRAW]: { ...count, numberDefaults: undefined },
   [EFFECT.CAST_SOURCE_FROM_HAND]: simple,
   [EFFECT.DRAW_TO_HAND_LIMIT]: simple,

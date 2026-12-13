@@ -1,0 +1,24 @@
+{
+  "id": "emp-royal-guard-captain",
+  "faction": "empire",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "tags": [
+    "empire",
+    "royal-guard"
+  ],
+  "effects": [],
+  "auras": [
+    {
+      "type": "stat",
+      "target": "allOtherFriendlyUnits",
+      "filter": {
+        "tag": "royal-guard"
+      },
+      "attack": 1,
+      "health": 1
+    }
+  ]
+}

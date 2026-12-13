@@ -1,0 +1,33 @@
+{
+  "id": "emp-bone-shattering",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 2,
+  "tags": [
+    "empire",
+    "buff"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "setHealth",
+      "target": "chosenFriendlyUnit",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "resultRefs": {
+        "target": {
+          "resultIndex": 0,
+          "field": "targets"
+        },
+        "attack": {
+          "resultIndex": 0,
+          "field": "healthLost"
+        }
+      }
+    }
+  ]
+}

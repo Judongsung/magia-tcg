@@ -17,6 +17,42 @@ import { addUnit, scenario } from '../helpers/scenario.mjs'
 const text = getGameText()
 const copy = id => copyOfficialCard(officialCardsById.get(id), text.cardTemplates[id])
 
+test('소모전의 자체 비용 보정은 공방에서 통계와 배율을 변경하거나 제거할 수 있다', () => {
+  const draft = copy('emp-war-of-attrition')
+  delete draft.description
+  const modifier = { stat: 'attacksThisTurn', multiplier: 2 }
+  draft.traits.selfCostModifier = modifier
+
+  const restored = parseWorkshopCard(JSON.parse(JSON.stringify(draft)))
+  assert.deepEqual(draftCardDefinition(restored).selfCostModifier, modifier)
+  assert.match(draftPreview(restored, text).copy.text, /이번 턴 공격 횟수.*2만큼 증가/)
+  for (const invalid of [{ ...modifier, stat: 'unknown' }, { ...modifier, multiplier: 0 }, { ...modifier, multiplier: 0.5 }]) {
+    restored.traits.selfCostModifier = invalid
+    assert.throws(() => parseWorkshopCard(restored))
+  }
+  delete restored.traits.selfCostModifier
+  assert.equal(draftCardDefinition(restored).selfCostModifier, undefined)
+  assert.doesNotMatch(draftPreview(restored, text).copy.text, /비용/)
+})
+
+test('분골쇄신의 생명력 설정과 감소량 참조를 복원하고 잘못된 값이나 대상을 거부한다', () => {
+  const draft = copy('emp-bone-shattering')
+  delete draft.description
+  const rule = draft.abilities[0].rule
+  rule.amount = 2
+
+  const restored = parseWorkshopCard(JSON.parse(JSON.stringify(draft)))
+  const preview = draftPreview(restored, text)
+  assert.ok(preview.valid)
+  assert.match(preview.copy.text, /생명력을 2로.*잃은 생명력/)
+  assert.equal(draftCardDefinition(restored).effects[1].resultRefs.attack.field, 'healthLost')
+  rule.amount = 0
+  assert.throws(() => parseWorkshopCard(draft))
+  rule.amount = 1
+  rule.target = 'friendlyHero'
+  assert.throws(() => parseWorkshopCard(draft))
+})
+
 test('공방에서 한나의 임시 유폐와 복귀 취소를 독립적으로 편집하고 자동 설명에 반영한다', () => {
   const draft = copy('hanna-trickster')
   delete draft.description

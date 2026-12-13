@@ -29,6 +29,7 @@ export const EFFECT_MODIFIERS: Record<string, Modifiers> = {
   [EFFECT.CREATE_RANDOM_CARD]: { ...create, filter: true },
   [EFFECT.SUMMON]: { flags: [FLAG.BYPASS] },
   [EFFECT.REPAIR]: { filter: true },
+  [EFFECT.SET_HEALTH]: { filter: true },
   [EFFECT.GRANT_TAG]: { flags: [FLAG.EQUIPPED], filter: true },
   [EFFECT.SEARCH_CARD]: { flags: [...(move.flags ?? []), FLAG.COMBINE_SEARCH_ZONES], numbers: [NUMBER.DISCOUNT, NUMBER.MIN_COST], filter: true },
   [EFFECT.MOVE_CARD]: { ...move, flags: [...(move.flags ?? []), FLAG.TEMPORARY],

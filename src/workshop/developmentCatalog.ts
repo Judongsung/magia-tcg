@@ -1,4 +1,5 @@
 import { validProjectChain } from '../game/cards/projectLinks.ts'
+import { validStatCostModifier } from '../game/cards/costModifier.ts'
 import { CARD_TYPES } from '../constants/cards/definition.ts'
 import { AURA_TYPE, EFFECT_SIDE, EFFECT_TARGET } from '../constants/cards/effects.ts'
 import { DEVELOPMENT_UPDATE } from '../constants/development.ts'
@@ -56,6 +57,7 @@ function validCardShape(definition: Record<string, unknown>, copy: Record<string
   const cardType = Object.values(CARD_TYPES).find(type => type === definition.type)
 
   return cardType !== undefined && isWholeNumber(definition.cost, CARD_DRAFT_LIMITS.MIN_COST)
+    && (definition.selfCostModifier === undefined || validStatCostModifier(definition.selfCostModifier))
     && Array.isArray(definition.tags) && definition.tags.every(tag => typeof tag === 'string')
     && (definition.artUrl === undefined || typeof definition.artUrl === 'string')
     && (definition.designatedSlot === undefined || validBoardPosition(definition.designatedSlot))

@@ -1,0 +1,18 @@
+{
+  "id": "emp-conscription",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 3,
+  "tags": [
+    "empire",
+    "summon"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "emp-recruit",
+      "amount": 3
+    }
+  ]
+}

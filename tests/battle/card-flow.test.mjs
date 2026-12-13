@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
-import { plays } from '../helpers/actions.mjs'
+import { place, play, plays } from '../helpers/actions.mjs'
 
 test('손패 한도까지 뽑기는 주문을 손에서 뺀 뒤 계산하고 일반 드로우는 넘친 카드를 태운다', () => {
   const refill = scenario('neutral-wandering-para')
@@ -132,6 +132,49 @@ test('사망한 회수 로봇의 생성과 메르카토르의 해골의 지속 �
   assert.equal(skull.players[0].opponentHandRevealed, false)
 })
 
+test('군수 병기대장은 제국 신병을 소환한 뒤 덱에서 비용 3 이하의 무작위 하수인 1장을 가져온다', () => {
+  const state = scenario('emp-arsenal-ledger')
+  const player = state.players[0]
+  const card = cardId => ({ cardId, instanceId: state.nextInstanceId++ })
+  const excluded = [card('emp-shadow-warrior'), card('neutral-missile')]
+  const eligible = [card('emp-guard'), card('emp-medic')]
+
+  player.deck = [...excluded, ...eligible]
+  const pending = play(state)
+
+  assert.equal(pending.pendingSummon.cardId, 'emp-recruit')
+  assert.deepEqual(pending.players[0].hand, [])
+  const next = place(pending, 2)
+  const { hand, deck, board } = next.players[0]
+
+  assert.equal(board[2].cardId, 'emp-recruit')
+  assert.equal(next.pendingSummon, null)
+  assert.notEqual(next.randomState, state.randomState)
+  assert.equal(hand.length, 1)
+  assert.deepEqual(deck, [...excluded, ...eligible.filter(entry => entry.instanceId !== hand[0].instanceId)])
+})
+
+test('군수 병기대장은 가져올 하수인이 없거나 전장이 가득 차도 가능한 효과를 처리한다', () => {
+  const state = scenario('emp-arsenal-ledger')
+  const player = state.players[0]
+  player.deck = ['emp-shadow-warrior', 'neutral-missile'].map(cardId => ({ cardId, instanceId: state.nextInstanceId++ }))
+
+  const summoned = place(play(state), 0).players[0]
+
+  assert.equal(summoned.board[0].cardId, 'emp-recruit')
+  assert.deepEqual(summoned.hand, [])
+  assert.deepEqual(summoned.deck, player.deck)
+
+  const medic = { cardId: 'emp-medic', instanceId: state.nextInstanceId++ }
+  player.deck.push(medic)
+  for (let slot = 0; slot < player.board.length; slot++) addUnit(state, 0, 'emp-guard')
+
+  const full = play(state)
+
+  assert.equal(full.pendingSummon, null)
+  assert.deepEqual(full.players[0].hand, [medic])
+})
+
 test('탐색으로 얻은 사본의 할인과 최저 비용이 사용 판정과 마나 지불에 같이 적용된다', () => {
   const state = scenario('emp-arsenal-ledger')
   const player = state.players[0]
@@ -139,7 +182,7 @@ test('탐색으로 얻은 사본의 할인과 최저 비용이 사용 판정과 
 
   player.deck = [discounted]
 
-  const searched = applyBattleAction(state, 0, plays(state)[0])
+  const searched = place(play(state), 1)
 
   assert.deepEqual(searched.players[0].hand, [discounted])
   searched.players[0].mana = 0

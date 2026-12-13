@@ -1,0 +1,21 @@
+{
+  "id": "emp-war-of-attrition",
+  "faction": "empire",
+  "type": "spell",
+  "cost": 5,
+  "tags": [
+    "empire",
+    "draw"
+  ],
+  "selfCostModifier": {
+    "stat": "friendlyDeathsThisTurn",
+    "multiplier": -1
+  },
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 2
+    }
+  ]
+}

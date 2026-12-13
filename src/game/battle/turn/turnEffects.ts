@@ -14,7 +14,7 @@ import { publishBoardEvent } from '../hooks.ts'
 import { randomIndex } from '../random.ts'
 import { drawCards } from './drawCards.ts'
 import { recordBattleEvent } from '../history.ts'
-import { TURN_STATS } from '../../../constants/battle/stats.ts'
+import { STAT, TURN_STATS } from '../../../constants/battle/stats.ts'
 import { tickStatus } from '../board/status.ts'
 import type { BattleState, CaptureBattleCheckpoint, PlayerIndex, ResolutionStep } from '../types.ts'
 import { returnExiles } from '../board/zones.ts'
@@ -39,6 +39,8 @@ export function beginTurn(state: BattleState, owner: PlayerIndex) {
   player.mana = player.maxMana
   player.powerUsed = false
   for (const stat of TURN_STATS) player.stats[stat] = 0
+  // Both sides can lose units during either player's turn.
+  for (const side of state.players) delete side.stats[STAT.TURN_FRIENDLY_DEATHS]
   for (const unit of player.board) {
     if (unit) unit.attacked = false
   }

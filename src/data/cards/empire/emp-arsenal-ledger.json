@@ -6,29 +6,24 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "searchCard",
-      "cardIds": [
-        "emp-armorer",
-        "emp-supply-quartermaster"
-      ],
-      "fromZones": [
-        "deck"
-      ],
-      "to": "hand",
+      "type": "summon",
+      "cardId": "emp-recruit",
+      "amount": 1,
       "optionalTarget": true
     },
     {
       "trigger": "onPlay",
-      "type": "draw",
+      "type": "searchCard",
+      "fromZones": [
+        "deck"
+      ],
+      "to": "hand",
+      "filter": {
+        "type": "unit",
+        "maxCost": 3
+      },
       "amount": 1,
-      "resultRefs": {
-        "condition": {
-          "resultIndex": 0,
-          "field": "movedCards",
-          "min": 0,
-          "max": 0
-        }
-      }
+      "optionalTarget": true
     }
   ],
   "tags": [

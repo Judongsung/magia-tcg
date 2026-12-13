@@ -1,4 +1,5 @@
 import { validProjectChain } from '../game/cards/projectLinks.ts'
+import { validStatCostModifier } from '../game/cards/costModifier.ts'
 import { BATTLE_END_REASON, BATTLE_RULES } from '../constants/battle/rules.ts'
 import { UNIQUE_SUMMONS_STAT } from '../constants/battle/stats.ts'
 import { CARD_TYPES } from '../constants/cards/definition.ts'
@@ -12,7 +13,7 @@ export const UNIT_FLAGS = ['forcedPlayFromHand', 'ignoresTaunt', 'ignoresStealth
 export const UNIT_AMOUNTS = ['heavyMachineArmorReserveOnDeath'] as const
 export const VICTORY_REASONS = [BATTLE_END_REASON.GEHENNA, BATTLE_END_REASON.VICTORY_SPELL] as const
 const TRAITS = [...UNIT_FLAGS, ...UNIT_AMOUNTS, 'equipmentAttachedBuff', 'evolvesOnDeathTo',
-  'extraAttackOnCombatKill', 'heroAttackWinGoal', 'victoryReason'] as const
+  'extraAttackOnCombatKill', 'heroAttackWinGoal', 'victoryReason', 'selfCostModifier'] as const
 
 export type CardTraits = Pick<CardDefinition, typeof TRAITS[number]>
 export type ProjectOptions = Omit<ProjectRule, 'stat' | 'goal'>
@@ -43,6 +44,7 @@ export function validCardRules(draft: CardDraft, references: CardReferences) {
     && (!references || references.get(id)?.type === CARD_TYPES.UNIT))
 
   if (typeof traits !== 'object' || Array.isArray(traits)) return false
+  if (traits.selfCostModifier !== undefined && !validStatCostModifier(traits.selfCostModifier)) return false
   if (traits.victoryReason !== undefined && !VICTORY_REASONS.includes(traits.victoryReason)) return false
   if (!unitReference(traits.evolvesOnDeathTo)) return false
   if (![...UNIT_FLAGS.map(key => traits[key]), traits.extraAttackOnCombatKill].every(value => value === undefined || typeof value === 'boolean')) return false

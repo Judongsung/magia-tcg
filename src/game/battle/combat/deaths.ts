@@ -71,6 +71,7 @@ export function collectDeaths(state: BattleState) {
     const targets = [cardSubject(owner, unit)]
 
     recordBattleEvent(state, owner, { kind: BATTLE_EVENT.DEATH, cardId: card.id }, { source, targets })
+    addStat(player, STAT.TURN_FRIENDLY_DEATHS)
     if (card.evolvesOnDeathTo) {
       const pile = player.hand.length < BATTLE_RULES.HAND_LIMIT ? player.hand : player.exile
 

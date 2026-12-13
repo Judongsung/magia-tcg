@@ -447,6 +447,14 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     append(render(source, draft.id, ids), false, source)
   }
 
+  if (rules && 'selfCostModifier' in rules && rules.selfCostModifier) {
+    const { stat, multiplier } = rules.selfCostModifier
+    const template = multiplier < 0 ? labels.params.selfCostDecrease : labels.params.selfCostIncrease
+    const source = template.replace('{stat}', statLabel(text, stat))
+
+    append(render(source, draft.id, ids), false, source)
+  }
+
   const projectStat = draft.projectStat ?? STAT.SPELLS
   const projectName = draft.type === CARD_TYPES.PROJECT && (projectStat === UNIQUE_SUMMONS_STAT ? labels.params.uniqueSummons : WORKSHOP_STATS.some(stat => stat === projectStat)
     ? statLabel(text, projectStat) : text.cards[draft.id]?.project?.name)
