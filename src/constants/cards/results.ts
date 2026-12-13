@@ -3,6 +3,7 @@ export const RESULT_FIELD = {
   TARGETS: 'targets', SURVIVORS: 'survivingTargets', DESTROYED: 'destroyedUnits',
   DAMAGE: 'damageDealt', HEALED: 'healed', CONSUMED: 'consumedCount', PRIOR_STATUS: 'priorStatus',
   SACRIFICED: 'sacrificedCount', ATTACK: 'sacrificedAttack', HEALTH: 'sacrificedHealth',
+  DELAYED_RETURNS: 'delayedReturnCount',
 } as const
 
 export const RESULT_USE = {

@@ -31,7 +31,7 @@
     },
     {
       "cardId": "hanna-prison-merchant",
-      "count": 2
+      "count": 1
     },
     {
       "cardId": "hanna-vanishing-trick",
@@ -68,6 +68,10 @@
     {
       "cardId": "neutral-warden",
       "count": 2
+    },
+    {
+      "cardId": "tower-trickster-commotion",
+      "count": 1
     }
   ],
   "difficulty": "hard",

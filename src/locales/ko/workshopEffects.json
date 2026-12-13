@@ -105,6 +105,7 @@
     "moveCard": "카드 이동",
     "exile": "유폐",
     "destroyAndExile": "하수인 파괴 후 유폐",
+    "delayExileReturn": "임시 유폐 복귀 지연",
     "destroyEquipment": "장비 파괴",
     "sacrificeUnit": "하수인 희생",
     "destroyWeakerEnemy": "능력치 비교로 적 하수인 파괴",
@@ -280,6 +281,7 @@
     "moveCard": "{trigger}: {condition}{target} 카드를 {to} 영역으로 옮긴다.",
     "exile": "{trigger}: {condition}{target} 대상을 {exile}한다.",
     "destroyAndExile": "{trigger}: {condition}{target} 대상을 파괴한 뒤 {exile}한다.",
+    "delayExileReturn": "{trigger}: {condition}{temporary-exile}된 모든 {side} 하수인의 복귀를 {duration}턴 늦춘다.",
     "exilePair": "{trigger}: {condition}{target} 대상과 {secondaryTarget} 대상을 {exile}한다.",
     "destroyEquipment": "{trigger}: {condition}{target}를 파괴한다.",
     "sacrificeUnit": "{trigger}: {condition}{target}을 {sacrificeUnit}한다.",
@@ -320,6 +322,7 @@
     "drawnCards": "손에 들어온 드로우 카드", "movedCards": "이동한 카드", "createdCards": "생성한 카드", "summonedUnits": "소환한 하수인",
     "targets": "효과 대상", "survivingTargets": "생존한 대상", "destroyedUnits": "파괴한 하수인",
     "damageDealt": "실제로 준 피해", "healed": "실제 회복량", "consumedCount": "소모한 카드 수", "priorStatus": "부여 전 상태",
+    "delayedReturnCount": "복귀를 늦춘 하수인 수",
     "sacrificedCount": "희생한 하수인 수", "sacrificedAttack": "희생한 하수인의 공격력 합계", "sacrificedHealth": "희생한 하수인의 생명력 합계"
   },
   "params": {
@@ -381,6 +384,9 @@
     "forcedPlayFromHand": "턴 시작 시 패에서 자동 사용",
     "ignoresTaunt": "도발 무시",
     "ignoresStealth": "은신 무시",
+    "blocksEnemyExileReturn": "적 하수인의 임시 유폐 복귀 취소",
+    "chosenEnemyUnitMaxCost": "선택한 비용 {cost} 이하 적 하수인",
+    "blocksEnemyExileReturnText": "{temporary-exile}된 적 하수인이 돌아올 때 이 하수인이 전장에 있으면 복귀를 취소한다.",
     "evolvesOnDeathTo": "죽으면 패로 돌아올 카드",
     "heavyMachineArmorReserveOnDeath": "죽을 때 중장 기계에 비축할 생명력",
     "equipmentAttachedBuff": "장비 장착 시 강화",

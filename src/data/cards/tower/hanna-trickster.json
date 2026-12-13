@@ -2,7 +2,7 @@
   "id": "hanna-trickster",
   "faction": "tower",
   "type": "unit",
-  "cost": 6,
+  "cost": 8,
   "attack": 6,
   "health": 3,
   "tags": [
@@ -21,19 +21,15 @@
       "trigger": "onEnter",
       "type": "exile",
       "target": "chosenEnemyUnit",
-      "targetKey": "hannaFirstVictim",
-      "optionalTarget": true,
-      "secondaryTarget": "chosenEnemyUnit",
-      "secondaryTargetKey": "hannaSecondVictim",
-      "optionalSecondaryTarget": true,
-      "distinctSecondaryTarget": true,
+      "targetKey": "hannaVictim",
       "filter": {
-        "maxCost": 4
+        "maxCost": 6
       },
       "temporaryExile": true
     }
   ],
   "deathReplacement": "exile",
+  "blocksEnemyExileReturn": true,
   "artUrl": "assets/cards/hanna-trickster.webp",
   "artCrop": {
     "x": 0.53,

@@ -29,6 +29,7 @@ function register(state: BattleState, hooks: BattleHooks, owner: PlayerIndex, sl
   if (card.costModifiers?.length) timings.push(BATTLE_HOOK.COST)
   if (card.type === CARD_TYPES.UNIT) {
     if (card.deathReplacement === CARD_ZONE.EXILE) timings.push(BATTLE_HOOK.DEATH_DESTINATION)
+    if (card.blocksEnemyExileReturn && !entry.suppressIntrinsicAuras) timings.push(BATTLE_HOOK.EXILE_RETURN)
     for (const event of BOARD_EVENTS) {
       if (card.effects.some(effect => effect.activeZone !== CARD_ZONE.HAND && boardEventFor(effect.trigger) === event)) timings.push(event)
     }
@@ -161,6 +162,12 @@ export function heroCanPreventDamage(state: BattleState, owner: PlayerIndex) {
   const protections = hooksFor(state)[BATTLE_HOOK.HERO_DAMAGE]
 
   return protections?.some(registration => registration.owner === owner) ?? false
+}
+
+export function exileReturnBlocked(state: BattleState, owner: PlayerIndex) {
+  const blockers = hooksFor(state)[BATTLE_HOOK.EXILE_RETURN]
+
+  return blockers?.some(source => source.owner !== owner) ?? false
 }
 
 export function deathDestination(state: BattleState, instanceId: number) {

@@ -206,7 +206,14 @@ test('손패 무작위 비용 감소는 공용 대상 추첨 결과를 그대로
 })
 
 test('소환할 칸이 부족하면 가능한 만큼 배치하고 후속 효과를 한 번 실행한다', () => {
-  const state = scenario('tower-trickster-commotion')
+  const spell = {
+    id: 'test-summon-then-draw', type: 'spell', faction: 'tower', cost: 3, tags: [],
+    effects: [
+      { trigger: 'onPlay', type: 'summon', cardId: 'tower-trickster-rabbit', amount: 4, side: 'enemy', optionalTarget: true },
+      { trigger: 'onPlay', type: 'draw', amount: 2 },
+    ],
+  }
+  const state = scenario(spell.id, undefined, [spell])
 
   while (state.players[1].board.filter(unit => !unit).length > 1) {
     addUnit(state, 1, 'emp-recruit')

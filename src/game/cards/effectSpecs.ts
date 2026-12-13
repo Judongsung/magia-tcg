@@ -101,6 +101,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.DAMAGE_FROM_STATUS]: { numberDefaults: { [F.MULTIPLIER]: 1 }, targets: CHARACTERS, numbers: [F.MULTIPLIER], params: [P.STATUS] },
   [EFFECT.MOVE_CARD]: { targets: MOVABLE, numbers: [], params: [P.TO] },
   [EFFECT.EXILE]: { targets: MOVABLE, numbers: [], params: [P.SECONDARY], optionalSecondary: true },
+  [EFFECT.DELAY_EXILE_RETURN]: { ...simple, numbers: [F.DURATION], params: [P.SIDE] },
   [EFFECT.DESTROY_AND_EXILE]: { targets: UNIT_TARGETS, numbers: [] },
   [EFFECT.DESTROY_EQUIPMENT]: { targets: [T.ENEMY_EQUIPMENT,T.FRIENDLY_EQUIPMENT], numbers: [] },
   [EFFECT.DESTROY_WEAKER_ENEMY]: { targets: [T.CHOSEN_WEAKER_ENEMY_UNIT, T.WEAKER_ENEMY_UNITS], numbers: [], params: [P.COMPARISON] },

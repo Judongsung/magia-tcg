@@ -57,6 +57,7 @@ export const EFFECT = {
   DAMAGE_FROM_STATUS: 'damageFromStatus',
   MOVE_CARD: 'moveCard',
   EXILE: 'exile',
+  DELAY_EXILE_RETURN: 'delayExileReturn',
   DESTROY_AND_EXILE: 'destroyAndExile',
   DESTROY_EQUIPMENT: 'destroyEquipment',
   DESTROY_WEAKER_ENEMY: 'destroyWeakerEnemy',

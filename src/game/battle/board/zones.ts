@@ -1,7 +1,7 @@
 import { designatedSlot } from './positions.ts'
 import { RESOLUTION_STEP, BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
-import { deactivateAbilities } from '../hooks.ts'
+import { deactivateAbilities, exileReturnBlocked } from '../hooks.ts'
 import { BATTLE_RULES, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
@@ -126,11 +126,14 @@ export function returnExiles(state: BattleState, owner: PlayerIndex) {
   for (const entry of [...player.exile]) {
     if (entry.returnTurn === undefined || entry.returnTurn > state.turn) continue
 
+    // A blocked return consumes the reservation just like a full board.
+    delete entry.returnTurn
+    if (exileReturnBlocked(state, owner)) continue
+
     const slots = unitPlacementSlots(state, player, battleCards(state).get(entry.cardId)!)
     const original = entry.lastSlot ?? 0
     const slot = slots.sort((a, b) => Math.abs(a - original) - Math.abs(b - original) || a - b)[0]
 
-    delete entry.returnTurn
     if (slot === undefined) continue
 
     player.exile.splice(player.exile.indexOf(entry), 1)

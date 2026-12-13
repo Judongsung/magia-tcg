@@ -179,7 +179,7 @@
   },
   "hanna-trickster": {
     "name": "트릭스터 한나",
-    "text": "{stealth}. {exileOnDeath}.\n{onEnter}: 선택한 비용 {effects.exile.filter.maxCost} 이하의 서로 다른 적 하수인 최대 2장을 {temporary-exile}할 수 있다."
+    "text": "{stealth}. {exileOnDeath}.\n{onEnter}: 선택한 비용 {effects.exile.filter.maxCost} 이하 적 하수인을 {temporary-exile}한다.\n{temporary-exile}된 적 하수인이 돌아올 때 이 하수인이 전장에 있으면 복귀를 취소한다."
   },
   "hanna-vanishing-trick": {
     "name": "대상 소실 마술",
@@ -344,7 +344,7 @@
   },
   "tower-trickster-commotion": {
     "name": "트릭스터의 대소동",
-    "text": "적 전장에 {effects.summon.summonStats.attack}/{effects.summon.summonStats.health} {effects.summon.cardId:card} {effects.summon.amount}장을 소환하고, 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "카드를 {effects.draw.amount}장 뽑는다.\n{temporary-exile}된 모든 적 하수인의 복귀를 {effects.delayExileReturn.duration}턴 늦추고, 그 수만큼 적 전장에 {effects.summon.summonStats.attack}/{effects.summon.summonStats.health} {effects.summon.cardId:card}를 소환한다."
   },
   "tower-trickster-rabbit": {
     "name": "소동 토끼",

@@ -38,6 +38,7 @@ import { discoverCard } from './cards/discoverCard.ts'
 import { discardFromHand } from './cards/discardFromHand.ts'
 import { effectAtSlot } from './control/effectAtSlot.ts'
 import { exile } from './cards/exile.ts'
+import { delayExileReturn } from './cards/delayExileReturn.ts'
 import { extendStatus } from './status/extendStatus.ts'
 import { grantTag } from './status/grantTag.ts'
 import { moveCard } from './cards/moveCard.ts'
@@ -91,6 +92,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.DAMAGE_FROM_STATUS]: damageFromStatus,
   [EFFECT.MOVE_CARD]: moveCard,
   [EFFECT.EXILE]: exile,
+  [EFFECT.DELAY_EXILE_RETURN]: delayExileReturn,
   [EFFECT.DESTROY_EQUIPMENT]: destroyEquipment,
   [EFFECT.DESTROY_WEAKER_ENEMY]: destroyUnit,
   [EFFECT.DESTROY_AND_EXILE]: destroyUnit,

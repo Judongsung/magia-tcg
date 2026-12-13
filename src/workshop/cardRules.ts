@@ -8,7 +8,7 @@ import type { CardDraft } from './cardDraft.ts'
 import { WORKSHOP_STATUSES } from './effects/effectSpecs.ts'
 import { validConditions, type CardReferences } from './effects/effectValidation.ts'
 
-export const UNIT_FLAGS = ['forcedPlayFromHand', 'ignoresTaunt', 'ignoresStealth'] as const
+export const UNIT_FLAGS = ['forcedPlayFromHand', 'ignoresTaunt', 'ignoresStealth', 'blocksEnemyExileReturn'] as const
 export const UNIT_AMOUNTS = ['heavyMachineArmorReserveOnDeath'] as const
 export const VICTORY_REASONS = [BATTLE_END_REASON.GEHENNA, BATTLE_END_REASON.VICTORY_SPELL] as const
 const TRAITS = [...UNIT_FLAGS, ...UNIT_AMOUNTS, 'equipmentAttachedBuff', 'evolvesOnDeathTo',

@@ -2,20 +2,31 @@
   "id": "tower-trickster-commotion",
   "faction": "tower",
   "type": "spell",
-  "cost": 3,
+  "cost": 2,
   "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 1
+    },
+    {
+      "trigger": "onPlay",
+      "type": "delayExileReturn",
+      "side": "enemy",
+      "duration": 2
+    },
     {
       "trigger": "onPlay",
       "type": "summon",
       "cardId": "tower-trickster-rabbit",
-      "amount": 4,
       "side": "enemy",
-      "optionalTarget": true
-    },
-    {
-      "trigger": "onPlay",
-      "type": "draw",
-      "amount": 2
+      "optionalTarget": true,
+      "resultRefs": {
+        "amount": {
+          "resultIndex": 1,
+          "field": "delayedReturnCount"
+        }
+      }
     }
   ],
   "tags": [

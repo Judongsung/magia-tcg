@@ -23,6 +23,7 @@ const EQUIPMENT_TAG = '{tag}'
 const CONDITIONS_PLACEHOLDER = '{conditions}'
 const EXTEND_POISON_TEMPLATE = 'extendPoison'
 const EXILE_PAIR_TEMPLATE = 'exilePair'
+const TEMPORARY_EXILE_KEYWORD = '{temporary-exile}'
 const TIMED_BUFF_TEMPLATE = 'timedBuff'
 const CARD_COST_REDUCTION_TEMPLATE = 'cardCostReduction'
 const CARD_COST_INCREASE_TEMPLATE = 'cardCostIncrease'
@@ -356,6 +357,10 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       tag: rule.tag && Object.hasOwn(text.keywords, rule.tag) ? '{' + rule.tag + '}' : text.cardFrame.tags[rule.tag!] ?? '',
     }
 
+    if (rule.type === EFFECT.EXILE && rule.temporaryExile) tokens.exile = TEMPORARY_EXILE_KEYWORD
+    if (rule.target === EFFECT_TARGET.CHOSEN_ENEMY_UNIT && rule.filter?.maxCost !== undefined) {
+      tokens.target = labels.params.chosenEnemyUnitMaxCost.replace('{cost}', `{${path}.filter.maxCost}`)
+    }
     if (rule.activeZone === CARD_ZONE.HAND) tokens.trigger = labels.whileInHand.replace('{trigger}', tokens.trigger)
     if (rule.type === EFFECT.REPEAT) {
       const conditions = rule.repeatWhile?.type === REPEAT_MODE.CONDITIONS ? rule.repeatWhile.conditions : []
@@ -435,6 +440,12 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
 
     return { ...preview, conditions: effectConditions.map(item => item.preview) }
   })
+
+  if (draft.type === CARD_TYPES.UNIT && rules && 'blocksEnemyExileReturn' in rules && rules.blocksEnemyExileReturn) {
+    const source = labels.params.blocksEnemyExileReturnText
+
+    append(render(source, draft.id, ids), false, source)
+  }
 
   const projectStat = draft.projectStat ?? STAT.SPELLS
   const projectName = draft.type === CARD_TYPES.PROJECT && (projectStat === UNIQUE_SUMMONS_STAT ? labels.params.uniqueSummons : WORKSHOP_STATS.some(stat => stat === projectStat)

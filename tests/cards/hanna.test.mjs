@@ -17,6 +17,70 @@ import { pass, place, play } from '../helpers/actions.mjs'
 const hanna = decks.find(deck => deck.id === 'hellfire-hanna')
 const pair = [decks[0], hanna]
 
+const COMMOTION = 'tower-trickster-commotion'
+
+test('트릭스터의 대소동은 복귀 예정인 적 하수인이 없어도 2마나로 한 장만 뽑는다', () => {
+  const state = scenario(COMMOTION)
+  const [me, enemy] = state.players
+  me.mana = 2
+  me.exile.push({ cardId: 'emp-guard', instanceId: state.nextInstanceId++, returnTurn: state.turn + 2 })
+  enemy.exile.push({ cardId: 'emp-guard', instanceId: state.nextInstanceId++ })
+
+  const next = play(state)
+
+  assert.equal(next.players[0].mana, 0)
+  assert.deepEqual(next.players[0].hand, [me.deck.at(-1)])
+  assert.deepEqual(next.players[0].exile, me.exile)
+  assert.deepEqual(next.players[1].exile, enemy.exile)
+  assert.equal(next.pendingSummon, null)
+  assert.ok(next.players[1].board.every(unit => !unit))
+})
+
+test('대소동은 먼저 한 장 뽑고 적 하수인별 복귀를 2턴 늦춘 뒤 그 수만큼 소동 토끼를 소환한다', () => {
+  const state = scenario(COMMOTION)
+  const [me, enemy] = state.players
+  for (const delay of [1, 3]) {
+    enemy.exile.push({ cardId: 'emp-guard', instanceId: state.nextInstanceId++, returnTurn: state.turn + delay })
+  }
+  enemy.exile.push({ cardId: 'emp-recruit', instanceId: state.nextInstanceId++ })
+  const pending = play(state)
+
+  assert.deepEqual(pending.players[0].hand, [me.deck.at(-1)])
+  assert.deepEqual(pending.players[1].exile.map(card => card.returnTurn), [state.turn + 3, state.turn + 5, undefined])
+  assert.equal(pending.pendingSummon.controller, 0)
+  assert.equal(pending.pendingSummon.boardOwner, 1)
+  assert.equal(pending.pendingSummon.remaining, 2)
+
+  const placed = place(place(pending, 1), 2)
+  assert.equal(placed.pendingSummon, null)
+  assert.deepEqual(placed.players[1].board.filter(Boolean).map(unit => unit.cardId), Array(2).fill('tower-trickster-rabbit'))
+  const first = pass(placed)
+  assert.equal(first.players[1].exile.length, 3)
+  const second = pass(pass(first))
+  assert.deepEqual(second.players[1].exile, pending.players[1].exile.slice(1))
+  const third = pass(pass(second))
+  assert.deepEqual(third.players[1].exile, enemy.exile.slice(2))
+})
+
+test('대소동은 적 전장의 빈칸과 무관하게 복귀를 누적 지연하고 소환은 빈칸만큼만 한다', () => {
+  const state = scenario(COMMOTION)
+  const [me, enemy] = state.players
+  const another = { cardId: COMMOTION, instanceId: state.nextInstanceId++ }
+  me.hand.push(another)
+  for (let i = 0; i < 2; i++) {
+    enemy.exile.push({ cardId: 'emp-guard', instanceId: state.nextInstanceId++, returnTurn: state.turn + 1 })
+  }
+  while (enemy.board.filter(unit => !unit).length > 1) addUnit(state, 1, 'emp-recruit')
+
+  const first = place(play(state), enemy.board.indexOf(null))
+  assert.equal(first.pendingSummon, null)
+  assert.equal(first.players[1].board.filter(unit => unit?.cardId === 'tower-trickster-rabbit').length, 1)
+  const second = play(first, another.instanceId)
+  assert.equal(second.pendingSummon, null)
+  assert.equal(second.players[0].hand.length, 2)
+  assert.deepEqual(second.players[1].exile.map(card => card.returnTurn), [state.turn + 5, state.turn + 5])
+})
+
 for (const spell of ['hanna-cell-exchange', 'hanna-grand-disappearance']) {
   test(`${spell} 사용 시 적의 죽음 효과를 한 번 발동시키고 유폐하며 아군을 회수한다`, () => {
     const state = scenario(spell)

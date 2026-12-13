@@ -17,6 +17,21 @@ import { addUnit, scenario } from '../helpers/scenario.mjs'
 const text = getGameText()
 const copy = id => copyOfficialCard(officialCardsById.get(id), text.cardTemplates[id])
 
+test('공방에서 한나의 임시 유폐와 복귀 취소를 독립적으로 편집하고 자동 설명에 반영한다', () => {
+  const draft = copy('hanna-trickster')
+  delete draft.description
+  const restored = parseWorkshopCard(JSON.parse(JSON.stringify(draft)))
+  const preview = workshopBattleLibrary(text, [restored])
+
+  assert.equal(preview.customCards[0].blocksEnemyExileReturn, true)
+  assert.match(preview.text.cards[draft.id].text, /비용 6 이하 적 하수인.*임시 유폐한다.*복귀를 취소한다/)
+  delete restored.traits.blocksEnemyExileReturn
+  const edited = workshopBattleLibrary(text, [restored])
+  assert.equal(edited.customCards[0].blocksEnemyExileReturn, undefined)
+  assert.doesNotMatch(edited.text.cards[draft.id].text, /복귀를 취소한다/)
+  assert.equal(edited.customCards[0].effects[0].temporaryExile, true)
+})
+
 test('모신의 대망 직조는 공방에서 연결 상대와 태그를 함께 보존하고 두 조건을 표시한다', () => {
   const draft = copy('seria-grand-web-project')
   delete draft.description

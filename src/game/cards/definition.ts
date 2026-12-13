@@ -236,6 +236,7 @@ export interface CardDefinition {
   extraAttackOnCombatKill?: boolean
   ignoresTaunt?: boolean
   ignoresStealth?: boolean
+  blocksEnemyExileReturn?: boolean
   positionBonuses?: PositionBonus[]
   designatedSlot?: number
   equipmentAttachedBuff?: { attack?: number; health?: number; once?: boolean }
