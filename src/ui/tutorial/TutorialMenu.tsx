@@ -1,5 +1,6 @@
 import { TUTORIAL_CHAPTERS, type TutorialChapter } from '../../game/tutorial/chapters.ts'
 import type { GameText } from '../../locales/types.ts'
+import { DialogCloseButton } from '../shared/overlays/DialogCloseButton.tsx'
 import './tutorial.css'
 
 interface TutorialMenuProps {
@@ -17,9 +18,7 @@ export function TutorialMenu({ text, completed, onStart, onShowChapters }: Tutor
   return <>
     <header className="training-header">
       <h2 id="heading-tutorial">{title}</h2>
-      <form method="dialog">
-        <button className="menu-button menu-button--compact">{text.title.back}</button>
-      </form>
+      <DialogCloseButton label={text.title.back} />
     </header>
     {completed ? <div className="training-result">
       <p>{copy.chapters[completed.id].title}</p>

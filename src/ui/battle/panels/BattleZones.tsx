@@ -1,4 +1,5 @@
 import { CARD_ZONE } from '../../../constants/cards/effects.ts'
+import { DialogCloseButton } from '../../shared/overlays/DialogCloseButton.tsx'
 import { useEffect, useRef } from 'react'
 import type { BattlePlayer, PlayerIndex } from '../../../game/battle/types.ts'
 import type { GameText } from '../../../locales/types.ts'
@@ -41,7 +42,8 @@ export function ZoneDialog({ player, selection, text, close }: {
   return <dialog className="arena-dialog" ref={ref} onClose={close} aria-labelledby="arena-zone-title" {...bindings}>
     <header><div><small>{owner === 0 ? text.battle.player : text.battle.opponent}</small>
       <h2 id="arena-zone-title">{text.battle[zone]} <span>{player[zone].length}</span></h2></div>
-      <button type="button" className="arena-icon-button" onClick={() => ref.current?.close()} aria-label={text.battle.close}>×</button></header>
+      <DialogCloseButton label={text.battle.close} />
+    </header>
     {hidden ? <p>{text.battle.hiddenDeck}</p> : counts.size
       ? <DeckCardList entries={Array.from(counts, ([cardId, count]) => ({ cardId, count }))} text={text} owner={owner} />
       : <p>{text.battle.emptyZone}</p>}

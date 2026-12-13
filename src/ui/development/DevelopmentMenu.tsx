@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DialogCloseButton } from '../shared/overlays/DialogCloseButton.tsx'
 import { WORKSHOP_EDITOR, type WorkshopEditor } from '../../constants/workshop.ts'
 import type { GameText } from '../../locales/types.ts'
 import { backupCatalog } from './catalog/catalogRequests.ts'
@@ -40,8 +41,8 @@ export default function DevelopmentMenu({ text, onEdit, onCardStats, onNpc, onSt
       <button type="button" className="menu-button" disabled={backingUp} onClick={onStartingDecks}>{labels.editStartingDecks}</button>
       <button type="button" className="menu-button" disabled={backingUp} onClick={onSimulation}>{labels.simulation.title}</button>
       <button type="button" className="menu-button" disabled={backingUp} onClick={backup}>{backingUp ? labels.backingUp : labels.backup}</button>
-      <form method="dialog"><button className="menu-button" disabled={backingUp}>{text.title.back}</button></form>
     </div>
+    <DialogCloseButton label={text.title.back} disabled={backingUp} />
     {notice && <p role="status" className="development-backup-notice">{notice}</p>}
   </>
 }

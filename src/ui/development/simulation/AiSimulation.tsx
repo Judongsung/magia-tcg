@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DialogCloseButton } from '../../shared/overlays/DialogCloseButton.tsx'
 import {
   AI_SIMULATION_ENDPOINT, DEFAULT_SIMULATION_SEEDS, FIRST, MAX_SIMULATION_SEEDS, QUICK_SIMULATION_SEEDS,
   SIMULATION_COMMAND, SIMULATION_STATUS,
@@ -174,7 +175,7 @@ export default function AiSimulation({ text, onBack }: { text: GameText; onBack:
   return <div className="ai-simulation">
     <header className="ai-simulation__header">
       <h2 id="heading-development">{labels.title}</h2>
-      <button type="button" className="menu-button menu-button--compact" onClick={onBack}>{text.title.back}</button>
+      <DialogCloseButton label={text.title.previous} onClick={onBack} />
     </header>
     <div className="ai-simulation__layout">
       <form onSubmit={event => {

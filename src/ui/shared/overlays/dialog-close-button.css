@@ -1,0 +1,31 @@
+dialog button.dialog-close {
+  position: absolute;
+  inset-block-start: .5rem;
+  inset-inline-end: .5rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--line, #474d46);
+  border-radius: 4px;
+  background: #1a201d;
+  color: #ede9db;
+  cursor: pointer;
+}
+
+.dialog-close::before,
+.dialog-close::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: .75rem;
+  height: .125rem;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.dialog-close::after { transform: rotate(-45deg); }
+
+.dialog-close:enabled:hover { background: #2c332e; border-color: #737566; }
+.dialog-close:focus-visible { outline: 2px solid #efce8c; outline-offset: 2px; }
+.dialog-close:disabled { opacity: .5; cursor: default; }

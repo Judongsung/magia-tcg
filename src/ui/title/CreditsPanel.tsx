@@ -3,6 +3,7 @@ import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import type { GameText } from '../../locales/types.ts'
 import { CardSigil } from '../shared/cards/CardSigil.tsx'
 import { TitlePanel } from './TitlePanel.tsx'
+import { DialogCloseButton } from '../shared/overlays/DialogCloseButton.tsx'
 
 const ICON_CREDITS = [
   { type: CARD_TYPES.UNIT, label: 'Hood designed by Magnific from Flaticon', url: 'https://www.flaticon.com/kr/free-icon/hood_3786543' },
@@ -15,6 +16,7 @@ export function CreditsPanel({ text, ref }: { text: GameText; ref: Ref<HTMLDialo
 
   return <TitlePanel ref={ref} className="credits-panel" aria-labelledby="heading-credits">
     <h2 id="heading-credits">{text.title.credits}</h2>
+    <DialogCloseButton label={text.title.back} />
     <h3>{labels.original}</h3>
     <a href="https://thelandsofmagi.neocities.org/landsofmagi/" target="_blank" rel="noreferrer">{labels.originalTitle}</a>
     <h3>{labels.icons}</h3>
@@ -32,8 +34,5 @@ export function CreditsPanel({ text, ref }: { text: GameText; ref: Ref<HTMLDialo
     </ul>
     <h3>{labels.tools}</h3>
     <span>{labels.models}</span>
-    <form method="dialog" className="title-panel__actions">
-      <button className="menu-button" autoFocus>{text.title.back}</button>
-    </form>
   </TitlePanel>
 }

@@ -154,7 +154,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
         {zone && <ZoneDialog selection={zone} player={state.players[zone.owner]} text={text} close={() => setZone(null)} />}
         {confirmingLeave && <BattleLeaveDialog labels={labels} onLeave={onBack} onCancel={() => setConfirmingLeave(false)} />}
         {hover && !busy && !drag.dragging && <BattleHover hover={hover} state={state} text={text} dismissHover={dismissHover} />}
-        {resultTitle && <BattleResultDialog title={resultTitle} actionLabel={resultAction} onContinue={continueFromResult}
+        {resultTitle && <BattleResultDialog title={resultTitle} actionLabel={resultAction} onContinue={continueFromResult ?? onBack}
           labels={labels} onViewHistory={() => historyDialog.current?.showModal()}
           notice={notice} />}
       </main>

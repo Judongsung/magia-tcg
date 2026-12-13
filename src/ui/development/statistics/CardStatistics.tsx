@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { DialogCloseButton } from '../../shared/overlays/DialogCloseButton.tsx'
 import { officialCards } from '../../../catalog/cards/index.ts'
 import { DECK_CARD_TAGS } from '../../../constants/cards/definition.ts'
 import type { CardDefinition } from '../../../game/cards/definition.ts'
@@ -45,7 +46,7 @@ export default function CardStatistics({ text, onBack }: { text: GameText; onBac
   return <div className="card-stats">
     <header className="card-stats__header">
       <h2 id="heading-development">{labels.title}</h2>
-      <button type="button" className="menu-button menu-button--compact" onClick={onBack}>{text.title.previous}</button>
+      <DialogCloseButton label={text.title.previous} onClick={onBack} />
     </header>
     <div className="card-stats__filters">
       <FilterTabs label={labels.scope} options={Object.values(SCOPE).map(id => ({ id, name: labels[id] }))}

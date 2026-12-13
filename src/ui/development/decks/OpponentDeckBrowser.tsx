@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DialogCloseButton } from '../../shared/overlays/DialogCloseButton.tsx'
 import { ADVENTURE_FIRST_ACT, ENCOUNTER_STAGE } from '../../../constants/adventure.ts'
 import { DECK_DIFFICULTY, DECK_ISSUES, DECK_LIMITS, DECK_MODE, type DeckDifficulty } from '../../../constants/decks.ts'
 import { OPPONENT_DECK_ENDPOINT, OPPONENT_DECK_ID_PREFIX, DEVELOPMENT_ERROR, DEVELOPMENT_HISTORY, DEVELOPMENT_HTTP, OPPONENT_UPDATE } from '../../../constants/development.ts'
@@ -203,7 +204,7 @@ export default function OpponentDeckBrowser({ text, onBack }: { text: GameText; 
   return <div className="opponent-decks">
     <header className="opponent-decks__heading">
       <h2 id="heading-development">{labels.editNpc}</h2>
-      <button type="button" className="menu-button menu-button--compact" onClick={onBack}>{text.title.previous}</button>
+      <DialogCloseButton label={text.title.previous} onClick={onBack} />
     </header>
     <div className="opponent-decks__toolbar">
       {workspace && view === VIEW.BROWSE && <>

@@ -21,7 +21,7 @@ export function useBattleResult(state: BattleState, text: GameText,
   const resultTitle = result ? battleResultText(text, result.winner) : undefined
   const saveError = historySaveFailed ? text.battle.historySaveError : undefined
   const notice = [resultNotice, saveError].filter(Boolean).join(' ')
-  let resultAction = text.battle.close
+  let resultAction = text.battle.leave
   let continueFromResult: (() => void) | undefined
 
   if (result && onFinish) {

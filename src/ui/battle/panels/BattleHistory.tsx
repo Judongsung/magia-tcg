@@ -1,4 +1,5 @@
 import { CARD_TAG } from '../../../constants/cards/definition.ts'
+import { DialogCloseButton } from '../../shared/overlays/DialogCloseButton.tsx'
 import { UnidentifiedFace } from '../board/CardFace.tsx'
 import { BATTLE_MESSAGE_KEY } from '../../../constants/battle/messages.ts'
 import { BATTLE_FIELD } from '../../../constants/battle/rules.ts'
@@ -169,7 +170,7 @@ export function BattleHistory({ decks, entries, text, dialog }: {
     <HistoryList entries={entries} decks={decks} text={text} recent />
     <dialog className="arena-dialog arena-history-dialog" ref={dialog} aria-label={labels.fullHistory} onClose={backdrop.reset} {...backdrop.bindings}>
       <header><h2>{labels.fullHistory}</h2>
-        <button type="button" className="arena-icon-button" aria-label={labels.close} onClick={() => dialog.current?.close()}>×</button>
+        <DialogCloseButton label={labels.close} />
       </header>
       <HistoryList entries={entries} decks={decks} text={text} />
     </dialog>

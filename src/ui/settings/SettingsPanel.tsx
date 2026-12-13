@@ -5,6 +5,7 @@ import { clearSavedGameData } from '../../storage/settings/savedData.ts'
 import { availableLocales } from '../../locales/index.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitlePanel } from '../title/TitlePanel.tsx'
+import { DialogCloseButton } from '../shared/overlays/DialogCloseButton.tsx'
 import './settings-panel.css'
 
 const LARGE_TEXT_CLASS = 'large-text'
@@ -94,8 +95,8 @@ export function SettingsPanel({ text, language, onLanguageChange, ref }: Setting
       {settingsSaveFailed && <p role="alert">{text.settingsSaveError}</p>}
       <div className="title-panel__actions">
         <button type="button" className="menu-button" onClick={openDeleteDialog}>{text.deleteSavedData}</button>
-        <form method="dialog"><button className="menu-button">{text.back}</button></form>
       </div>
+      <DialogCloseButton label={text.back} />
     </TitlePanel>
     <TitlePanel role="alertdialog" aria-labelledby="heading-delete-saved-data" aria-describedby="description-delete-saved-data"
       ref={deleteDialog}>

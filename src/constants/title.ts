@@ -11,5 +11,4 @@ export const TITLE_MENU = {
   ADVENTURE_RESTART: 'adventureRestart',
   CHALLENGE: 'challenge',
   FREE_BATTLE: 'freeBattle',
-  PREVIOUS: 'previous',
 } as const

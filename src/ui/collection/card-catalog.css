@@ -29,7 +29,6 @@
   margin-bottom: 1rem;
 }
 
-.catalog-heading .menu-button { width: auto; min-height: 2.4rem; }
 .catalog-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;

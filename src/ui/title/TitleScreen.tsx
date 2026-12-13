@@ -9,6 +9,7 @@ import type { prepareChallenge } from '../../game/challenges/battle.ts'
 import type { GameText } from '../../locales/types.ts'
 import { TitleMenu } from './TitleMenu.tsx'
 import { TitlePanel } from './TitlePanel.tsx'
+import { DialogCloseButton } from '../shared/overlays/DialogCloseButton.tsx'
 import { CreditsPanel } from './CreditsPanel.tsx'
 import type { BattleSetupView, TitleMenuItem } from './types.ts'
 import { Encyclopedia } from '../collection/Encyclopedia.tsx'
@@ -32,9 +33,9 @@ const MENU_ITEMS: readonly TitleMenuItem[] = [
   TITLE_MENU.SETTINGS, TITLE_MENU.CREDITS,
 ]
 const CHALLENGE_ITEMS = ChallengeSetup ? [TITLE_MENU.CHALLENGE] : []
-const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, ...CHALLENGE_ITEMS, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS]
+const MODE_ITEMS: readonly TitleMenuItem[] = [TITLE_MENU.ROGUELIKE, ...CHALLENGE_ITEMS, TITLE_MENU.FREE_BATTLE]
 const SAVED_MODE_ITEMS: readonly TitleMenuItem[] = [
-  TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, ...CHALLENGE_ITEMS, TITLE_MENU.FREE_BATTLE, TITLE_MENU.PREVIOUS,
+  TITLE_MENU.ADVENTURE_CONTINUE, TITLE_MENU.ADVENTURE_RESTART, ...CHALLENGE_ITEMS, TITLE_MENU.FREE_BATTLE,
 ]
 const PUBLIC_PATH_PREFIX = '/public/'
 const DEVELOPMENT_VIEW = { MENU: 'menu', NPC: 'npc', STARTING_DECKS: 'startingDecks', SIMULATION: 'simulation', CARD_STATS: 'cardStats' } as const
@@ -119,7 +120,6 @@ export function TitleScreen({
     [TITLE_MENU.ROGUELIKE]: onAdventure,
     [TITLE_MENU.ADVENTURE_CONTINUE]: onAdventure,
     [TITLE_MENU.TUTORIAL]: () => setTutorial({}),
-    [TITLE_MENU.PREVIOUS]: () => panels.current.start?.close(),
     ...(ChallengeSetup && { [TITLE_MENU.CHALLENGE]: () => onBattleSetupChange({ mode: TITLE_MENU.CHALLENGE }) }),
     [TITLE_MENU.FREE_BATTLE]: () => onBattleSetupChange({ mode: TITLE_MENU.FREE_BATTLE }),
     [TITLE_MENU.DEVELOPMENT]: () => openDevelopment(DEVELOPMENT_VIEW.MENU),
@@ -161,6 +161,7 @@ export function TitleScreen({
         <h2 id="heading-start">{text.start}</h2>
         {adventureNotice && <p role="alert">{adventureNotice}</p>}
         <TitleMenu items={hasAdventureSave ? SAVED_MODE_ITEMS : MODE_ITEMS} labels={text} onSelect={selectItem} />
+        <DialogCloseButton label={text.previous} />
       </TitlePanel>
       <TitlePanel aria-labelledby="heading-adventure-restart" aria-describedby="description-adventure-restart"
         ref={element => { panels.current.adventureRestart = element }}>
@@ -188,8 +189,8 @@ export function TitleScreen({
               {locale.workshop[editor]}
             </button>
           ))}
-          <form method="dialog"><button className="menu-button">{text.back}</button></form>
         </div>
+        <DialogCloseButton label={text.back} />
       </TitlePanel>
       <SettingsPanel text={text} language={language} onLanguageChange={onLanguageChange} ref={element => { panels.current.settings = element }} />
       <CreditsPanel text={locale} ref={element => { panels.current.credits = element }} />

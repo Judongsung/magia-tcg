@@ -1,6 +1,6 @@
 .art-viewer { width: min(48rem, 90vw); padding: .75rem; background: #151217; border: 1px solid #63574d; }
 .art-viewer::backdrop { background: rgb(0 0 0 / 85%); }
-.art-viewer__stage { position: relative; margin-bottom: .6rem; }
+.art-viewer__stage { position: relative; }
 .art-viewer__viewport {
   height: min(70dvh, 48rem);
   overflow: hidden;
@@ -37,7 +37,6 @@
 .art-viewer__zoom button:enabled:hover { background: #393137; }
 .art-viewer__zoom button:disabled { opacity: .4; cursor: default; }
 .art-viewer__zoom output { min-width: 2.65rem; font-size: .75rem; text-align: center; font-variant-numeric: tabular-nums; }
-.art-viewer__stage[data-crop="true"] { margin-inline: auto; }
+.art-viewer__stage[data-crop="true"] { margin: 0 auto .6rem; }
 .art-viewer__stage[data-crop="true"] .art-viewer__viewport { height: auto; }
 .art-viewer__stage[data-crop="true"] img { object-fit: cover; }
-.art-viewer__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }

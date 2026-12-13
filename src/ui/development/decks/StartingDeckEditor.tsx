@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DialogCloseButton } from '../../shared/overlays/DialogCloseButton.tsx'
 import { DECK_MODE } from '../../../constants/decks.ts'
 import { ADVENTURE_STARTING_DECK_ENDPOINT, DEVELOPMENT_ERROR, DEVELOPMENT_HISTORY, DEVELOPMENT_HTTP, OFFICIAL_HERO_ID_PREFIX } from '../../../constants/development.ts'
 import { cardsById } from '../../../game/cards/registry.ts'
@@ -85,10 +86,7 @@ export default function StartingDeckEditor({ text, onBack }: { text: GameText; o
   return <div className="opponent-decks">
     <header className="opponent-decks__heading">
       <h2 id="heading-development">{labels.editStartingDecks}</h2>
-      <button type="button" className="menu-button menu-button--compact" onClick={() => {
-        if (deck) selectHero()
-        else onBack()
-      }}>{text.title.previous}</button>
+      <DialogCloseButton label={text.title.previous} onClick={deck ? () => selectHero() : onBack} />
     </header>
     <div className="opponent-decks__toolbar">{notice && <span role="status">{notice}</span>}</div>
     {deck ? <DeckCardEditor key={deck.heroId} deck={deck} text={text} sideLabel={text.adventure.startingDeck}

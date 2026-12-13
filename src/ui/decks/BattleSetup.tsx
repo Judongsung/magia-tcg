@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react'
+import { DialogCloseButton } from '../shared/overlays/DialogCloseButton.tsx'
 import { DECK_DIFFICULTY, DECK_SELECTION_KEY } from '../../constants/decks.ts'
 import { cardsById } from '../../game/cards/registry.ts'
 import { findHero } from '../../game/heroes/registry.ts'
@@ -337,9 +338,7 @@ export function BattleSetup({ text: baseText, heading, challengeOpponents, initi
   )
 
   return <>
-    <div className="free-battle__toolbar">
-      <button className="menu-button menu-button--compact" type="button" onClick={onBackToTitle}>{text.title.back}</button>
-    </div>
+    <DialogCloseButton label={text.title.back} onClick={onBackToTitle} />
     <div className="free-battle__surface title-panel">
       {draft ? <DeckEditor deck={draft} sideLabel={labels[side]} text={text} definitions={definitions} workshopCardIds={workshopCardIds}
         onBack={() => setDraft(null)} onSave={saveDeck} /> : setup}

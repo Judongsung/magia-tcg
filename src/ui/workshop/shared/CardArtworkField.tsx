@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react'
+import { DialogCloseButton } from '../../shared/overlays/DialogCloseButton.tsx'
 import { CENTERED_ART } from '../../../constants/artwork.ts'
 import { CARD_ART_FILE_TYPES } from '../../../constants/workshop.ts'
 import type { CardDraftArtwork } from '../../../workshop/cardDraft.ts'
@@ -86,10 +87,8 @@ export function CardArtworkField({ artwork, frame, name, text, onChange }: CardA
       onClose={event => { if (!event.currentTarget.open) setAspectRatio(undefined) }}>
       {artwork && aspectRatio !== undefined && <ArtViewport src={artwork.url} name={name} labels={text.catalog}
         view={view} setView={setView} cropAspectRatio={aspectRatio} />}
-      <form method="dialog" className="art-viewer__actions">
-        <button type="submit" className="menu-button">{text.catalog.closeArt}</button>
-        <button type="button" className="menu-button" onClick={applyCrop}>{labels.applyArt}</button>
-      </form>
+      <DialogCloseButton label={text.catalog.closeArt} />
+      <button type="button" className="menu-button" onClick={applyCrop}>{labels.applyArt}</button>
     </dialog>
   </div>
 }

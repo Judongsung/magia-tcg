@@ -4,6 +4,7 @@ import { CardCatalog } from './CardCatalog.tsx'
 import { HeroCatalog } from './HeroCatalog.tsx'
 import { KeywordCatalog } from './KeywordCatalog.tsx'
 import { TitlePanel } from '../title/TitlePanel.tsx'
+import { DialogCloseButton } from '../shared/overlays/DialogCloseButton.tsx'
 
 const CATALOG_VIEW = {
   CARDS: 'cards',
@@ -30,7 +31,7 @@ export function Encyclopedia({ text, ref }: { text: GameText; ref: Ref<HTMLDialo
         <section className="catalog-page">
           <header className="catalog-heading">
             <h2 id="heading-encyclopedia">{text.catalog[active.label]}</h2>
-            <button className="menu-button" type="button" onClick={() => setCatalog(null)}>{text.title.previous}</button>
+            <DialogCloseButton label={text.title.previous} onClick={() => setCatalog(null)} />
           </header>
           <active.Content text={text} />
         </section>
@@ -43,8 +44,8 @@ export function Encyclopedia({ text, ref }: { text: GameText; ref: Ref<HTMLDialo
                 {text.catalog[CATALOGS[id].label]}
               </button>
             ))}
-            <form method="dialog"><button className="menu-button">{text.title.back}</button></form>
           </div>
+          <DialogCloseButton label={text.title.back} />
         </>
       )}
     </TitlePanel>
