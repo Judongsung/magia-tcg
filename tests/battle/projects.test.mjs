@@ -116,7 +116,7 @@ test('한 번에 여러 프로젝트 목표를 넘으면 순서대로 한 번씩
     [first.id, second.id, third.id])
 })
 
-test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 완료 시 빈 마나 수정과 전투 중 공격력 보정을 한 번 얻는다', () => {
+test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 완료 시 빈 마나 수정만 한 번 얻는다', () => {
   const city = 'principia-city-labyrinth'
   const tome = 'principia-infi-forbidden-tome'
   const yokai = 'principia-unleashed-yokai'
@@ -156,9 +156,9 @@ test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 �
   assert.equal(state.players[0].maxMana, previousMaxMana + 1)
   assert.equal(state.players[0].mana, 1)
   assert.deepEqual(state.players[0].board.filter(Boolean).map(unit => unit.attack),
-    [tomeAttack + 1, tomeAttack + 1, recruitAttack, yokaiAttack + 1, tomeAttack + 1])
+    [tomeAttack, tomeAttack, recruitAttack, yokaiAttack, tomeAttack])
   assert.equal(state.players[1].board[0].attack, tomeAttack)
-  assert.equal(expectedUnitStats(state, 0, yokaiDefinition).attack, yokaiAttack + 1)
+  assert.equal(expectedUnitStats(state, 0, yokaiDefinition).attack, yokaiAttack)
   assert.equal(expectedUnitStats(state, 1, yokaiDefinition).attack, yokaiAttack)
 
   state = pass(pass(state))
@@ -167,9 +167,38 @@ test('도시 미궁은 착수 뒤 손에서 낸 정체불명 카드만 세고 �
   state.players[0].mana = 6
   playFromHand(yokai)
   assert.deepEqual(state.players[0].board.map(unit => unit.attack),
-    [tomeAttack + 1, tomeAttack + 1, recruitAttack, yokaiAttack + 1, tomeAttack + 1, yokaiAttack + 1])
+    [tomeAttack, tomeAttack, recruitAttack, yokaiAttack, tomeAttack, yokaiAttack])
   assert.equal(state.players[0].maxMana, maxManaAfterTurnStart)
   assert.equal(state.history.filter(entry => entry.kind === 'projectComplete').length, 1)
+})
+
+test('프로젝트의 공격력 보정은 조건에 맞는 기존 아군과 이후 소환되는 아군에게만 적용된다', () => {
+  const project = { ...cardsById.get('principia-city-labyrinth'), id: 'test-project-attack',
+    effects: [{ trigger: 'onProjectComplete', type: 'addValueModifier',
+      modifier: { value: 'unitAttack', side: 'friendly', tag: 'unidentified', amount: 1 } }] }
+  const unit = cardsById.get('principia-infi-forbidden-tome')
+  const state = play(scenario(project.id, undefined, [project]))
+
+  for (const owner of [0, 1]) placeUnit(state, owner, 0, { cardId: unit.id, instanceId: state.nextInstanceId++ })
+  revealUnit(state, 0, state.players[0].board[0])
+  const recruit = addUnit(state, 0, 'emp-recruit')
+  const baseAttack = recruit.attack
+  state.players[0].stats[project.project.stat] = project.project.goal
+  refreshProjects(state)
+  runEffects(state)
+
+  assert.equal(state.players[0].board[0].attack, unit.attack + 1)
+  assert.equal(recruit.attack, baseAttack)
+  assert.equal(state.players[1].board[0].attack, unit.attack)
+  assert.equal(expectedUnitStats(state, 0, unit).attack, unit.attack + 1)
+  assert.equal(expectedUnitStats(state, 1, unit).attack, unit.attack)
+
+  const next = pass(pass(state))
+  const instanceId = next.nextInstanceId++
+  next.players[0].mana = unit.cost
+  next.players[0].hand.push({ cardId: unit.id, instanceId })
+
+  assert.equal(play(next, instanceId).players[0].board[2].attack, unit.attack + 1)
 })
 
 test('도시 미궁은 마나 수정이 상한에 도달해도 완료되며 마나를 충전하지 않는다', () => {

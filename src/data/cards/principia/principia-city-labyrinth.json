@@ -12,19 +12,12 @@
       "trigger": "onProjectComplete",
       "type": "gainEmptyManaCrystal",
       "amount": 1
-    },
-    {
-      "trigger": "onProjectComplete",
-      "type": "addValueModifier",
-      "modifier": {
-        "value": "unitAttack",
-        "side": "friendly",
-        "tag": "unidentified",
-        "amount": 1
-      }
     }
   ],
-  "tags": ["project", "principia"],
+  "tags": [
+    "project",
+    "principia"
+  ],
   "artUrl": "assets/cards/principia-city-labyrinth.webp",
   "artCrop": {
     "x": 0.5,

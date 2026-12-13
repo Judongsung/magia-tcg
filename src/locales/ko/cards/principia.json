@@ -9,7 +9,7 @@
   },
   "principia-city-labyrinth": {
     "name": "도시 미궁",
-    "text": "{projectStart} 후 {unidentified} 카드를 {project.goal}번 내면 {onProjectComplete}: 빈 마나 수정 {effects.gainEmptyManaCrystal.amount}개를 얻는다. 이번 대전 동안 내 {unidentified} 하수인은 공격력 +{effects.addValueModifier.modifier.amount} 얻는다.",
+    "text": "{projectStart} 후 {unidentified} 카드를 {project.goal}번 내면 {onProjectComplete}: 빈 마나 수정 {effects.gainEmptyManaCrystal.amount}개를 얻는다.",
     "project": {
       "name": "정체불명 카드 사용 수"
     }
