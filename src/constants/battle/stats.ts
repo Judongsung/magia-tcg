@@ -17,6 +17,8 @@ export const STAT = {
   TURN_CLUES: 'clueRecordsThisTurn',
   HERO_HEALING: 'heroHealingDone',
   HERO_DAMAGE_TAKEN: 'heroDamageTaken',
+  HERO_SELF_DAMAGE_TAKEN: 'heroSelfDamageTaken',
+  HERO_MISSING_HEALTH: 'heroMissingHealth',
   ENEMY_DAMAGE_DEALT: 'enemyDamageDealt',
   REPAIRS: 'repairsPerformed',
   LINKS: 'linksCreated',

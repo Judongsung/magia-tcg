@@ -34,7 +34,11 @@ test('출전 효과 표시는 배치 전 조건과 현재 선택 가능한 대�
 
 test('출전 소환의 조건이 맞아도 출전 뒤 빈칸이 부족하면 효과를 표시하지 않는다', () => {
   const state = scenario('bloodline-kastunova-elder')
-  state.players[0].stats.heroHealingDone = 10
+  state.players[0].health = state.players[0].maxHealth - 10
+  assert.equal(conditionalEffectReady(state), true)
+  state.players[0].health++
+  assert.equal(conditionalEffectReady(state), false)
+  state.players[0].health--
   assert.equal(conditionalEffectReady(state), true)
 
   for (let slot = 1; slot < state.players[0].board.length; slot++) addUnit(state, 0, 'emp-recruit')

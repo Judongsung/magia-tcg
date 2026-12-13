@@ -8,8 +8,7 @@
   "tags": [
     "taunt",
     "bloodline",
-    "high-value",
-    "healing-payoff"
+    "high-value"
   ],
   "effects": [
     {
@@ -20,8 +19,8 @@
         {
           "type": "gameStat",
           "side": "friendly",
-          "stat": "heroHealingDone",
-          "min": 12
+          "stat": "heroMissingHealth",
+          "min": 15
         }
       ],
       "effects": [

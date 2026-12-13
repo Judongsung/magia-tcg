@@ -64,7 +64,8 @@ export function damageHero(state: BattleState, owner: PlayerIndex, amount: numbe
   const actual = loseHeroHealth(player, amount)
 
   if (actual > 0) {
-    if (applier !== undefined && applier !== owner) addStat(state.players[applier], STAT.ENEMY_DAMAGE_DEALT, actual)
+    if (applier === owner) addStat(player, STAT.HERO_SELF_DAMAGE_TAKEN, actual)
+    else if (applier !== undefined) addStat(state.players[applier], STAT.ENEMY_DAMAGE_DEALT, actual)
     recordBattleEvent(state, owner, { kind: BATTLE_EVENT.HERO_DAMAGE, amount: actual, lethal: player.health === 0, poison },
       { source, targets: [heroSubject(state, owner)] })
   }

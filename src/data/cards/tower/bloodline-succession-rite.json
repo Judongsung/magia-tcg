@@ -4,7 +4,7 @@
   "type": "project",
   "cost": 1,
   "project": {
-    "stat": "heroDamageTaken",
+    "stat": "heroSelfDamageTaken",
     "goal": 8
   },
   "effects": [

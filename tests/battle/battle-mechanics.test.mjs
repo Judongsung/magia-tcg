@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_RULES } from '../../src/constants/battle/rules.ts'
-import { STAT } from '../../src/constants/battle/stats.ts'
 import { decks } from '../../src/catalog/index.ts'
 import { playableOfficialHeroes } from '../../src/catalog/heroes/index.ts'
 import { applyBattleAction, createBattle, legalBattleActions } from '../../src/game/battle/index.ts'
@@ -9,16 +8,17 @@ import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { play, pass, place } from '../helpers/actions.mjs'
 
 test('카스투노바 대공은 자신이 놓일 칸이 있으면 출전하고 조건을 충족한 만큼 부활시킨다', () => {
-  for (const [openSlots, healing, candidates, revived] of [
-    [0, 12, 2, 0], [1, 12, 2, 0], [2, 12, 2, 1], [3, 12, 2, 2], [3, 12, 1, 1], [2, 12, 0, 0], [2, 11, 2, 0],
+  for (const [openSlots, missing, candidates, revived] of [
+    [0, 15, 2, 0], [1, 15, 2, 0], [2, 15, 2, 1], [3, 15, 2, 2], [3, 15, 1, 1], [2, 15, 0, 0], [3, 14, 2, 0], [3, 16, 2, 2],
   ]) {
     const state = scenario('bloodline-grand-duke')
     const player = state.players[0]
     const duke = player.hand[0]
-    const label = `빈 칸 ${openSlots}, 회복 ${healing}, 무덤 후보 ${candidates}`
+    const label = `빈 칸 ${openSlots}, 부족한 생명력 ${missing}, 무덤 후보 ${candidates}`
 
     for (let i = openSlots; i < BATTLE_RULES.BOARD_SLOTS; i++) addUnit(state, 0, 'emp-recruit')
-    player.stats[STAT.HERO_HEALING] = healing
+    player.maxHealth = 40
+    player.health = player.maxHealth - missing
     player.graveyard = Array.from({ length: candidates }, () => ({
       cardId: 'bloodline-herald', instanceId: state.nextInstanceId++,
     }))

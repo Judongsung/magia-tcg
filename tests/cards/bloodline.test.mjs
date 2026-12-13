@@ -1,21 +1,27 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyBattleAction, legalBattleActions } from '../../src/game/battle/index.ts'
-import { damageHero, healHero } from '../../src/game/battle/combat/damage.ts'
-import { BATTLE_ACTION, BATTLE_RULES } from '../../src/constants/battle/rules.ts'
+import { STAT } from '../../src/constants/battle/stats.ts'
+import { DAMAGE_KIND } from '../../src/constants/battle/mechanics.ts'
+import { EFFECT_TARGET } from '../../src/constants/cards/effects.ts'
+import { refreshProjects } from '../../src/game/battle/projects/projects.ts'
+import { drawCards } from '../../src/game/battle/turn/drawCards.ts'
+import { damageHero, dealDamage, healHero } from '../../src/game/battle/combat/damage.ts'
+import { BATTLE_ACTION, BATTLE_RULES, HERO_TARGET } from '../../src/constants/battle/rules.ts'
 import { cardsById } from '../../src/game/cards/registry.ts'
 import { collectDeaths } from '../../src/game/battle/combat/deaths.ts'
 import { runEffects } from '../../src/game/battle/resolution/runEffects.ts'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { plays, place } from '../helpers/actions.mjs'
 
-test('카스투노바의 장로는 영웅 누적 회복량이 10 이상일 때 권속을 빈 칸만큼 최대 둘 소환한다', () => {
-  for (const [healing, freeSlots, expected] of [[9, 3, 0], [10, 3, 2], [10, 2, 1], [10, 1, 0]]) {
+test('카스투노바의 장로는 내 영웅의 생명력이 최대치보다 10 이상 낮을 때 권속을 빈 칸만큼 최대 둘 소환한다', () => {
+  for (const [missing, freeSlots, expected] of [[9, 3, 0], [10, 3, 2], [11, 3, 2], [10, 2, 1], [10, 1, 0]]) {
     const state = scenario('bloodline-kastunova-elder')
     const [player] = state.players
 
-    damageHero(state, 0, healing)
-    healHero(state, 0, healing)
+    player.health = player.maxHealth = 40
+    damageHero(state, 0, 20, false, undefined, 1)
+    healHero(state, 0, 20 - missing)
     for (let slot = freeSlots; slot < player.board.length; slot++) addUnit(state, 0, 'emp-recruit')
 
     const action = plays(state).find(candidate => candidate.type === BATTLE_ACTION.SUMMON)
@@ -150,31 +156,38 @@ test('밤의 연회는 내 무덤의 핏빛 장미의 권속을 빈 칸만큼 �
   }
 })
 
-test('붉은 밤의 계승식은 착수 이후 피해 목표를 채우면 권속을 소환한다', () => {
+test('붉은 밤의 계승식은 착수 후 자해만 누적하고 회복과 적의 공격은 진행도를 바꾸지 않는다', () => {
   const projectId = 'bloodline-succession-rite'
   const definition = cardsById.get(projectId)
   const summonedCount = definition.effects.find(effect => effect.type === 'summon').amount
-  const servantDamage = 3
   const state = scenario(projectId)
-  const servant = { cardId: 'bloodline-house-servant', instanceId: state.nextInstanceId++ }
+  const herald = () => ({ cardId: 'bloodline-herald', instanceId: state.nextInstanceId++ })
   const opponent = addUnit(state, 1, 'emp-recruit')
 
-  damageHero(state, 0, 4)
-  state.players[0].hand.push(servant)
-  opponent.attack = definition.project.goal - servantDamage
+  damageHero(state, 0, 4, false, undefined, 0)
+  state.players[0].hand.push(herald(), herald())
+  opponent.attack = 4
 
   const project = legalBattleActions(state, 0).find(action => action.type === BATTLE_ACTION.PROJECT)
   const started = applyBattleAction(state, 0, project)
 
   assert.equal(started.players[0].project.progress, 0)
 
-  const hurt = applyBattleAction(started, 0, plays(started).find(action => action.instanceId === servant.instanceId))
+  const hurt = applyBattleAction(started, 0, plays(started)[0])
 
-  assert.equal(hurt.players[0].project.progress, servantDamage)
+  assert.equal(hurt.players[0].project.progress, 4)
   assert.equal(hurt.players[0].project.completed, false)
 
   hurt.active = 1
-  const pending = applyBattleAction(hurt, 1, { type: 'attack', attackerId: opponent.instanceId, target: 'hero' })
+  const attacked = applyBattleAction(hurt, 1, { type: 'attack', attackerId: opponent.instanceId, target: HERO_TARGET })
+  assert.equal(attacked.players[0].project.progress, 4)
+  assert.equal(attacked.players[0].project.completed, false)
+
+  healHero(attacked, 0, 8)
+  refreshProjects(attacked)
+  assert.equal(attacked.players[0].project.progress, 4)
+  attacked.active = 0
+  const pending = applyBattleAction(attacked, 0, plays(attacked)[0])
   const [player] = pending.players
 
   assert.equal(player.project.completed, true)
@@ -183,11 +196,30 @@ test('붉은 밤의 계승식은 착수 이후 피해 목표를 채우면 권속
 
   let result = pending
 
-  for (let slot = 1; slot <= summonedCount; slot++) result = place(result, slot)
+  while (result.pendingSummon) result = place(result, result.players[0].board.indexOf(null))
 
   assert.equal(result.players[0].board.filter(unit => unit?.cardId === 'bloodline-rose-familiar').length, summonedCount)
   assert.equal(result.players[0].hand.length, 0)
   assert.equal(result.players[0].deck.length, player.deck.length)
+})
+
+test('계승식은 탈진과 적 중독을 제외하며 자해로 실제 잃은 생명력만 기록한다', () => {
+  const state = scenario('bloodline-succession-rite')
+  const started = applyBattleAction(state, 0, legalBattleActions(state, 0).find(action => action.type === BATTLE_ACTION.PROJECT))
+  const player = started.players[0]
+
+  player.deck = []
+  drawCards(started, 0, 1)
+  dealDamage(started, 1, 0, HERO_TARGET, 2, DAMAGE_KIND.POISON)
+  damageHero(started, 0, 1)
+  refreshProjects(started)
+  assert.equal(player.project.progress, 0)
+  assert.equal(player.stats[STAT.HERO_DAMAGE_TAKEN], 4)
+
+  player.health = 2
+  dealDamage(started, 0, 0, EFFECT_TARGET.FRIENDLY_HERO, 5)
+  assert.equal(player.stats[STAT.HERO_SELF_DAMAGE_TAKEN], 2)
+  assert.equal(player.stats[STAT.HERO_DAMAGE_TAKEN], 6)
 })
 
 test('나탈리아는 죽을 때 내 패에 핏빛 재초대장이 없으면 한 장을 생성한다', () => {

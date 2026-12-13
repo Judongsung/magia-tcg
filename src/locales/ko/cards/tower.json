@@ -33,7 +33,7 @@
   },
   "bloodline-grand-duke": {
     "name": "카스투노바 대공",
-    "text": "{taunt}.\n{onPlay}: 이번 대전에서 내 영웅을 합계 {effects.repeat.conditions.gameStat.min} 이상 {repair}했다면 내 무덤에서 비용 {effects.repeat.effects.searchCard.filter.maxCost} 이하 혈족 하수인 최대 {effects.repeat.amount}장을 소환한다."
+    "text": "{taunt}.\n{onPlay}: 내 영웅의 현재 생명력이 최대 생명력보다 {effects.repeat.conditions.gameStat.min} 이상 낮다면 내 무덤에서 비용 {effects.repeat.effects.searchCard.filter.maxCost} 이하 혈족 하수인 최대 {effects.repeat.amount}장을 소환한다."
   },
   "bloodline-herald": {
     "name": "카스투노바의 전령",
@@ -53,7 +53,7 @@
   },
   "bloodline-kastunova-elder": {
     "name": "카스투노바의 장로",
-    "text": "{onPlay}: 이번 대전에서 내 영웅을 합계 {effects.summon.conditions.gameStat.min} 이상 {repair}했다면 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
+    "text": "{onPlay}: 내 영웅의 현재 생명력이 최대 생명력보다 {effects.summon.conditions.gameStat.min} 이상 낮다면 {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다."
   },
   "bloodline-natalia": {
     "name": "나탈리아 카스투노바",
@@ -105,9 +105,9 @@
   },
   "bloodline-succession-rite": {
     "name": "붉은 밤의 계승식",
-    "text": "{projectStart} 후 내 영웅이 합계 {project.goal} 피해를 받으면 {onProjectComplete}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다.",
+    "text": "{projectStart} 후 내 카드나 영웅 능력으로 내 영웅에게 합계 {project.goal} 피해를 주면 {onProjectComplete}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다.",
     "project": {
-      "name": "영웅이 받은 피해"
+      "name": "자해로 받은 피해"
     }
   },
   "bloodline-tax-collector": {

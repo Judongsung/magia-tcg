@@ -18,6 +18,8 @@
   "enemyConditionProgress": "현재 상대 {name} {value}",
   "progress_heroHealingDone": "영웅 누적 회복량",
   "progress_heroDamageTaken": "영웅이 받은 누적 피해",
+  "progress_heroSelfDamageTaken": "자해로 받은 누적 피해",
+  "progress_heroMissingHealth": "영웅의 최대 생명력과 현재 생명력 차이",
   "progress_enemyDamageDealt": "적에게 입힌 누적 피해",
   "progress_associationCardsPlayed": "협회 카드 사용 수",
   "progress_unidentifiedCardsPlayed": "정체불명 카드 사용 수",

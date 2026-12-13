@@ -7,8 +7,7 @@
   "health": 7,
   "tags": [
     "bloodline",
-    "midrange",
-    "healing-payoff"
+    "midrange"
   ],
   "effects": [
     {
@@ -21,7 +20,7 @@
         {
           "type": "gameStat",
           "side": "friendly",
-          "stat": "heroHealingDone",
+          "stat": "heroMissingHealth",
           "min": 10
         }
       ]
