@@ -63,6 +63,7 @@ export const EFFECT = {
   DESTROY_WEAKER_ENEMY: 'destroyWeakerEnemy',
   SACRIFICE_UNIT: 'sacrificeUnit',
   CONSUME_SOURCE_CARD: 'consumeSourceCard',
+  COUNT_HAND_CARDS: 'countHandCards',
   CONSUME_HAND_CARD: 'consumeHandCard',
   CONSUME_SELECTED_CARDS: 'consumeSelectedCards',
   BRANCH_BY_TARGET_KIND: 'branchByTargetKind',

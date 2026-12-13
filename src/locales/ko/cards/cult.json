@@ -87,11 +87,11 @@
   },
   "krapadila-flame-bearer": {
     "name": "영원화염 운반자",
-    "text": "{onPlay}: 이번 대전에서 {cards.krapadila-undying-ember:card}를 사용했다면 상대 영웅에게 {effects.damage.amount} 피해를 준다."
+    "text": "{onPlay}: 이번 턴에 {cards.krapadila-undying-ember:card}를 사용했다면 {rush}을 얻는다."
   },
   "krapadila-flame-eater": {
     "name": "불꽃을 삼킨 용아병",
-    "text": "{charge}.\n{onPlay}: 이번 대전에서 {cards.krapadila-undying-ember:card}를 {effects.buff.conditions.gameStat.min}회 이상 사용했다면 공격력 +{effects.buff.attack} 얻는다."
+    "text": "{charge}.\n{onPlay}: 내 패의 {effects.countHandCards.cardId:card} 수만큼 공격력을 얻는다."
   },
   "krapadila-heartflame": {
     "name": "용신의 심화",
@@ -99,7 +99,7 @@
   },
   "krapadila-high-priest": {
     "name": "영겁화염의 대사제",
-    "text": "{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다. 이번 대전에서 {effects.createCard.cardId:card}를 {effects.draw.conditions.gameStat.min}회 이상 사용했다면 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "{onPlay}: 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다. 이번 대전에서 {effects.createCard.cardId:card}를 {effects.damage.conditions.gameStat.min}회 이상 사용했다면 모든 적 하수인에게 {effects.damage.amount} 피해를 준다."
   },
   "krapadila-kindling": {
     "name": "용린 점화",
@@ -124,7 +124,7 @@
   },
   "krapadila-scale-priest": {
     "name": "용린 방화사제",
-    "text": "{taunt}.\n{onPlay}: 이번 대전에서 {cards.krapadila-undying-ember:card}를 {effects.heal.conditions.gameStat.min}회 이상 사용했다면 내 영웅을 {effects.heal.amount} {repair}한다."
+    "text": "{taunt}.\n{onPlay}: 선택한 적에게 내 패의 {effects.countHandCards.cardId:card} 수만큼 피해를 준다."
   },
   "krapadila-undying-ember": {
     "name": "꺼지지 않는 불씨",

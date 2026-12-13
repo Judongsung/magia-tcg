@@ -121,6 +121,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.SACRIFICE_UNIT]: { targets: [T.CHOSEN_FRIENDLY_UNIT,T.SELF,T.OTHER_FRIENDLY_UNIT,T.OTHER_FRIENDLY_UNITS], numbers: [],
     params: [P.EFFECTS], optionalEffects: true },
   [EFFECT.CONSUME_SOURCE_CARD]: simple,
+  [EFFECT.COUNT_HAND_CARDS]: { ...simple, referencesCard: true },
   [EFFECT.CONSUME_HAND_CARD]: { ...count, referencesCard: true },
   [EFFECT.CONSUME_SELECTED_CARDS]: { ...simple, params: [P.CARDS] },
   [EFFECT.BRANCH_BY_TARGET_KIND]: { targets: [T.ENEMY_OR_DAMAGED_HERO], numbers: [], params: [P.BRANCHES] },

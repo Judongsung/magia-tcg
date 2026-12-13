@@ -16,18 +16,19 @@
   "effects": [
     {
       "trigger": "onPlay",
+      "type": "countHandCards",
+      "cardId": "krapadila-undying-ember"
+    },
+    {
+      "trigger": "onPlay",
       "type": "buff",
       "target": "self",
-      "attack": 1,
-      "health": 0,
-      "conditions": [
-        {
-          "type": "gameStat",
-          "side": "friendly",
-          "stat": "eternalFlamesCast",
-          "min": 3
+      "resultRefs": {
+        "attack": {
+          "resultIndex": 0,
+          "field": "handCardCount"
         }
-      ]
+      }
     }
   ],
   "artUrl": "assets/cards/krapadila-flame-eater.webp",

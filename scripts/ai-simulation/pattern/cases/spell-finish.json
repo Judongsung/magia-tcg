@@ -19,7 +19,7 @@
       {
         "deckId": "deck-principia-engineers",
         "heroId": "hero-huxley",
-        "health": 3,
+        "health": 5,
         "maxHealth": 30,
         "mana": 0,
         "maxMana": 10,
@@ -321,8 +321,8 @@
             "instanceId": 56
           },
           {
-            "cardId": "krapadila-scale-priest",
-            "instanceId": 47
+            "cardId": "krapadila-flame-bearer",
+            "instanceId": 46
           },
           {
             "cardId": "neutral-warden",
@@ -363,8 +363,8 @@
             "instanceId": 39
           },
           {
-            "cardId": "krapadila-flame-bearer",
-            "instanceId": 46
+            "cardId": "krapadila-scale-priest",
+            "instanceId": 47
           },
           {
             "cardId": "krapadila-undying-ember",
@@ -493,13 +493,16 @@
   },
   "winningLine": [
     {
-      "type": "summon",
-      "instanceId": 46,
-      "slot": 1
-    },
-    {
       "type": "cast",
       "instanceId": 75
+    },
+    {
+      "type": "summon",
+      "instanceId": 47,
+      "slot": 1,
+      "choices": {
+        "effects/1": "hero"
+      }
     }
   ]
 }

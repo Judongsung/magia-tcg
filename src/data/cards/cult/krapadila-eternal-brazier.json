@@ -2,7 +2,7 @@
   "id": "krapadila-eternal-brazier",
   "faction": "cult",
   "type": "project",
-  "cost": 2,
+  "cost": 1,
   "project": {
     "stat": "eternalFlamesCast",
     "goal": 4

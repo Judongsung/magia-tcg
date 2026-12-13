@@ -31,6 +31,89 @@ function cast(state, cardId, target) {
   return applyBattleAction(state, owner, action)
 }
 
+test('영원화염 운반자는 출전 전에 이번 턴에 불씨를 사용해야 속공을 얻는다', () => {
+  const initial = scenario(EMBER)
+  const target = addUnit(initial, 1, 'krapadila-dragon-god')
+  const bearer = give(initial, 'krapadila-flame-bearer')
+  const lit = cast(initial, EMBER, target.instanceId)
+  const later = pass(pass(lit))
+  later.players[0].mana = 3
+
+  for (const [before, rush] of [[initial, false], [lit, true], [later, false]]) {
+    const state = play(before, bearer)
+    const unit = state.players[0].board[0]
+    const attacks = legalBattleActions(state, 0).filter(a => a.type === 'attack' && a.attackerId === bearer)
+
+    assert.equal(unit.tags.includes('rush'), rush)
+    assert.deepEqual(attacks.map(a => a.target), rush ? [target.instanceId] : [])
+    assert.equal(state.players[1].health, before.players[1].health)
+  }
+})
+
+test('용린 방화사제는 불씨가 있을 때만 적 하나를 선택하고 내 패의 불씨 수만큼 피해를 준다', () => {
+  const priest = 'krapadila-scale-priest'
+  const state = scenario(priest)
+  const enemy = addUnit(state, 1, 'krapadila-dragon-god')
+  give(state, EMBER, 1)
+  give(state, BASTARD)
+  state.players[0].health -= 3
+  state.players[0].stats.eternalFlamesCast = 5
+
+  const empty = play(state)
+  assert.ok(empty.players[0].board[0].tags.includes('taunt'))
+  assert.equal(empty.players[0].health, state.players[0].health)
+  assert.equal(empty.players[1].health, state.players[1].health)
+  assert.equal(empty.players[1].board[0].health, enemy.health)
+  assert.equal(empty.pendingChoice, null)
+
+  give(state, EMBER)
+  give(state, EMBER)
+  const hit = cast(state, priest, enemy.instanceId)
+  assert.equal(hit.players[1].board[0].health, enemy.health - 2)
+  assert.equal(hit.players[1].health, state.players[1].health)
+  assert.deepEqual(hit.players[0].hand, state.players[0].hand.slice(1))
+
+  const face = cast(state, priest, 'hero')
+  assert.equal(face.players[1].health, state.players[1].health - 2)
+  assert.equal(face.players[1].board[0].health, enemy.health)
+})
+
+test('불꽃을 삼킨 용아병은 출전할 때 내 패의 불씨 수만큼 공격력을 얻고 이후에도 유지한다', () => {
+  const eater = 'krapadila-flame-eater'
+  const base = cardsById.get(eater).attack
+  const state = scenario(eater)
+  state.players[0].stats.eternalFlamesCast = 4
+  assert.equal(play(state).players[0].board[0].attack, base)
+
+  state.players[0].stats.eternalFlamesCast = 0
+  state.players[0].health -= 3
+  for (let i = 0; i < 3; i++) give(state, EMBER)
+  const played = play(state)
+  const unit = played.players[0].board[0]
+  assert.ok(unit.tags.includes('charge'))
+  assert.equal(unit.attack, base + 3)
+  assert.equal(played.players[0].hand.length, 3)
+  const healed = cast(played, EMBER, 'friendlyHero')
+  assert.equal(healed.players[0].hand.length, 2)
+  assert.equal(healed.players[0].board[0].attack, base + 3)
+})
+
+test('영겁화염의 대사제는 불씨를 2장 생성하고 누적 3회부터 적 하수인 전체에만 피해를 준다', () => {
+  for (const uses of [2, 3, 4]) {
+    const state = scenario('krapadila-high-priest')
+    const ally = addUnit(state, 0, 'krapadila-ash-keeper')
+    const enemies = [addUnit(state, 1, 'krapadila-ash-keeper'), addUnit(state, 1, 'krapadila-dragon-god')]
+    state.players[0].stats.eternalFlamesCast = uses
+    const next = play(state)
+
+    assert.deepEqual(next.players[0].hand.map(c => c.cardId), [EMBER, EMBER])
+    assert.equal(next.players[0].deck.length, state.players[0].deck.length)
+    assert.equal(next.players[0].board[0].health, ally.health)
+    assert.equal(next.players[1].health, state.players[1].health)
+    enemies.forEach((unit, i) => assert.equal(next.players[1].board[i].health, unit.health - (uses >= 3 ? 2 : 0)))
+  }
+})
+
 test('영원한 불의 권능은 기존 불씨와 다시 생성한 불씨의 피해와 표시만 누적해서 높인다', () => {
   const text = getGameText()
   const initial = scenario(EMBER)
@@ -48,7 +131,7 @@ test('영원한 불의 권능은 기존 불씨와 다시 생성한 불씨의 피
     assert.match(copy, /3 회복/)
     const next = cast(state, EMBER, target.instanceId)
     assert.equal(next.players[1].board[0].health, target.health - damage)
-    assert.equal(next.players[0].mana, 10 - index * 3 - 1)
+    assert.equal(next.players[0].mana, 10 - index * 2 - 1)
     const generated = next.players[0].hand.find(entry => entry.cardId === EMBER)
     assert.notEqual(generated.instanceId, initial.players[0].hand[0].instanceId)
     assert.ok(!legalBattleActions(next, 0).some(action => action.instanceId === generated.instanceId))

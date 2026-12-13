@@ -29,6 +29,7 @@ import { branchByTargetKind } from './control/branchByTargetKind.ts'
 import { readyAttackedUnits } from './combat/readyAttackedUnits.ts'
 import { redirectAttack } from './combat/redirectAttack.ts'
 import { connect } from './status/connect.ts'
+import { countHandCards } from './cards/countHandCards.ts'
 import { consumeHandCard } from './cards/consumeHandCard.ts'
 import { consumeSelectedCards } from './cards/consumeSelectedCards.ts'
 import { consumeSourceCard } from './cards/consumeSourceCard.ts'
@@ -100,6 +101,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.DESTROY_AND_EXILE]: destroyUnit,
   [EFFECT.SACRIFICE_UNIT]: sacrificeUnit,
   [EFFECT.CONSUME_SOURCE_CARD]: consumeSourceCard,
+  [EFFECT.COUNT_HAND_CARDS]: countHandCards,
   [EFFECT.CONSUME_HAND_CARD]: consumeHandCard,
   [EFFECT.CONSUME_SELECTED_CARDS]: consumeSelectedCards,
   [EFFECT.BRANCH_BY_TARGET_KIND]: branchByTargetKind,

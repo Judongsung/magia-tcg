@@ -15,17 +15,29 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "heal",
-      "target": "friendlyHero",
-      "amount": 2,
+      "type": "countHandCards",
+      "cardId": "krapadila-undying-ember"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "chosenEnemy",
       "conditions": [
         {
-          "type": "gameStat",
+          "type": "handCard",
           "side": "friendly",
-          "stat": "eternalFlamesCast",
-          "min": 2
+          "filter": {
+            "cardId": "krapadila-undying-ember"
+          },
+          "min": 1
         }
-      ]
+      ],
+      "resultRefs": {
+        "amount": {
+          "resultIndex": 0,
+          "field": "handCardCount"
+        }
+      }
     }
   ],
   "artUrl": "assets/cards/krapadila-scale-priest.webp",

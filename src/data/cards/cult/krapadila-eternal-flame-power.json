@@ -2,7 +2,7 @@
   "id": "krapadila-eternal-flame-power",
   "faction": "cult",
   "type": "spell",
-  "cost": 3,
+  "cost": 2,
   "effects": [
     {
       "trigger": "onPlay",

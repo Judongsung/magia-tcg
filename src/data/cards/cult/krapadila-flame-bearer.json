@@ -14,14 +14,14 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "damage",
-      "target": "enemyHero",
-      "amount": 1,
+      "type": "grantTag",
+      "target": "self",
+      "tag": "rush",
       "conditions": [
         {
           "type": "gameStat",
           "side": "friendly",
-          "stat": "eternalFlamesCast",
+          "stat": "eternalFlamesThisTurn",
           "min": 1
         }
       ]

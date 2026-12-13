@@ -111,6 +111,7 @@
     "sacrificeUnit": "하수인 희생",
     "destroyWeakerEnemy": "능력치 비교로 적 하수인 파괴",
     "consumeSourceCard": "자신 소모",
+    "countHandCards": "패의 지정 카드 수 확인",
     "consumeHandCard": "지정한 패 카드 소모",
     "consumeSelectedCards": "선택한 패 카드 소모",
     "branchByTargetKind": "대상에 따른 분기",
@@ -289,6 +290,7 @@
     "sacrificeUnit": "{trigger}: {condition}{target}을 {sacrificeUnit}한다.",
     "destroyWeakerEnemy": "{trigger}: {condition}자신의 {sourceStat}보다 {targetStat}이 낮은 {target}을 파괴한다.",
     "consumeSourceCard": "{trigger}: {condition}무덤의 이 카드를 소모한다.",
+    "countHandCards": "{trigger}: {condition}내 패의 {card} 수를 확인한다.",
     "consumeHandCard": "{trigger}: {condition}내 패에서 {card} 최대 {amount}장을 소모한다.",
     "consumeSelectedCards": "{trigger}: {condition}내 패에서 지정한 카드를 원하는 만큼 소모한다.",
     "branchByTargetKind": "{trigger}: {condition}{target} 중 선택한 대상의 종류에 따라 효과가 달라진다.",
@@ -324,6 +326,7 @@
     "drawnCards": "손에 들어온 드로우 카드", "movedCards": "이동한 카드", "createdCards": "생성한 카드", "summonedUnits": "소환한 하수인",
     "targets": "효과 대상", "survivingTargets": "생존한 대상", "destroyedUnits": "파괴한 하수인",
     "damageDealt": "실제로 준 피해", "healed": "실제 회복량", "consumedCount": "소모한 카드 수", "priorStatus": "부여 전 상태",
+    "handCardCount": "패의 지정 카드 수",
     "healthLost": "잃은 생명력 합계",
     "delayedReturnCount": "복귀를 늦춘 하수인 수",
     "sacrificedCount": "희생한 하수인 수", "sacrificedAttack": "희생한 하수인의 공격력 합계", "sacrificedHealth": "희생한 하수인의 생명력 합계"
