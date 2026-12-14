@@ -1,3 +1,8 @@
+import { useMemo } from 'react'
+import { PLAYER_INDEX } from '../../../constants/battle/rules.ts'
+import { getStatModifiers } from '../../../game/battle/board/statBreakdown.ts'
+import { statModifierGroups } from './statModifierGroups.ts'
+import { StatModifierNotes } from './StatModifierNotes.tsx'
 import { expectedUnitStats } from '../../../locales/battleAbility.ts'
 import { CARD_TAG } from '../../../constants/cards/definition.ts'
 import type { BattleState } from '../../../game/battle/types.ts'
@@ -13,12 +18,17 @@ export function BattleHover({ hover, state, text, dismissHover }: {
   dismissHover: () => void
 }) {
   const unidentified = { id: CARD_TAG.UNIDENTIFIED, ...text.keywords[CARD_TAG.UNIDENTIFIED] }
-  const hoveredHandCard = hover.concealedCost === undefined && hover.handInstanceId !== undefined
-    ? state.players[hover.owner].hand.find(entry => entry.instanceId === hover.handInstanceId) : undefined
+  const player = hover.concealedCost === undefined ? state.players[hover.owner] : undefined
+  const unit = hover.concealedCost === undefined
+    ? player?.board.find(entry => entry?.instanceId === hover.instanceId) : undefined
+  const groups = useMemo(() => unit ? statModifierGroups(getStatModifiers(state, unit, PLAYER_INDEX.PLAYER)) : [], [state, unit])
+  const hand = hover.concealedCost === undefined && hover.currentCost !== undefined
+    ? player?.hand.find(entry => entry.instanceId === hover.instanceId) : undefined
 
   return hover.concealedCost === undefined
     ? <CardHoverPreview {...hover} text={text} onDismiss={dismissHover}
-      stats={hoveredHandCard ? expectedUnitStats(state, hover.owner, hover.card, hoveredHandCard) : hover.stats} />
+      extraNotes={groups.length ? <StatModifierNotes groups={groups} text={text} /> : undefined}
+      stats={hand ? expectedUnitStats(state, hover.owner, hover.card, hand) : unit ?? undefined} />
     : <CardHoverPopup anchor={hover.anchor} onDismiss={dismissHover} keywords={[unidentified]}>
       <CardFrame concealedCost={hover.concealedCost} text={text} copy={{
         name: unidentified.name,

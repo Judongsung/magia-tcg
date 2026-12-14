@@ -142,7 +142,7 @@ test('황녀 평강은 현재 공격력을 아군 친위대에 더하고 전장�
   assert.equal(princess.attack, princessAttack + 2)
   assertGuardAttacks(princessAttack + 2, 1)
 
-  princess.temporaryBuffs = []
+  princess.statModifiers = princess.statModifiers.filter(modifier => modifier.remainingTurns === undefined)
   applyStatBuff(next, 0, princess, -2, 0)
   refreshAuras(next)
   refreshAuras(next)

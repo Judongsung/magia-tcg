@@ -3,7 +3,7 @@ import { battleCards } from '../../../game/battle/cards/cardCatalog.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../../../game/battle/types.ts'
 import type { CardHoverTarget } from '../../shared/cards/hover/cardHoverTarget.ts'
 
-export type BattleHoverTarget = (CardHoverTarget & { owner: PlayerIndex; concealedCost?: never; handInstanceId?: number }) | { anchor: HTMLElement; concealedCost: number }
+export type BattleHoverTarget = (CardHoverTarget & { owner: PlayerIndex; concealedCost?: never; instanceId: number }) | { anchor: HTMLElement; concealedCost: number }
 
 export function useBattleHover(state: BattleState) {
   const cards = battleCards(state)
@@ -18,10 +18,8 @@ export function useBattleHover(state: BattleState) {
     }
 
     const card = cards.get(entry.cardId)!
-    const unit = state.players[owner].board.find(unit => unit?.instanceId === entry.instanceId)
 
-    setHover({ card, anchor, activeTags, owner, stats: unit ?? undefined, currentCost,
-      handInstanceId: currentCost !== undefined ? entry.instanceId : undefined })
+    setHover({ card, anchor, activeTags, owner, currentCost, instanceId: entry.instanceId })
   }
 
   function onHoverUnidentified(concealedCost: number, anchor: HTMLElement) {

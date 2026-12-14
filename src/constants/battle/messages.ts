@@ -1,4 +1,5 @@
 export const BATTLE_MESSAGE_KEY = {
+  MODIFIER_TURNS: 'modifierTurns',
   CONDITION_PROGRESS: 'conditionProgress',
   ENEMY_CONDITION_PROGRESS: 'enemyConditionProgress',
   SECONDARY_CONNECT: 'secondaryConnect',

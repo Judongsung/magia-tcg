@@ -5,6 +5,7 @@ import { effectOwner } from '../game/battle/players.ts'
 import { battleCards } from '../game/battle/cards/cardCatalog.ts'
 import { valueSources } from '../game/battle/hooks.ts'
 import { buffAmount, damageMultiplier, effectDamage, statusStacks, valueAdjustment } from '../game/battle/values.ts'
+import { cardStatBonus } from '../game/battle/board/statModifiers.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../game/battle/types.ts'
 import { baseUnitStats, type CardDefinition, type CardEffect, type SummonTransform } from '../game/cards/definition.ts'
 import type { HeroDefinition } from '../game/heroes/definition.ts'
@@ -72,7 +73,7 @@ function describeVariableDamage(copy: AbilityText, effects: CardEffect[], state:
 }
 
 function summonStats(state: BattleState, owner: PlayerIndex, card: CardDefinition, transform?: SummonTransform, entry?: BattleCard) {
-  const base = baseUnitStats(card, transform, entry?.statBonus)
+  const base = baseUnitStats(card, transform, cardStatBonus(entry))
   const options = {
     tags: transform?.grantTags ? [...card.tags, ...transform.grantTags] : card.tags,
     entering: transform?.suppressIntrinsicAuras ? undefined : card.valueModifiers,

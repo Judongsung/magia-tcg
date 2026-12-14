@@ -1,3 +1,4 @@
+import { effectSource } from '../board/statModifiers.ts'
 import { boardUnit } from '../board/positions.ts'
 import { heroPowerInstanceId } from '../players.ts'
 import { initialConcealment } from '../board/concealment.ts'
@@ -42,6 +43,8 @@ export function playAutomaticSpell(state: BattleState, owner: PlayerIndex, insta
   playEntry(state, owner, entry, automaticSelection(state, plans))
 }
 
+const EQUIPMENT_BONUS_PATH = 'equipmentAttachedBuff'
+
 export function playEntry(state: BattleState, owner: PlayerIndex, source: BattleCard, choices: EffectSelections = {}, slot?: number, options: ChoicePlan = null) {
   const player = state.players[owner]
   const card = battleCards(state).get(source.cardId)!
@@ -83,7 +86,8 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
     const attached = battleCards(state).get(host.cardId)!.equipmentAttachedBuff
 
     if (attached && (!attached.once || !host.equipmentBonusUsed)) {
-      applyStatBuff(state, owner, host, attached.attack ?? 0, attached.health ?? 0)
+      applyStatBuff(state, owner, host, attached.attack ?? 0, attached.health ?? 0, undefined,
+        effectSource(owner, host, EQUIPMENT_BONUS_PATH))
       host.equipmentBonusUsed = true
     }
   } else throw new Error(`Invalid play for '${card.id}'`)

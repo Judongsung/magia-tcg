@@ -3,9 +3,13 @@ import type { BattleValue, ValueModifier } from '../cards/valueModifier.ts'
 import type { TaggedDamageMultiplier } from '../cards/definition.ts'
 import { sourceValueModifiers, valueSources } from './hooks.ts'
 import { effectOwner } from './players.ts'
-import type { BattleState, PlayerIndex } from './types.ts'
+import { effectSource } from './board/statModifiers.ts'
+import type { BattleState, EffectSource, PlayerIndex } from './types.ts'
+
+const VALUE_PATH = 'valueModifiers'
 
 export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: BattleValue, options: {
+  trace?: (amount: number, source?: EffectSource) => void
   status?: string; tags?: readonly string[]; links?: readonly number[]; entering?: readonly ValueModifier[]; taggedOnly?: boolean
 } = {}) {
   const { status, tags, links, entering } = options
@@ -30,9 +34,18 @@ export function valueAdjustment(state: BattleState, owner: PlayerIndex, value: B
   let adjustment = 0
 
   for (const modifier of entering ?? []) adjustment += contribution(owner, modifier)
-  for (const entry of state.valueModifiers ?? []) adjustment += contribution(entry.owner, entry.modifier)
+  for (const entry of state.valueModifiers ?? []) {
+    const amount = contribution(entry.owner, entry.modifier)
+    adjustment += amount
+    if (amount) options.trace?.(amount, entry.source)
+  }
   for (const source of sources ?? []) {
-    for (const modifier of sourceValueModifiers(state, source) ?? []) adjustment += contribution(source.owner, modifier)
+    const modifiers = sourceValueModifiers(state, source) ?? []
+    for (let index = 0; index < modifiers.length; index++) {
+      const amount = contribution(source.owner, modifiers[index])
+      adjustment += amount
+      if (amount) options.trace?.(amount, effectSource(source.owner, source.source, VALUE_PATH + '/' + index))
+    }
   }
 
   return adjustment

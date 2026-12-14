@@ -4,6 +4,7 @@ import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_PHASE, BATTLE_RULES } from '../../../constants/battle/rules.ts'
 import { TRIGGER } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
+import { effectSource } from '../board/statModifiers.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { automaticSlot, automaticSelection, usesAutomaticChoices } from './autoChoice.ts'
 import { pendingSummonSlots } from '../board/board.ts'
@@ -184,6 +185,7 @@ const STEP_HANDLERS: StepHandlers = {
     const pending = state.pendingSummon
     if (pending) {
       pending.source = source
+      if (pending.transform?.statBonus) pending.statSource = effectSource(step.owner, step.source, step.path)
       pending.result = result
     }
 

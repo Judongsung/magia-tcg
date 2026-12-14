@@ -65,7 +65,7 @@ test('신도의 계약을 회수하면 강화가 제거되고 다시 장착하�
   assert.equal(choice.type, 'select-effect')
   const returned = applyBattleAction(pending, 0, choice)
   assert.deepEqual(stats(returned.players[0].board[0]), stats(host))
-  assert.equal(returned.players[0].hand[0].statBonus, undefined)
+  assert.equal(returned.players[0].hand[0].statModifiers, undefined)
   assert.equal(returned.players[0].mana, 3)
 
   const again = play(returned)
@@ -83,7 +83,7 @@ test('신도의 계약을 교체하거나 파괴하면 장비 보너스만 사�
 
   const replaced = play(equipped)
   assert.deepEqual(stats(replaced.players[0].board[0]), [host.attack + 2, host.health, host.maxHealth])
-  assert.equal(replaced.players[0].graveyard.at(-1).statBonus, undefined)
+  assert.equal(replaced.players[0].graveyard.at(-1).statModifiers, undefined)
 
   const enemyTurn = pass(equipped)
   const enemy = enemyTurn.players[1]

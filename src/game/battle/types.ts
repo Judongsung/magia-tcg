@@ -133,6 +133,7 @@ export type ResolutionStep =
 export interface PendingSummon {
   result?: EffectResult
   source?: BattleLogSubject
+  statSource?: EffectSource
   controller: PlayerIndex
   boardOwner: PlayerIndex
   cardId: string
@@ -153,8 +154,21 @@ export interface BattleStatus {
 
 export type StatusStore = Record<string, BattleStatus>
 
+export interface EffectSource {
+  cardId: string
+  instanceId: number
+  owner: PlayerIndex
+  effectPath: string
+  concealed?: boolean
+}
+
+export interface StatModifier extends StatBonus {
+  source?: EffectSource
+  remainingTurns?: number
+}
+
 export interface BattleCard {
-  statBonus?: StatBonus
+  statModifiers?: StatModifier[]
   concealedCost?: number
   statuses?: StatusStore
   nextUseCostReduction?: number
@@ -172,7 +186,7 @@ export interface BattleCard {
 
 export interface BattleUnit extends BattleCard {
   damageTaken?: number
-  temporaryBuffs?: { attack: number; health: number; remainingTurns: number }[]
+  baseStats?: StatBonus
   attack: number
   health: number
   maxHealth: number
@@ -206,6 +220,7 @@ export interface BattleProject extends BattleCard {
 }
 
 export interface BattlePlayer {
+  armorReserve?: StatModifier[]
   triggerUses?: BattleUnit['triggerUses']
   turnReactions?: TriggerStep[]
   nextTurnStartEffects?: TriggerStep[]
@@ -293,7 +308,7 @@ export interface BattleState {
   afterMulligan?: OpeningCards
   allowedVictorySources?: OwnedCard[]
   costModifiers?: { owner: PlayerIndex; modifier: CostModifier }[]
-  valueModifiers?: { owner: PlayerIndex; modifier: ValueModifier }[]
+  valueModifiers?: { owner: PlayerIndex; modifier: ValueModifier; source?: EffectSource }[]
   hooks?: BattleHooks
   deferOpponentChoices?: boolean
   history: BattleLogEntry[]

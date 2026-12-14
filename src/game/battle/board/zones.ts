@@ -26,7 +26,7 @@ export function pileName(name: string): name is Pile {
 export function detach(state: BattleState, owner: PlayerIndex, host: BattleUnit, entry: BattleCard, discard = true) {
   deactivateAbilities(state, entry.instanceId)
   host.equipment = host.equipment?.filter(card => card.instanceId !== entry.instanceId)
-  delete entry.statBonus
+  delete entry.statModifiers
   if (discard) state.players[owner].graveyard.push(entry)
   state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source: entry, trigger: TRIGGER.UNEQUIP, context: { hostId: host.instanceId } })
 }

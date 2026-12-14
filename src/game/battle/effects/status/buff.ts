@@ -4,18 +4,10 @@ import { EFFECT_TARGET, TRIGGER } from '../../../../constants/cards/effects.ts'
 import { cardBuffZone } from '../../../cards/effectSpecs.ts'
 import { CARD_TYPES } from '../../../../constants/cards/definition.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
-import type { StatBonus } from '../../../cards/definition.ts'
-import type { BattleCard } from '../../types.ts'
+import { addCardStatBonus, effectSource } from '../../board/statModifiers.ts'
 import { statBuffGain } from '../../values.ts'
 import { resolvedIds, unitTargets } from '../targets.ts'
 import type { EffectHandler } from '../types.ts'
-
-export function addCardStatBonus(card: BattleCard, gain: StatBonus) {
-  const bonus = card.statBonus ??= { attack: 0, health: 0 }
-
-  bonus.attack += gain.attack
-  bonus.health += gain.health
-}
 
 export const buff: EffectHandler = {
   refreshAuras: true,
@@ -23,12 +15,13 @@ export const buff: EffectHandler = {
     const { state, owner, effect, source } = context
     const { attack = 0, health = 0, duration } = effect
     const zone = cardBuffZone(effect.target)
+    const origin = effectSource(owner, source, context.path)
 
     if (effect.target === EFFECT_TARGET.SELF_CARD && context.trigger === TRIGGER.EQUIP) {
       const host = boardUnit(state, context.context?.hostId)
       const equipment = host?.equipment?.find(entry => entry.instanceId === source.instanceId)
 
-      if (equipment && (attack || health)) addCardStatBonus(equipment, statBuffGain(state, owner, attack, health))
+      if (equipment && (attack || health)) addCardStatBonus(equipment, statBuffGain(state, owner, attack, health), origin)
 
       return
     }
@@ -43,14 +36,14 @@ export const buff: EffectHandler = {
         if (!ids.includes(card.instanceId) || battleCards(state).get(card.cardId)?.type !== CARD_TYPES.UNIT) continue
         if (effect.target === EFFECT_TARGET.SELF_CARD && card.cardId !== source.cardId) continue
 
-        addCardStatBonus(card, gain)
+        addCardStatBonus(card, gain, origin)
       }
 
       return
     }
 
     for (const unit of unitTargets(context)) {
-      applyStatBuff(state, owner, unit, attack, health, duration)
+      applyStatBuff(state, owner, unit, attack, health, duration, origin)
     }
   },
 }

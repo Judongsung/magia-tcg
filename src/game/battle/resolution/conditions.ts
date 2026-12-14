@@ -12,6 +12,7 @@ export function addStat(player: BattlePlayer, stat: string, amount = 1) {
 }
 
 export function statValue(player: BattlePlayer, stat: string, cardId?: string) {
+  if (stat === STAT.ARMOR_RESERVE) return player.armorReserve?.reduce((sum, entry) => sum + entry.health, 0) ?? 0
   if (stat === STAT.HERO_MISSING_HEALTH) return player.maxHealth - player.health
   if (stat === STAT.REPAIRS) return player.repairsPerformed
   if (stat === STAT.SUMMONS && cardId) return player.summonedByCard[cardId] ?? 0

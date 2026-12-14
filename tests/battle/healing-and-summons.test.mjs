@@ -10,7 +10,7 @@ import { runEffects } from '../../src/game/battle/resolution/runEffects.ts'
 
 test('2인조 나그네는 패에서 얻은 강화까지 반영해 기존 나그네 토큰을 한 장 소환한다', () => {
   const state = scenario('emp-nagne-duo')
-  state.players[0].hand[0].statBonus = { attack: 3, health: 2 }
+  state.players[0].hand[0].statModifiers = [{ attack: 3, health: 2 }]
   const result = place(play(state), 1)
   const [duo, token] = result.players[0].board
 

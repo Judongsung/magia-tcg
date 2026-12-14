@@ -18,9 +18,10 @@ interface CardHoverPreviewProps extends CardHoverTarget {
   onDismiss: () => void
   findCard?: (id: string) => CardDefinition | undefined
   notesOnly?: boolean
+  extraNotes?: ReactNode
 }
 
-export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, stats, currentCost, owner = 0, notesOnly, findCard }: CardHoverPreviewProps) {
+export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, stats, currentCost, owner = 0, notesOnly, findCard, extraNotes }: CardHoverPreviewProps) {
   const keywords = useMemo(() => cardKeywords(card, text, activeTags), [card, text, activeTags])
   const progress = useContext(CardProgressContext)?.(card, owner) ?? []
   const battle = useContext(BattleCardViewContext)
@@ -33,20 +34,21 @@ export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, st
     return definition && text.cards[id] ? [<CardFrame key={id} card={definition} text={text} />] : []
   })
 
-  return <CardHoverPopup related={related} anchor={anchor} onDismiss={onDismiss} keywords={keywords} progress={{ heading: text.battle.conditionHeading, lines: progress }}>
+  return <CardHoverPopup extraNotes={extraNotes} related={related} anchor={anchor} onDismiss={onDismiss} keywords={keywords} progress={{ heading: text.battle.conditionHeading, lines: progress }}>
     {!notesOnly && <CardFrame card={card} owner={owner} stats={stats} currentCost={currentCost} activeTags={activeTags} text={text} />}
   </CardHoverPopup>
 }
 
-export function CardHoverPopup({ anchor, onDismiss, keywords, progress, children, related }: {
+export function CardHoverPopup({ anchor, onDismiss, keywords, progress, children, related, extraNotes }: {
   anchor: HTMLElement
   onDismiss: () => void
   keywords: (GameText['keywords'][string] & { id: string })[]
   progress?: { heading: string; lines: string[] }
   related?: ReactNode[]
   children?: ReactNode
+  extraNotes?: ReactNode
 }) {
-  const hasNotes = keywords.length > 0 || Boolean(progress?.lines.length)
+  const hasNotes = Boolean(extraNotes) || keywords.length > 0 || Boolean(progress?.lines.length)
   const layout = useRef<HTMLDivElement>(null)
   const notes = useRef<HTMLDListElement>(null)
   const references = useRef<HTMLDivElement>(null)
@@ -56,7 +58,7 @@ export function CardHoverPopup({ anchor, onDismiss, keywords, progress, children
       column ? [bindHoverScroll(anchor, column)] : [])
 
     return () => unbind.forEach(dispose => dispose())
-  }, [anchor, keywords, related?.length])
+  }, [anchor, keywords, hasNotes, related?.length])
 
   if (!children && !hasNotes && !related?.length) return null
 
@@ -64,6 +66,7 @@ export function CardHoverPopup({ anchor, onDismiss, keywords, progress, children
     <div className="card-hover-layout" ref={layout}>
       {children}
       {hasNotes && <dl className="card-hover-keywords" ref={notes}>
+        {extraNotes}
         {!!progress?.lines.length && <div>
           <dt>{progress.heading}</dt>
           {progress.lines.map(line => <dd key={line}>{line}</dd>)}

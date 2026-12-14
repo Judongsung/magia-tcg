@@ -1,4 +1,5 @@
 import { opponent } from '../players.ts'
+import { expireStatModifiers } from '../board/statModifiers.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP, TURN_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_END_REASON, BATTLE_FIELD, BATTLE_PHASE, BATTLE_RULES, HERO_TARGET } from '../../../constants/battle/rules.ts'
@@ -82,13 +83,7 @@ const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
     let expired = false
 
     for (const unit of state.players[owner].board) {
-      if (!unit?.temporaryBuffs) continue
-
-      const active = unit.temporaryBuffs.filter(buff => --buff.remainingTurns > 0)
-
-      if (active.length !== unit.temporaryBuffs.length) expired = true
-      if (active.length) unit.temporaryBuffs = active
-      else delete unit.temporaryBuffs
+      if (unit && expireStatModifiers(unit)) expired = true
     }
     if (expired) {
       refreshAuras(state)

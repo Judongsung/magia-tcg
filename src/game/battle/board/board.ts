@@ -1,6 +1,7 @@
 import { WHOLE_BOARD_ANCHOR } from './positions.ts'
 import { CARD_TAG } from '../../../constants/cards/definition.ts'
 import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
+import { buffUnit, cardStatBonus, inheritStatModifiers } from './statModifiers.ts'
 import { initialConcealment } from './concealment.ts'
 import { activateAbilities } from '../hooks.ts'
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
@@ -78,7 +79,7 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
   if (!card) throw new Error(`Missing unit stats for ${entry.cardId}`)
 
   const player = state.players[owner]
-  const { attack, health } = baseUnitStats(card, transform, entry.statBonus)
+  const { attack, health } = baseUnitStats(card, transform, cardStatBonus(entry))
   const tags = [...new Set([...card.tags, ...(transform?.grantTags ?? [])])]
 
   const unit: BattleUnit = {
@@ -92,8 +93,9 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
   }
 
   const project = player.project
-  const reserve = player.stats[STAT.ARMOR_RESERVE] ?? 0
+  const reserve = player.armorReserve
 
+  inheritStatModifiers(unit, entry, transform, state.pendingSummon?.statSource)
   enterBoard(state, owner, slot, unit)
   if (count) {
     const source = state.pendingSummon?.source
@@ -107,9 +109,8 @@ export function placeUnit(state: BattleState, owner: PlayerIndex, slot: number, 
     player.summonedByCard[card.id] = (player.summonedByCard[card.id] ?? 0) + 1
   }
   if (count && reserve && card.cost >= MECHANICS.HEAVY_MACHINE_COST && card.tags.includes(CARD_TAG.MACHINE)) {
-    unit.health += reserve
-    unit.maxHealth += reserve
-    player.stats[STAT.ARMOR_RESERVE] = 0
+    for (const bonus of reserve) buffUnit(unit, bonus.attack, bonus.health, bonus.source)
+    delete player.armorReserve
   }
   if (count && project && !project.completed) recordProjectSummon(state, owner, project, unit)
 }

@@ -1,3 +1,4 @@
+import { cardStatBonus } from '../../src/game/battle/board/statModifiers.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_RULES } from '../../src/constants/battle/rules.ts'
@@ -85,8 +86,8 @@ test('one effect uses distinct earlier outputs for target, condition and scaled 
     { type: 'draw', amount: 1, resultRefs: { condition: { resultIndex: 3, field: 'targets' } } },
   ])
 
-  assert.equal(original.statBonus, undefined)
-  assert.deepEqual(player.hand[1].statBonus, { attack: 7, health: 1 })
+  assert.equal(original.statModifiers, undefined)
+  assert.deepEqual(cardStatBonus(player.hand[1]), { attack: 7, health: 1 })
   assert.deepEqual(results[3].targets, [player.hand[1].instanceId])
   assert.equal(results[2], undefined)
   assert.equal(results[4], undefined)

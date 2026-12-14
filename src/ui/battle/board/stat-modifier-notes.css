@@ -1,0 +1,6 @@
+.stat-modifier-notes dd + dd { margin-top: .35rem; border-top: 1px solid #65544880; padding-top: .35rem; }
+.stat-modifier-notes dd > div { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; font-variant-numeric: tabular-nums; }
+.stat-modifier-notes small { color: #cbbcae; font-size: .92em; }
+.stat-modifier-notes [data-positive] { font-weight: 700; }
+.stat-modifier-notes [data-positive="true"] { color: #94dfaa; }
+.stat-modifier-notes [data-positive="false"] { color: #ff9a92; }

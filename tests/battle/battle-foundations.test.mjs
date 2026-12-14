@@ -61,7 +61,7 @@ test('출전 복사본을 다시 내면 내 덱에 들어가는 새 복사본의
 
   for (const [slot, expectedCost] of [3, 2, 1, 1].entries()) {
     const source = state.players[0].hand[0]
-    source.statBonus = { attack: 2, health: 2 }
+    source.statModifiers = [{ attack: 2, health: 2 }]
     const adjustment = source.costAdjustment
     state = applyBattleAction(state, 0, { type: 'summon', instanceId: source.instanceId, slot })
     const [copy] = state.players[0].deck
@@ -69,7 +69,7 @@ test('출전 복사본을 다시 내면 내 덱에 들어가는 새 복사본의
     assert.equal(copy.cardId, card.id)
     assert.notEqual(copy.instanceId, source.instanceId)
     assert.equal(copy.costAdjustment, (adjustment ?? 0) - 1)
-    assert.equal(copy.statBonus, undefined)
+    assert.equal(copy.statModifiers, undefined)
     assert.equal(source.costAdjustment, adjustment)
     drawCards(state, 0, 1)
     assert.equal(effectiveCardCost(state.players[0].hand[0], card, state, 0), expectedCost)

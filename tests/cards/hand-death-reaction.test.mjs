@@ -1,3 +1,4 @@
+import { cardStatBonus } from '../../src/game/battle/board/statModifiers.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BATTLE_EVENT } from '../../src/constants/battle/events.ts'
@@ -55,11 +56,11 @@ test('아군 사망 반응은 사본과 영역을 구분하며 같은 사망으�
   collectDeaths(state)
   runEffects(state)
 
-  assert.deepEqual(first.statBonus, { attack: 3, health: 3 })
-  assert.deepEqual(later.statBonus, { attack: 2, health: 2 })
-  assert.deepEqual(opposing.statBonus, { attack: 1, health: 1 })
+  assert.deepEqual(cardStatBonus(first), { attack: 3, health: 3 })
+  assert.deepEqual(cardStatBonus(later), { attack: 2, health: 2 })
+  assert.deepEqual(cardStatBonus(opposing), { attack: 1, health: 1 })
   assert.equal(own.hand.length, 4)
-  assert.ok(own.hand.slice(2).every(card => card.cardId === watcher.id && !card.statBonus))
+  assert.ok(own.hand.slice(2).every(card => card.cardId === watcher.id && !cardStatBonus(card)))
   assert.equal(boardWatcher.attack, 8)
   assert.equal(boardWatcher.health, 6)
 
@@ -67,8 +68,8 @@ test('아군 사망 반응은 사본과 영역을 구분하며 같은 사망으�
   collectDeaths(state)
   runEffects(state)
 
-  for (const card of own.hand.slice(2)) assert.deepEqual(card.statBonus, { attack: 1, health: 1 })
-  assert.deepEqual(opposing.statBonus, { attack: 1, health: 1 })
+  for (const card of own.hand.slice(2)) assert.deepEqual(cardStatBonus(card), { attack: 1, health: 1 })
+  assert.deepEqual(cardStatBonus(opposing), { attack: 1, health: 1 })
 })
 
 test('손패의 능력치가 일반 출전과 효과 소환에 반영되고 퇴각 후 초기화된다', t => {
@@ -84,11 +85,11 @@ test('손패의 능력치가 일반 출전과 효과 소환에 반영되고 퇴�
     victim.health = 0
     collectDeaths(state)
     runEffects(state)
-    assert.equal(card.statBonus, undefined)
+    assert.equal(cardStatBonus(card), undefined)
     assert.ok(moveCard(state, 0, victim.instanceId, { to: 'exile' }))
     collectDeaths(state)
     runEffects(state)
-    assert.equal(card.statBonus, undefined)
+    assert.equal(cardStatBonus(card), undefined)
 
     const sacrifice = addUnit(state, 0, 'emp-recruit')
     state.events.push({ kind: 'effect', owner: 0, source: card, trigger: 'onPlay', path: 'test',
@@ -106,7 +107,7 @@ test('손패의 능력치가 일반 출전과 효과 소환에 반영되고 퇴�
     assert.equal(unit.health, expected.health)
     assert.equal(unit.maxHealth, expected.health)
     assert.ok(moveCard(state, 0, unit.instanceId, { to: 'hand' }))
-    assert.equal(state.players[0].hand[0].statBonus, undefined)
+    assert.equal(state.players[0].hand[0].statModifiers, undefined)
   }
 })
 
@@ -129,7 +130,7 @@ test('이번 턴의 아군 사망 반응은 시전 이후에만 발동하고 최
   const caster = state.players[0].hand[0]
   const hand = [entry(state, guard), entry(state, 'emp-recruit'), entry(state, 'emp-command')]
   const [guardId, recruitId, spellId] = hand.map(card => card.instanceId)
-  const bonus = id => state.players[0].hand.find(card => card.instanceId === id)?.statBonus
+  const bonus = id => cardStatBonus(state.players[0].hand.find(card => card.instanceId === id))
 
   assert.ok(parseCatalogSource('card', cardsById.get(guard), getGameText().cards[guard]))
 
@@ -188,8 +189,8 @@ test('선봉대원은 사망하면 손패의 하수인 한 장만 무작위로 �
     collectDeaths(state)
     runEffects(state)
 
-    assert.equal(spell.statBonus, undefined)
-    assert.deepEqual(candidates.flatMap(card => card.statBonus ? [card.statBonus] : []), units.length ? [{ attack: 1, health: 1 }] : [])
+    assert.equal(cardStatBonus(spell), undefined)
+    assert.deepEqual(candidates.flatMap(card => cardStatBonus(card) ? [cardStatBonus(card)] : []), units.length ? [{ attack: 1, health: 1 }] : [])
     assert.equal(state.randomState === 1, !units.length)
   }
 })
@@ -198,7 +199,7 @@ test('선봉대장은 죽을 때 패의 모든 하수인 강화에 +1/+1을 더�
   const state = scenario('emp-vanguard-captain')
   const player = state.players[0]
   const spell = entry(state, 'emp-volley')
-  const vanguard = { ...entry(state, 'emp-vanguard'), statBonus: { attack: 2, health: 3 } }
+  const vanguard = { ...entry(state, 'emp-vanguard'), statModifiers: [{ attack: 2, health: 3 }] }
   const guard = entry(state, 'emp-guard')
 
   player.hand.push(spell, vanguard, guard)
@@ -210,15 +211,15 @@ test('선봉대장은 죽을 때 패의 모든 하수인 강화에 +1/+1을 더�
 
   assert.deepEqual([captain.attack, captain.health], [3, 2])
   assert.ok(captain.tags.includes('rush'))
-  assert.deepEqual(buffedVanguard.statBonus, vanguard.statBonus)
-  assert.equal(buffedGuard.statBonus, undefined)
+  assert.deepEqual(cardStatBonus(buffedVanguard), cardStatBonus(vanguard))
+  assert.equal(cardStatBonus(buffedGuard), undefined)
   captain.health = 0
   collectDeaths(next)
   runEffects(next)
 
-  assert.equal(unchangedSpell.statBonus, undefined)
-  assert.deepEqual(buffedVanguard.statBonus, { attack: 3, health: 4 })
-  assert.deepEqual(buffedGuard.statBonus, { attack: 1, health: 1 })
+  assert.equal(cardStatBonus(unchangedSpell), undefined)
+  assert.deepEqual(cardStatBonus(buffedVanguard), { attack: 3, health: 4 })
+  assert.deepEqual(cardStatBonus(buffedGuard), { attack: 1, health: 1 })
 })
 
 test('무인 양성은 덱에서 가져온 하수인 사본에만 +1/+1을 더한다', () => {
@@ -227,7 +228,7 @@ test('무인 양성은 덱에서 가져온 하수인 사본에만 +1/+1을 더�
   const player = state.players[0]
   const spell = entry(state, 'emp-volley')
   const alreadyInHand = entry(state, 'emp-guard')
-  const found = { ...entry(state, 'emp-guard'), statBonus: { attack: 2, health: 3 } }
+  const found = { ...entry(state, 'emp-guard'), statModifiers: [{ attack: 2, health: 3 }] }
   const action = { type: 'cast', instanceId: player.hand[0].instanceId }
 
   assert.ok(parseCatalogSource('card', cardsById.get(training), getGameText().cards[training]))
@@ -239,7 +240,12 @@ test('무인 양성은 덱에서 가져온 하수인 사본에만 +1/+1을 더�
   const result = applyBattleAction(state, 0, action)
 
   assert.deepEqual(result.players[0].deck, [spell])
-  assert.deepEqual(result.players[0].hand, [alreadyInHand, { ...found, statBonus: { attack: 3, health: 4 } }])
+  const [first, second] = result.players[0].hand
+  assert.equal(result.players[0].hand.length, 2)
+  assert.deepEqual(first, alreadyInHand)
+  assert.equal(second.instanceId, found.instanceId)
+  assert.deepEqual(cardStatBonus(second), { attack: 3, health: 4 })
+  assert.equal(second.statModifiers[1].source.cardId, training)
   assert.equal(result.players[0].mana, player.mana - 2)
   assert.ok(!result.history.slice(state.history.length).some(event => event.kind === BATTLE_EVENT.DRAW))
 })
@@ -253,7 +259,7 @@ test('덱 강화 효과는 시전 당시 내 덱에 남은 하수인만 강화�
   const handUnit = entry(state, 'emp-guard')
   const opponentUnit = entry(state, 'emp-guard')
   const deckSpell = entry(state, 'emp-volley')
-  const secondUnit = { ...entry(state, 'emp-guard'), statBonus: { attack: 2, health: 3 } }
+  const secondUnit = { ...entry(state, 'emp-guard'), statModifiers: [{ attack: 2, health: 3 }] }
   const drawnUnit = entry(state, 'emp-guard')
   const cast = { type: 'cast', instanceId: player.hand[0].instanceId }
 
@@ -267,13 +273,13 @@ test('덱 강화 효과는 시전 당시 내 덱에 남은 하수인만 강화�
   assert.equal(own.mana, 5)
   assert.deepEqual(own.hand, [handUnit])
   assert.deepEqual(enemy.deck, [opponentUnit])
-  assert.deepEqual(own.deck, [deckSpell, { ...secondUnit, statBonus: { attack: 3, health: 4 } },
-    { ...drawnUnit, statBonus: { attack: 1, health: 1 } }])
+  assert.deepEqual(own.deck.map(card => card.instanceId), [deckSpell, secondUnit, drawnUnit].map(card => card.instanceId))
+  assert.deepEqual(own.deck.map(cardStatBonus), [undefined, { attack: 3, health: 4 }, { attack: 1, health: 1 }])
   drawCards(result, 0, 1)
   own.deck.push(entry(result, 'emp-guard'))
   drawCards(result, 0, 1)
-  assert.deepEqual(own.hand[1].statBonus, { attack: 1, health: 1 })
-  assert.equal(own.hand[2].statBonus, undefined)
+  assert.deepEqual(cardStatBonus(own.hand[1]), { attack: 1, health: 1 })
+  assert.equal(cardStatBonus(own.hand[2]), undefined)
 
   const play = legalBattleActions(result, 0).find(action => action.instanceId === drawnUnit.instanceId && action.slot === 0)
   const unit = applyBattleAction(result, 0, play).players[0].board[0]

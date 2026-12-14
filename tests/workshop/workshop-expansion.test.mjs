@@ -1,3 +1,4 @@
+import { cardStatBonus } from '../../src/game/battle/board/statModifiers.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { registerBattleCards } from '../../src/game/cards/registry.ts'
@@ -199,7 +200,7 @@ test('공방에서 검색한 하수인은 패와 전장에 맞는 보정을 받�
     const next = applyBattleAction(state, 0, play)
 
     if (changes.to === 'hand') {
-      assert.deepEqual(next.players[0].hand[0].statBonus, handStatBonus)
+      assert.deepEqual(cardStatBonus(next.players[0].hand[0]), handStatBonus)
       assert.deepEqual(next.players[0].deck.map(card => card.cardId), ['emp-haran'])
     } else {
       const placed = applyBattleAction(next, 0, legalBattleActions(next, 0)[0])

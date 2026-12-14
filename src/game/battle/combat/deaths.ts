@@ -1,3 +1,4 @@
+import { effectSource } from '../board/statModifiers.ts'
 import { setUnitHealth } from '../board/unitHealth.ts'
 import { opponent } from '../players.ts'
 import { revealUnit } from '../board/concealment.ts'
@@ -83,7 +84,11 @@ export function collectDeaths(state: BattleState) {
     } else player.graveyard.push(entry)
 
     if (unit.lastDamagedBy && unit.lastDamagedBy.owner !== owner) addStat(state.players[unit.lastDamagedBy.owner], STAT.KILLS)
-    if (card.heavyMachineArmorReserveOnDeath) addStat(player, STAT.ARMOR_RESERVE, card.heavyMachineArmorReserveOnDeath)
+    if (card.heavyMachineArmorReserveOnDeath) {
+      player.armorReserve ??= []
+      player.armorReserve.push({ attack: 0, health: card.heavyMachineArmorReserveOnDeath,
+        source: effectSource(owner, unit, STAT.ARMOR_RESERVE) })
+    }
   }
   refreshAuras(state)
   state.events.push(...reactions)

@@ -4,7 +4,8 @@ import { COMBAT_TAGS } from '../../../../constants/battle/rules.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
 import { equipmentBonus } from '../../../cards/definition.ts'
 import { canLeaveBoardByEffect } from '../../board/board.ts'
-import { buffUnit, grantTag } from '../../board/auras.ts'
+import { buffUnit, cardStatBonus, effectSource, permanentStats } from '../../board/statModifiers.ts'
+import { grantTag } from '../../board/auras.ts'
 import { leaveBoard } from '../../board/zones.ts'
 import type { EffectHandler } from '../types.ts'
 import type { BattleStatus } from '../../types.ts'
@@ -46,11 +47,12 @@ export const absorbFriendlyUnits: EffectHandler = {
     for (const [slot, unit] of player.board.entries()) {
       if (!unit || unit === host || unit.health <= 0 || !canLeaveBoardByEffect(unit)) continue
 
-      const equipment = (unit.equipment ?? []).map(entry => equipmentBonus(battleCards(state).get(entry.cardId)!, entry.statBonus))
+      const equipment = (unit.equipment ?? []).map(entry => equipmentBonus(battleCards(state).get(entry.cardId)!, cardStatBonus(entry)))
       const equipmentAttack = equipment.reduce((total, equip) => total + (equip.attack ?? 0), 0)
       const equipmentHealth = equipment.reduce((total, equip) => total + (equip.health ?? 0), 0)
-      const safeAttack = unit.attack - (unit.derivedAttack ?? 0) - (unit.absorbedAttack ?? 0) + equipmentAttack
-      const safeHealth = unit.maxHealth - (unit.derivedHealth ?? 0) - (unit.absorbedHealth ?? 0) + equipmentHealth
+      const base = permanentStats(unit)
+      const safeAttack = base.attack - (unit.absorbedAttack ?? 0) + equipmentAttack
+      const safeHealth = base.health - (unit.absorbedHealth ?? 0) + equipmentHealth
 
       attack += Math.max(0, safeAttack)
       health += Math.min(Math.max(1, safeHealth), unit.health)
@@ -65,7 +67,7 @@ export const absorbFriendlyUnits: EffectHandler = {
       }
       player.graveyard.push(leaveBoard(state, owner, slot))
     }
-    buffUnit(host, attack, health)
+    buffUnit(host, attack, health, effectSource(owner, context.source, context.path))
     host.absorbedAttack = (host.absorbedAttack ?? 0) + attack
     host.absorbedHealth = (host.absorbedHealth ?? 0) + health
   },
