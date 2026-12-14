@@ -18,6 +18,7 @@ export interface CardFilter {
   excludeTag?: string
   type?: string
   collectible?: boolean
+  minCost?: number
   maxCost?: number
   damaged?: boolean
   equipped?: boolean
@@ -62,6 +63,18 @@ export interface SummonTransform {
 export interface StatBonus {
   attack: number
   health: number
+}
+
+export function equipmentBonus(card: CardDefinition, bonus?: StatBonus) {
+  const equip = card.equip
+  if (!equip) throw new Error(`Missing equipment stats for ${card.id}`)
+  if (!bonus) return equip
+
+  return {
+    ...equip,
+    attack: (equip.attack ?? 0) + bonus.attack,
+    health: (equip.health ?? 0) + bonus.health,
+  }
 }
 
 export function baseUnitStats(card: CardDefinition, transform?: SummonTransform, bonus?: StatBonus) {

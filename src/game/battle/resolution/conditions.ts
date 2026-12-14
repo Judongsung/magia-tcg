@@ -19,13 +19,17 @@ export function statValue(player: BattlePlayer, stat: string, cardId?: string) {
   return player.stats[stat] ?? 0
 }
 
-export function matchesCard(card: CardDefinition, filter: CardFilter = {}) {
+function matchesCost(cost: number, { minCost, maxCost }: CardFilter) {
+  return (minCost === undefined || cost >= minCost) && (maxCost === undefined || cost <= maxCost)
+}
+
+export function matchesCard(card: CardDefinition, filter: CardFilter = {}, cost = card.cost) {
   return (!filter.cardId || filter.cardId === card.id)
     && filter.excludeCardId !== card.id && (!filter.faction || filter.faction === card.faction)
     && (!filter.type || filter.type === card.type) && (!filter.tag || card.tags.includes(filter.tag))
     && (!filter.excludeTag || !card.tags.includes(filter.excludeTag))
     && (filter.collectible === undefined || filter.collectible === (card.collectible !== false))
-    && (filter.maxCost === undefined || card.cost <= filter.maxCost)
+    && matchesCost(cost, filter)
 }
 
 export function matchesUnit(state: BattleState, unit: BattleUnit, filter: CardFilter = {}) {
@@ -36,7 +40,7 @@ export function matchesUnit(state: BattleState, unit: BattleUnit, filter: CardFi
   }
   return (!filter.cardId || filter.cardId === unit.cardId)
     && (!filter.tag || unit.tags.includes(filter.tag))
-    && (filter.maxCost === undefined || battleCards(state).get(unit.cardId)!.cost <= filter.maxCost)
+    && ((filter.minCost === undefined && filter.maxCost === undefined) || matchesCost(battleCards(state).get(unit.cardId)!.cost, filter))
     && (filter.damaged === undefined || filter.damaged === (unit.health < unit.maxHealth))
     && (filter.equipped === undefined || filter.equipped === Boolean(unit.equipment?.length))
     && (filter.connected === undefined || filter.connected === Boolean(unit.links?.length))

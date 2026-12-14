@@ -54,8 +54,10 @@ const SOURCE_EVENTS = new Set<string>([TRIGGER.ATTACKING, TRIGGER.ATTACK_TARGETE
 const OFF_BOARD_TRIGGERS = new Set<string>([TRIGGER.DRAW, TRIGGER.EXILE, TRIGGER.DEATH, TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH])
 
 export function availableTargets(targets: readonly string[], trigger?: string, cardType?: CardDefinition['type'], rule?: CardEffect) {
-  const handBuff = rule?.type === EFFECT.BUFF && rule.activeZone === CARD_ZONE.HAND && trigger === TRIGGER.FRIENDLY_UNIT_DEATH
-  const candidates = handBuff ? [...targets.filter(target => target !== T.SELF), T.SELF_CARD] : targets
+  const handBuff = rule?.activeZone === CARD_ZONE.HAND && trigger === TRIGGER.FRIENDLY_UNIT_DEATH
+  const equipmentBuff = cardType === CARD_TYPES.EQUIPMENT && trigger === TRIGGER.EQUIP
+  const cardBuff = rule?.type === EFFECT.BUFF && (handBuff || equipmentBuff)
+  const candidates = cardBuff ? [...targets.filter(target => target !== T.SELF), T.SELF_CARD] : targets
   const boardSource = (!cardType || cardType === CARD_TYPES.UNIT) && rule?.activeZone !== CARD_ZONE.HAND
     && (trigger === undefined || !OFF_BOARD_TRIGGERS.has(trigger))
 

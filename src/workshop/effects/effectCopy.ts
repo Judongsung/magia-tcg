@@ -13,7 +13,7 @@ import { CARD_TYPES } from '../../constants/cards/definition.ts'
 import { ABILITY_KIND, OPTION_NUMBER_PLACEHOLDER } from '../../constants/workshop.ts'
 import { hasEffectRule, type DraftAbility } from './abilities.ts'
 import { statLabel } from '../../locales/battleText.ts'
-import type { CardDefinition, CardEffect } from '../../game/cards/definition.ts'
+import type { CardDefinition, CardEffect, CardFilter } from '../../game/cards/definition.ts'
 import { resolveAbilityText, CARD_FORMAT, appendPassiveAbilities, renderRuleText } from '../../locales/abilityTemplate.ts'
 import type { AbilityText, GameText, RuleTextPart } from '../../locales/types.ts'
 import { supportsAbility, validCardAbilities, draftCardDefinition, type CardDraft } from '../cardDraft.ts'
@@ -31,6 +31,15 @@ const ADJUSTED_SOURCE_COPY_TEMPLATE = 'createAdjustedSourceCopy'
 const KEYWORD_TRIGGERS = new Set<string>([TRIGGER.ENTER, TRIGGER.DEATH, TRIGGER.TURN_START, TRIGGER.TURN_END, TRIGGER.PROJECT])
 const ALTERNATIVES = new Intl.ListFormat(BASE_LOCALE, { type: 'disjunction' })
 
+function costFilterText(filter: CardFilter | undefined, path: string, text: GameText) {
+  const { params } = text.workshopEffects
+
+  return [
+    filter?.minCost !== undefined && params.minCostText.replace('{cost}', `{${path}.filter.minCost}`),
+    filter?.maxCost !== undefined && params.maxCostText.replace('{cost}', `{${path}.filter.maxCost}`),
+  ].filter(Boolean).join(' ')
+}
+
 function repeatText(rule: CardEffect, path: string, text: GameText, conditions: string) {
   const { params, names } = text.workshopEffects
   const condition = rule.repeatWhile
@@ -44,7 +53,7 @@ function repeatText(rule: CardEffect, path: string, text: GameText, conditions: 
   if (condition?.type === REPEAT_MODE.DRAWN_CARD) {
     const { filter } = condition
     const description = [
-      filter.maxCost !== undefined && params.repeatDrawCost.replace('{cost}', `{${path}.repeatWhile.filter.maxCost}`),
+      costFilterText(filter, path + '.repeatWhile', text),
       filter.faction && text.catalog.factions[filter.faction],
       filter.collectible !== undefined && (filter.collectible ? text.catalog.collectible : text.catalog.generated),
       filter.tag && (text.keywords[filter.tag]?.name ?? text.cardFrame.tags[filter.tag] ?? filter.tag),
@@ -360,6 +369,9 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     if (rule.type === EFFECT.EXILE && rule.temporaryExile) tokens.exile = TEMPORARY_EXILE_KEYWORD
     if (rule.target === EFFECT_TARGET.CHOSEN_ENEMY_UNIT && rule.filter?.maxCost !== undefined) {
       tokens.target = labels.params.chosenEnemyUnitMaxCost.replace('{cost}', `{${path}.filter.maxCost}`)
+    }
+    if (rule.type === EFFECT.MOVE_CARD && rule.target === EFFECT_TARGET.CHOSEN_HAND_CARD) {
+      tokens.target = [labels.params.chosenFromHand, costFilterText(rule.filter, path, text)].filter(Boolean).join(' ')
     }
     if (rule.selection) {
       const range = rule.selection.max === undefined ? labels.params.minimumTargetsText : labels.params.targetRangeText

@@ -15,7 +15,7 @@ import { addAttackPower } from './combat/addAttackPower.ts'
 import { draw } from './cards/draw.ts'
 import { drawToHandLimit } from './cards/drawToHandLimit.ts'
 import { gainEmptyManaCrystal } from './resources/gainEmptyManaCrystal.ts'
-import { changeMana } from './resources/changeMana.ts'
+import { changeMana, spendAllMana } from './resources/changeMana.ts'
 import { castSourceFromHand } from './cards/castSourceFromHand.ts'
 import { heal } from './combat/heal.ts'
 import { repair } from './combat/repair.ts'
@@ -63,6 +63,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.REACT_TO_CARDS_THIS_TURN]: reactThisTurn,
   [EFFECT.SCHEDULE_TURN_START]: scheduleTurnStart,
   [EFFECT.CHANGE_MANA]: changeMana,
+  [EFFECT.SPEND_ALL_MANA]: spendAllMana,
   [EFFECT.SHUFFLE_BOARD]: shuffleBoard,
   [EFFECT.REQUEST_VICTORY]: requestVictory,
   [EFFECT.ADD_VALUE_MODIFIER]: addValueModifier,

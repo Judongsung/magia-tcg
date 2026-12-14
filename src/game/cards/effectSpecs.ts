@@ -83,6 +83,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.REACT_TO_CARDS_THIS_TURN]: { ...simple, params: [P.EFFECTS] },
   [EFFECT.SCHEDULE_TURN_START]: { ...simple, params: [P.SIDE, P.EFFECTS] },
   [EFFECT.CHANGE_MANA]: { ...simple, numbers: [F.AMOUNT] },
+  [EFFECT.SPEND_ALL_MANA]: simple,
   [EFFECT.SHUFFLE_BOARD]: { ...simple, params: [P.SIDE] },
   [EFFECT.REQUEST_VICTORY]: simple,
   [EFFECT.ADD_ATTACK_POWER]: { ...simple, numbers: [F.AMOUNT], trigger: TRIGGER.ATTACKING },

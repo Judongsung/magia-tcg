@@ -1,0 +1,23 @@
+{
+  "id": "cult-enchanted-charm",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 1,
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "discoverCard",
+      "offerCount": 3,
+      "filter": {
+        "faction": "cult",
+        "collectible": true,
+        "excludeCardId": "cult-enchanted-charm"
+      },
+      "textKey": "discover"
+    }
+  ],
+  "tags": [
+    "cult",
+    "discover"
+  ]
+}

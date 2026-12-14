@@ -25,6 +25,7 @@ export const EFFECT = {
   REACT_TO_CARDS_THIS_TURN: 'reactToCardsThisTurn',
   SCHEDULE_TURN_START: 'scheduleTurnStart',
   CHANGE_MANA: 'changeMana',
+  SPEND_ALL_MANA: 'spendAllMana',
   SHUFFLE_BOARD: 'shuffleBoard',
   REQUEST_VICTORY: 'requestVictory',
   ADD_ATTACK_POWER: 'addAttackPower',

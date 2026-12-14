@@ -28,6 +28,7 @@ export interface EffectResult {
   healed?: number
   healthLost?: number
   handCardCount?: number
+  manaSpent?: number
   consumedCount?: number
   delayedReturnCount?: number
   movedCards?: EffectCard[]

@@ -1,5 +1,6 @@
 import { applyStatBuff } from '../../board/auras.ts'
-import { EFFECT_TARGET } from '../../../../constants/cards/effects.ts'
+import { boardUnit } from '../../board/positions.ts'
+import { EFFECT_TARGET, TRIGGER } from '../../../../constants/cards/effects.ts'
 import { cardBuffZone } from '../../../cards/effectSpecs.ts'
 import { CARD_TYPES } from '../../../../constants/cards/definition.ts'
 import { battleCards } from '../../cards/cardCatalog.ts'
@@ -22,6 +23,15 @@ export const buff: EffectHandler = {
     const { state, owner, effect, source } = context
     const { attack = 0, health = 0, duration } = effect
     const zone = cardBuffZone(effect.target)
+
+    if (effect.target === EFFECT_TARGET.SELF_CARD && context.trigger === TRIGGER.EQUIP) {
+      const host = boardUnit(state, context.context?.hostId)
+      const equipment = host?.equipment?.find(entry => entry.instanceId === source.instanceId)
+
+      if (equipment && (attack || health)) addCardStatBonus(equipment, statBuffGain(state, owner, attack, health))
+
+      return
+    }
 
     if (zone) {
       if (duration != null) throw new Error('A stat buff on a card outside the board cannot have a duration')

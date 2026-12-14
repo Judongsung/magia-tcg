@@ -1,0 +1,34 @@
+{
+  "id": "cult-devotee-contract",
+  "faction": "cult",
+  "type": "equipment",
+  "cost": 1,
+  "equip": {
+    "target": "chosenFriendlyUnit",
+    "targetKey": "host"
+  },
+  "effects": [
+    {
+      "trigger": "onEquip",
+      "type": "spendAllMana"
+    },
+    {
+      "trigger": "onEquip",
+      "type": "buff",
+      "target": "selfCard",
+      "resultRefs": {
+        "attack": {
+          "resultIndex": 0,
+          "field": "manaSpent"
+        },
+        "health": {
+          "resultIndex": 0,
+          "field": "manaSpent"
+        }
+      }
+    }
+  ],
+  "tags": [
+    "cult"
+  ]
+}

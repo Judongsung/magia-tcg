@@ -8,3 +8,12 @@ export const changeMana: EffectHandler = {
     player.mana = Math.max(0, Math.min(BATTLE_RULES.MANA_LIMIT, player.mana + effect.amount!))
   },
 }
+
+export const spendAllMana: EffectHandler = {
+  apply({ state, owner, result }) {
+    const player = state.players[owner]
+
+    result.manaSpent = player.mana
+    player.mana = 0
+  },
+}

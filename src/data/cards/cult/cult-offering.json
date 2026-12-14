@@ -1,0 +1,26 @@
+{
+  "id": "cult-offering",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 3,
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "chosenFriendlyHandCard",
+      "filter": {
+        "minCost": 4
+      },
+      "to": "graveyard"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "amount": 3
+    }
+  ],
+  "tags": [
+    "cult",
+    "draw"
+  ]
+}

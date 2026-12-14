@@ -10,6 +10,7 @@ import { STATUS } from '../../../constants/battle/mechanics.ts'
 import { COMBAT_TAGS, HERO_TARGET } from '../../../constants/battle/rules.ts'
 import { DEFAULT_UNIT_STAT_COMPARISON, EFFECT_TARGET, TARGET_PREFIX, CHOICE_SUFFIX, UNIT_STAT, type UnitStat } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
+import { effectiveCardCost } from '../cards/cardCost.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { matchesCard, matchesUnit } from '../resolution/conditions.ts'
 import type { BattleCard, BattleState, BattleUnit, PlayerIndex, TriggerContext } from '../types.ts'
@@ -60,8 +61,21 @@ function unitCardIds(state: BattleState, cards: BattleCard[], filter?: CardEffec
 
 const self: TargetFinder = ({ sourceId }) => [sourceId]
 const friendlyUnits: TargetFinder = ({ friendly }) => ids(friendly)
-const handCards: TargetFinder = ({ state, player, sourceId, effect }) => player.hand.filter(card =>
-  card.instanceId !== sourceId && (!effect?.filter || matchesCard(battleCards(state).get(card.cardId)!, effect.filter))).map(card => card.instanceId)
+const handCards: TargetFinder = ({ state, owner, player, sourceId, selector, effect }) => {
+  const filter = effect?.filter
+  const useCurrentCost = selector === EFFECT_TARGET.CHOSEN_HAND_CARD
+    && (filter?.minCost !== undefined || filter?.maxCost !== undefined)
+
+  return player.hand.filter(entry => {
+    if (entry.instanceId === sourceId) return false
+    if (!filter) return true
+
+    const card = battleCards(state).get(entry.cardId)!
+    const cost = useCurrentCost ? effectiveCardCost(entry, card, state, owner) : card.cost
+
+    return matchesCard(card, filter, cost)
+  }).map(entry => entry.instanceId)
+}
 const handUnits: TargetFinder = ({ state, player, context, effect }) => unitCardIds(state, player.hand, effect?.filter, context?.handAtEvent)
 const otherFriendlyUnits: TargetFinder = ({ friendly, sourceId }) => ids(friendly.filter(unit => unit.instanceId !== sourceId))
 const enemyUnits: TargetFinder = ({ enemy }) => ids(enemy)

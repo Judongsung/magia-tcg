@@ -7,7 +7,7 @@ import { opponent } from '../players.ts'
 import { PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
 import { findHero } from '../../heroes/registry.ts'
-import type { CardDefinition } from '../../cards/definition.ts'
+import { equipmentBonus, type CardDefinition } from '../../cards/definition.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'
 import type { BattleState, BattleUnit, PlayerIndex } from '../types.ts'
 
@@ -43,7 +43,6 @@ export function calculateBoardAuras(state: BattleState) {
 
     for (const unit of friendly) {
       const tags = unit.intrinsicTags ?? catalog.get(unit.cardId)!.tags
-      const equipment = (unit.equipment ?? []).map(entry => catalog.get(entry.cardId)!.equip!)
       const positions = activePositionBonuses(state, owner, unit)
       const bonus = { attack: 0, health: 0, damageReduction: 0, tags: new Set<string>(), maxHealth: unit.maxHealth, currentHealth: unit.maxHealth - unitDamageTaken(unit) }
 
@@ -58,7 +57,9 @@ export function calculateBoardAuras(state: BattleState) {
       bonus.attack += valueAdjustment(state, owner, BATTLE_VALUE.UNIT_ATTACK, options)
       bonus.health += valueAdjustment(state, owner, BATTLE_VALUE.UNIT_HEALTH, options)
 
-      for (const equip of equipment) {
+      for (const entry of unit.equipment ?? []) {
+        const equip = equipmentBonus(catalog.get(entry.cardId)!, entry.statBonus)
+
         bonus.attack += equip.attack ?? 0
         bonus.health += equip.health ?? 0
         for (const tag of equip.grantTags ?? []) bonus.tags.add(tag)

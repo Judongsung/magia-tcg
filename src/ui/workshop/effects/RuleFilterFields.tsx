@@ -10,6 +10,10 @@ import type { GameText } from '../../../locales/types.ts'
 import { WorkshopCardReferences } from './cardReferences.ts'
 
 const COLLECTIBLE = { ANY: '', YES: 'true', NO: 'false' } as const
+const COST_FIELDS = [
+  { key: 'minCost', label: 'filterMinCost' },
+  { key: 'maxCost', label: 'filterMaxCost' },
+] as const
 
 export function FilterCardField({ text, label, value, unitsOnly, projectsOnly, excludeId, onChange }: {
   text: GameText; label: string; value?: string; unitsOnly?: boolean; projectsOnly?: boolean; excludeId?: string; onChange: (id?: string) => void
@@ -39,13 +43,14 @@ export function RuleFilterFields({ rule, text, onChange }: {
       <option value="">{labels.any}</option>
       {Object.values(CARD_TYPES).map(type => <option key={type} value={type}>{text.cardFrame.types[type]}</option>)}
     </select></label>
-    <label>{labels.params.filterMaxCost}<input type="number" min={CARD_DRAFT_LIMITS.MIN_COST} max={Number.MAX_SAFE_INTEGER}
-      value={rule.filter?.maxCost ?? ''} placeholder={labels.any} onChange={event => {
+    {COST_FIELDS.map(({ key, label }) => <label key={key}>{labels.params[label]}<input type="number"
+      min={CARD_DRAFT_LIMITS.MIN_COST} max={Number.MAX_SAFE_INTEGER}
+      value={rule.filter?.[key] ?? ''} placeholder={labels.any} onChange={event => {
         const input = event.currentTarget
-        const maxCost = input.value === '' ? undefined : input.valueAsNumber
+        const cost = input.value === '' ? undefined : input.valueAsNumber
 
-        if (maxCost === undefined || (Number.isSafeInteger(maxCost) && maxCost >= CARD_DRAFT_LIMITS.MIN_COST)) filter({ maxCost })
-      }} /></label>
+        if (cost === undefined || (Number.isSafeInteger(cost) && cost >= CARD_DRAFT_LIMITS.MIN_COST)) filter({ [key]: cost })
+      }} /></label>)}
     <label>{labels.params.filterTag}<select value={rule.filter?.tag ?? ''} onChange={event => filter({ tag: event.currentTarget.value || undefined })}>
       <option value="">{labels.any}</option>
       {TAGS.map(id => <option key={id} value={id}>{text.keywords[id]?.name ?? text.cardFrame.tags[id] ?? id}</option>)}

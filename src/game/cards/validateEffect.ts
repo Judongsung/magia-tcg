@@ -3,7 +3,7 @@ import { STATUS } from '../../constants/battle/mechanics.ts'
 import { BATTLE_RULES, COMBAT_TAGS } from '../../constants/battle/rules.ts'
 import { CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
 import { isChosenTarget, EFFECT_FIELD, BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsMultipleTargets, supportsSummonTransform } from './effectSpecs.ts'
-import type { CardCondition, CardDefinition, CardEffect, StatBonus } from './definition.ts'
+import type { CardCondition, CardDefinition, CardEffect, CardFilter, StatBonus } from './definition.ts'
 import { validResultLinks } from './resultReferences.ts'
 import { unknownEffectField } from './effectFields.ts'
 import { validValueModifier } from './valueModifier.ts'
@@ -72,7 +72,8 @@ export function validConditionRows(value: unknown): value is CardCondition[] | u
       && Number.isSafeInteger(minimum) && minimum >= 0
       && (condition.max === undefined || (Number.isSafeInteger(condition.max) && condition.max >= minimum))
       && (condition.not === undefined || typeof condition.not === 'boolean')
-      && (condition.filter === undefined || (condition.filter && typeof condition.filter === 'object' && !Array.isArray(condition.filter)))
+      && (condition.filter === undefined || (condition.filter && typeof condition.filter === 'object'
+        && !Array.isArray(condition.filter) && validCostRange(condition.filter)))
   }))
 }
 
@@ -118,6 +119,11 @@ function validStatusOptions(rule: CardEffect) {
     && (replacement.duration == null || (Number.isSafeInteger(replacement.duration) && replacement.duration >= 1)))
 }
 
+function validCostRange({ minCost, maxCost }: CardFilter) {
+  return (minCost === undefined || (Number.isSafeInteger(minCost) && minCost >= CARD_DRAFT_LIMITS.MIN_COST))
+    && (maxCost === undefined || (Number.isSafeInteger(maxCost) && maxCost >= (minCost ?? CARD_DRAFT_LIMITS.MIN_COST)))
+}
+
 function validRepeat(rule: CardEffect, checks: EffectChecks) {
   const condition = rule.repeatWhile
   if (rule.type !== EFFECT.REPEAT) return condition === undefined
@@ -134,7 +140,7 @@ function validRepeat(rule: CardEffect, checks: EffectChecks) {
   return !!filter && typeof filter === 'object' && !Array.isArray(filter)
     && (filter.type === undefined || Object.values(CARD_TYPES).some(type => type === filter.type))
     && (filter.faction === undefined || OFFICIAL_CARD_FACTIONS.some(faction => faction === filter.faction))
-    && (filter.maxCost === undefined || (Number.isSafeInteger(filter.maxCost) && filter.maxCost >= 0))
+    && validCostRange(filter)
     && (filter.collectible === undefined || typeof filter.collectible === 'boolean')
     && [filter.cardId, filter.excludeCardId, filter.tag, filter.excludeTag].every(value => value === undefined || identifier(value))
 }
@@ -147,6 +153,7 @@ function validFields(rule: CardEffect) {
   const target = rule.target === undefined ? spec.defaultTarget : rule.target
 
   if (!params.every(param => PARAMETER_CHECKS[param]?.(rule) ?? true)) return false
+  if (rule.filter && !validCostRange(rule.filter)) return false
   if (spec.referencesCard && !filteredSearch && !copiesSource && !identifier(rule.cardId)) return false
   if (rule.cardSource !== undefined && !params.includes(RULE_PARAM.CARD_SOURCE)) return false
   if (rule.cardIds !== undefined && !params.includes(RULE_PARAM.CARDS) && !identifiers(rule.cardIds)) return false

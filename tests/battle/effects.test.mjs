@@ -132,6 +132,7 @@ test('모든 카드의 합법 행동을 끝까지 적용하며, 입장 조건과
     player.exile.push(entry('emp-recruit'))
     player.deck.push(entry('principia-engineer-heart-code'))
     player.hand.push(entry('krapadila-undying-ember'), entry('krapadila-undying-ember'), entry('krapadila-undying-ember'))
+    player.hand.push(entry('krapadila-open-brazier'))
 
     const needsBloodlineOffering = card.effects.some(effect => effect.type === 'sacrificeUnit'
       && effect.target === 'chosenFriendlyUnit' && effect.filter?.tag === 'bloodline')
