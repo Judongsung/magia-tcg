@@ -1,7 +1,7 @@
 import { EFFECT } from '../../constants/cards/effects.ts'
 
 const FLAG = {
-  SHUFFLE: 'shuffle', RECOVER: 'allowExileRecovery', REPLACE: 'replaceIfBoardFull',
+  DISCARD_AT_TURN_END: 'discardAtTurnEnd', SHUFFLE: 'shuffle', RECOVER: 'allowExileRecovery', REPLACE: 'replaceIfBoardFull',
   BYPASS: 'bypassAdmission', EQUIPPED: 'onlyIfEquipped', TEMPORARY: 'temporaryExile',
   COMBINE_SEARCH_ZONES: 'combineSearchZones', AUTO_PLACE: 'autoPlace',
 } as const
@@ -21,6 +21,8 @@ const create: Modifiers = { flags: [FLAG.SHUFFLE], numbers: [NUMBER.DISCOUNT, NU
 const move: Modifiers = { flags: [FLAG.RECOVER, FLAG.REPLACE, FLAG.AUTO_PLACE], numbers: [NUMBER.NEXT_DISCOUNT, NUMBER.NEXT_MIN], filter: true }
 export const EFFECT_MODIFIERS: Record<string, Modifiers> = {
   [EFFECT.DAMAGE]: {},
+  [EFFECT.DRAW]: { flags: [FLAG.DISCARD_AT_TURN_END] },
+  [EFFECT.GRANT_RANDOM_TAGS]: { filter: true },
   [EFFECT.SUMMON_TO_DESIGNATED_SLOTS]: { filter: true },
   [EFFECT.REVIVE_TO_DESIGNATED_SLOTS]: { filter: true },
   [EFFECT.READY_ATTACKED_UNITS]: { filter: true },

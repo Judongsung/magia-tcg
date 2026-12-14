@@ -42,7 +42,7 @@ import { effectAtSlot } from './control/effectAtSlot.ts'
 import { exile } from './cards/exile.ts'
 import { delayExileReturn } from './cards/delayExileReturn.ts'
 import { extendStatus } from './status/extendStatus.ts'
-import { grantTag } from './status/grantTag.ts'
+import { grantRandomTags, grantTag } from './status/grantTag.ts'
 import { moveCard } from './cards/moveCard.ts'
 import { randomAttackRampage } from './combat/randomAttackRampage.ts'
 import { randomEffect } from './control/randomEffect.ts'
@@ -87,6 +87,7 @@ const EFFECT_HANDLERS = {
   [EFFECT.REVEAL_ENEMY_HAND]: revealEnemyHand,
   [EFFECT.SUMMON]: summon,
   [EFFECT.GRANT_TAG]: grantTag,
+  [EFFECT.GRANT_RANDOM_TAGS]: grantRandomTags,
   [EFFECT.CONNECT]: connect,
   [EFFECT.REDIRECT_ATTACK]: redirectAttack,
   [EFFECT.APPLY_STATUS]: applyStatus,

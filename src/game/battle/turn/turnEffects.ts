@@ -18,7 +18,7 @@ import { recordBattleEvent } from '../history.ts'
 import { STAT, TURN_STATS } from '../../../constants/battle/stats.ts'
 import { tickStatus } from '../board/status.ts'
 import type { BattleState, CaptureBattleCheckpoint, PlayerIndex, ResolutionStep } from '../types.ts'
-import { returnExiles } from '../board/zones.ts'
+import { discardHandCard, returnExiles } from '../board/zones.ts'
 import { playEntry } from '../resolution/play.ts'
 import { publishTurnStart } from './turnStart.ts'
 
@@ -98,6 +98,7 @@ const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
   [TURN_STEP.END](state, owner) {
     for (const side of state.players) {
       delete side.turnReactions
+      for (const card of side.hand.filter(entry => entry.discardAtTurnEnd)) discardHandCard(side, card.instanceId)
       for (const unit of side.board) tickStatus(unit?.statuses, STATUS.COOLING)
     }
     beginTurn(state, opponent(owner))

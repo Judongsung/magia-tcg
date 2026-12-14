@@ -4,11 +4,11 @@ import { RESOLUTION_STEP } from '../../constants/battle/events.ts'
 import { PLAYER_INDICES } from '../../constants/battle/rules.ts'
 import { BATTLE_HOOK, BOARD_EVENTS, TURN_EVENTS } from '../../constants/battle/hooks.ts'
 import { boardEventFor, boardEventsFor } from './boardEvents.ts'
-import { CARD_TYPES } from '../../constants/cards/definition.ts'
+import { CARD_TAG, CARD_TYPES } from '../../constants/cards/definition.ts'
 import { CARD_ZONE, TRIGGER } from '../../constants/cards/effects.ts'
 import { battleCards } from './cards/cardCatalog.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
-import { unitAtSlot } from './board/positions.ts'
+import { boardUnit, unitAtSlot } from './board/positions.ts'
 import { conditionsMet, matchesCard, matchesUnit } from './resolution/conditions.ts'
 import type { BattleCard, BattleState, BattleUnit, PlayerIndex, TriggerContext, TriggerStep } from './types.ts'
 
@@ -171,6 +171,7 @@ export function exileReturnBlocked(state: BattleState, owner: PlayerIndex) {
 }
 
 export function deathDestination(state: BattleState, instanceId: number) {
+  if (boardUnit(state, instanceId)?.tags.includes(CARD_TAG.EXILE_ON_DEATH)) return CARD_ZONE.EXILE
   const replacements = hooksFor(state)[BATTLE_HOOK.DEATH_DESTINATION]
 
   return replacements?.some(sub => sub.source.instanceId === instanceId) ? CARD_ZONE.EXILE : CARD_ZONE.GRAVEYARD

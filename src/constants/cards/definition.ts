@@ -27,6 +27,7 @@ export const CARD_TYPE_ORDER = {
 export const CARD_TAG = {
   IRON_MOUNTAIN: 'ironMountain',
   UNIDENTIFIED: 'unidentified',
+  EXILE_ON_DEATH: 'exileOnDeath',
   ASSOCIATION: 'association',
   MACHINE: 'machine',
   ENGINEER_HEART: 'engineer-heart',

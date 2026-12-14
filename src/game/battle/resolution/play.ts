@@ -62,6 +62,7 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
 
   player.mana -= cost
   player.hand.splice(handIndex, 1)
+  delete source.discardAtTurnEnd
   delete source.nextUseCostReduction
   delete source.nextUseMinimumCost
 

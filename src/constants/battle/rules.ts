@@ -1,3 +1,5 @@
+import { CARD_TAG } from '../cards/definition.ts'
+
 export const CHALLENGE_MODE = 'challenge'
 
 export const BATTLE_FIELD = {
@@ -56,6 +58,8 @@ export const COMBAT_TAGS = {
   OVERWHELM: 'overwhelm',
   CLEAVE: 'cleave',
 } as const
+
+export const GRANTABLE_TAGS: readonly string[] = [...Object.values(COMBAT_TAGS), CARD_TAG.EXILE_ON_DEATH, CARD_TAG.UNIDENTIFIED]
 
 export const BATTLE_PHASE = {
   MULLIGAN: 'mulligan',

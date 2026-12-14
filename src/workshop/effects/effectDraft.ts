@@ -1,5 +1,5 @@
 import { FACTION_ORDER } from '../../constants/factions.ts'
-import { COMBAT_TAGS } from '../../constants/battle/rules.ts'
+import { COMBAT_TAGS, GRANTABLE_TAGS } from '../../constants/battle/rules.ts'
 import { STAT } from '../../constants/battle/stats.ts'
 import { DEFAULT_REPEAT_COUNT } from '../../constants/workshop.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
@@ -42,6 +42,7 @@ export function newRule(type: string, trigger?: string): CardEffect {
   if (params.includes(RULE_PARAM.CARD_SOURCE)) rule.cardSource = CREATED_CARD_SOURCE.SPECIFIED
   if (params.includes(RULE_PARAM.SIDE)) rule.side = EFFECT_SIDE.FRIENDLY
   if (params.includes(RULE_PARAM.STATUS)) rule.status = STATUS.POISON
+  if (params.includes(RULE_PARAM.TAG_POOL)) rule.tagPool = [...GRANTABLE_TAGS]
   if (params.includes(RULE_PARAM.TAG)) rule.tag = COMBAT_TAGS.SHIELD
   if (params.includes(RULE_PARAM.TO)) rule.to = CARD_ZONE.HAND
   if (params.includes(RULE_PARAM.FROM_ZONES)) rule.fromZones = [CARD_ZONE.DECK]

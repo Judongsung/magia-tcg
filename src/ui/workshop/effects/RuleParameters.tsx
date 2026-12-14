@@ -1,7 +1,7 @@
 import { removeSubEffect } from '../../../workshop/effects/resultLinks.ts'
 import { ResultReferenceFields } from './ResultReferenceFields.tsx'
 import { ValueModifierFields } from './ValueModifierFields.tsx'
-import { COMBAT_TAGS } from '../../../constants/battle/rules.ts'
+import { GRANTABLE_TAGS } from '../../../constants/battle/rules.ts'
 import { CARD_TYPES } from '../../../constants/cards/definition.ts'
 import { HERO_EFFECT_SPECS } from '../../../workshop/effects/effectSpecs.ts'
 import { OPTION_NUMBER_PLACEHOLDER } from '../../../constants/workshop.ts'
@@ -17,7 +17,7 @@ import type { GameText } from '../../../locales/types.ts'
 import { ConditionFields } from './ConditionFields.tsx'
 import { RepeatFields } from './RepeatFields.tsx'
 import { RuleModifiers } from './RuleModifiers.tsx'
-import { RuleCardList, RuleZoneFields } from './RuleSelectionFields.tsx'
+import { RuleCardList, RuleChecklist } from './RuleSelectionFields.tsx'
 
 interface RuleProps {
   sources?: CardEffect[]
@@ -105,13 +105,13 @@ export function RuleParameters({ sources = [], rule, text, cardType, trigger = r
       {labels.params.multipleTargets}
     </label>}
     {rule.selection && <>
-      <label>{labels.params.minimumTargets}<input type="number" min={1} value={rule.selection.min} onChange={event => {
-        const min = Math.max(1, Math.trunc(event.currentTarget.valueAsNumber) || 1)
+      <label>{labels.params.minimumTargets}<input type="number" min={0} value={rule.selection.min} onChange={event => {
+        const min = Math.max(0, Math.trunc(event.currentTarget.valueAsNumber) || 0)
         const max = rule.selection?.max
 
         onChange({ selection: { min, max: max === undefined ? undefined : Math.max(min, max) } })
       }} /></label>
-      <OptionalNumber label={labels.params.maximumTargets} value={rule.selection.max} min={rule.selection.min}
+      <OptionalNumber label={labels.params.maximumTargets} value={rule.selection.max} min={Math.max(1, rule.selection.min)}
         onChange={max => onChange({ selection: { min: rule.selection!.min, max } })} />
     </>}
     {canSkipTarget && <label className="workshop-effects__optional">
@@ -142,15 +142,18 @@ export function RuleParameters({ sources = [], rule, text, cardType, trigger = r
       cardName={cardName} text={text} onChange={cardIds => onChange({ cardIds })} required />}
     {params.includes(RULE_PARAM.ZONE) && select(labels.zone, rule.zone, WORKSHOP_ZONES, zoneName, zone => onChange({ zone }))}
     {params.includes(RULE_PARAM.TO) && select(labels.params.to, rule.to, Object.values(CARD_ZONE), zoneName, to => onChange({ to, summonTransform: undefined }))}
-    {params.includes(RULE_PARAM.FROM_ZONES) && <RuleZoneFields zones={rule.fromZones ?? []} availableZones={sourceZones(rule.type)}
-      text={text} ordered={search && !rule.combineSearchZones} onChange={fromZones => onChange({ fromZones })} />}
+    {params.includes(RULE_PARAM.FROM_ZONES) && <RuleChecklist label={labels.params.fromZones}
+      values={rule.fromZones ?? []} available={sourceZones(rule.type)} name={zoneName}
+      orderLabel={search && !rule.combineSearchZones ? labels.searchZoneOrder : undefined} onChange={fromZones => onChange({ fromZones })} />}
     {params.includes(RULE_PARAM.SIDE) && select(labels.side, rule.side ?? EFFECT_SIDE.FRIENDLY, Object.values(EFFECT_SIDE), id => labels.sides[id], side => onChange({ side }))}
     {params.includes(RULE_PARAM.COST_OPERATION) && select(labels.params[RULE_PARAM.COST_OPERATION], rule.operation ?? COST_OPERATION.SET,
       Object.values(COST_OPERATION), id => labels.params[id], operation => onChange({
         operation, amount: operation === COST_OPERATION.SET ? Math.max(0, rule.amount ?? 0) : rule.amount,
       }))}
     {params.includes(RULE_PARAM.STATUS) && select(labels.status, rule.status, WORKSHOP_STATUSES, keywordName, status => onChange({ status }))}
-    {params.includes(RULE_PARAM.TAG) && select(labels.params.tag, rule.tag, Object.values(COMBAT_TAGS), keywordName, tag => onChange({ tag }))}
+    {params.includes(RULE_PARAM.TAG) && select(labels.params.tag, rule.tag, GRANTABLE_TAGS, keywordName, tag => onChange({ tag }))}
+    {params.includes(RULE_PARAM.TAG_POOL) && <RuleChecklist label={labels.params.tagPool} values={rule.tagPool ?? []}
+      available={GRANTABLE_TAGS} name={keywordName} onChange={tagPool => onChange({ tagPool })} />}
     {params.includes(RULE_PARAM.REACTION_TRIGGER) && select(labels.params[RULE_PARAM.REACTION_TRIGGER], rule.reactionTrigger,
       TURN_REACTION_TRIGGERS, id => labels.triggers[id], id => onChange({ reactionTrigger: TURN_REACTION_TRIGGERS.find(trigger => trigger === id) }))}
     {!rule.selection && secondaryTargets.length > 0 && select(labels.params.secondaryTarget, rule.secondaryTarget ?? '',

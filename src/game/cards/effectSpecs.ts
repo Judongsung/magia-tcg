@@ -38,7 +38,7 @@ export function isChosenUnitTarget(selector?: string) {
 const HAND = [T.RANDOM_HAND_CARD, T.CHOSEN_HAND_CARD]
 const MOVABLE = [...UNIT_TARGETS, ...HAND, T.SELF_CARD, T.GRAVEYARD_UNIT, T.RANDOM_GRAVEYARD_CARD, T.EXILED_CARD, T.ENEMY_EQUIPMENT, T.FRIENDLY_EQUIPMENT]
 const MULTI_TARGET_EFFECTS = new Set<string>([
-  EFFECT.SACRIFICE_UNIT, EFFECT.BUFF, EFFECT.GRANT_TAG, EFFECT.DAMAGE, EFFECT.REPAIR, EFFECT.SET_HEALTH,
+  EFFECT.SACRIFICE_UNIT, EFFECT.BUFF, EFFECT.GRANT_TAG, EFFECT.GRANT_RANDOM_TAGS, EFFECT.DAMAGE, EFFECT.REPAIR, EFFECT.SET_HEALTH,
   EFFECT.APPLY_STATUS, EFFECT.EXILE, EFFECT.MOVE_CARD, EFFECT.REDUCE_RANDOM_HAND_COST,
 ])
 
@@ -52,7 +52,7 @@ export function supportsMultipleTargets(rule: CardEffect) {
 export const BRANCH_KIND = { UNIT: 'unit', HERO: 'hero' } as const
 export const RULE_PARAM = {
   EFFECTS: 'effects',
-  TO: 'to', FROM_ZONES: 'fromZones', TO_CARD: 'toCardId', CARDS: 'cardIds', STATUS: 'status', TAG: 'tag',
+  TO: 'to', FROM_ZONES: 'fromZones', TO_CARD: 'toCardId', CARDS: 'cardIds', STATUS: 'status', TAG: 'tag', TAG_POOL: 'tagPool',
   SECONDARY: 'secondaryTarget', SIDE: 'side', ZONE: 'zone', OPTIONS: 'options', BRANCHES: 'branches',
   COST_OPERATION: 'operation',
   CARD_SOURCE: 'cardSource', COMPARISON: 'comparison',
@@ -106,6 +106,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.SUMMON]: { ...count, defaultTarget: T.FRIENDLY_EMPTY_SLOT, referencesCard: true, params: [P.SIDE] },
   [EFFECT.SEARCH_CARD]: { ...simple, referencesCard: true, params: [P.FROM_ZONES, P.TO] },
   [EFFECT.REVEAL_ENEMY_HAND]: simple,
+  [EFFECT.GRANT_RANDOM_TAGS]: { targets: UNIT_TARGETS, numbers: [F.AMOUNT], params: [P.TAG_POOL] },
   [EFFECT.GRANT_TAG]: { targets: UNIT_TARGETS, numbers: [], params: [P.TAG] },
   [EFFECT.CONNECT]: { targets: UNIT_TARGETS, numbers: [], params: [P.SECONDARY] },
   [EFFECT.REDIRECT_ATTACK]: { targets: [T.OTHER_FRIENDLY_UNIT], numbers: [], trigger: TRIGGER.PLAY, sourceCardType: CARD_TYPES.UNIT },

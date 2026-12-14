@@ -124,6 +124,7 @@ export function effectTemplate(row: DraftEffect, text: GameText) {
       else if (rule.ifTargetHasStatus.duration !== undefined) description += labels.params.timedCoolingText
     }
   }
+  if (rule.discardAtTurnEnd) description += labels.params.discardAtTurnEndText
   if (rule.applierSide === EFFECT_SIDE.ENEMY) description += labels.params.enemyApplierText
   const multiplier = rule.resultRefs?.amount?.multiplier
 
@@ -363,6 +364,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
       zone: labels.zones[rule.zone!] ?? '', status: rule.status ? '{' + rule.status + '}' : '',
       to: labels.zones[rule.to!] ?? '', toCard: rule.toCardId ? `{${path}.toCardId:${CARD_FORMAT}}` : '',
       side: labels.sides[rule.side ?? EFFECT_SIDE.FRIENDLY], secondaryTarget: labels.targets[rule.secondaryTarget!] ?? '',
+      tagPool: rule.tagPool?.map(tag => '{' + tag + '}').join('·') ?? '',
       tag: rule.tag && Object.hasOwn(text.keywords, rule.tag) ? '{' + rule.tag + '}' : text.cardFrame.tags[rule.tag!] ?? '',
     }
 

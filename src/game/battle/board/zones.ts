@@ -13,7 +13,7 @@ import { applyCardCostAdjustment } from '../cards/cardCost.ts'
 import { refreshAuras } from './auras.ts'
 import { canLeaveBoardByEffect, canReplaceUnit, emptySlots, placeUnit, unitPlacementSlots, usesWholeBoard } from './board.ts'
 import { addStat, conditionsMet } from '../resolution/conditions.ts'
-import type { BattleCard, BattleState, EffectResult, BattleUnit, PlayerIndex } from '../types.ts'
+import type { BattleCard, BattlePlayer, BattleState, EffectResult, BattleUnit, PlayerIndex } from '../types.ts'
 
 
 export const PILES = [CARD_ZONE.HAND, CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE] as const
@@ -21,6 +21,15 @@ export type Pile = (typeof PILES)[number]
 
 export function pileName(name: string): name is Pile {
   return PILES.some(pile => pile === name)
+}
+
+export function discardHandCard(player: BattlePlayer, instanceId: number) {
+  const index = player.hand.findIndex(card => card.instanceId === instanceId)
+  if (index < 0) return
+
+  const [entry] = player.hand.splice(index, 1)
+  delete entry.discardAtTurnEnd
+  player.graveyard.push(entry)
 }
 
 export function detach(state: BattleState, owner: PlayerIndex, host: BattleUnit, entry: BattleCard, discard = true) {
@@ -97,6 +106,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     else if (host) detach(state, owner, host, entry, false)
     else if (from) player[from].splice(player[from].indexOf(entry), 1)
 
+    delete moved.discardAtTurnEnd
     delete moved.returnTurn
     applyCardCostAdjustment(moved, effect)
     if (effect.nextUseCostReduction) moved.nextUseCostReduction = Math.max(moved.nextUseCostReduction ?? 0, effect.nextUseCostReduction)

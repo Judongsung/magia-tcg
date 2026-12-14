@@ -166,6 +166,8 @@ export interface CardEffect extends CardRule {
   stacks?: number
   duration?: number | null
   applierSide?: string
+  tagPool?: string[]
+  discardAtTurnEnd?: boolean
   onlyIfEquipped?: boolean
   bypassAdmission?: boolean
   copySourceStats?: boolean

@@ -164,7 +164,8 @@ test('복수 선택은 지원하는 지정 대상과 유효한 수량만 허용�
   const base = { type: 'sacrificeUnit', trigger: 'onPlay', target: 'chosenFriendlyUnit', selection: { min: 1 } }
   const valid = changes => validDefinitionEffects([{ ...base, ...changes }], 'effects')
   assert.ok(valid({}))
-  for (const selection of [null, {}, { min: 0 }, { min: 3, max: 2 }, { min: 1, max: 1.5 }, { min: 1, extra: 2 }]) {
+  assert.ok(valid({ selection: { min: 0 } }))
+  for (const selection of [null, {}, { min: -1 }, { min: 0, max: 0 }, { min: 3, max: 2 }, { min: 1, max: 1.5 }, { min: 1, extra: 2 }]) {
     assert.equal(valid({ selection }), false)
   }
   assert.equal(valid({ target: 'allOtherFriendlyUnits' }), false)

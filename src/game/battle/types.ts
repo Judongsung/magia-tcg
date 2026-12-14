@@ -168,6 +168,7 @@ export interface StatModifier extends StatBonus {
 }
 
 export interface BattleCard {
+  discardAtTurnEnd?: boolean
   statModifiers?: StatModifier[]
   concealedCost?: number
   statuses?: StatusStore

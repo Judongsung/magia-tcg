@@ -29,25 +29,25 @@ export function RuleCardList({ label, ids, availableIds, cardName, text, onChang
   </fieldset>
 }
 
-export function RuleZoneFields({ zones, availableZones, text, ordered, onChange }: {
-  zones: readonly string[]; availableZones: readonly string[]; text: GameText; ordered: boolean; onChange: (zones: string[]) => void
+export function RuleChecklist({ label, values, available, name, orderLabel, onChange }: {
+  label: string; values: readonly string[]; available: readonly string[]; name: (value: string) => string
+  orderLabel?: string; onChange: (values: string[]) => void
 }) {
-  const labels = text.workshopEffects
-  const options = [...new Set([...availableZones, ...zones])]
+  const options = [...new Set([...available, ...values])]
 
   return <fieldset className="card-workshop__wide card-workshop__tags">
-    <legend>{labels.params.fromZones}</legend>
+    <legend>{label}</legend>
     <div className="workshop-setting__zone-options">
-      {options.map(zone => {
-        const selected = zones.includes(zone)
+      {options.map(value => {
+        const selected = values.includes(value)
 
-        return <label className="workshop-effects__optional" key={zone}>
-          <input type="checkbox" checked={selected} disabled={selected && zones.length === 1}
-            onChange={event => onChange(event.currentTarget.checked ? [...zones, zone] : zones.filter(item => item !== zone))} />
-          {labels.zones[zone] ?? zone}
+        return <label className="workshop-effects__optional" key={value}>
+          <input type="checkbox" checked={selected} disabled={selected && values.length === 1}
+            onChange={event => onChange(event.currentTarget.checked ? [...values, value] : values.filter(item => item !== value))} />
+          {name(value)}
         </label>
       })}
     </div>
-    {ordered && zones.length > 1 && <output>{labels.searchZoneOrder} {zones.map(zone => labels.zones[zone] ?? zone).join(' → ')}</output>}
+    {orderLabel && values.length > 1 && <output>{orderLabel} {values.map(name).join(' → ')}</output>}
   </fieldset>
 }

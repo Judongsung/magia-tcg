@@ -49,6 +49,7 @@ export const EFFECT = {
   REVEAL_ENEMY_HAND: 'revealEnemyHand',
   SUMMON: 'summon',
   GRANT_TAG: 'grantTag',
+  GRANT_RANDOM_TAGS: 'grantRandomTags',
   CONNECT: 'connect',
   REDIRECT_ATTACK: 'redirectAttack',
   APPLY_STATUS: 'applyStatus',

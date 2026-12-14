@@ -1,6 +1,6 @@
 import { CARD_DRAFT_LIMITS } from '../../constants/workshop.ts'
 import { STATUS } from '../../constants/battle/mechanics.ts'
-import { BATTLE_RULES, COMBAT_TAGS } from '../../constants/battle/rules.ts'
+import { BATTLE_RULES, GRANTABLE_TAGS } from '../../constants/battle/rules.ts'
 import { CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATED_CARD_SOURCE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TURN_REACTION_TRIGGERS, UNIT_STAT } from '../../constants/cards/effects.ts'
 import { isChosenTarget, EFFECT_FIELD, BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsMultipleTargets, supportsSummonTransform } from './effectSpecs.ts'
 import type { CardCondition, CardDefinition, CardEffect, CardFilter, StatBonus } from './definition.ts'
@@ -43,7 +43,10 @@ const PARAMETER_CHECKS: Partial<Record<RuleParam, (rule: CardEffect) => boolean>
   [RULE_PARAM.CARDS]: rule => identifiers(rule.cardIds),
   [RULE_PARAM.TO_CARD]: rule => identifier(rule.toCardId),
   [RULE_PARAM.STATUS]: rule => validStatus(rule.status),
-  [RULE_PARAM.TAG]: rule => Object.values(COMBAT_TAGS).some(id => id === rule.tag),
+  [RULE_PARAM.TAG]: rule => GRANTABLE_TAGS.includes(rule.tag ?? ''),
+  [RULE_PARAM.TAG_POOL]: rule => Array.isArray(rule.tagPool) && rule.tagPool.length > 0
+    && new Set(rule.tagPool).size === rule.tagPool.length && rule.tagPool.every(tag => GRANTABLE_TAGS.includes(tag))
+    && (rule.amount === undefined || rule.amount > 0),
   [RULE_PARAM.SECONDARY]: rule => rule.secondaryTarget === undefined
     ? EFFECT_SPECS[rule.type].optionalSecondary === true
     : UNIT_TARGETS.some(id => id === rule.secondaryTarget),
@@ -153,6 +156,7 @@ function validFields(rule: CardEffect) {
   const target = rule.target === undefined ? spec.defaultTarget : rule.target
 
   if (!params.every(param => PARAMETER_CHECKS[param]?.(rule) ?? true)) return false
+  if (rule.discardAtTurnEnd !== undefined && typeof rule.discardAtTurnEnd !== 'boolean') return false
   if (rule.filter && !validCostRange(rule.filter)) return false
   if (spec.referencesCard && !filteredSearch && !copiesSource && !identifier(rule.cardId)) return false
   if (rule.cardSource !== undefined && !params.includes(RULE_PARAM.CARD_SOURCE)) return false
@@ -166,7 +170,7 @@ function validFields(rule: CardEffect) {
     if (!rule.selection || !supportsMultipleTargets(rule) || !spec.targets.includes(target ?? '')) return false
     const { min, max } = rule.selection
 
-    if (!Number.isSafeInteger(min) || min < 1 || (max !== undefined && (!Number.isSafeInteger(max) || max < min))) return false
+    if (!Number.isSafeInteger(min) || min < 0 || (max !== undefined && (!Number.isSafeInteger(max) || max < Math.max(1, min)))) return false
   }
   if (rule.type === EFFECT.EFFECT_AT_SLOT && !validBoardPosition(rule.slot)) return false
   if (rule.type === EFFECT.DELAY_EXILE_RETURN && (rule.duration ?? 0) < 1) return false
