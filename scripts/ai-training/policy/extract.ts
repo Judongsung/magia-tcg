@@ -6,7 +6,7 @@ import { BATTLE_PHASE } from '../../../src/constants/battle/rules.ts'
 import { replayMatch } from '../../ai-simulation/matches/match.ts'
 import { createRunDirectory, readRun, recordedGames } from '../../ai-simulation/results/logs.ts'
 import { splitForSeed } from '../extract.ts'
-import { MAX_PER_SOURCE, policyActions } from './actions.ts'
+import { groupIndices, MAX_PER_SOURCE, policyActions } from './actions.ts'
 import { encodeCandidates, POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
 
 const ROOT = 'temp/ai-policy'
@@ -33,7 +33,7 @@ for (const { directory: source } of manifest.sources) {
     const split = splitForSeed(match.seed)
     const stats = splits[split]
     const rows: Int8Array[] = []
-    const labels: number[][] = []
+    const labels: [number, number, number, number, number, number[]][] = []
 
     replayMatch([left, right], match, actions, false, (state, entry) => {
       if (state.phase !== BATTLE_PHASE.PLAYING) return
@@ -49,7 +49,7 @@ for (const { directory: source } of manifest.sources) {
       }
       // Candidates are contiguous in the byte stream. Labels index into this decision only.
       rows.push(encodeCandidates(state, entry.owner, candidates))
-      labels.push([candidates.length, selected, entry.turn, entry.step, entry.owner])
+      labels.push([candidates.length, selected, entry.turn, entry.step, entry.owner, groupIndices(candidates)])
       stats.sampled += Number(sampled)
       stats.candidates += candidates.length
     })

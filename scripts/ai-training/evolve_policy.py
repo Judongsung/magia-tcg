@@ -102,6 +102,8 @@ def breed(base, train, rng):
 def evolve(directory, checkpoint):
     _, behavior, rows = read_branches(directory)
     model, digest = read_model(checkpoint)
+    if model.get("context"):
+        raise ValueError("Output-layer evolution requires an independent scorer. A subset cannot supply full context.")
     if behavior["columns"] != model["columns"]:
         raise ValueError("Feature schema mismatch")
     params = parameters(model)

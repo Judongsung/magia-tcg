@@ -11,6 +11,7 @@ import { pairedGames } from '../ai-simulation/matches/fixtures.ts'
 import { simulateMatch } from '../ai-simulation/matches/match.ts'
 import { createRunDirectory, saveMatch, startLog } from '../ai-simulation/results/logs.ts'
 import { comparisonPolicies, CONSERVATIVE, MAX_CORRECTION, POINTS_PER_LOGIT, studyPolicies, STUDY_VARIANT, VARIANT } from './inference.ts'
+import { LEAGUE, checkpoints, leaguePolicies, type Checkpoint } from './policy/league.ts'
 import { isPolicy } from './policy/strategy.ts'
 
 const TARGETS = [
@@ -34,25 +35,49 @@ const SEEDS_PER_PAIR = 3
 const WORKERS = 2
 const OUTPUT_ROOT = 'temp/ai-model-comparisons'
 const PHASE = 'independent'
-const modelPath = isMainThread ? process.argv[2] : workerData.modelPath
-const residualPath = isMainThread ? process.argv[3] : workerData.residualPath
-const refinedPath = isMainThread ? process.argv[4] : workerData.refinedPath
-const mixedStudy = isMainThread ? process.argv[5] === MIXED_FLAG : workerData.mixedStudy
-if (!modelPath || (isMainThread && process.argv[5] && !mixedStudy)) {
-  throw new Error('Usage: npm run ai:compare -- <model> [second checkpoint] [third checkpoint] [--mixed]')
+const args: string[] = isMainThread ? process.argv.slice(2) : workerData.args
+const league: Checkpoint[] | undefined = isMainThread
+  ? args[0] === LEAGUE.FLAG ? checkpoints(args.slice(1)) : undefined
+  : workerData.league
+
+function experiment() {
+  if (league) {
+    return { policies: leaguePolicies(league), policy: true, metadata: { league },
+      firstSeed: LEAGUE.FIRST_SEED, seedsPerPair: STUDY_SEEDS_PER_PAIR }
+  }
+
+  const [modelPath, residualPath, refinedPath, flag] = args
+  const mixedStudy = flag === MIXED_FLAG
+  if (!modelPath || (flag && !mixedStudy)) {
+    throw new Error('Usage: npm run ai:compare -- <model> [second checkpoint] [third checkpoint] [--mixed]')
+  }
+  const model = readFileSync(modelPath, 'utf8')
+  const residual = residualPath ? readFileSync(residualPath, 'utf8') : undefined
+  const refined = refinedPath ? readFileSync(refinedPath, 'utf8') : undefined
+  const primary = JSON.parse(model)
+  const capacity = primary.featureVersion === TURN_FEATURE_VERSION
+  const policy = isPolicy(primary)
+  const policySeed = mixedStudy ? MIXED_FIRST_SEED : refined ? STUDY_FIRST_SEED : POLICY_FIRST_SEED
+  const firstSeed = policy ? policySeed : capacity ? CAPACITY_FIRST_SEED : residual ? TURN_FIRST_SEED : FIRST_SEED
+  const seedsPerPair = refined ? STUDY_SEEDS_PER_PAIR : SEEDS_PER_PAIR
+  const policies = refined && residual
+    ? studyPolicies(primary, JSON.parse(residual), JSON.parse(refined), mixedStudy)
+    : comparisonPolicies(primary, residual === undefined ? undefined : JSON.parse(residual), MAX_CORRECTION, CONSERVATIVE)
+
+  const metadata = {
+    modelPath, hash: createHash('sha256').update(model).digest('hex'),
+    mixedStudy,
+    ...(refined && { refinedPath, refinedHash: createHash('sha256').update(refined).digest('hex') }),
+    ...(residual === undefined ? { pointsPerLogit: POINTS_PER_LOGIT } : {
+      residualPath, residualHash: createHash('sha256').update(residual).digest('hex'),
+      ...(policy ? { policy: true } : { limit: MAX_CORRECTION, conservative: capacity ? undefined : CONSERVATIVE }),
+    }),
+  }
+
+  return { firstSeed, seedsPerPair, policies, policy, metadata }
 }
-const model = readFileSync(modelPath, 'utf8')
-const residual = residualPath ? readFileSync(residualPath, 'utf8') : undefined
-const refined = refinedPath ? readFileSync(refinedPath, 'utf8') : undefined
-const primary = JSON.parse(model)
-const capacity = primary.featureVersion === TURN_FEATURE_VERSION
-const policy = isPolicy(primary)
-const policySeed = mixedStudy ? MIXED_FIRST_SEED : refined ? STUDY_FIRST_SEED : POLICY_FIRST_SEED
-const firstSeed = policy ? policySeed : capacity ? CAPACITY_FIRST_SEED : residual ? TURN_FIRST_SEED : FIRST_SEED
-const seedsPerPair = refined ? STUDY_SEEDS_PER_PAIR : SEEDS_PER_PAIR
-const policies = refined && residual
-  ? studyPolicies(primary, JSON.parse(residual), JSON.parse(refined), mixedStudy)
-  : comparisonPolicies(primary, residual === undefined ? undefined : JSON.parse(residual), MAX_CORRECTION, CONSERVATIVE)
+
+const { firstSeed, seedsPerPair, policy, policies, metadata } = experiment()
 const variants = Object.keys(policies)
 
 function findDeck(id: string) {
@@ -103,20 +128,11 @@ function compare(root: string, worker: number) {
 
 if (isMainThread) {
   const root = createRunDirectory(OUTPUT_ROOT)
-  const metadata = {
-    modelPath, hash: createHash('sha256').update(model).digest('hex'), heldOut: HELD_OUT, schedule,
-    variants, workers: WORKERS, mixedStudy,
-    ...(refined && { refinedPath, refinedHash: createHash('sha256').update(refined).digest('hex') }),
-    ...(residual === undefined ? { pointsPerLogit: POINTS_PER_LOGIT } : {
-      residualPath, residualHash: createHash('sha256').update(residual).digest('hex'),
-      ...(policy ? { policy: true } : { limit: MAX_CORRECTION, conservative: capacity ? undefined : CONSERVATIVE }),
-    }),
-  }
-  writeFileSync(join(root, 'comparison.json'), JSON.stringify(metadata, null, 2))
+  writeFileSync(join(root, 'comparison.json'), JSON.stringify({ ...metadata, heldOut: HELD_OUT, schedule, variants, workers: WORKERS }, null, 2))
   console.log(root)
 
   const workers = Array.from({ length: WORKERS }, (_, worker) =>
-    new Worker(new URL(import.meta.url), { workerData: { worker, modelPath, residualPath, refinedPath, mixedStudy, root } }))
+    new Worker(new URL(import.meta.url), { workerData: { worker, args, league, root } }))
   try {
     await Promise.all(workers.map(async worker => {
       const [code] = await once(worker, 'exit')

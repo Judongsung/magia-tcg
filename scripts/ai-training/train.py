@@ -34,7 +34,7 @@ def save_json(path: Path, value: dict):
                     encoding="utf-8")
 
 
-def export_model(path, manifest, scaler, params, calibration, output_activation="sigmoid"):
+def export_model(path, manifest, scaler, params, calibration, output_activation="sigmoid", context=None):
     mean, inverse = scaler
     layers = []
     for index in range(0, len(params), 2):
@@ -52,6 +52,7 @@ def export_model(path, manifest, scaler, params, calibration, output_activation=
         "calibration": calibration,
         "columns": manifest["columns"], "mean": mean.tolist(), "inverseStd": inverse.tolist(),
         "clip": CLIP, "layers": layers,
+        **({"context": context} if context else {}),
     })
     return hashlib.sha256(path.read_bytes()).hexdigest()
 

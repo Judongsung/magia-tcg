@@ -13,6 +13,7 @@ import { MAX_ACTIONS, replayMatch } from '../ai-simulation/matches/match.ts'
 import { observeWinningTurn, type TacticalCase } from '../ai-simulation/pattern/tactics.ts'
 import { readRun, recordedGames } from '../ai-simulation/results/logs.ts'
 import { comparisonPolicies, studyPolicies, STUDY_VARIANT, VARIANT, type Policies } from './inference.ts'
+import { leaguePolicies } from './policy/league.ts'
 import { GUIDED_LIMIT } from './policy/guided.ts'
 
 type Pairing = { target: string; opponent: string; seeds: number[] }
@@ -110,11 +111,7 @@ function verifiedModel(path: string, hash: string) {
 
 export async function auditRun(root: string) {
   const settings = JSON.parse(readFileSync(join(root, 'comparison.json'), 'utf8'))
-  const model = verifiedModel(settings.modelPath, settings.hash)
-  const residual = settings.residualPath ? verifiedModel(settings.residualPath, settings.residualHash) : undefined
-  const policies = settings.refinedPath
-    ? studyPolicies(model, residual, verifiedModel(settings.refinedPath, settings.refinedHash), settings.mixedStudy)
-    : comparisonPolicies(model, residual, settings.limit, settings.conservative)
+  const policies = settings.league ? leaguePolicies(settings.league) : previousPolicies(settings)
   assert.deepEqual(Object.keys(policies), settings.variants)
   const pending = new Map((settings.schedule as Pairing[]).map(entry => [[entry.target, entry.opponent].join('/'), entry.seeds]))
   const pairs = []
@@ -131,4 +128,13 @@ export async function auditRun(root: string) {
   writeFileSync(join(root, 'audit.json'), JSON.stringify(pairs))
 
   return pairs
+}
+
+function previousPolicies(settings: { modelPath: string; hash: string; residualPath?: string; residualHash: string;
+  refinedPath?: string; refinedHash: string; mixedStudy?: boolean; limit?: number; conservative?: {limit: number; temperature: number} }) {
+  const model = verifiedModel(settings.modelPath, settings.hash)
+  const residual = settings.residualPath ? verifiedModel(settings.residualPath, settings.residualHash) : undefined
+  return settings.refinedPath
+    ? studyPolicies(model, residual, verifiedModel(settings.refinedPath, settings.refinedHash), settings.mixedStudy)
+    : comparisonPolicies(model, residual, settings.limit, settings.conservative)
 }

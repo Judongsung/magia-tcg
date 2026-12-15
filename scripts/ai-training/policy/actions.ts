@@ -53,3 +53,21 @@ export function collectActions(groups: Iterable<BattleActionGroup>, recorded?: B
 
   return { candidates, selected, sampled }
 }
+
+export function sourceKey(action: BattleAction) {
+  if (action.type === BATTLE_ACTION.ATTACK) return [action.type, action.attackerId].join('/')
+  if (BATTLE_FIELD.INSTANCE_ID in action) return [action.type, action.instanceId].join('/')
+
+  return action.type
+}
+
+export function groupIndices(candidates: Candidate[]) {
+  const first = new Map<string, number>()
+
+  return candidates.map(({ action }, i) => {
+    const key = sourceKey(action)
+    if (!first.has(key)) first.set(key, i)
+
+    return first.get(key)!
+  })
+}

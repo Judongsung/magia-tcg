@@ -17,10 +17,11 @@ export interface Model {
   inverseStd: number[]
   clip: number
   layers: Layer[]
+  context?: { method: string; weights: number[] }
   calibration?: { scale: number; bias: number }
 }
 
-function vector(values: number[], size: number) {
+export function vector(values: number[], size: number) {
   if (!Array.isArray(values) || values.length !== size || !values.every(Number.isFinite)) throw new Error('Invalid model vector')
   const result = Float32Array.from(values)
   if (!result.every(Number.isFinite)) throw new Error('Model vector exceeds Float32 range')
@@ -29,7 +30,7 @@ function vector(values: number[], size: number) {
 }
 
 // Return the raw network output before any fixed heuristic offset or sigmoid.
-export function compile(model: Model, version: number, columns: readonly string[], output: string = ACTIVATION.OUTPUT) {
+export function prepare(model: Model, version: number, columns: readonly string[], output: string = ACTIVATION.OUTPUT) {
   if (model.modelVersion !== MODEL_VERSION || model.featureVersion !== version ||
     JSON.stringify(model.columns) !== JSON.stringify(columns)) throw new Error('Incompatible AI feature schema')
 
@@ -53,23 +54,41 @@ export function compile(model: Model, version: number, columns: readonly string[
 
   const normalized = new Float32Array(mean.length)
 
-  return (features: Float32Array | Int8Array) => {
+  function normalize(features: Float32Array | Int8Array) {
     if (features.length !== mean.length) throw new Error('Invalid input width')
     for (let i = 0; i < normalized.length; i++) {
       normalized[i] = Math.min(clip, Math.max(-clip, Math.fround(features[i] - mean[i]) * inverse[i]))
     }
 
-    let x = normalized
-    for (const { weights, bias, buffer, last } of layers) {
-      let k = 0
-      for (let i = 0; i < buffer.length; i++) {
-        let z = bias[i]
+    return normalized
+  }
 
-        for (let j = 0; j < x.length; j++) z += x[j] * weights[k++]
-        buffer[i] = last ? z : Math.max(z, 0)
-      }
-      x = buffer
-    }
+  return { layers, normalize }
+}
+
+type DenseLayer = ReturnType<typeof prepare>['layers'][number]
+
+export function dense({ weights, bias, buffer, last }: DenseLayer, input: Float32Array, offset?: Float32Array) {
+  let k = 0
+  for (let i = 0; i < buffer.length; i++) {
+    let z = bias[i]
+
+    for (let j = 0; j < input.length; j++) z += input[j] * weights[k++]
+    if (offset) z += offset[i]
+    buffer[i] = last ? z : Math.max(z, 0)
+  }
+
+  return buffer
+}
+
+export function compile(model: Model, version: number, columns: readonly string[], output: string = ACTIVATION.OUTPUT) {
+  if (model.context) throw new Error('Context model needs all candidates')
+  const { layers, normalize } = prepare(model, version, columns, output)
+
+  return (features: Float32Array | Int8Array) => {
+    let x = normalize(features)
+    for (const layer of layers) x = dense(layer, x)
+
     if (!Number.isFinite(x[0])) throw new Error('Non-finite value prediction')
 
     return x[0]

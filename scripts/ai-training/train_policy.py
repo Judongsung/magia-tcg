@@ -13,11 +13,13 @@ from train import OUTPUT_ROOT, REPORT, export_model, save_json
 
 import numpy as np
 
-from network import Adam, ModelSpec, PATIENCE, SEED, backward, forward, initialize
+from network import Adam, ModelSpec, PATIENCE, SEED, initialize
+from pooling import INDEPENDENT, POOLING, add_context, context_export, gradients, predict
 from samples import CLIP, TEST, TRAIN, VALIDATION, column_scaler
 
 ORIGINAL_VERSION = 1
-POLICY_VERSION = 2
+STATIC_VERSION = 2
+POLICY_VERSION = 3
 POLICY = ModelSpec("policy", (32, 16), 0.002)
 WIDTHS = (32, 64, 128)
 EPOCHS = 10
@@ -33,6 +35,7 @@ class Decisions:
     selected: np.ndarray
     starts: np.ndarray
     weights: np.ndarray
+    groups: np.ndarray | None = None
 
 
 def load(folder, manifest, split, seen, games, report):
@@ -44,7 +47,7 @@ def load(folder, manifest, split, seen, games, report):
         raise ValueError(f"{binary}: incomplete candidate data")
     x = np.fromfile(binary, dtype=np.int8).reshape(-1, width)
     seeds = set()
-    counts, selected, weights = [], [], []
+    counts, selected, weights, groups = [], [], [], []
     with index.open(encoding="utf-8") as stream:
         for line in stream:
             row = json.loads(line)
@@ -52,12 +55,17 @@ def load(folder, manifest, split, seen, games, report):
                 raise ValueError(f"{index}: shared seed, duplicate or empty game")
             seeds.add(row["seed"])
             games.add(row["hash"])
-            for size, target, *_ in row["labels"]:
+            for size, target, *metadata in row["labels"]:
                 if not isinstance(size, int) or not isinstance(target, int) or size < 2 or not 0 <= target < size:
                     raise ValueError(f"{index}: invalid action group")
                 counts.append(size)
                 selected.append(target)
                 weights.append(1 / len(row["labels"]))
+                if len(metadata) >= 4:
+                    ids = metadata[3]
+                    if len(ids) != size or any(not isinstance(g, int) or not 0 <= g < size for g in ids):
+                        raise ValueError(f"{index}: invalid source group")
+                    groups.extend(ids)
 
     if len(counts) != summary["decisions"] or sum(counts) != len(x) or not np.isclose(sum(weights), summary["games"]):
         raise ValueError(f"{index}: inconsistent labels and candidates")
@@ -67,14 +75,17 @@ def load(folder, manifest, split, seen, games, report):
     report["dataHashes"][split] = {
         "candidates": hashlib.sha256(x).hexdigest(), "labels": hashlib.sha256(index.read_bytes()).hexdigest(),
     }
-    return Decisions(x, counts, np.asarray(selected), np.cumsum(counts) - counts, weights)
+    if groups and len(groups) != len(x):
+        raise ValueError("Incomplete source groups")
+    return Decisions(x, counts, np.asarray(selected), np.cumsum(counts) - counts, weights,
+                     np.array(groups, dtype=np.int32) if groups else None)
 
 
 def ranges(counts):
     return np.cumsum(counts) - counts
 
 
-def batch_data(data, batch, scaler):
+def batch_data(data, batch, scaler, include_groups=False):
     counts = data.counts[batch]
     starts = ranges(counts)
     indices = np.arange(counts.sum()) + np.repeat(data.starts[batch] - starts, counts)
@@ -83,7 +94,10 @@ def batch_data(data, batch, scaler):
     x -= mean
     x *= inverse
     np.clip(x, -CLIP, CLIP, out=x)
-    return x, counts, starts, data.selected[batch] + starts
+    items = x, counts, starts, data.selected[batch] + starts
+    if include_groups:
+        return (*items, data.groups[indices] if data.groups is not None else None)
+    return items
 
 
 def grouped_loss(logits, counts, starts, correct):
@@ -108,13 +122,13 @@ def first_maximum(x, logits, counts, starts):
     return np.minimum.reduceat(np.where(equal_input, indices, len(logits)), starts)
 
 
-def evaluate(params, data, scaler):
+def evaluate(params, data, scaler, method=INDEPENDENT):
     indices = np.arange(len(data.counts))
     losses, hits = [], []
     for pos in range(0, len(indices), BATCH_DECISIONS):
         batch = indices[pos:pos + BATCH_DECISIONS]
-        x, counts, starts, correct = batch_data(data, batch, scaler)
-        _, logits = forward(params, x)
+        x, counts, starts, correct, groups = batch_data(data, batch, scaler, True)
+        _, logits = predict(params, x, counts, starts, groups, method)
         loss, _ = grouped_loss(logits, counts, starts, correct)
         hits.append(first_maximum(x, logits, counts, starts) == correct)
         losses.append(loss)
@@ -127,10 +141,10 @@ def evaluate(params, data, scaler):
     }
 
 
-def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0]):
+def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0], method=INDEPENDENT):
     started = time.perf_counter()
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    if manifest["version"] not in (ORIGINAL_VERSION, POLICY_VERSION) or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
+    if manifest["version"] not in (ORIGINAL_VERSION, STATIC_VERSION, POLICY_VERSION) or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
         raise ValueError("Invalid policy schema or epoch count")
     if width not in WIDTHS:
         raise ValueError("Invalid policy width")
@@ -141,13 +155,16 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     print("Policy directory:", out, flush=True)
     report = {"dataset": str(folder), "splits": manifest["splits"], "dataHashes": {}, "seed": SEED,
               "rate": spec.rate, "batch": BATCH_DECISIONS, "hidden": spec.hidden, "validation": [],
-              "maxEpochs": epochs, "featureVersion": manifest["version"]}
+              "maxEpochs": epochs, "featureVersion": manifest["version"], "pooling": method}
     seen, games = set(), set()
     training = load(folder, manifest, TRAIN, seen, games, report)
     validation = load(folder, manifest, VALIDATION, seen, games, report)
+    if method != INDEPENDENT and (manifest["version"] != POLICY_VERSION or training.groups is None or validation.groups is None):
+        raise ValueError("Context models require a dataset with source groups")
     scaler = column_scaler(training.x, np.repeat(training.weights / training.counts, training.counts))
     rng = np.random.default_rng(SEED)
     params = initialize(training.x.shape[1], spec, rng)
+    add_context(params, method, SEED + 1)
     optimizer = Adam(params, spec.rate)
     best_loss = float("inf")
     snapshots = {}
@@ -155,12 +172,12 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
         order = rng.permutation(len(training.counts))
         for pos in range(0, len(order), BATCH_DECISIONS):
             batch = order[pos:pos + BATCH_DECISIONS]
-            x, counts, starts, correct = batch_data(training, batch, scaler)
-            activations, logits = forward(params, x)
+            x, counts, starts, correct, groups = batch_data(training, batch, scaler, True)
+            activations, logits = predict(params, x, counts, starts, groups, method)
             _, delta = grouped_loss(logits, counts, starts, correct)
             delta *= np.repeat(training.weights[batch] / len(batch), counts)
-            optimizer.update(params, backward(params, activations, delta[:, None]))
-        scores = evaluate(params, validation, scaler)
+            optimizer.update(params, gradients(params, activations, delta[:, None], method))
+        scores = evaluate(params, validation, scaler, method)
         if not np.isfinite(scores["loss"]):
             raise FloatingPointError("Non-finite validation loss")
         print(f"Epoch {epoch} validation {scores['loss']:.5f} agreement {scores['agreement']:.2%}", flush=True)
@@ -179,9 +196,10 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     report["models"] = {}
     schema = {"featureVersion": manifest["version"], "columns": manifest["columns"]}
     for name, values in snapshots.items():
-        scores = evaluate(values, test, scaler)
+        scores = evaluate(values, test, scaler, method)
         scores["includingMisses"] = scores["correct"] / (scores["decisions"] + manifest["splits"][TEST]["missing"])
-        digest = export_model(out / (name + ".json"), schema, scaler, values, None, output_activation="linear")
+        dense, context = context_export(values, method)
+        digest = export_model(out / (name + ".json"), schema, scaler, dense, None, output_activation="linear", context=context)
         report["models"][name] = {"test": scores, "sha256": digest}
         print(name, scores, flush=True)
     report["elapsedSeconds"] = time.perf_counter() - started
@@ -194,5 +212,6 @@ if __name__ == "__main__":
     parser.add_argument("dataset", type=Path)
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--width", type=int, choices=WIDTHS, default=POLICY.hidden[0])
+    parser.add_argument("--pool", choices=POOLING, default=INDEPENDENT)
     args = parser.parse_args()
-    train_policy(args.dataset, epochs=args.epochs, width=args.width)
+    train_policy(args.dataset, epochs=args.epochs, width=args.width, method=args.pool)

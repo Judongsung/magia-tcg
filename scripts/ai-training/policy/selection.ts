@@ -1,7 +1,7 @@
-import { BATTLE_ACTION, BATTLE_FIELD } from '../../../src/constants/battle/rules.ts'
+import { BATTLE_ACTION } from '../../../src/constants/battle/rules.ts'
 import { planningPosition } from '../../../src/game/ai/planning.ts'
 import type { BattleAction, BattlePlayer, BattleState } from '../../../src/game/battle/types.ts'
-import { policyActions } from './actions.ts'
+import { policyActions, sourceKey } from './actions.ts'
 import type { policyScorer } from './strategy.ts'
 import { PAIRED_SEEDS } from './rollout.ts'
 
@@ -23,13 +23,6 @@ export function competitive(state: BattleState) {
   const [a, b] = planningPosition(state, state.active).view.players
 
   return Math.abs(strength(a) - strength(b)) <= MAX_GAP
-}
-
-export function sourceKey(action: BattleAction) {
-  if (action.type === BATTLE_ACTION.ATTACK) return [action.type, action.attackerId].join('/')
-  if (BATTLE_FIELD.INSTANCE_ID in action) return [action.type, action.instanceId].join('/')
-
-  return action.type
 }
 
 export function selectBranch(state: BattleState, recorded: BattleAction, score: ReturnType<typeof policyScorer>) {

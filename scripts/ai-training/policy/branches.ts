@@ -15,14 +15,15 @@ import { policyScorer, policyStrategy } from './strategy.ts'
 import { pairedOutcomes, PAIRED_SEEDS } from './rollout.ts'
 import { competitive, confirmedPairs, promising, selectBranch } from './selection.ts'
 
-const BRANCH_SEED = 168099241
+const BRANCH_SEED = 188704431
 const SEED_RANGE = 2 ** 32
 const ROOT = 'temp/ai-policy'
 const MANIFEST = 'manifest.json'
 const WORKERS = 2
-const TARGET = { train: 1000, validation: 140 }
-const [dataset, path] = process.argv.slice(2)
-if (!dataset || !path) throw new Error('Usage: npm run ai:policy:rollout -- <policy dataset> <model>')
+const TARGET = { train: 1000, validation: 100 }
+const RANDOM_POSITION_INTERVAL = 4
+const [dataset, path, previous] = process.argv.slice(2)
+if (!dataset || !path) throw new Error('Usage: npm run ai:policy:rollout -- <policy dataset> <model> [previous branches]')
 const manifest = JSON.parse(readFileSync(join(dataset, MANIFEST), 'utf8'))
 const data = readFileSync(path, 'utf8')
 const model = JSON.parse(data)
@@ -33,9 +34,27 @@ assert.equal(model.featureVersion, manifest.version)
 const { sources }: { sources: { directory: string }[] } = JSON.parse(readFileSync(join(manifest.source, MANIFEST), 'utf8'))
 const file = (root: string, worker: number) => join(root, 'worker-' + worker + '.jsonl')
 
+const sha256 = createHash('sha256').update(data).digest('hex')
+const previousGames = new Set<string>()
+const retained = { train: 0, validation: 0 }
+const LOG = 'branches.jsonl'
+type Split = keyof typeof TARGET
+const old = previous ? readFileSync(join(previous, LOG), 'utf8') : ''
+if (previous) {
+  const prior = JSON.parse(readFileSync(join(previous, MANIFEST), 'utf8'))
+  assert.equal(prior.sha256, sha256)
+  assert.equal(prior.pairedSeeds, PAIRED_SEEDS)
+  for (const line of old.trim().split('\n')) {
+    const row = JSON.parse(line)
+    const split = splitForSeed(row.seed)
+    assert.ok(split !== TRAINING_SPLIT.TEST && split === row.split && !previousGames.has(row.game))
+    previousGames.add(row.game)
+    if (row.pairs.length) retained[split]++
+  }
+  assert.equal(prior.count, previousGames.size)
+}
+
 async function collect(output: string, worker: number) {
-  const cover = worker === WORKERS
-  const covered = new Set<string>()
   const rng = { randomState: BRANCH_SEED + worker }
   const hashes = new Set<string>()
   for (const split of Object.keys(TARGET)) {
@@ -43,53 +62,56 @@ async function collect(output: string, worker: number) {
       hashes.add(JSON.parse(line).hash)
     }
   }
-  shuffle({ randomState: BRANCH_SEED }, sources)
-  const games = sources.map(({ directory }) => ({ iterator: recordedGames(directory), run: readRun(directory) }))
-  const totals = { train: 0, validation: 0 }
-  let count = 0
+  // Each worker sees a disjoint sample spread over the entire matchup schedule.
+  const games = []
   let index = 0
-
-  try {
-    while (games.length && (cover || totals.train * WORKERS < TARGET.train || totals.validation * WORKERS < TARGET.validation)) {
-      const game = games.shift()!
-      const { value, done } = await game.iterator.next()
-      if (done) continue
-      games.push(game)
-      const { match, actions } = value
-      if (!cover && index++ % WORKERS !== worker) continue
+  for (const { directory } of sources) {
+    const run = readRun(directory)
+    for await (const { match, actions } of recordedGames(directory)) {
       const split = splitForSeed(match.seed)
-      const matchup = match.deckIds.toSorted().join('/')
-      if (split === TRAINING_SPLIT.TEST) continue
-      if (cover ? split !== TRAINING_SPLIT.TRAIN || covered.has(matchup) : totals[split] * WORKERS >= TARGET[split]) continue
-      assert.ok(match.stateHash && hashes.delete(match.stateHash))
-      const [left, right] = match.deckIds.map(id => game.run.decks.find(deck => deck.id === id))
-      assert.ok(left && right)
-      const choices: { state: BattleState; step: number; action: BattleAction }[] = []
-      replayMatch([left, right], match, actions, false, (state, entry) => {
-        if (state.phase === BATTLE_PHASE.PLAYING && entry.owner === state.active && !state.pendingChoice && !state.pendingSummon) {
-          choices.push({ state, step: entry.step, action: entry.action })
-        }
-      })
-      shuffle(rng, choices)
-      for (const { state, step, action } of choices) {
-        if (!competitive(state)) continue
-        const branch = selectBranch(state, action, score)
-        if (!branch) continue
-        const seeds = Array.from({ length: PAIRED_SEEDS * 2 }, () => randomIndex(rng, SEED_RANGE))
-        const first = pairedOutcomes(state, branch.actions, seeds.slice(0, PAIRED_SEEDS), policy)
-        const fresh = promising(first) ? pairedOutcomes(state, branch.actions, seeds.slice(PAIRED_SEEDS), policy) : []
-        const pairs = fresh.length ? confirmedPairs(first, fresh) : []
-        const outcomes = [...first, ...fresh]
-        appendFileSync(file(output, worker), JSON.stringify({ game: match.stateHash, seed: match.seed, step, owner: state.active,
-          decks: match.deckIds, split, ...branch, seeds: seeds.slice(0, outcomes.length), outcomes, pairs }) + '\n')
-        covered.add(matchup)
-        totals[split] += pairs.length
-        if (++count % 50 === 0) console.log({ worker, count, totals })
-        break
-      }
+      if (split === TRAINING_SPLIT.TEST || !match.stateHash || previousGames.has(match.stateHash)) continue
+      assert.ok(hashes.delete(match.stateHash))
+      if (index++ % WORKERS === worker) games.push({ run, match, actions, split: split as Split })
     }
-  } finally {
-    for (const game of games) await game.iterator.return(undefined)
+  }
+  shuffle(rng, games)
+  const totals = { train: 0, validation: 0 }
+  const full = (key: Split) => totals[key] * WORKERS + retained[key] >= TARGET[key]
+  let count = 0
+
+  writeFileSync(file(output, worker), '')
+  for (const { run, match, actions, split } of games) {
+    if (full(TRAINING_SPLIT.TRAIN) && full(TRAINING_SPLIT.VALIDATION)) break
+    if (full(split)) continue
+    const [left, right] = match.deckIds.map(id => run.decks.find(deck => deck.id === id))
+    assert.ok(left && right)
+    const choices: { state: BattleState; step: number; action: BattleAction }[] = []
+    replayMatch([left, right], match, actions, false, (state, entry) => {
+      if (state.phase === BATTLE_PHASE.PLAYING && entry.owner === state.active && !state.pendingChoice && !state.pendingSummon) {
+        choices.push({ state, step: entry.step, action: entry.action })
+      }
+    })
+    // Prefer later contested turns, but sample early setups too. Never filter by recorded outcome.
+    if (randomIndex(rng, RANDOM_POSITION_INTERVAL)) choices.reverse()
+    else shuffle(rng, choices)
+    for (const { state, step, action } of choices) {
+      if (!competitive(state)) continue
+      const branch = selectBranch(state, action, score)
+      if (!branch) continue
+      const seeds = Array.from({ length: PAIRED_SEEDS * 2 }, () => randomIndex(rng, SEED_RANGE))
+      const first = pairedOutcomes(state, branch.actions, seeds.slice(0, PAIRED_SEEDS), policy)
+      const fresh = promising(first) ? pairedOutcomes(state, branch.actions, seeds.slice(PAIRED_SEEDS), policy) : []
+      const pairs = fresh.length ? confirmedPairs(first, fresh) : []
+      const outcomes = [...first, ...fresh]
+      appendFileSync(file(output, worker), JSON.stringify({ game: match.stateHash, seed: match.seed, step, owner: state.active,
+        decks: match.deckIds, split, ...branch, seeds: seeds.slice(0, outcomes.length), outcomes, pairs }) + '\n')
+      if (pairs.length) totals[split]++
+      if (++count % 100 === 0) console.log({ worker, count, totals })
+      break
+    }
+  }
+  if (!full(TRAINING_SPLIT.TRAIN) || !full(TRAINING_SPLIT.VALIDATION)) {
+    throw new Error('Not enough confirmed positions: ' + JSON.stringify(totals))
   }
 }
 
@@ -97,7 +119,7 @@ if (isMainThread) {
   const output = createRunDirectory(ROOT)
   console.log(output)
   const workers = Array.from({ length: WORKERS }, (_, worker) =>
-    new Worker(new URL(import.meta.url), { argv: [dataset, path], workerData: { output, worker } }))
+    new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: { output, worker } }))
   try {
     await Promise.all(workers.map(async w => {
       const [code] = await once(w, 'exit')
@@ -106,22 +128,11 @@ if (isMainThread) {
   } finally {
     await Promise.all(workers.map(w => w.terminate()))
   }
-  // Runs store many consecutive games against one opponent. Include every available training matchup.
-  await collect(output, WORKERS)
-  finish(output)
+  const logs = [old, ...workers.map((_, id) => readFileSync(file(output, id), 'utf8'))].join('')
+  writeFileSync(join(output, LOG), logs)
+  writeFileSync(join(output, MANIFEST), JSON.stringify({ dataset, model: path, sha256,
+    count: logs.trim().split('\n').length, pairedSeeds: PAIRED_SEEDS, seed: BRANCH_SEED, workers: WORKERS,
+    positionTarget: TARGET, previous, retained }, null, 2))
 } else {
   await collect(workerData.output, workerData.worker)
-}
-
-function finish(output: string) {
-  const logs = Array.from({ length: WORKERS }, (_, id) => readFileSync(file(output, id), 'utf8'))
-  const key = (line: string) => JSON.parse(line).decks.sort().join('/')
-  const seen = new Set(logs.flatMap(log => log.trim().split('\n')).filter(line =>
-    JSON.parse(line).split === TRAINING_SPLIT.TRAIN).map(key))
-  const supplement = readFileSync(file(output, WORKERS), 'utf8').trim().split('\n').filter(line => !seen.has(key(line)))
-  if (supplement.length) logs.push(supplement.join('\n') + '\n')
-  const count = logs.reduce((n, log) => n + log.trim().split('\n').length, 0)
-  writeFileSync(join(output, 'branches.jsonl'), logs.join(''))
-  writeFileSync(join(output, MANIFEST), JSON.stringify({ dataset, model: path, sha256: createHash('sha256').update(data).digest('hex'),
-    count, pairedSeeds: PAIRED_SEEDS, seed: BRANCH_SEED, workers: WORKERS, target: TARGET, supplement: supplement.length }, null, 2))
 }

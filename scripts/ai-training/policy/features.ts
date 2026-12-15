@@ -18,7 +18,8 @@ import type { Candidate } from './actions.ts'
 import { EFFECT_COLUMNS, effectSignals } from './effects.ts'
 
 export const ORIGINAL_VERSION = 1
-export const POLICY_VERSION = 2
+export const STATIC_VERSION = 2
+export const POLICY_VERSION = 3
 const ACTIONS = Object.values(BATTLE_ACTION).filter(type => type !== BATTLE_ACTION.MULLIGAN && type !== BATTLE_ACTION.SURRENDER)
 const TAGS = [TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.LIFESTEAL, TAG.RUSH, TAG.CHARGE, TAG.CLEAVE, TAG.OVERWHELM, TAG.IMMUNE]
 const EFFECTS = [EFFECT.DAMAGE, EFFECT.HEAL, EFFECT.BUFF, EFFECT.DRAW, EFFECT.SUMMON, EFFECT.CREATE_CARD,
@@ -187,7 +188,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
       kill, survive, kill && survive, kill && !survive, strike ? Math.max(0, attack - targetHealth) : 0,
       friendly, hostile, count, chosenCost, chosenAttack, chosenHealth, reward, temporary, tokens, engines, options, fromHand, fromGrave,
     ]
-    if (version === POLICY_VERSION) values.push(...effectSignals(view, owner, action, held?.entry))
+    if (version !== ORIGINAL_VERSION) values.push(...effectSignals(view, owner, action, held?.entry, cost, version === POLICY_VERSION))
     if (values.length !== width) throw new Error('Policy feature width mismatch')
     for (const value of values) {
       const n = Number(value ?? 0)

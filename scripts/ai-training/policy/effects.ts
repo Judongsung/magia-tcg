@@ -9,9 +9,10 @@ import { heroPowerInstanceId, opponent } from '../../../src/game/battle/players.
 import { conditionsMet, matchesUnit } from '../../../src/game/battle/resolution/conditions.ts'
 import { selectedTargets } from '../../../src/game/battle/resolution/multipleTargets.ts'
 import { planSteps } from '../../../src/game/battle/resolution/planSteps.ts'
+import { resolveReferences } from '../../../src/game/battle/resolution/resultReferences.ts'
 import { effectDamage, statBuffGain } from '../../../src/game/battle/values.ts'
 import { findHero } from '../../../src/game/heroes/registry.ts'
-import type { BattleAction, BattleCard, BattleState, PlayerIndex, TriggerStep } from '../../../src/game/battle/types.ts'
+import type { BattleAction, BattleCard, BattleState, EffectResults, PlayerIndex, TriggerStep } from '../../../src/game/battle/types.ts'
 
 const TYPES = [EFFECT.SEARCH_CARD, EFFECT.SUMMON, EFFECT.DRAW, EFFECT.CREATE_CARD, EFFECT.BUFF, EFFECT.DAMAGE,
   EFFECT.HEAL, EFFECT.MOVE_CARD, EFFECT.GRANT_TAG, EFFECT.APPLY_STATUS, EFFECT.EXILE, EFFECT.CHANGE_MANA,
@@ -40,7 +41,7 @@ function actionTrigger(state: BattleState, owner: PlayerIndex, action: BattleAct
 }
 
 // Read the selected branch of the engine's plan. Never execute effects, roll RNG or inspect a successor.
-export function effectSignals(state: BattleState, owner: PlayerIndex, action: BattleAction, source?: BattleCard) {
+export function effectSignals(state: BattleState, owner: PlayerIndex, action: BattleAction, source?: BattleCard, cost = 0, dynamic = true) {
   const trigger = actionTrigger(state, owner, action, source)
   if (!trigger) return EMPTY
 
@@ -50,13 +51,46 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
   const tags = trigger.source.instanceId > 0 ? battleCards(state).get(trigger.source.cardId)?.tags : undefined
   const active = new Set<string>()
   const granted = new Set<string>()
+  const scopes = new Map<EffectResults, EffectResults>()
+  const own = state.players[owner]
+  let handKnown = true
+  let manaKnown = true
   let face = false, friendlyHero = false, heroDamage = 0, unitDamage = 0, kill = false, removal = false
   let attack = 0, health = 0, heal = 0, draw = 0, summon = 0, area = false, mana = 0
 
   for (const step of planSteps(state, trigger, choices)) {
     if (step.kind !== RESOLUTION_STEP.EFFECT) continue
-    const { effect, path } = step
+    const { path, resultIndex } = step
+    let effect = step.effect
     if (!conditionsMet(state, owner, effect.conditions)) continue
+    const scope = step.context?.results
+    if (dynamic && scope && resultIndex !== undefined) {
+      // Each choice branch owns its result indices. Do not mutate a pending trigger's context.
+      const results = scopes.get(scope) ?? scope.slice()
+      scopes.set(scope, results)
+      if (effect.resultRefs && Object.values(effect.resultRefs).every(ref => results[ref.resultIndex])) {
+        const resolved = resolveReferences(state, owner, effect, results)
+        if (!resolved) continue
+        effect = resolved.effect
+      }
+      const type = effect.type
+      if (handKnown && type === EFFECT.COUNT_HAND_CARDS) {
+        const handCardCount = own.hand.filter(c => c.instanceId !== source?.instanceId &&
+          (!effect.cardId || c.cardId === effect.cardId)).length
+        results[resultIndex] = { type, path, handCardCount }
+      }
+      if (manaKnown && type === EFFECT.SPEND_ALL_MANA) {
+        results[resultIndex] = { type, path, manaSpent: Math.max(0, own.mana - cost) }
+      }
+      if (handKnown && type === EFFECT.MOVE_CARD && effect.target === EFFECT_TARGET.CHOSEN_HAND_CARD &&
+        effect.to === CARD_ZONE.GRAVEYARD && effect.selection) {
+        const ids = selectedTargets(path, choices)
+        const movedCards = own.hand.filter(c => ids.includes(c.instanceId)).map(c => ({ owner, ...c }))
+        if (ids.length === movedCards.length) results[resultIndex] = { type, path, movedCards }
+      }
+      if (type !== EFFECT.COUNT_HAND_CARDS && type !== EFFECT.SPEND_ALL_MANA) handKnown = false
+      if (type !== EFFECT.COUNT_HAND_CARDS) manaKnown = false
+    }
     active.add(effect.type)
     if (effect.tag && effect.type === EFFECT.GRANT_TAG) granted.add(effect.tag)
     if (effect.type === EFFECT.BUFF) {

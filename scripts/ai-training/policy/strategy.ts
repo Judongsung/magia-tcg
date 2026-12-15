@@ -4,8 +4,9 @@ import { decisionOwner } from '../../../src/game/ai/search.ts'
 import { battleCards } from '../../../src/game/battle/cards/cardCatalog.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../src/game/battle/types.ts'
 import { ACTIVATION, compile, type Model } from '../model.ts'
-import { policyActions, type Candidate } from './actions.ts'
-import { encodeCandidates, ORIGINAL_COLUMNS, ORIGINAL_VERSION, POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
+import { compileContext } from './pool.ts'
+import { groupIndices, policyActions, type Candidate } from './actions.ts'
+import { encodeCandidates, ORIGINAL_COLUMNS, ORIGINAL_VERSION, POLICY_COLUMNS, POLICY_VERSION, STATIC_VERSION } from './features.ts'
 
 export function isPolicy(model: Model) {
   return model.layers.at(-1)?.activation === ACTIVATION.POLICY
@@ -13,17 +14,29 @@ export function isPolicy(model: Model) {
 
 export function compilePolicy(model: Model) {
   if (model.featureVersion === ORIGINAL_VERSION) return compile(model, ORIGINAL_VERSION, ORIGINAL_COLUMNS, ACTIVATION.POLICY)
+  if (model.featureVersion === STATIC_VERSION) return compile(model, STATIC_VERSION, POLICY_COLUMNS, ACTIVATION.POLICY)
 
   return compile(model, POLICY_VERSION, POLICY_COLUMNS, ACTIVATION.POLICY)
 }
 
-export function policyScorer(model: Model, encode = encodeCandidates) {
+export function compileDecision(model: Model) {
+  if (model.context) return compileContext(model)
   const predict = compilePolicy(model)
   const width = model.columns.length
 
+  return (rows: Int8Array, groups: number[]) => {
+    if (rows.length !== groups.length * width) throw new Error('Incomplete policy decision')
+
+    return groups.map((_, i) => predict(rows.subarray(i * width, (i + 1) * width)))
+  }
+}
+
+export function policyScorer(model: Model, encode = encodeCandidates) {
+  const predict = compileDecision(model)
+
   return (state: BattleState, owner: PlayerIndex, candidates: Candidate[]) => {
     const rows = encode(state, owner, candidates, model.featureVersion)
-    const scores = candidates.map((_, i) => predict(rows.subarray(i * width, (i + 1) * width)))
+    const scores = predict(rows, groupIndices(candidates))
 
     return { rows, scores }
   }
