@@ -1,0 +1,31 @@
+{
+  "id": "cult-agitator",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 2,
+  "attack": 2,
+  "health": 3,
+  "tags": [
+    "cult"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "cult-fanatic",
+      "zone": "deck",
+      "amount": 3,
+      "shuffle": true
+    }
+  ],
+  "artUrl": "assets/cards/cult-agitator-ec4d778e0a05.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 0.6587561782188871,
+    "y": 0.16152399057054062,
+    "origin": {
+      "x": 0.6587561782188871,
+      "y": 0.16152399057054062
+    }
+  }
+}

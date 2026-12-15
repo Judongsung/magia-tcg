@@ -6,12 +6,15 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "consumeSelectedCards",
-      "cardIds": [
-        "krapadila-undying-ember",
-        "krapadila-defiled-bastard"
-      ],
-      "textKey": "fuel"
+      "type": "moveCard",
+      "target": "chosenFriendlyHandCard",
+      "to": "graveyard",
+      "filter": {
+        "tag": "brazier-fuel"
+      },
+      "selection": {
+        "min": 0
+      }
     },
     {
       "trigger": "onPlay",
@@ -20,7 +23,7 @@
       "resultRefs": {
         "amount": {
           "resultIndex": 0,
-          "field": "consumedCount",
+          "field": "movedCards",
           "offset": 4,
           "multiplier": {
             "base": 1,
@@ -36,7 +39,6 @@
     "eternal-flame",
     "damage",
     "finisher",
-    "ember-consumer",
     "set-v0541"
   ],
   "artUrl": "assets/cards/krapadila-open-brazier.webp"

@@ -176,24 +176,23 @@ test('태그 보정과 공용 보정은 연결 피해를 분배하기 전에 각
   assert.deepEqual([left.health, right.health], [a.health - 2, b.health - 1])
 })
 
-test('연소는 불씨만 원하는 만큼 소모하고 이번 턴 마나만 최대 10까지 늘린다', () => {
+test('연소는 패에서 종류와 관계없이 원하는 만큼 버리고 이번 턴 마나만 최대 10까지 늘린다', () => {
   const state = scenario('krapadila-flame-awakening')
   const player = state.players[0]
   const source = player.hand[0]
   const actions = () => legalBattleActions(state, 0).filter(action => action.instanceId === source.instanceId)
   player.mana = 0
-  const other = give(state, BASTARD)
 
   assert.equal(actions().length, 1)
   assert.equal(play(state).players[0].mana, 0)
-  for (let i = 0; i < 4; i++) give(state, EMBER)
+  for (const id of [EMBER, EMBER, BASTARD, 'emp-guard', BRAZIER]) give(state, id)
 
   for (const mana of [0, 6, 9]) {
     player.maxMana = Math.max(1, mana)
     player.mana = mana
     const choices = actions()
-    assert.equal(choices.length, 16)
-    assert.deepEqual([...new Set(choices.map(action => selectedTargets('effects/0', action.choices).length))].sort(), [0, 1, 2, 3, 4])
+    assert.equal(choices.length, 32)
+    assert.deepEqual([...new Set(choices.map(action => selectedTargets('effects/0', action.choices).length))].sort(), [0, 1, 2, 3, 4, 5])
     for (const action of choices) {
       const selected = selectedTargets('effects/0', action.choices)
       const count = selected.length
@@ -203,18 +202,19 @@ test('연소는 불씨만 원하는 만큼 소모하고 이번 턴 마나만 최
 
       assert.equal(next.mana, Math.min(10, mana + count))
       assert.equal(next.maxMana, player.maxMana)
-      assert.equal(next.hand.filter(card => card.cardId === EMBER).length, 4 - count)
-      assert.ok(next.hand.some(card => card.instanceId === other))
+      assert.equal(next.stats.cardsDiscarded ?? 0, count)
+      assert.deepEqual(next.graveyard.map(card => card.instanceId), [source.instanceId, ...selected])
     }
   }
 })
 
-test('화로 개방은 영원한 불의 권능 사용 횟수에 따라 소모한 불씨와 사생아 한 장당 1, 2, 3 피해를 더한다', () => {
+test('화로 개방은 영원한 불의 권능 사용 횟수에 따라 버린 불씨와 사생아 한 장당 1, 2, 3 피해를 더한다', () => {
   const text = getGameText()
   const card = cardsById.get(BRAZIER)
   let state = scenario(BRAZIER)
   const source = state.players[0].hand[0]
 
+  const other = give(state, 'emp-guard')
   for (const id of [EMBER, EMBER, BASTARD]) give(state, id)
   for (const bonus of [0, 1, 2]) {
     if (bonus) state = play(state, give(state, ETERNAL_FLAME_POWER))
@@ -234,7 +234,11 @@ test('화로 개방은 영원한 불의 권능 사용 횟수에 따라 소모한
       const next = applyBattleAction(state, 0, action)
 
       assert.equal(next.players[1].health, state.players[1].health - 4 - count * (1 + bonus))
-      assert.equal(next.players[0].hand.length, 3 - count)
+      assert.equal(next.players[0].hand.length, 4 - count)
+      assert.ok(next.players[0].hand.some(entry => entry.instanceId === other))
+      assert.equal(next.players[0].stats.cardsDiscarded ?? 0, count)
+      assert.deepEqual(next.players[0].graveyard.slice(-1 - count).map(card => card.instanceId),
+        [source.instanceId, ...selectedTargets('effects/0', action.choices)])
       assert.equal(next.players[0].mana, state.players[0].mana - 4)
       assert.deepEqual(previewBattleAction(state, 0, state.randomState, action), next)
     }

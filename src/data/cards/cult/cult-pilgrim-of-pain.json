@@ -1,0 +1,22 @@
+{
+  "id": "cult-pilgrim-of-pain",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 4,
+  "attack": 2,
+  "health": 7,
+  "tags": [
+    "cult",
+    "taunt"
+  ],
+  "effects": [
+    {
+      "trigger": "onTakeDamage",
+      "type": "buff",
+      "target": "self",
+      "attack": 2,
+      "health": 0
+    }
+  ],
+  "artUrl": "assets/cards/cult-pilgrim-of-pain-f0b96b2cd401.webp"
+}

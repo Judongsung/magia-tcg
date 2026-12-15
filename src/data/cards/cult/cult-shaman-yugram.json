@@ -1,0 +1,31 @@
+{
+  "id": "cult-shaman-yugram",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 4,
+  "attack": 3,
+  "health": 5,
+  "tags": [
+    "cult",
+    "unique",
+    "lead"
+  ],
+  "effects": [
+    {
+      "trigger": "onDiscard",
+      "type": "moveCard",
+      "target": "selfCard",
+      "to": "hand"
+    }
+  ],
+  "artUrl": "assets/cards/cult-shaman-yugram-cf4655a878b3.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0.8258229628107905,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 0.8258229628107905
+    }
+  }
+}

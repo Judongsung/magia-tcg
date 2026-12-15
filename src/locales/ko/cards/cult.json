@@ -1,4 +1,79 @@
 {
+  "cult-test-of-faith": {
+    "name": "믿음의 시험",
+    "text": "선택한 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다. 내 패에서 무작위 카드 1장을 버린다."
+  },
+  "cult-false-idol": {
+    "name": "거짓 우상",
+    "text": "{turnEnd}: 내 덱에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 섞어 넣는다."
+  },
+  "cult-confession": {
+    "name": "고해성사",
+    "text": "내 패에서 카드를 최대 {effects.moveCard.selection.max}장까지 선택해 버릴 수 있다. 버린 카드 수만큼 카드를 뽑는다."
+  },
+  "cult-curse": {
+    "name": "저주",
+    "text": "내 패에서 카드를 원하는 만큼 선택해 버릴 수 있다. 버린 카드 1장마다 선택한 적 하수인에게 {effects.buff.resultRefs.attack.multiplier}/{effects.buff.resultRefs.health.multiplier} 부여한다."
+  },
+  "cult-staged-resurrection": {
+    "name": "부활 연극",
+    "text": "내 무덤에서 하수인 {effects.moveCard.selection.min}~{effects.moveCard.selection.max}장을 선택해 패로 가져온다. 턴 종료 시 이렇게 가져온 카드 중 내 패에 남은 카드를 버린다."
+  },
+  "cult-doomsday-prophecy": {
+    "name": "종말의 예언",
+    "text": "모든 적 하수인에게 {effects.damage.amount} 피해를 준다.\n이 카드가 내 패에 있는 동안 내가 카드를 1장 버릴 때마다 비용이 {effects.reduceRandomHandCost.amount} 감소한다."
+  },
+  "cult-aspiring-martyr": {
+    "name": "순교 희망자",
+    "text": "{rush}.\n이 카드는 버려지면 소환된다."
+  },
+  "cult-suspicious-bishop": {
+    "name": "수상한 주교",
+    "text": "{taunt}.\n{onPlay}: 이번 대전에서 내가 카드를 {effects.buff.conditions.gameStat.min}장 이상 버렸다면 +{effects.buff.attack}/+{effects.buff.health} 얻는다."
+  },
+  "cult-zealous-evangelist": {
+    "name": "열성적인 포교자",
+    "text": "{onPlay}: {effects.summon.cardId:card} {effects.summon.amount}장을 소환한다.\n이 카드가 버려지면 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
+  },
+  "cult-special-offering": {
+    "name": "특별한 제물",
+    "text": "이 카드가 버려지면 모든 아군 하수인에게 +{effects.buff.attack}/+{effects.buff.health} 부여한다."
+  },
+  "cult-shaman-yugram": {
+    "name": "무당 유그람",
+    "text": "이 카드가 버려지면 다시 내 패로 가져온다."
+  },
+  "cult-altar-project": {
+    "name": "사이비 제단 건설",
+    "text": "{projectStart}: 내 덱에 {effects.0.cardId:card} {effects.0.amount}장을 섞어 넣는다.\n{projectStart} 후 카드를 {project.goal}장 버리면 {onProjectComplete}: 내 패에 {effects.1.cardId:card} {effects.1.amount}장을 생성한다.",
+    "project": {
+      "name": "버린 카드 수"
+    }
+  },
+  "cult-ascetic-preacher": {
+    "name": "고행 전도사",
+    "text": "{onPlay}: 선택한 하수인에게 {effects.damage.amount} 피해를 줄 수 있다."
+  },
+  "cult-pilgrim-of-pain": {
+    "name": "고통의 순례자",
+    "text": "{taunt}.\n피해를 받을 때마다 공격력 +{effects.buff.attack} 얻는다."
+  },
+  "cult-frenzied-festival": {
+    "name": "광란의 축제",
+    "text": "내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다. 턴 종료 시 이렇게 생성한 카드 중 내 패에 남은 카드를 버린다."
+  },
+  "cult-false-god": {
+    "name": "거짓된 신",
+    "text": "{onPlay}: 남은 마나를 모두 소모한다. 내 패에서 카드를 원하는 만큼 선택해 버릴 수 있다. 소모한 마나 1당 +1/+1 얻는다. 버린 카드 1장마다 서로 다른 무작위 키워드를 1개 얻는다."
+  },
+  "cult-fanatic": {
+    "name": "광신도",
+    "text": "뽑을 때 카드를 {effects.draw.amount}장 더 뽑는다."
+  },
+  "cult-agitator": {
+    "name": "선동꾼",
+    "text": "{onPlay}: 내 덱에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 섞어 넣는다."
+  },
   "cult-devotee-contract": {
     "name": "신도의 계약",
     "text": "장착할 때 남은 마나를 모두 소모한다. 장착한 하수인은 이렇게 소모한 마나 1당 +1/+1 얻는다."
@@ -14,7 +89,7 @@
   },
   "cult-offering": {
     "name": "공물",
-    "text": "내 패에서 현재 비용이 {effects.moveCard.filter.minCost} 이상인 카드 1장을 선택해 버린다. 카드를 {effects.draw.amount}장 뽑는다."
+    "text": "내 패에서 현재 비용이 {effects.moveCard.filter.minCost} 이상인 카드 1장을 선택해 버린다. 카드를 {effects.draw.amount}장 뽑고 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "krapadila-ash-keeper": {
     "name": "재를 지키는 사제",
@@ -95,12 +170,7 @@
   },
   "krapadila-flame-awakening": {
     "name": "연소",
-    "text": "내 패의 {effects.consumeSelectedCards.cardIds.0:card}를 원하는 만큼 소모할 수 있다. 이번 턴에 사용할 수 있는 마나를 소모한 수만큼 얻는다.",
-    "effects": {
-      "fuel": {
-        "text": "소모할 {effects.consumeSelectedCards.cardIds.0:card}를 선택하세요."
-      }
-    }
+    "text": "내 패에서 카드를 원하는 만큼 선택해 버릴 수 있다. 이번 턴에 사용할 수 있는 마나를 버린 카드 수만큼 얻는다."
   },
   "krapadila-flame-bearer": {
     "name": "영원화염 운반자",
@@ -124,12 +194,7 @@
   },
   "krapadila-open-brazier": {
     "name": "화로 개방",
-    "text": "선택한 적에게 {effects.damage.resultRefs.amount.offset} 피해를 준다. 내 패의 {effects.consumeSelectedCards.cardIds.0:card} 또는 {effects.consumeSelectedCards.cardIds.1:card}를 원하는 만큼 소모할 수 있다. 소모한 카드 1장마다 피해가 {cards.krapadila-undying-ember:card}의 피해량만큼 증가한다.",
-    "effects": {
-      "fuel": {
-        "text": "{cards.krapadila-open-brazier:card}에 바칠 {effects.consumeSelectedCards.cardIds.0:card}와 {effects.consumeSelectedCards.cardIds.1:card}를 선택하세요."
-      }
-    }
+    "text": "내 패에서 {cards.krapadila-undying-ember:card} 또는 {cards.krapadila-defiled-bastard:card}를 원하는 만큼 선택해 버릴 수 있다. 선택한 적에게 {effects.damage.resultRefs.amount.offset} 피해를 준다. 버린 카드 1장마다 피해가 {cards.krapadila-undying-ember:card}의 피해량만큼 증가한다."
   },
   "krapadila-rekindle": {
     "name": "불씨 되살리기",

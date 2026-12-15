@@ -10,7 +10,7 @@ import { validDefinitionEffects } from '../../src/game/cards/validateEffect.ts'
 import { play } from '../helpers/actions.mjs'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
 
-test('공물은 현재 비용 4 이상인 카드만 선택해 버리고 3장을 뽑는다', () => {
+test('공물은 현재 비용 4 이상인 카드만 선택해 버리고 두 장을 뽑은 뒤 광신도를 생성한다', () => {
   const state = scenario('cult-offering')
   const player = state.players[0]
   const [spell] = player.hand
@@ -31,8 +31,10 @@ test('공물은 현재 비용 4 이상인 카드만 선택해 버리고 3장을 
   assert.deepEqual(next, previewBattleAction(state, 0, state.randomState, actions[0]))
   assert.equal(after.mana, 0)
   assert.deepEqual(after.graveyard, [spell, eligible])
-  assert.deepEqual(after.hand, [cheap, other, ...player.deck.slice(-3).reverse()])
-  assert.deepEqual(after.deck, player.deck.slice(0, -3))
+  assert.deepEqual(after.hand.slice(0, -1), [cheap, other, ...player.deck.slice(-2).reverse()])
+  assert.equal(after.hand.at(-1).cardId, 'cult-fanatic')
+  assert.equal(after.hand.at(-1).discardAtTurnEnd, undefined)
+  assert.deepEqual(after.deck, player.deck.slice(0, -2))
 })
 
 test('미리암이 비용 4인 주문을 3으로 낮추면 공물로 버릴 수 없고 미리암이 떠나면 다시 선택할 수 있다', () => {
@@ -54,7 +56,7 @@ test('미리암이 비용 4인 주문을 3으로 낮추면 공물로 버릴 수 
   assert.deepEqual(targets(), [spell.instanceId, unit.instanceId])
 })
 
-test('패가 가득 차면 공물과 버린 카드의 두 자리만 채우고 세 번째 카드는 무덤으로 보낸다', () => {
+test('패가 가득 차면 공물과 버린 카드의 두 자리만 채우고 생성한 광신도는 무덤으로 보낸다', () => {
   const state = scenario('cult-offering')
   const player = state.players[0]
   const discarded = { cardId: 'krapadila-open-brazier', instanceId: state.nextInstanceId++ }
@@ -63,7 +65,9 @@ test('패가 가득 차면 공물과 버린 카드의 두 자리만 채우고 �
 
   const after = play(state).players[0]
   assert.equal(after.hand.length, BATTLE_RULES.HAND_LIMIT)
-  assert.deepEqual(after.graveyard, [player.hand[0], discarded, player.deck.at(-3)])
+  assert.deepEqual(after.graveyard.slice(0, -1), [player.hand[0], discarded])
+  assert.equal(after.graveyard.at(-1).cardId, 'cult-fanatic')
+  assert.deepEqual(after.deck, player.deck.slice(0, -2))
 })
 
 test('비용 하한과 상한은 경계를 포함하며 잘못된 범위를 거부한다', () => {

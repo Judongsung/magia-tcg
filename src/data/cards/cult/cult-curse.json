@@ -1,0 +1,47 @@
+{
+  "id": "cult-curse",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 1,
+  "tags": [
+    "cult"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "chosenFriendlyHandCard",
+      "to": "graveyard",
+      "selection": {
+        "min": 0
+      }
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenEnemyUnit",
+      "resultRefs": {
+        "attack": {
+          "resultIndex": 0,
+          "field": "movedCards",
+          "multiplier": -1
+        },
+        "health": {
+          "resultIndex": 0,
+          "field": "movedCards",
+          "multiplier": -1
+        }
+      }
+    }
+  ],
+  "artUrl": "assets/cards/cult-curse-9f0a485be442.webp",
+  "artCrop": {
+    "x": 0.850298044112239,
+    "y": 0.5,
+    "zoom": 1,
+    "origin": {
+      "x": 0.850298044112239,
+      "y": 0.5
+    }
+  }
+}

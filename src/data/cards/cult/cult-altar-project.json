@@ -1,0 +1,41 @@
+{
+  "id": "cult-altar-project",
+  "faction": "cult",
+  "type": "project",
+  "cost": 1,
+  "project": {
+    "stat": "cardsDiscarded",
+    "goal": 5
+  },
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "cult-fanatic",
+      "zone": "deck",
+      "amount": 3,
+      "shuffle": true
+    },
+    {
+      "trigger": "onProjectComplete",
+      "type": "createCard",
+      "cardId": "cult-false-god",
+      "zone": "hand",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "cult",
+    "project"
+  ],
+  "artUrl": "assets/cards/cult-altar-project-1306e22910ec.webp",
+  "artCrop": {
+    "x": 0.4395231294204177,
+    "y": 0.5,
+    "zoom": 1,
+    "origin": {
+      "x": 0.4395231294204177,
+      "y": 0.5
+    }
+  }
+}

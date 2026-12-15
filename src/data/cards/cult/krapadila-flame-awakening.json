@@ -6,11 +6,12 @@
   "effects": [
     {
       "trigger": "onPlay",
-      "type": "consumeSelectedCards",
-      "cardIds": [
-        "krapadila-undying-ember"
-      ],
-      "textKey": "fuel"
+      "type": "moveCard",
+      "target": "chosenFriendlyHandCard",
+      "to": "graveyard",
+      "selection": {
+        "min": 0
+      }
     },
     {
       "trigger": "onPlay",
@@ -18,15 +19,14 @@
       "resultRefs": {
         "amount": {
           "resultIndex": 0,
-          "field": "consumedCount"
+          "field": "movedCards"
         }
       }
     }
   ],
   "tags": [
     "krapadila",
-    "eternal-flame",
-    "ember-consumer"
+    "eternal-flame"
   ],
   "artUrl": "assets/cards/krapadila-flame-awakening-5d474f6aa78d.webp",
   "artCrop": {

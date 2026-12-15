@@ -1,0 +1,36 @@
+{
+  "id": "cult-zealous-evangelist",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 4,
+  "attack": 2,
+  "health": 4,
+  "tags": [
+    "cult"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "summon",
+      "cardId": "cult-fanatic",
+      "amount": 2
+    },
+    {
+      "trigger": "onDiscard",
+      "type": "createCard",
+      "cardId": "cult-fanatic",
+      "zone": "hand",
+      "amount": 2
+    }
+  ],
+  "artUrl": "assets/cards/cult-zealous-evangelist-af9f54db1e11.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 0.5462786281670533,
+    "y": 0,
+    "origin": {
+      "x": 0.5462786281670533,
+      "y": 0
+    }
+  }
+}

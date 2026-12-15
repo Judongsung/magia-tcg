@@ -1,0 +1,29 @@
+{
+  "id": "cult-frenzied-festival",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 1,
+  "tags": [
+    "cult"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "cult-fanatic",
+      "zone": "hand",
+      "amount": 3,
+      "discardAtTurnEnd": true
+    }
+  ],
+  "artUrl": "assets/cards/cult-frenzied-festival-e2870b9caa52.webp",
+  "artCrop": {
+    "x": 1,
+    "y": 0.5,
+    "zoom": 1,
+    "origin": {
+      "x": 1,
+      "y": 0.5
+    }
+  }
+}

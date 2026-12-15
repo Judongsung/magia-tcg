@@ -1,0 +1,39 @@
+{
+  "id": "cult-suspicious-bishop",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 6,
+  "attack": 5,
+  "health": 5,
+  "tags": [
+    "cult",
+    "taunt"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "attack": 3,
+      "health": 3,
+      "conditions": [
+        {
+          "type": "gameStat",
+          "stat": "cardsDiscarded",
+          "side": "friendly",
+          "min": 5
+        }
+      ]
+    }
+  ],
+  "artUrl": "assets/cards/cult-suspicious-bishop-5b303ed63851.webp",
+  "artCrop": {
+    "zoom": 1.2214027581601699,
+    "x": 1,
+    "y": 0,
+    "origin": {
+      "x": 1,
+      "y": 0
+    }
+  }
+}

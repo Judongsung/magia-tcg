@@ -1,0 +1,33 @@
+{
+  "id": "cult-confession",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 1,
+  "tags": [
+    "cult",
+    "draw"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "chosenFriendlyHandCard",
+      "to": "graveyard",
+      "selection": {
+        "min": 0,
+        "max": 3
+      }
+    },
+    {
+      "trigger": "onPlay",
+      "type": "draw",
+      "resultRefs": {
+        "amount": {
+          "resultIndex": 0,
+          "field": "movedCards"
+        }
+      }
+    }
+  ],
+  "artUrl": "assets/cards/cult-confession-a1d89bc0c75e.webp"
+}

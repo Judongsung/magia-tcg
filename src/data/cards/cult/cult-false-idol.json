@@ -1,0 +1,22 @@
+{
+  "id": "cult-false-idol",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 3,
+  "attack": 2,
+  "health": 5,
+  "tags": [
+    "cult"
+  ],
+  "effects": [
+    {
+      "trigger": "turnEnd",
+      "type": "createCard",
+      "cardId": "cult-fanatic",
+      "zone": "deck",
+      "amount": 2,
+      "shuffle": true
+    }
+  ],
+  "artUrl": "assets/cards/cult-false-idol-8f7b44361ca9.webp"
+}

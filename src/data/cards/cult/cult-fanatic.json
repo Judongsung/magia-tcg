@@ -1,0 +1,31 @@
+{
+  "id": "cult-fanatic",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 1,
+  "attack": 1,
+  "health": 1,
+  "tags": [
+    "cult",
+    "generated"
+  ],
+  "effects": [
+    {
+      "trigger": "onDraw",
+      "type": "draw",
+      "amount": 1
+    }
+  ],
+  "token": true,
+  "collectible": false,
+  "artUrl": "assets/cards/cult-fanatic-ecbf944a8e7a.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 1,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 1
+    }
+  }
+}

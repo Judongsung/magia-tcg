@@ -1,0 +1,25 @@
+{
+  "id": "cult-doomsday-prophecy",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 8,
+  "tags": [
+    "cult"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "damage",
+      "target": "allEnemyUnits",
+      "amount": 4
+    },
+    {
+      "trigger": "onDiscardWhileHeld",
+      "type": "reduceRandomHandCost",
+      "target": "selfCard",
+      "amount": 1,
+      "minimumCost": 0,
+      "untilLeavesHand": true
+    }
+  ]
+}

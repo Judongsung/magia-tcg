@@ -16,7 +16,14 @@
     {
       "trigger": "onPlay",
       "type": "draw",
-      "amount": 3
+      "amount": 2
+    },
+    {
+      "trigger": "onPlay",
+      "type": "createCard",
+      "cardId": "cult-fanatic",
+      "zone": "hand",
+      "amount": 1
     }
   ],
   "tags": [

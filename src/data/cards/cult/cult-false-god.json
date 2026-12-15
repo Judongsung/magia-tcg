@@ -1,0 +1,77 @@
+{
+  "id": "cult-false-god",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 2,
+  "attack": 0,
+  "health": 1,
+  "tags": [
+    "cult",
+    "unique",
+    "lead"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "spendAllMana"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "chosenFriendlyHandCard",
+      "selection": {
+        "min": 0
+      },
+      "to": "graveyard"
+    },
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "self",
+      "resultRefs": {
+        "attack": {
+          "resultIndex": 0,
+          "field": "manaSpent"
+        },
+        "health": {
+          "resultIndex": 0,
+          "field": "manaSpent"
+        }
+      }
+    },
+    {
+      "trigger": "onPlay",
+      "type": "grantRandomTags",
+      "target": "self",
+      "tagPool": [
+        "rush",
+        "charge",
+        "shield",
+        "taunt",
+        "lifesteal",
+        "stealth",
+        "exileOnDeath",
+        "cleave",
+        "overwhelm",
+        "immune",
+        "unidentified"
+      ],
+      "resultRefs": {
+        "amount": {
+          "resultIndex": 1,
+          "field": "movedCards"
+        }
+      }
+    }
+  ],
+  "artUrl": "assets/cards/cult-false-god-e7c09c213207.webp",
+  "artCrop": {
+    "x": 0.6926639242617314,
+    "y": 0.5,
+    "zoom": 1,
+    "origin": {
+      "x": 0.6926639242617314,
+      "y": 0.5
+    }
+  }
+}

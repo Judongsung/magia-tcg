@@ -1,0 +1,24 @@
+{
+  "id": "cult-test-of-faith",
+  "faction": "cult",
+  "type": "spell",
+  "cost": 4,
+  "tags": [
+    "cult"
+  ],
+  "effects": [
+    {
+      "trigger": "onPlay",
+      "type": "buff",
+      "target": "chosenFriendlyUnit",
+      "attack": 5,
+      "health": 5
+    },
+    {
+      "trigger": "onPlay",
+      "type": "moveCard",
+      "target": "randomFriendlyHandCard",
+      "to": "graveyard"
+    }
+  ]
+}

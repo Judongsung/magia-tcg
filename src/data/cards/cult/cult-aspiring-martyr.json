@@ -1,0 +1,20 @@
+{
+  "id": "cult-aspiring-martyr",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 3,
+  "attack": 3,
+  "health": 1,
+  "tags": [
+    "cult",
+    "rush"
+  ],
+  "effects": [
+    {
+      "trigger": "onDiscard",
+      "type": "moveCard",
+      "target": "selfCard",
+      "to": "board"
+    }
+  ]
+}

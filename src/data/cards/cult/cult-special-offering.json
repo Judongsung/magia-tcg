@@ -1,0 +1,20 @@
+{
+  "id": "cult-special-offering",
+  "faction": "cult",
+  "type": "unit",
+  "cost": 5,
+  "attack": 5,
+  "health": 5,
+  "tags": [
+    "cult"
+  ],
+  "effects": [
+    {
+      "trigger": "onDiscard",
+      "type": "buff",
+      "target": "allFriendlyUnits",
+      "attack": 1,
+      "health": 1
+    }
+  ]
+}
