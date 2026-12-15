@@ -5,6 +5,7 @@ import { unitAtSlot } from '../../../battle/board/board.ts'
 import { resolveAttackDefender } from '../../../battle/combat/attackDefender.ts'
 import { opponent } from '../../../battle/players.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
+import { distinctHandChoices } from './handChoices.ts'
 
 function orderedPlacements(state: BattleState, owner: PlayerIndex, actions: BattleAction[]) {
   const first = actions[0]
@@ -53,6 +54,7 @@ function orderedPlacements(state: BattleState, owner: PlayerIndex, actions: Batt
 // Sample lazily from the engine's placement × effect choices. Unused shares go to nonempty groups.
 export function sampleCandidates(state: BattleState, owner: PlayerIndex, groups: BattleActionGroup[], limit: number) {
   const available = groups.filter(group => actionGroupSize(group) > 0n)
+    .map(group => distinctHandChoices(state, owner, group))
   const shares = available.map(() => 0)
   let remaining = limit
 
