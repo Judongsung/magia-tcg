@@ -12,7 +12,8 @@ import type { BattleDecks } from '../../src/game/decks/definition.ts'
 import { MAX_ACTIONS, replayMatch } from '../ai-simulation/matches/match.ts'
 import { observeWinningTurn, type TacticalCase } from '../ai-simulation/pattern/tactics.ts'
 import { readRun, recordedGames } from '../ai-simulation/results/logs.ts'
-import { comparisonPolicies, VARIANT, type Policies } from './inference.ts'
+import { comparisonPolicies, studyPolicies, STUDY_VARIANT, VARIANT, type Policies } from './inference.ts'
+import { GUIDED_LIMIT } from './policy/guided.ts'
 
 type Pairing = { target: string; opponent: string; seeds: number[] }
 type Timing = { matchId: number; samples: [number, number][] }
@@ -89,6 +90,7 @@ export async function auditPair(directory: string, policies: Policies) {
     assert.equal(samples.length, actions.filter(action => action.owner === owner).length)
     assert.ok(samples.every(([ms, previews]) => ms >= 0 && previews >= 0 && previews <= limit))
     if (match.trial.directPolicy) assert.ok(samples.every(([, previews]) => previews === 0))
+    if (variant === STUDY_VARIANT.GUIDED) assert.ok(samples.every(([, previews]) => previews <= GUIDED_LIMIT))
     const points = match.result.winner === null ? 0.5 : Number(match.result.winner === owner)
 
     rows.push({ matchId, variant, owner, seed, startingPlayer, points, turns: match.turns, played, discarded })
@@ -110,7 +112,9 @@ export async function auditRun(root: string) {
   const settings = JSON.parse(readFileSync(join(root, 'comparison.json'), 'utf8'))
   const model = verifiedModel(settings.modelPath, settings.hash)
   const residual = settings.residualPath ? verifiedModel(settings.residualPath, settings.residualHash) : undefined
-  const policies = comparisonPolicies(model, residual, settings.limit, settings.conservative)
+  const policies = settings.refinedPath
+    ? studyPolicies(model, residual, verifiedModel(settings.refinedPath, settings.refinedHash))
+    : comparisonPolicies(model, residual, settings.limit, settings.conservative)
   assert.deepEqual(Object.keys(policies), settings.variants)
   const pending = new Map((settings.schedule as Pairing[]).map(entry => [[entry.target, entry.opponent].join('/'), entry.seeds]))
   const pairs = []

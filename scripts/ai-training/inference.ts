@@ -7,6 +7,7 @@ import { TAUNT_FINISH_BEAM } from '../../src/game/ai/strategies/beam/config.ts'
 import { createBeamStrategy } from '../../src/game/ai/strategies/beam/index.ts'
 import { compile, type Model } from './model.ts'
 import { isPolicy, policyStrategy } from './policy/strategy.ts'
+import { guidedPolicy } from './policy/guided.ts'
 
 export const VARIANT = { BASELINE: 'baseline', LEARNED: 'learned', MIXED: 'mixed' } as const
 export const POINTS_PER_LOGIT = 10
@@ -15,7 +16,18 @@ const LOGIT_TEMPERATURE = 2
 export const CONSERVATIVE = { limit: 0.25, temperature: LOGIT_TEMPERATURE } as const
 const TURN_VARIANT = { BOUNDED: 'bounded', RESIDUAL: 'residual' } as const
 const POLICY_VARIANT = { FIRST: 'first', BEST: 'best' } as const
+export const STUDY_VARIANT = { ORIGINAL: 'original', ENHANCED: 'enhanced', ROLLOUT: 'rollout', GUIDED: 'guided' } as const
 export type Policies = Record<string, typeof chooseDefaultAction>
+
+export function studyPolicies(original: Model, enhanced: Model, refined: Model): Policies {
+  return {
+    [VARIANT.BASELINE]: chooseDefaultAction,
+    [STUDY_VARIANT.ORIGINAL]: policyStrategy(original),
+    [STUDY_VARIANT.ENHANCED]: policyStrategy(enhanced),
+    [STUDY_VARIANT.ROLLOUT]: policyStrategy(refined),
+    [STUDY_VARIANT.GUIDED]: guidedPolicy(enhanced),
+  }
+}
 
 export function compileModel(model: Model) {
   return compile(model, FEATURE_VERSION, FEATURE_NAMES)

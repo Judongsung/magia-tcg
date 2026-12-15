@@ -21,12 +21,17 @@ function candidate(group: BattleActionGroup, index: bigint): Candidate {
 }
 
 export function policyActions(state: BattleState, owner: PlayerIndex, recorded?: BattleAction) {
+  if (state.phase !== BATTLE_PHASE.PLAYING || state.result) return collectActions([])
+
+  return collectActions(battleActionGroups(state, owner, action => action.type !== BATTLE_ACTION.SURRENDER), recorded)
+}
+
+export function collectActions(groups: Iterable<BattleActionGroup>, recorded?: BattleAction) {
   const candidates: Candidate[] = []
   let selected = -1
   let sampled = false
-  if (state.phase !== BATTLE_PHASE.PLAYING || state.result) return { candidates, selected, sampled }
 
-  for (const group of battleActionGroups(state, owner, action => action.type !== BATTLE_ACTION.SURRENDER)) {
+  for (const group of groups) {
     const size = actionGroupSize(group)
     if (!size) continue
     const count = size > BigInt(MAX_PER_SOURCE) ? MAX_PER_SOURCE : Number(size)

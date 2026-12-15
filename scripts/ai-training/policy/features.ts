@@ -15,8 +15,10 @@ import type { BattleState, BattleUnit, PlayerIndex } from '../../../src/game/bat
 import type { CardDefinition } from '../../../src/game/cards/definition.ts'
 import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { Candidate } from './actions.ts'
+import { EFFECT_COLUMNS, effectSignals } from './effects.ts'
 
-export const POLICY_VERSION = 1
+export const ORIGINAL_VERSION = 1
+export const POLICY_VERSION = 2
 const ACTIONS = Object.values(BATTLE_ACTION).filter(type => type !== BATTLE_ACTION.MULLIGAN && type !== BATTLE_ACTION.SURRENDER)
 const TAGS = [TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.LIFESTEAL, TAG.RUSH, TAG.CHARGE, TAG.CLEAVE, TAG.OVERWHELM, TAG.IMMUNE]
 const EFFECTS = [EFFECT.DAMAGE, EFFECT.HEAL, EFFECT.BUFF, EFFECT.DRAW, EFFECT.SUMMON, EFFECT.CREATE_CARD,
@@ -24,7 +26,7 @@ const EFFECTS = [EFFECT.DAMAGE, EFFECT.HEAL, EFFECT.BUFF, EFFECT.DRAW, EFFECT.SU
 const SIDES = ['own', 'enemy']
 const MAX_VALUE = 127
 
-export const POLICY_COLUMNS = [
+export const ORIGINAL_COLUMNS = [
   'turn', 'mana', 'maxMana', 'powerUsed', 'attackers', 'faceDamage', 'faceLethal', 'playable', 'affordableMax', 'coinUnlocks',
   ...SIDES.flatMap(side => ['health', 'hand', 'deck', 'units', 'attack', 'unitHealth', 'taunts', 'shields', 'project', 'protection'].map(k => side + '.' + k)),
   ...ACTIONS.map(type => 'action.' + type),
@@ -38,6 +40,8 @@ export const POLICY_COLUMNS = [
   'chosenTemporary', 'chosenToken', 'chosenOngoing', 'chosenOptions', 'chosenFromHand', 'chosenFromGrave',
 ]
 
+export const POLICY_COLUMNS = [...ORIGINAL_COLUMNS, ...EFFECT_COLUMNS]
+
 function boardValues(view: BattleState, side: PlayerIndex) {
   const player = view.players[side]
   const units = player.board.filter((unit): unit is BattleUnit => !!unit)
@@ -49,8 +53,12 @@ function boardValues(view: BattleState, side: PlayerIndex) {
 }
 
 // All identifiers are lookup keys only. Neither card IDs nor future simulation results enter the vector.
-export function encodeCandidates(state: BattleState, owner: PlayerIndex, candidates: Candidate[]) {
-  const { view } = planningPosition(state, owner)
+export function encodeCandidates(state: BattleState, owner: PlayerIndex, candidates: Candidate[], version = POLICY_VERSION) {
+  return encodeView(planningPosition(state, owner).view, owner, candidates, version)
+}
+
+export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Candidate[], version = POLICY_VERSION) {
+  const width = version === ORIGINAL_VERSION ? ORIGINAL_COLUMNS.length : POLICY_COLUMNS.length
   const other = opponent(owner)
   const own = view.players[owner]
   const enemy = view.players[other]
@@ -76,10 +84,10 @@ export function encodeCandidates(state: BattleState, owner: PlayerIndex, candida
     }
   }
 
-  const common = [state.turn, own.mana, own.maxMana, Number(own.powerUsed), attackers.size, faceDamage,
+  const common = [view.turn, own.mana, own.maxMana, Number(own.powerUsed), attackers.size, faceDamage,
     Number(faceDamage >= enemy.health), playable.size, maxCost, Number([...hand.values()].some(h => h.cost === own.mana + 1)),
     ...boardValues(view, owner), ...boardValues(view, other)]
-  const rows = new Int8Array(POLICY_COLUMNS.length * candidates.length)
+  const rows = new Int8Array(width * candidates.length)
   let offset = 0
 
   for (const { action, displays } of candidates) {
@@ -179,7 +187,8 @@ export function encodeCandidates(state: BattleState, owner: PlayerIndex, candida
       kill, survive, kill && survive, kill && !survive, strike ? Math.max(0, attack - targetHealth) : 0,
       friendly, hostile, count, chosenCost, chosenAttack, chosenHealth, reward, temporary, tokens, engines, options, fromHand, fromGrave,
     ]
-    if (values.length !== POLICY_COLUMNS.length) throw new Error('Policy feature width mismatch')
+    if (version === POLICY_VERSION) values.push(...effectSignals(view, owner, action, held?.entry))
+    if (values.length !== width) throw new Error('Policy feature width mismatch')
     for (const value of values) {
       const n = Number(value ?? 0)
       if (!Number.isFinite(n)) throw new Error('Non-finite policy feature')

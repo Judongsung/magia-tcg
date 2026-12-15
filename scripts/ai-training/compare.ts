@@ -10,7 +10,7 @@ import { DEFAULT_SEARCH_POLICY } from '../../src/constants/battle/ai.ts'
 import { pairedGames } from '../ai-simulation/matches/fixtures.ts'
 import { simulateMatch } from '../ai-simulation/matches/match.ts'
 import { createRunDirectory, saveMatch, startLog } from '../ai-simulation/results/logs.ts'
-import { comparisonPolicies, CONSERVATIVE, MAX_CORRECTION, POINTS_PER_LOGIT, VARIANT } from './inference.ts'
+import { comparisonPolicies, CONSERVATIVE, MAX_CORRECTION, POINTS_PER_LOGIT, studyPolicies, STUDY_VARIANT, VARIANT } from './inference.ts'
 import { isPolicy } from './policy/strategy.ts'
 
 const TARGETS = [
@@ -26,20 +26,27 @@ const FIRST_SEED = 2940157019
 const TURN_FIRST_SEED = 3781062451
 const CAPACITY_FIRST_SEED = 1397130921
 const POLICY_FIRST_SEED = 2419681739
+const STUDY_FIRST_SEED = 3291102431
+const STUDY_SEEDS_PER_PAIR = 1
 const SEEDS_PER_PAIR = 3
 const WORKERS = 2
 const OUTPUT_ROOT = 'temp/ai-model-comparisons'
 const PHASE = 'independent'
 const modelPath = isMainThread ? process.argv[2] : workerData.modelPath
 const residualPath = isMainThread ? process.argv[3] : workerData.residualPath
+const refinedPath = isMainThread ? process.argv[4] : workerData.refinedPath
 if (!modelPath) throw new Error('Usage: npm run ai:compare -- <model> [residual or second checkpoint]')
 const model = readFileSync(modelPath, 'utf8')
 const residual = residualPath ? readFileSync(residualPath, 'utf8') : undefined
+const refined = refinedPath ? readFileSync(refinedPath, 'utf8') : undefined
 const primary = JSON.parse(model)
 const capacity = primary.featureVersion === TURN_FEATURE_VERSION
 const policy = isPolicy(primary)
-const firstSeed = policy ? POLICY_FIRST_SEED : capacity ? CAPACITY_FIRST_SEED : residual ? TURN_FIRST_SEED : FIRST_SEED
-const policies = comparisonPolicies(primary, residual === undefined ? undefined : JSON.parse(residual), MAX_CORRECTION, CONSERVATIVE)
+const firstSeed = refined ? STUDY_FIRST_SEED : policy ? POLICY_FIRST_SEED : capacity ? CAPACITY_FIRST_SEED : residual ? TURN_FIRST_SEED : FIRST_SEED
+const seedsPerPair = refined ? STUDY_SEEDS_PER_PAIR : SEEDS_PER_PAIR
+const policies = refined && residual
+  ? studyPolicies(primary, JSON.parse(residual), JSON.parse(refined))
+  : comparisonPolicies(primary, residual === undefined ? undefined : JSON.parse(residual), MAX_CORRECTION, CONSERVATIVE)
 const variants = Object.keys(policies)
 
 function findDeck(id: string) {
@@ -54,7 +61,7 @@ const schedule = [...TARGETS, ...HELD_OUT].flatMap(id => {
 
   return opponents.map(opponent => ({ target: id, opponent }))
 }).map((pair, index) => ({
-  ...pair, seeds: Array.from({ length: SEEDS_PER_PAIR }, (_, i) => firstSeed + (index * SEEDS_PER_PAIR + i) * SIMULATION_SEED_STRIDE),
+  ...pair, seeds: Array.from({ length: seedsPerPair }, (_, i) => firstSeed + (index * seedsPerPair + i) * SIMULATION_SEED_STRIDE),
 }))
 
 function compare(root: string, worker: number) {
@@ -70,7 +77,7 @@ function compare(root: string, worker: number) {
       // Rotate the timing order while keeping seat, opening player and seed identical.
       for (let i = 0; i < variants.length; i++) {
         const variant = variants[(i + fixture) % variants.length]
-        const direct = policy && variant !== VARIANT.BASELINE
+        const direct = policy && variant !== VARIANT.BASELINE && variant !== STUDY_VARIANT.GUIDED
         const trial = { owner, phase: PHASE, variant, weights: {},
           ...(direct ? { directPolicy: true } : { search: DEFAULT_SEARCH_POLICY }) }
         const samples: number[][] = []
@@ -93,6 +100,7 @@ if (isMainThread) {
   const metadata = {
     modelPath, hash: createHash('sha256').update(model).digest('hex'), heldOut: HELD_OUT, schedule,
     variants, workers: WORKERS,
+    ...(refined && { refinedPath, refinedHash: createHash('sha256').update(refined).digest('hex') }),
     ...(residual === undefined ? { pointsPerLogit: POINTS_PER_LOGIT } : {
       residualPath, residualHash: createHash('sha256').update(residual).digest('hex'),
       ...(policy ? { policy: true } : { limit: MAX_CORRECTION, conservative: capacity ? undefined : CONSERVATIVE }),
@@ -102,7 +110,7 @@ if (isMainThread) {
   console.log(root)
 
   const workers = Array.from({ length: WORKERS }, (_, worker) =>
-    new Worker(new URL(import.meta.url), { workerData: { worker, modelPath, residualPath, root } }))
+    new Worker(new URL(import.meta.url), { workerData: { worker, modelPath, residualPath, refinedPath, root } }))
   try {
     await Promise.all(workers.map(async worker => {
       const [code] = await once(worker, 'exit')

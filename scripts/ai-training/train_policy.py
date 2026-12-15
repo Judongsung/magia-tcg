@@ -16,8 +16,10 @@ import numpy as np
 from network import Adam, ModelSpec, PATIENCE, SEED, backward, forward, initialize
 from samples import CLIP, TEST, TRAIN, VALIDATION, column_scaler
 
-POLICY_VERSION = 1
+ORIGINAL_VERSION = 1
+POLICY_VERSION = 2
 POLICY = ModelSpec("policy", (32, 16), 0.002)
+WIDTHS = (32, 64, 128)
 EPOCHS = 10
 BATCH_DECISIONS = 512
 FIRST = "first"
@@ -125,24 +127,28 @@ def evaluate(params, data, scaler):
     }
 
 
-def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS):
+def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0]):
     started = time.perf_counter()
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    if manifest["version"] != POLICY_VERSION or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
+    if manifest["version"] not in (ORIGINAL_VERSION, POLICY_VERSION) or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
         raise ValueError("Invalid policy schema or epoch count")
+    if width not in WIDTHS:
+        raise ValueError("Invalid policy width")
+    spec = ModelSpec(POLICY.name, (width, width // 2), POLICY.rate)
 
     parent.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix="policy-", dir=parent))
     print("Policy directory:", out, flush=True)
     report = {"dataset": str(folder), "splits": manifest["splits"], "dataHashes": {}, "seed": SEED,
-              "rate": POLICY.rate, "batch": BATCH_DECISIONS, "hidden": POLICY.hidden, "validation": []}
+              "rate": spec.rate, "batch": BATCH_DECISIONS, "hidden": spec.hidden, "validation": [],
+              "maxEpochs": epochs, "featureVersion": manifest["version"]}
     seen, games = set(), set()
     training = load(folder, manifest, TRAIN, seen, games, report)
     validation = load(folder, manifest, VALIDATION, seen, games, report)
     scaler = column_scaler(training.x, np.repeat(training.weights / training.counts, training.counts))
     rng = np.random.default_rng(SEED)
-    params = initialize(training.x.shape[1], POLICY, rng)
-    optimizer = Adam(params, POLICY.rate)
+    params = initialize(training.x.shape[1], spec, rng)
+    optimizer = Adam(params, spec.rate)
     best_loss = float("inf")
     snapshots = {}
     for epoch in range(1, epochs + 1):
@@ -171,7 +177,7 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS):
     del training, validation
     test = load(folder, manifest, TEST, seen, games, report)
     report["models"] = {}
-    schema = {"featureVersion": POLICY_VERSION, "columns": manifest["columns"]}
+    schema = {"featureVersion": manifest["version"], "columns": manifest["columns"]}
     for name, values in snapshots.items():
         scores = evaluate(values, test, scaler)
         scores["includingMisses"] = scores["correct"] / (scores["decisions"] + manifest["splits"][TEST]["missing"])
@@ -187,5 +193,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", type=Path)
     parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument("--width", type=int, choices=WIDTHS, default=POLICY.hidden[0])
     args = parser.parse_args()
-    train_policy(args.dataset, epochs=args.epochs)
+    train_policy(args.dataset, epochs=args.epochs, width=args.width)

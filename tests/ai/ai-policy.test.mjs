@@ -7,6 +7,8 @@ import { compilePolicy, policyStrategy } from '../../scripts/ai-training/policy/
 import { comparisonPolicies } from '../../scripts/ai-training/inference.ts'
 import { legalBattleActions, matchingActionGroup } from '../../src/game/battle/actions.ts'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
+import { guidedPolicy, GUIDED_LIMIT } from '../../scripts/ai-training/policy/guided.ts'
+import { pairedOutcomes } from '../../scripts/ai-training/policy/rollout.ts'
 
 function prefer(feature) {
   const columns = [...POLICY_COLUMNS]
@@ -89,4 +91,76 @@ test('정책 모델은 열 순서와 출력층을 확인하고 가치 모델의 
   assert.throws(() => compilePolicy(model), /layer/)
   model.columns.reverse()
   assert.throws(() => compilePolicy(model), /schema/)
+})
+
+function signals(state, action) {
+  const { candidates, selected } = policyActions(state, 0, action)
+  assert.ok(selected >= 0)
+  const rows = encodeCandidates(state, 0, candidates)
+
+  return Object.fromEntries(POLICY_COLUMNS.map((key, i) => [key, rows[selected * POLICY_COLUMNS.length + i]]))
+}
+
+test('고정 영웅 능력과 선택 주문의 대상 및 보정 피해를 구분한다', () => {
+  const state = scenario('suwume-drop')
+  const [own, enemy] = state.players
+  own.heroId = 'hero-serpentia'
+  enemy.health = 1
+  const power = signals(state, { type: 'hero-power' })
+  assert.equal(power.targetsEnemyHero, 1)
+  assert.equal(power.heroDamage, 1)
+  assert.equal(power.heroKill, 1)
+  const target = addUnit(state, 1, 'emp-guard')
+  target.health = 2
+  enemy.health = 2
+  const cast = victim => signals(state, { type: 'cast', instanceId: own.hand[0].instanceId, choices: { victim } })
+  assert.equal(cast('hero').heroKill, 0)
+  assert.equal(cast(target.instanceId).unitKill, 0)
+  state.valueModifiers = [{ owner: 0, modifier: { side: 'friendly', value: 'effectDamage', amount: 1 } }]
+  assert.equal(cast('hero').heroKill, 1)
+  assert.equal(cast('hero').heroDamage, 2)
+  assert.equal(cast(target.instanceId).unitKill, 1)
+  assert.equal(cast(target.instanceId).heroKill, 0)
+  target.tags.push('shield')
+  assert.equal(cast(target.instanceId).unitKill, 0)
+})
+
+test('같은 하수인에 대한 두 자세 선택의 강화 수치가 다르게 입력된다', () => {
+  const state = scenario('emp-stance-transition')
+  const unit = addUnit(state, 0, 'emp-guard')
+  const select = mode => signals(state, { type: 'cast', instanceId: state.players[0].hand[0].instanceId,
+    choices: { 'emp-stance-transition': mode, stanceTarget: unit.instanceId } })
+  const attack = select('attack')
+  const defense = select('defense')
+
+  assert.deepEqual([attack.chosenAttackBuff, attack.chosenHealthBuff], [2, 0])
+  assert.deepEqual([defense.chosenAttackBuff, defense.chosenHealthBuff], [0, 3])
+})
+
+test('정책 후보로 탐색하는 경우 외부 상한과 자체 상한을 모두 지킨다', () => {
+  const state = scenario('emp-guard')
+  addUnit(state, 0, 'emp-guard')
+  addUnit(state, 1, 'emp-guard')
+  const choose = guidedPolicy(prefer('hero'))
+  for (const limit of [5, 12, 128]) {
+    const budget = { limit, used: 2 }
+    const action = choose(state, 0, undefined, budget)
+    assert.ok(matchingActionGroup(state, 0, action))
+    assert.ok(budget.used > 2 && budget.used <= Math.min(limit, 2 + GUIDED_LIMIT))
+  }
+})
+
+test('후속 대전은 같은 시드의 행동 순서를 바꿔도 대응하는 승점과 원본 전장을 보존한다', () => {
+  const state = scenario('suwume-drop')
+  state.players[1].health = 1
+  state.players[0].health = 1
+  const enemy = addUnit(state, 1, 'emp-guard')
+  const power = { type: 'cast', instanceId: state.players[0].hand[0].instanceId, choices: { victim: 'hero' } }
+  const pass = { type: 'end-turn' }
+  const choose = () => ({ type: 'attack', attackerId: enemy.instanceId, target: 'hero' })
+  const original = structuredClone(state)
+  const seeds = [12, 13, 14, 15]
+  assert.deepEqual(pairedOutcomes(state, [power, pass], seeds, choose), seeds.map(() => [1, 0]))
+  assert.deepEqual(pairedOutcomes(state, [pass, power], seeds, choose), seeds.map(() => [0, 1]))
+  assert.deepEqual(state, original)
 })
