@@ -1,12 +1,17 @@
 import unittest
 
-from aggregate_policy import BASE_BATCH, EXTRA_BATCH, aggregate_batch
+from aggregate_policy import BASE_BATCH, EXTRA_BATCH, aggregate, aggregate_batch
 from train_policy import Decisions, ranges
 
 import numpy as np
 
 
 class AggregateTests(unittest.TestCase):
+    def test_invalid_batch_seed_is_rejected_before_loading_games(self):
+        for seed in (-1, 1.5, True):
+            with self.assertRaisesRegex(ValueError, "Batch seed"):
+                aggregate(None, seed=seed)
+
     def test_labels_and_groups_remain_local_when_combining_different_trajectory_lengths(self):
         def samples(size):
             count = np.array([size])

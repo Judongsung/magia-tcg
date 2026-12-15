@@ -42,7 +42,7 @@ def train_variant(model, data, control, steps, report, output):
     scaler = tuple(np.asarray(model[key], dtype=np.float32) for key in ("mean", "inverseStd"))
     params = parameters(model)
     optimizer = Adam(params, RATE)
-    rng = np.random.default_rng(SELECTION_SEED)
+    rng = np.random.default_rng(report["seed"])
     best = float("inf")
     report = dict(report, control=control, validation=[])
     for step in range(steps + 1):
@@ -81,7 +81,9 @@ def train_variant(model, data, control, steps, report, output):
     return folder
 
 
-def aggregate(directory, steps=STEPS, output=OUTPUT_ROOT):
+def aggregate(directory, steps=STEPS, output=OUTPUT_ROOT, *, seed=SELECTION_SEED):
+    if type(seed) is not int or seed < 0:
+        raise ValueError("Batch seed must be a non-negative integer")
     if steps <= 0 or steps % CHECK_INTERVAL:
         raise ValueError(f"Steps must be a positive multiple of {CHECK_INTERVAL}")
     extra = json.loads((directory / MANIFEST).read_text(encoding="utf-8"))
@@ -105,7 +107,7 @@ def aggregate(directory, steps=STEPS, output=OUTPUT_ROOT):
     if any(d.groups is None for d in data):
         raise ValueError("Missing candidate groups")
     report = dict(student=str(directory), original=str(source), checkpoint=extra["checkpoint"],
-                  sha256Parent=digest, main=original, new=student, seed=SELECTION_SEED,
+                  sha256Parent=digest, main=original, new=student, seed=seed,
                   batch=BATCH_DECISIONS, extraBatch=EXTRA_BATCH, rate=RATE, steps=steps, patience=PATIENCE)
     output.mkdir(parents=True, exist_ok=True)
 
@@ -116,5 +118,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--steps", type=int, default=STEPS)
+    parser.add_argument("--seed", type=int, default=SELECTION_SEED, help="Minibatch seed shared by both training arms")
     args = parser.parse_args()
-    aggregate(args.directory, args.steps)
+    aggregate(args.directory, args.steps, seed=args.seed)
