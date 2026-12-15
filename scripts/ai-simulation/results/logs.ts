@@ -21,7 +21,7 @@ export function readRun(directory: string) {
 
   if (manifest.version !== LOG_VERSION) throw new Error(`Unsupported run format: ${manifest.version}`)
 
-  return manifest as { version: number; commit: string; decks: DeckDefinition[]; schedule: Schedule; catalog?: SimulationCatalog }
+  return manifest as { version: number; commit: string; changes?: string; decks: DeckDefinition[]; schedule: Schedule; catalog?: SimulationCatalog }
 }
 
 export function createRunDirectory(parent = SIMULATION_LOG_ROOT) {
@@ -69,6 +69,31 @@ async function* jsonLines<T>(path: string): AsyncGenerator<T> {
 
 export function recordedMatches(directory: string) {
   return jsonLines<MatchRecord>(join(directory, FILE.MATCHES))
+}
+
+// saveMatch appends a complete block of actions before each match summary.
+export async function* recordedGames(directory: string) {
+  const stream = jsonLines<ActionRecord>(join(directory, FILE.ACTIONS))
+
+  try {
+    for await (const match of recordedMatches(directory)) {
+      const actions: ActionRecord[] = []
+      if (!Number.isSafeInteger(match.actionCount) || match.actionCount < 0 || match.actionCount > MAX_ACTIONS) {
+        throw new Error(`Invalid action count for match ${match.matchId}`)
+      }
+      while (actions.length < match.actionCount) {
+        const row = await stream.next()
+        if (row.done || row.value.matchId !== match.matchId) throw new Error(`Incomplete action block for match ${match.matchId}`)
+        actions.push(row.value)
+      }
+
+      yield { match, actions }
+    }
+    const extra = await stream.next()
+    if (!extra.done) throw new Error(`Actions without a summary for match ${extra.value.matchId}`)
+  } finally {
+    await stream.return(undefined)
+  }
 }
 
 export async function verifyLog(directory: string, matchId: number, compareAi: boolean, observe?: ReplayObserver) {

@@ -89,7 +89,7 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
   const profile = strategyFor(own.strategyId ?? own.deckId)
   const { followups, sampler } = policy
   const unlock = policy.unlock?.(view, owner)
-  const evaluate = createPositionScorer(view, owner, profile, weights)
+  const evaluate = (policy.createScorer ?? createPositionScorer)(view, owner, profile, weights)
   const score = (next: BattleState) => evaluate(next) + (unlock && !next.result ? unlock(next) : 0)
   const finalists: Branch[] = []
   const reserve = policy.reply

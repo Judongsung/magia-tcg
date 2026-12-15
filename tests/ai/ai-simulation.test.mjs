@@ -12,6 +12,15 @@ import { simulateSeries } from '../../scripts/ai-simulation/matches/series.ts'
 const pair = ['hellfire-hanna', 'hellfire-joshua'].map(id => decks.find(deck => deck.id === id))
 const setup = { matchId: 1, deckIds: pair.map(deck => deck.id), seed: 44, startingPlayer: 1 }
 
+test('학습 대전의 작업자 수는 양의 정수만 허용한다', async () => {
+  const [target, enemy] = pair
+  const schedule = { target: target.id, opponents: [enemy.id], seeds: [44], first: 'both' }
+
+  for (const workers of [0, -1, 1.5]) {
+    await assert.rejects(simulateSeries(target, [enemy], schedule, { workers }).next(), /Invalid worker count/)
+  }
+})
+
 test('병렬 대전은 중지 시 배정된 경기만 순서대로 마치고 단일 스레드의 수순을 재현한다', async () => {
   const target = { ...decks.find(deck => deck.id === 'deck-empire'), difficulty: 'easy' }
   const enemy = { ...decks.find(deck => deck.id === 'deck-tower'), difficulty: 'easy' }
@@ -19,7 +28,7 @@ test('병렬 대전은 중지 시 배정된 경기만 순서대로 마치고 단
   const stop = new AbortController()
   let completed = 0
 
-  for await (const { match, actions, targetSlot } of simulateSeries(target, [enemy], schedule, { signal: stop.signal })) {
+  for await (const { match, actions, targetSlot } of simulateSeries(target, [enemy], schedule, { signal: stop.signal, workers: 2 })) {
     stop.abort()
     assert.equal(match.matchId, ++completed)
     assert.equal(match.seed, schedule.seeds[Math.floor((completed - 1) / 2)])
@@ -30,7 +39,7 @@ test('병렬 대전은 중지 시 배정된 경기만 순서대로 마치고 단
     assert.deepEqual(replayMatch(ordered, match, actions, true), match.result)
   }
 
-  assert.ok(completed > 0 && completed < 6)
+  assert.ok(completed > 0 && completed <= 2)
 })
 
 test('제작 카드가 포함된 병렬 대전은 같은 카탈로그를 전달해 재생할 수 있다', async () => {

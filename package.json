@@ -43,6 +43,11 @@
   },
   "scripts": {
     "ai:simulate": "node scripts/ai-simulation/cli.ts",
+    "ai:generate": "node scripts/ai-training/generate.ts",
+    "ai:extract": "node scripts/ai-training/cli.ts",
+    "ai:train": "python -B scripts/ai-training/train.py",
+    "ai:compare": "node scripts/ai-training/compare.ts",
+    "ai:audit": "node scripts/ai-training/report.ts",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "dev": "vite",
     "build": "tsc -b && npm run check:locales && vite build",

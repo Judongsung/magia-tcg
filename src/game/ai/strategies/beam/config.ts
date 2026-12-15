@@ -1,6 +1,7 @@
 import type { EvaluationWeights } from '../../../../constants/battle/ai.ts'
 import type { BattleActionGroup } from '../../../battle/actions.ts'
 import type { BattleState, PlayerIndex } from '../../../battle/types.ts'
+import type { createPositionScorer } from '../../evaluate.ts'
 import { shortlist, type PreviewBudget } from '../../search.ts'
 import type { Strategy } from '../../strategy.ts'
 import { followupRules } from './followups.ts'
@@ -24,6 +25,7 @@ const DIVERSE_SAMPLER: Sampler = {
 }
 
 export interface BeamPolicy {
+  createScorer?: typeof createPositionScorer
   followups: ReturnType<typeof followupRules>
   sampler: Sampler
   reply?: (state: BattleState, owner: PlayerIndex, budget: PreviewBudget, allowance: number,

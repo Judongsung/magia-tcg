@@ -6,13 +6,7 @@ import { battleCards } from '../battle/cards/cardCatalog.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../battle/types.ts'
 import type { CardDefinition, CardEffect } from '../cards/definition.ts'
 import type { ValueModifier } from '../cards/valueModifier.ts'
-
-function hasEffect(effects: CardEffect[], matches: (effect: CardEffect) => boolean): boolean {
-  return effects.some(effect => matches(effect)
-    || (effect.effects && hasEffect(effect.effects, matches))
-    || effect.branches?.some(branch => hasEffect(branch.effects, matches))
-    || effect.options?.some(option => hasEffect(option.effects, matches)))
-}
+import { hasEffect } from './cardEffects.ts'
 
 function benefits(card: CardDefinition, modifier: ValueModifier) {
   const matchesTag = !modifier.tag || card.tags.includes(modifier.tag)

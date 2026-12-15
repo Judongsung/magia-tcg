@@ -49,9 +49,11 @@ function* scheduleMatches(target: DeckDefinition, opponents: DeckDefinition[], s
 }
 
 export async function* simulateSeries(target: DeckDefinition, opponents: DeckDefinition[], schedule: SimulationSchedule,
-  options: { catalog?: SimulationCatalog; signal?: AbortSignal } = {}) {
+  options: { catalog?: SimulationCatalog; signal?: AbortSignal; workers?: number } = {}) {
   const tasks = scheduleMatches(target, opponents, schedule)
-  const limit = Math.min(MAX_MATCH_WORKERS, Math.max(1, availableParallelism() - 1))
+  const requested = options.workers ?? MAX_MATCH_WORKERS
+  if (!Number.isSafeInteger(requested) || requested < 1) throw new Error('Invalid worker count: ' + requested)
+  const limit = Math.min(requested, MAX_MATCH_WORKERS, Math.max(1, availableParallelism() - 1))
   const workers: Worker[] = []
   const pending: { worker: Worker; replies: ReturnType<typeof on>; task: MatchTask }[] = []
 

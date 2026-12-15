@@ -79,7 +79,8 @@ function stateHash(state: BattleState) {
 
 type SearchSample = (milliseconds: number, previews: number) => void
 
-function trialDecision(state: BattleState, owner: PlayerIndex, difficulty: DeckDifficulty | undefined, trial: MatchSetup['trial'], weights?: EvaluationWeights, sample?: SearchSample) {
+function trialDecision(state: BattleState, owner: PlayerIndex, difficulty: DeckDifficulty | undefined, trial: MatchSetup['trial'],
+  weights?: EvaluationWeights, sample?: SearchSample, targetAction?: typeof chooseDefaultAction) {
   const budget = decisionBudget(difficulty)
 
   if (!trial) return chooseDefaultAction(state, owner, undefined, budget)
@@ -97,9 +98,10 @@ function trialDecision(state: BattleState, owner: PlayerIndex, difficulty: DeckD
   const measure = isTarget ? sample : undefined
   const start = measure ? performance.now() : 0
   const player = state.players[owner]
+  const choose = isTarget && targetAction ? targetAction : ACTION_STRATEGIES[search]
   const action = overrides
     ? chooseStandardAction(state, owner, activeWeights, budget, trialEvaluator(trial.tempoPart), { ...strategyFor(player.strategyId ?? player.deckId), ...overrides })
-    : ACTION_STRATEGIES[search](state, owner, activeWeights, budget)
+    : choose(state, owner, activeWeights, budget)
 
   measure?.(performance.now() - start, budget.used)
 
@@ -107,7 +109,7 @@ function trialDecision(state: BattleState, owner: PlayerIndex, difficulty: DeckD
 }
 
 export function simulateMatch(decks: BattleDecks, { customCards, ...setup }: MatchSetup & { customCards?: readonly CardDefinition[] },
-  limit = MAX_ACTIONS, sample?: SearchSample, observe?: ReplayObserver) {
+  limit = MAX_ACTIONS, sample?: SearchSample, observe?: ReplayObserver, targetAction?: typeof chooseDefaultAction) {
   const actions: ActionRecord[] = []
   let state: BattleState | undefined
   let attemptedAction: ActionRecord | undefined
@@ -121,7 +123,7 @@ export function simulateMatch(decks: BattleDecks, { customCards, ...setup }: Mat
       if (actions.length >= limit) throw new Error(`Action limit exceeded: ${limit}`)
 
       const owner = nextOwner(state)
-      const action = trialDecision(state, owner, decks[owner].difficulty, setup.trial, weights, sample)
+      const action = trialDecision(state, owner, decks[owner].difficulty, setup.trial, weights, sample, targetAction)
 
       if (!action) throw new Error(`No AI action for player ${owner} in ${state.phase}, turn ${state.turn}`)
 
@@ -146,7 +148,7 @@ export function simulateMatch(decks: BattleDecks, { customCards, ...setup }: Mat
 export type ReplayObserver = (before: BattleState, entry: ActionRecord, after: BattleState) => void
 
 export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: ActionRecord[], compareAi = false,
-  observe?: ReplayObserver, customCards?: readonly CardDefinition[]) {
+  observe?: ReplayObserver, customCards?: readonly CardDefinition[], targetAction?: typeof chooseDefaultAction) {
   if (actions.length !== match.actionCount) throw new Error(`Incomplete action log for match ${match.matchId}`)
 
   const weights = match.trial && { ...AI_SETTINGS, ...match.trial.weights }
@@ -157,7 +159,7 @@ export function replayMatch(decks: BattleDecks, match: MatchRecord, actions: Act
       throw new Error(`Unexpected action order at step ${index + 1}`)
     }
     if (compareAi) {
-      const decision = trialDecision(state, entry.owner, decks[entry.owner].difficulty, match.trial, weights)
+      const decision = trialDecision(state, entry.owner, decks[entry.owner].difficulty, match.trial, weights, undefined, targetAction)
 
       if (!isDeepStrictEqual(decision, entry.action) && JSON.stringify(decision) !== JSON.stringify(entry.action)) {
         throw new Error(`AI decision differs at step ${entry.step}, turn ${state.turn}: recorded ${JSON.stringify(entry.action)}, current ${JSON.stringify(decision)}`)
