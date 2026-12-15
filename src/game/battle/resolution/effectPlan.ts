@@ -27,7 +27,7 @@ export function supportsCard(card: CardDefinition): boolean {
   return card.effects.every(supported)
 }
 
-const CARD_TARGETS = new Set<string>([EFFECT_TARGET.GRAVEYARD_UNIT, EFFECT_TARGET.EXILED_CARD,
+const CARD_TARGETS = new Set<string>([EFFECT_TARGET.GRAVEYARD_CARD, EFFECT_TARGET.GRAVEYARD_UNIT, EFFECT_TARGET.EXILED_CARD,
   EFFECT_TARGET.FRIENDLY_EQUIPMENT, EFFECT_TARGET.ENEMY_EQUIPMENT])
 
 export function offeredCardId(option: CardEffectOption) {
@@ -162,6 +162,8 @@ function targetStage(query: PlanQuery, effect: CardEffect, path: string, seconda
   if (!selector || !isChosenTarget(selector)) return next
 
   const { state, owner, sourceId, context } = query
+  const discard = selector === EFFECT_TARGET.CHOSEN_HAND_CARD && effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.GRAVEYARD
+  const kind = discard ? CHOICE_KIND.DISCARD : CARD_TARGETS.has(selector) ? CHOICE_KIND.CARD : CHOICE_KIND.TARGET
   const primaryKey = effectTargetKey(effect, path)
   const key = secondary ? effect.secondaryTargetKey ?? path + CHOICE_SUFFIX.SECONDARY : primaryKey
   const distinct = secondary && (effect.type === EFFECT.CONNECT || effect.distinctSecondaryTarget)
@@ -186,17 +188,24 @@ function targetStage(query: PlanQuery, effect: CardEffect, path: string, seconda
     if (!secondary && effect.selection) {
       const groups = summons ? summonTargetGroups(state, owner, summons)
         : candidates.flatMap(id => typeof id === 'number' ? [[id]] : [])
-      const selection = summons && !effect.replaceIfBoardFull
-        ? { ...effect.selection, max: Math.min(effect.selection.max ?? groups.length,
-          summonCapacity(state, state.players[owner]) - Number(reserveSlot)) } : effect.selection
+      const player = state.players[owner]
+      let capacity = groups.length
 
-      if (Math.min(groups.length, selection.max ?? groups.length) < selection.min) return optional || unitPlay ? next.build(picked) : null
+      if (summons && !effect.replaceIfBoardFull) capacity = summonCapacity(state, player) - Number(reserveSlot)
+      if (effect.type === EFFECT.MOVE_CARD && effect.to === CARD_ZONE.HAND && CARD_TARGETS.has(selector)) {
+        const leavesHand = trigger === TRIGGER.PLAY && player.hand.some(entry => entry.instanceId === sourceId)
 
-      return multipleTargetPlan(path, groups, selection, CARD_TARGETS.has(selector) ? CHOICE_KIND.CARD : CHOICE_KIND.TARGET, next.build(picked))
+        capacity = BATTLE_RULES.HAND_LIMIT - player.hand.length + Number(leavesHand)
+      }
+      const selection = { ...effect.selection, max: Math.min(effect.selection.max ?? groups.length, capacity) }
+
+      if (Math.min(groups.length, selection.max) < selection.min) return optional || unitPlay ? next.build(picked) : null
+
+      return multipleTargetPlan(path, groups, selection, kind, next.build(picked))
     }
     if (!candidates.length && (optional || unitPlay)) return next.build(picked)
 
-    return selectValue(key, candidates, picked, next, { kind: CARD_TARGETS.has(selector) ? CHOICE_KIND.CARD : CHOICE_KIND.TARGET })
+    return selectValue(key, candidates, picked, next, { kind })
   })
 }
 

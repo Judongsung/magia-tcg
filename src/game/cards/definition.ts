@@ -168,6 +168,8 @@ export interface CardEffect extends CardRule {
   applierSide?: string
   tagPool?: string[]
   discardAtTurnEnd?: boolean
+  excludeSource?: boolean
+  untilLeavesHand?: boolean
   onlyIfEquipped?: boolean
   bypassAdmission?: boolean
   copySourceStats?: boolean

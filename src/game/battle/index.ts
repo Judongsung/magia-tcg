@@ -82,6 +82,7 @@ const ACTION_HANDLERS: ActionHandlers = {
   [BATTLE_ACTION.END_TURN](state, owner) {
     publishBoardEvent(state, owner, TRIGGER.TURN_END)
     state.actionSteps.push({ kind: RESOLUTION_STEP.TURN, owner, phase: TURN_STEP.EXPIRE_BUFFS })
+    state.actionSteps.push({ kind: RESOLUTION_STEP.TURN, owner, phase: TURN_STEP.DISCARD })
     state.actionSteps.push({ kind: RESOLUTION_STEP.TURN, owner, phase: TURN_STEP.END })
   },
   [BATTLE_ACTION.POWER](state, owner, action) {

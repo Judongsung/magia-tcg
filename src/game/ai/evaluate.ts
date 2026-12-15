@@ -62,7 +62,7 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
     const card = battleCards(state).get(entry.cardId)!
 
     value += Math.min(card.cost, own.maxMana) * weights.CARD_POTENTIAL
-    value += ((entry.nextUseCostReduction ?? 0) - (entry.costAdjustment ?? 0)) * weights.DISCOUNT
+    value += ((entry.nextUseCostReduction ?? 0) + (entry.handCostReduction ?? 0) - (entry.costAdjustment ?? 0)) * weights.DISCOUNT
     if (entry.cardId === MANA_TOKEN_ID) {
       const maxMana = Math.max(own.maxMana, BATTLE_RULES.MANA_GROWTH)
       const reserve = Math.max(0, SCORE.MANA_TOKEN_RESERVE_FADE - maxMana)

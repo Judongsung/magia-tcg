@@ -19,8 +19,11 @@ export const reduceRandomHandCost: EffectHandler = {
       const reduction = Math.min(effect.amount ?? 1, effectiveCardCost(entry, battleCards(state).get(entry.cardId)!, state, owner) - minimum)
 
       if (reduction <= 0) continue
-      entry.costAdjustment = (entry.costAdjustment ?? 0) - reduction
-      if (minimum) entry.minimumCost = Math.max(entry.minimumCost ?? 0, minimum)
+      if (effect.untilLeavesHand) entry.handCostReduction = (entry.handCostReduction ?? 0) + reduction
+      else {
+        entry.costAdjustment = (entry.costAdjustment ?? 0) - reduction
+        if (minimum) entry.minimumCost = Math.max(entry.minimumCost ?? 0, minimum)
+      }
     }
   },
 }

@@ -41,13 +41,15 @@ function* searchGroups(state: BattleState, player: BattlePlayer, effect: CardEff
   if (pool.length) yield pool
 }
 
-function moveFoundCard(state: BattleState, owner: PlayerIndex, effect: CardEffect, result: EffectResult, excluded?: number[]) {
+function moveFoundCard(state: BattleState, owner: PlayerIndex, effect: CardEffect, result: EffectResult, sourceId: number, excluded?: number[]) {
   const player = state.players[owner]
 
   if (excluded?.length && !effect.replaceIfBoardFull && !emptySlots(state, player).length) return
 
   for (const group of searchGroups(state, player, effect)) {
-    const found = excluded ? group.filter(entry => !excluded.includes(entry.instanceId)) : group
+    const found = excluded || effect.excludeSource
+      ? group.filter(entry => !excluded?.includes(entry.instanceId) && !(effect.excludeSource && entry.instanceId === sourceId))
+      : group
 
     if (!found.length) continue
 
@@ -68,14 +70,14 @@ export const searchCard: EffectHandler = {
 
     return effect.to !== CARD_ZONE.BOARD || Boolean(emptySlots(state, player).length || effect.replaceIfBoardFull)
   },
-  apply({ state, owner, effect, path, context, result }) {
+  apply({ state, owner, source, effect, path, context, result }) {
     if (effect.optionalTarget && effect.to === CARD_ZONE.BOARD && !effect.replaceIfBoardFull && !emptySlots(state, state.players[owner]).length) return
 
     const amount = effect.amount ?? 1
     const searchedCardIds = context?.searchedCardIds
 
     for (let moved = 0; moved < amount; moved++) {
-      const entry = moveFoundCard(state, owner, effect, result, searchedCardIds)
+      const entry = moveFoundCard(state, owner, effect, result, source.instanceId, searchedCardIds)
 
       if (!entry) return
       if (effect.to !== CARD_ZONE.BOARD) continue

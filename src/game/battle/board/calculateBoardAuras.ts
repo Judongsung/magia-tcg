@@ -168,7 +168,10 @@ export function calculateBoardAuras(state: BattleState, inspector?: Inspector) {
   for (const [unit, bonus] of bonuses) {
     attackOf(unit)
     if (bonus.health || unit.derivedHealth) {
-      bonus.maxHealth = Math.max(1, bonus.baseHealth + bonus.health)
+      // The aura floor must not undo a lethal permanent health reduction.
+      const floor = bonus.baseHealth > 0 ? 1 : 0
+
+      bonus.maxHealth = Math.max(floor, bonus.baseHealth + bonus.health)
       bonus.currentHealth = Math.max(0, bonus.maxHealth - unitDamageTaken(unit))
     }
   }

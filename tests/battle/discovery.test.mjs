@@ -8,6 +8,23 @@ import { battleCards } from '../../src/game/battle/cards/cardCatalog.ts'
 import { scenario } from '../helpers/scenario.mjs'
 import { play } from '../helpers/actions.mjs'
 
+test('상대 덱에 무작위 카드를 여러 장 생성할 때 이름을 공개하지 않고 합계만 한 번 기록한다', () => {
+  const generator = { ...cardsById.get('emp-command'), id: 'test-generate-deck', effects: [
+    { type: 'createRandomCard', trigger: 'onPlay', zone: 'deck', side: 'enemy', amount: 3, shuffle: true },
+  ] }
+  const state = scenario(generator.id, undefined, [generator])
+  const next = play(state)
+  const events = next.history.filter(entry => entry.kind === 'createInDeck')
+
+  assert.equal(next.players[1].deck.length, state.players[1].deck.length + 3)
+  assert.equal(events.length, 1)
+  assert.equal(events[0].owner, 1)
+  assert.equal(events[0].amount, 3)
+  assert.equal(events[0].source.id, generator.id)
+  assert.equal(events[0].targets, undefined)
+  assert.equal(events[0].cardId, undefined)
+})
+
 test('무작위 생성은 해당 전투의 공방 카드만 포함하고 발견은 공식 카드만 조회한다', () => {
   const custom = { ...cardsById.get('emp-recruit'), id: 'test-custom-recruit' }
   const filter = { cardId: custom.id }
@@ -27,6 +44,7 @@ test('무작위 생성은 해당 전투의 공방 카드만 포함하고 발견�
   const preview = previewBattleAction(withCustom, 0, withCustom.randomState, cast)
 
   assert.equal(result.players[0].hand.at(-1).cardId, custom.id)
+  assert.ok(!result.history.some(entry => entry.kind === 'createInDeck'))
   assert.deepEqual(preview, result)
   assert.equal(battleCards(preview), battleCards(withCustom))
   assert.equal(battleCards(result), battleCards(withCustom))

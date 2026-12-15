@@ -1,6 +1,6 @@
 import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { LIVE_SOURCE_TRIGGERS, TURN_EVENTS } from '../../../constants/battle/hooks.ts'
-import { CARD_ZONE } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, TRIGGER } from '../../../constants/cards/effects.ts'
 import { targetCandidates } from '../effects/targets.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
@@ -31,6 +31,10 @@ export function prepareReaction(state: BattleState, step: TriggerStep): TriggerS
   if (!candidates.length) return
 
   const player = state.players[owner]
+  const held = trigger === TRIGGER.DISCARD_WHILE_HELD
+
+  if (held && !player.hand.some(entry => entry.instanceId === source.instanceId && entry.cardId === source.cardId)) return
+
   const hero = source.instanceId === heroPowerInstanceId(owner)
   const hostId = TURN_EVENTS.some(event => event === trigger) ? step.context?.hostId : undefined
   const unit = hostId === undefined
@@ -52,7 +56,8 @@ export function prepareReaction(state: BattleState, step: TriggerStep): TriggerS
       if (rule.target && !rule.optionalTarget
         && !targetCandidates(state, owner, source.instanceId, rule.target, rule, step.context).length) continue
 
-      const counter = rule.activeZone === CARD_ZONE.HAND ? player.hand.find(entry => entry.instanceId === source.instanceId)
+      const counter = rule.activeZone === CARD_ZONE.HAND || held
+        ? player.hand.find(entry => entry.instanceId === source.instanceId)
         : subscriber
 
       if (!counter || !consumeTriggerUse(state, owner, counter, rule.turnLimit, index)) continue

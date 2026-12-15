@@ -18,7 +18,7 @@ import { queueTrigger } from './events.ts'
 import { refreshProjects, startProject } from '../projects/projects.ts'
 import { recordEffectTargets, recordBattleEvent } from '../history.ts'
 import type { BattleCard, BattleState, EffectSelections, PlayerIndex } from '../types.ts'
-import { detach } from '../board/zones.ts'
+import { clearHandEffects, detach } from '../board/zones.ts'
 import { planSteps } from './planSteps.ts'
 import { prepareUnitPlay } from './unitPlay.ts'
 import { nextChoices, type ChoicePlan } from './choicePlan.ts'
@@ -62,7 +62,7 @@ export function playEntry(state: BattleState, owner: PlayerIndex, source: Battle
 
   player.mana -= cost
   player.hand.splice(handIndex, 1)
-  delete source.discardAtTurnEnd
+  clearHandEffects(source)
   delete source.nextUseCostReduction
   delete source.nextUseMinimumCost
 

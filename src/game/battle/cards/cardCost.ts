@@ -30,7 +30,7 @@ export function effectiveCardCost(entry: BattleCard, card: CardDefinition, state
 
   const minimum = entry.minimumCost ?? 0
   const baseCost = override?.amount ?? card.cost
-  const permanent = Math.max(minimum, baseCost + additiveCost + (entry.costAdjustment ?? 0))
+  const permanent = Math.max(minimum, baseCost + additiveCost + (entry.costAdjustment ?? 0) - (entry.handCostReduction ?? 0))
   const nextFloor = Math.min(permanent, entry.nextUseMinimumCost ?? 0)
 
   return Math.max(minimum, nextFloor, permanent - (entry.nextUseCostReduction ?? 0))

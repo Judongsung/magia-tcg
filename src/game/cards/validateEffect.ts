@@ -5,6 +5,7 @@ import { CONDITION, DEFAULT_CONDITION_MINIMUM, COST_OPERATION, CARD_ZONE, CREATE
 import { isChosenTarget, EFFECT_FIELD, BRANCH_KIND, CREATION_ZONES, EFFECT_SPECS, RULE_PARAM, UNIT_TARGETS, nestedEffectTrigger, sourceZones, supportsMultipleTargets, supportsSummonTransform } from './effectSpecs.ts'
 import type { CardCondition, CardDefinition, CardEffect, CardFilter, StatBonus } from './definition.ts'
 import { validResultLinks } from './resultReferences.ts'
+import { supportsTurnEndDiscard } from './effectModifiers.ts'
 import { unknownEffectField } from './effectFields.ts'
 import { validValueModifier } from './valueModifier.ts'
 import { REPEAT_MODE } from '../../constants/cards/effects.ts'
@@ -156,7 +157,8 @@ function validFields(rule: CardEffect) {
   const target = rule.target === undefined ? spec.defaultTarget : rule.target
 
   if (!params.every(param => PARAMETER_CHECKS[param]?.(rule) ?? true)) return false
-  if (rule.discardAtTurnEnd !== undefined && typeof rule.discardAtTurnEnd !== 'boolean') return false
+  if ([rule.discardAtTurnEnd, rule.excludeSource, rule.untilLeavesHand].some(flag => flag !== undefined && typeof flag !== 'boolean')) return false
+  if (rule.discardAtTurnEnd && !supportsTurnEndDiscard(rule)) return false
   if (rule.filter && !validCostRange(rule.filter)) return false
   if (spec.referencesCard && !filteredSearch && !copiesSource && !identifier(rule.cardId)) return false
   if (rule.cardSource !== undefined && !params.includes(RULE_PARAM.CARD_SOURCE)) return false

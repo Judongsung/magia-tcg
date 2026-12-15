@@ -38,7 +38,7 @@ export function numericMinimum(field: NumericField, { type, operation }: Pick<Ca
 }
 
 export function availableTriggers(type: CardDefinition['type']): string[] {
-  const common = [TRIGGER.PLAY, TRIGGER.DRAW, TRIGGER.EXILE]
+  const common = [TRIGGER.PLAY, TRIGGER.DRAW, TRIGGER.DISCARD, TRIGGER.DISCARD_WHILE_HELD, TRIGGER.EXILE]
 
   if (type === CARD_TYPES.PROJECT) return [...common, TRIGGER.PROJECT]
   if (type === CARD_TYPES.EQUIPMENT) return [...common, TRIGGER.EQUIP, TRIGGER.UNEQUIP, ...TURN_EVENTS]
@@ -51,10 +51,11 @@ export function availableTriggers(type: CardDefinition['type']): string[] {
 
 const SOURCE_EVENTS = new Set<string>([TRIGGER.ATTACKING, TRIGGER.ATTACK_TARGETED, TRIGGER.ATTACK_RESOLVED, TRIGGER.ATTACK_SURVIVED,
   TRIGGER.COMBAT_RESOLVED, TRIGGER.COMBAT_SURVIVED, TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH, TRIGGER.TAKE_DAMAGE])
-const OFF_BOARD_TRIGGERS = new Set<string>([TRIGGER.DRAW, TRIGGER.EXILE, TRIGGER.DEATH, TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH])
+const OFF_BOARD_TRIGGERS = new Set<string>([TRIGGER.DRAW, TRIGGER.DISCARD, TRIGGER.DISCARD_WHILE_HELD, TRIGGER.EXILE, TRIGGER.DEATH, TRIGGER.KILLED_BY_ATTACK, TRIGGER.COMBAT_DEATH])
 
 export function availableTargets(targets: readonly string[], trigger?: string, cardType?: CardDefinition['type'], rule?: CardEffect) {
-  const handBuff = rule?.activeZone === CARD_ZONE.HAND && trigger === TRIGGER.FRIENDLY_UNIT_DEATH
+  const handBuff = trigger === TRIGGER.DISCARD_WHILE_HELD && cardType === CARD_TYPES.UNIT
+    || rule?.activeZone === CARD_ZONE.HAND && trigger === TRIGGER.FRIENDLY_UNIT_DEATH
   const equipmentBuff = cardType === CARD_TYPES.EQUIPMENT && trigger === TRIGGER.EQUIP
   const cardBuff = rule?.type === EFFECT.BUFF && (handBuff || equipmentBuff)
   const candidates = cardBuff ? [...targets.filter(target => target !== T.SELF), T.SELF_CARD] : targets
@@ -65,6 +66,7 @@ export function availableTargets(targets: readonly string[], trigger?: string, c
     || (cardType === CARD_TYPES.EQUIPMENT && TURN_EVENTS.some(event => event === trigger))
 
   return candidates.filter(target => (target !== T.SELF || !cardType || cardType === CARD_TYPES.UNIT)
+    && (target !== T.SELF_CARD || rule?.type !== EFFECT.REDUCE_RANDOM_HAND_COST || trigger === TRIGGER.DISCARD_WHILE_HELD || trigger === TRIGGER.DRAW)
     && (boardSource || !isBoardPositionTarget(target))
     && (target !== T.ENEMY_FACING_ATTACKER || trigger === TRIGGER.FRIENDLY_UNIT_ATTACK)
     && (target !== T.EVENT_SOURCE_UNIT || SOURCE_EVENTS.has(trigger ?? ''))

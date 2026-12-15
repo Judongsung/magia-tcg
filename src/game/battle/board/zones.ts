@@ -6,14 +6,15 @@ import { BATTLE_RULES, PLAYER_INDICES } from '../../../constants/battle/rules.ts
 import { MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { STAT } from '../../../constants/battle/stats.ts'
 import { cardSubject, historySubject, recordBattleEvent } from '../history.ts'
-import { CARD_ZONE, TRIGGER } from '../../../constants/cards/effects.ts'
+import { CARD_ZONE, EFFECT, TRIGGER } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
 import type { CardEffect } from '../../cards/definition.ts'
 import { applyCardCostAdjustment } from '../cards/cardCost.ts'
 import { refreshAuras } from './auras.ts'
 import { canLeaveBoardByEffect, canReplaceUnit, emptySlots, placeUnit, unitPlacementSlots, usesWholeBoard } from './board.ts'
+import { queueTrigger } from '../resolution/events.ts'
 import { addStat, conditionsMet } from '../resolution/conditions.ts'
-import type { BattleCard, BattlePlayer, BattleState, EffectResult, BattleUnit, PlayerIndex } from '../types.ts'
+import type { BattleCard, BattleState, EffectResult, BattleUnit, PlayerIndex } from '../types.ts'
 
 
 export const PILES = [CARD_ZONE.HAND, CARD_ZONE.DECK, CARD_ZONE.GRAVEYARD, CARD_ZONE.EXILE] as const
@@ -23,13 +24,17 @@ export function pileName(name: string): name is Pile {
   return PILES.some(pile => pile === name)
 }
 
-export function discardHandCard(player: BattlePlayer, instanceId: number) {
-  const index = player.hand.findIndex(card => card.instanceId === instanceId)
-  if (index < 0) return
+const DISCARD_TO_GRAVEYARD = { type: EFFECT.MOVE_CARD, to: CARD_ZONE.GRAVEYARD }
 
-  const [entry] = player.hand.splice(index, 1)
+export function clearHandEffects(entry: BattleCard) {
   delete entry.discardAtTurnEnd
-  player.graveyard.push(entry)
+  delete entry.handCostReduction
+}
+
+export function discardHandCard(state: BattleState, owner: PlayerIndex, instanceId: number) {
+  if (!state.players[owner].hand.some(entry => entry.instanceId === instanceId)) return false
+
+  return moveCard(state, owner, instanceId, DISCARD_TO_GRAVEYARD)
 }
 
 export function detach(state: BattleState, owner: PlayerIndex, host: BattleUnit, entry: BattleCard, discard = true) {
@@ -106,7 +111,7 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
     else if (host) detach(state, owner, host, entry, false)
     else if (from) player[from].splice(player[from].indexOf(entry), 1)
 
-    delete moved.discardAtTurnEnd
+    clearHandEffects(moved)
     delete moved.returnTurn
     applyCardCostAdjustment(moved, effect)
     if (effect.nextUseCostReduction) moved.nextUseCostReduction = Math.max(moved.nextUseCostReduction ?? 0, effect.nextUseCostReduction)
@@ -120,7 +125,15 @@ export function moveCard(state: BattleState, controller: PlayerIndex, id: number
       recordBattleEvent(state, owner, { kind: BATTLE_EVENT.EXILE }, { targets: [cardSubject(owner, entry)] })
       state.events.push({ kind: RESOLUTION_STEP.TRIGGER, owner, source: moved, trigger: TRIGGER.EXILE })
     }
+    if (effect.to === CARD_ZONE.HAND && effect.discardAtTurnEnd) moved.discardAtTurnEnd = true
     player[effect.to].push(moved)
+    if (from === CARD_ZONE.HAND && effect.to === CARD_ZONE.GRAVEYARD) {
+      addStat(player, STAT.DISCARDS)
+      recordBattleEvent(state, owner, { kind: BATTLE_EVENT.DISCARD, cardId: moved.cardId, instanceId: moved.instanceId },
+        { targets: [cardSubject(owner, moved)] })
+      queueTrigger(state, owner, moved, TRIGGER.DISCARD)
+      for (const held of player.hand) queueTrigger(state, owner, held, TRIGGER.DISCARD_WHILE_HELD, { eventSourceId: moved.instanceId })
+    }
     if (result) (result.movedCards ??= []).push({ owner, cardId: moved.cardId, instanceId: moved.instanceId })
     refreshAuras(state)
 

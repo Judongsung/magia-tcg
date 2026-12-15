@@ -26,6 +26,7 @@ export const STAT = {
   ARMOR_RESERVE: 'heavyMachineArmorReserve',
   POISON: 'poisonApplied',
   EXILES: 'cardsExiledByPlayer',
+  DISCARDS: 'cardsDiscarded',
 } as const
 
 export const TURN_STATS = [STAT.TURN_ATTACKS, STAT.TURN_SPELLS, STAT.TURN_EMBERS, STAT.TURN_CLUES]

@@ -46,6 +46,11 @@ function describe(entry: BattleLogEntry, text: GameText) {
   const hidden = entry.owner === 1 && entry.concealedCost !== undefined
   const card = hidden ? text.keywords[CARD_TAG.UNIDENTIFIED].name : BATTLE_FIELD.CARD_ID in entry ? text.cards[entry.cardId].name : ''
 
+  if (entry.kind === BATTLE_EVENT.CREATE_IN_DECK) {
+    const name = entry.targets?.length === 1 ? text.cards[entry.targets[0].id].name : labels.genericCard
+
+    return battleMessage(text, HISTORY_PREFIX + entry.kind, { side, card: name, amount: entry.amount })
+  }
   if (entry.kind === BATTLE_EVENT.RESULT) {
     return battleResultText(text, entry.winner)
   }

@@ -187,6 +187,7 @@ const TARGET_FINDERS: Record<TargetKey, TargetFinder> = {
   },
   [EFFECT_TARGET.ENEMY_EQUIPMENT]: ({ eligible, enemies }) => eligible(enemies).flatMap(unit => unit.equipment?.map(card => card.instanceId) ?? []),
   [EFFECT_TARGET.FRIENDLY_EQUIPMENT]: ({ friendly }) => friendly.flatMap(unit => unit.equipment?.map(card => card.instanceId) ?? []),
+  [EFFECT_TARGET.GRAVEYARD_CARD]: pileTargets,
   [EFFECT_TARGET.GRAVEYARD_UNIT]: pileTargets,
   [EFFECT_TARGET.RANDOM_GRAVEYARD_CARD]: pileTargets,
   [EFFECT_TARGET.EXILED_CARD]: pileTargets,

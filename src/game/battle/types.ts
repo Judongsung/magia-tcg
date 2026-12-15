@@ -169,6 +169,7 @@ export interface StatModifier extends StatBonus {
 
 export interface BattleCard {
   discardAtTurnEnd?: boolean
+  handCostReduction?: number
   statModifiers?: StatModifier[]
   concealedCost?: number
   statuses?: StatusStore
@@ -264,6 +265,8 @@ export type BattleLogEvent =
   }
   | { kind: typeof BATTLE_EVENT.SHIELD | typeof BATTLE_EVENT.REPAIR | typeof BATTLE_EVENT.HERO_DAMAGE_PREVENTED; amount: number }
   | { kind: typeof BATTLE_EVENT.PLAY | typeof BATTLE_EVENT.SUMMON | typeof BATTLE_EVENT.DEATH; cardId: string }
+  | { kind: typeof BATTLE_EVENT.CREATE_IN_DECK; amount: number }
+  | { kind: typeof BATTLE_EVENT.DISCARD; cardId: string; instanceId: number }
   | { kind: typeof BATTLE_EVENT.REVEAL; cardId: string; instanceId: number }
   | { kind: typeof BATTLE_EVENT.POWER; heroId: string }
   | { kind: typeof BATTLE_EVENT.UNIT_DAMAGE; instanceId: number; cardId: string; amount: number; poison?: boolean }

@@ -2,7 +2,7 @@ import { opponent } from '../players.ts'
 import { expireStatModifiers } from '../board/statModifiers.ts'
 import { refreshAuras } from '../board/auras.ts'
 import { BATTLE_EVENT, RESOLUTION_STEP, TURN_STEP } from '../../../constants/battle/events.ts'
-import { BATTLE_END_REASON, BATTLE_FIELD, BATTLE_PHASE, BATTLE_RULES, HERO_TARGET } from '../../../constants/battle/rules.ts'
+import { BATTLE_END_REASON, BATTLE_FIELD, BATTLE_PHASE, BATTLE_RULES, HERO_TARGET, PLAYER_INDICES } from '../../../constants/battle/rules.ts'
 import { STATUS, DAMAGE_KIND, MECHANICS } from '../../../constants/battle/mechanics.ts'
 import { EFFECT_TARGET, TRIGGER } from '../../../constants/cards/effects.ts'
 import { battleCards } from '../cards/cardCatalog.ts'
@@ -95,10 +95,17 @@ const TURN_HANDLERS: Record<TurnStep['phase'], TurnHandler> = {
   [TURN_STEP.RETURN](state, owner) {
     if (returnExiles(state, owner)) state.actionSteps.unshift({ kind: RESOLUTION_STEP.DEATHS })
   },
+  [TURN_STEP.DISCARD](state) {
+    // Resolve all discard reactions before the active player and turn number change.
+    for (const owner of PLAYER_INDICES) {
+      const pending = state.players[owner].hand.filter(card => card.discardAtTurnEnd)
+
+      for (const card of pending) discardHandCard(state, owner, card.instanceId)
+    }
+  },
   [TURN_STEP.END](state, owner) {
     for (const side of state.players) {
       delete side.turnReactions
-      for (const card of side.hand.filter(entry => entry.discardAtTurnEnd)) discardHandCard(side, card.instanceId)
       for (const unit of side.board) tickStatus(unit?.statuses, STATUS.COOLING)
     }
     beginTurn(state, opponent(owner))

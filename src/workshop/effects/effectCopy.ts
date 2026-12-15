@@ -124,7 +124,13 @@ export function effectTemplate(row: DraftEffect, text: GameText) {
       else if (rule.ifTargetHasStatus.duration !== undefined) description += labels.params.timedCoolingText
     }
   }
-  if (rule.discardAtTurnEnd) description += labels.params.discardAtTurnEndText
+  if (rule.discardAtTurnEnd) {
+    if (rule.type === EFFECT.DRAW) description += labels.params.discardAtTurnEndText
+    else if (rule.zone === CARD_ZONE.HAND) description += labels.params.discardCreatedText
+    else description += labels.params.discardRetrievedText
+  }
+  if (rule.excludeSource) description += labels.params.excludeSourceText
+  if (rule.untilLeavesHand) description += labels.params.untilLeavesHandText
   if (rule.applierSide === EFFECT_SIDE.ENEMY) description += labels.params.enemyApplierText
   const multiplier = rule.resultRefs?.amount?.multiplier
 

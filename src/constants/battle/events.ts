@@ -22,6 +22,7 @@ export const RESOLUTION_STEP = {
 
 export const TURN_STEP = {
   EXPIRE_BUFFS: 'expire-buffs',
+  DISCARD: 'discard',
   BOARD_START: 'start',
   DRAW: 'draw',
   END: 'end',
@@ -34,6 +35,8 @@ export const BATTLE_EVENT = {
   TURN: 'turn',
   DRAW: 'draw',
   BURN: 'burn',
+  CREATE_IN_DECK: 'createInDeck',
+  DISCARD: 'discard',
   SAMPLE: 'sample',
   POISON: 'poison',
   CONNECT: 'connect',

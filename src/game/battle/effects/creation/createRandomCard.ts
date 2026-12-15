@@ -14,14 +14,10 @@ function candidates(state: BattleState, effect: CardEffect) {
 export const createRandomCard: EffectHandler = {
   canPlay: (state, _owner, effect) => candidates(state, effect).length > 0,
   apply(context) {
-    const { effect, state, owner } = context
+    const { effect, state } = context
     const pool = candidates(state, effect)
 
     if (!pool.length) return
-    for (let i = 0; i < (effect.amount ?? 1); i++) {
-      const cardId = pool[randomIndex(state, pool.length)]
-
-      addAdjustedCards(state, owner, { ...effect, amount: 1 }, cardId, undefined, context.result)
-    }
+    addAdjustedCards(context, () => pool[randomIndex(state, pool.length)])
   },
 }

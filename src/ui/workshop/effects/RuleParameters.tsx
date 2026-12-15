@@ -140,8 +140,8 @@ export function RuleParameters({ sources = [], rule, text, cardType, trigger = r
     {params.includes(RULE_PARAM.TO_CARD) && select(labels.params.toCardId, rule.toCardId, cards.map(card => card.id), cardName, toCardId => onChange({ toCardId }))}
     {params.includes(RULE_PARAM.CARDS) && <RuleCardList label={labels.params.cardIds} ids={rule.cardIds ?? []} availableIds={cards.map(card => card.id)}
       cardName={cardName} text={text} onChange={cardIds => onChange({ cardIds })} required />}
-    {params.includes(RULE_PARAM.ZONE) && select(labels.zone, rule.zone, WORKSHOP_ZONES, zoneName, zone => onChange({ zone }))}
-    {params.includes(RULE_PARAM.TO) && select(labels.params.to, rule.to, Object.values(CARD_ZONE), zoneName, to => onChange({ to, summonTransform: undefined }))}
+    {params.includes(RULE_PARAM.ZONE) && select(labels.zone, rule.zone, WORKSHOP_ZONES, zoneName, zone => onChange({ zone, discardAtTurnEnd: undefined }))}
+    {params.includes(RULE_PARAM.TO) && select(labels.params.to, rule.to, Object.values(CARD_ZONE), zoneName, to => onChange({ to, summonTransform: undefined, discardAtTurnEnd: undefined }))}
     {params.includes(RULE_PARAM.FROM_ZONES) && <RuleChecklist label={labels.params.fromZones}
       values={rule.fromZones ?? []} available={sourceZones(rule.type)} name={zoneName}
       orderLabel={search && !rule.combineSearchZones ? labels.searchZoneOrder : undefined} onChange={fromZones => onChange({ fromZones })} />}

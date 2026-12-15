@@ -7,8 +7,8 @@ export const discardFromHand: EffectHandler = {
   apply(context) {
     const { state, owner } = context
     const player = state.players[owner]
-    const picked = chooseMembers(context, player.hand.map(card => [card.instanceId]), 1, CHOICE_KIND.TARGET)
+    const picked = chooseMembers(context, player.hand.map(card => [card.instanceId]), 1, CHOICE_KIND.DISCARD)
 
-    if (picked?.length) discardHandCard(player, picked[0])
+    if (picked?.length) discardHandCard(state, owner, picked[0])
   },
 }

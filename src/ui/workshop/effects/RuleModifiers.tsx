@@ -4,7 +4,7 @@ import { UnitBonusFields } from './UnitBonusFields.tsx'
 import { EFFECT, EFFECT_TARGET } from '../../../constants/cards/effects.ts'
 import { cardBuffZone } from '../../../game/cards/effectSpecs.ts'
 import { MAX_EFFECT_CARD_COUNT } from '../../../constants/workshop.ts'
-import { EFFECT_MODIFIERS } from '../../../game/cards/effectModifiers.ts'
+import { EFFECT_MODIFIERS, modifierFlags } from '../../../game/cards/effectModifiers.ts'
 import { WORKSHOP_TAGS as TAGS } from '../../../workshop/effects/effectSpecs.ts'
 import type { CardEffect } from '../../../game/cards/definition.ts'
 import type { GameText } from '../../../locales/types.ts'
@@ -30,7 +30,7 @@ export function RuleModifiers({ rule, text, onChange, unitSource }: {
         {labels.params.oncePerGame}
       </label>}
       <StatusRuleFields rule={rule} text={text} onChange={onChange} />
-      {spec?.flags?.map(key => <label className="workshop-effects__optional" key={key}>
+      {modifierFlags(rule)?.map(key => <label className="workshop-effects__optional" key={key}>
         <input type="checkbox" checked={rule[key] ?? false} onChange={event => onChange({ [key]: event.currentTarget.checked })} />
         {labels.params[key]}</label>)}
       {spec?.numbers?.map(key => <label key={key}>{labels.params[key]}<input type="number" min={0} max={MAX_EFFECT_CARD_COUNT}

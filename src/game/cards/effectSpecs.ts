@@ -36,7 +36,7 @@ export function isChosenUnitTarget(selector?: string) {
 }
 
 const HAND = [T.RANDOM_HAND_CARD, T.CHOSEN_HAND_CARD]
-const MOVABLE = [...UNIT_TARGETS, ...HAND, T.SELF_CARD, T.GRAVEYARD_UNIT, T.RANDOM_GRAVEYARD_CARD, T.EXILED_CARD, T.ENEMY_EQUIPMENT, T.FRIENDLY_EQUIPMENT]
+const MOVABLE = [...UNIT_TARGETS, ...HAND, T.SELF_CARD, T.GRAVEYARD_CARD, T.GRAVEYARD_UNIT, T.RANDOM_GRAVEYARD_CARD, T.EXILED_CARD, T.ENEMY_EQUIPMENT, T.FRIENDLY_EQUIPMENT]
 const MULTI_TARGET_EFFECTS = new Set<string>([
   EFFECT.SACRIFICE_UNIT, EFFECT.BUFF, EFFECT.GRANT_TAG, EFFECT.GRANT_RANDOM_TAGS, EFFECT.DAMAGE, EFFECT.REPAIR, EFFECT.SET_HEALTH,
   EFFECT.APPLY_STATUS, EFFECT.EXILE, EFFECT.MOVE_CARD, EFFECT.REDUCE_RANDOM_HAND_COST,
@@ -46,7 +46,7 @@ export function supportsMultipleTargets(rule: CardEffect) {
   if (!MULTI_TARGET_EFFECTS.has(rule.type) || rule.secondaryTarget || !isChosenTarget(rule.target)) return false
 
   return UNIT_TARGETS.some(target => target === rule.target) || rule.target === T.CHOSEN_HAND_CARD
-    || rule.target === T.GRAVEYARD_UNIT || rule.target === T.EXILED_CARD
+    || rule.target === T.GRAVEYARD_CARD || rule.target === T.GRAVEYARD_UNIT || rule.target === T.EXILED_CARD
 }
 
 export const BRANCH_KIND = { UNIT: 'unit', HERO: 'hero' } as const
@@ -127,7 +127,7 @@ const definitions: Record<typeof EFFECT[keyof typeof EFFECT], EffectSpec> = {
   [EFFECT.CONSUME_HAND_CARD]: { ...count, referencesCard: true },
   [EFFECT.CONSUME_SELECTED_CARDS]: { ...simple, params: [P.CARDS] },
   [EFFECT.BRANCH_BY_TARGET_KIND]: { targets: [T.ENEMY_OR_DAMAGED_HERO], numbers: [], params: [P.BRANCHES] },
-  [EFFECT.REDUCE_RANDOM_HAND_COST]: { numberDefaults: { [F.AMOUNT]: 1, [F.MINIMUM_COST]: 0 }, defaultTarget: T.RANDOM_HAND_CARD, targets: HAND, numbers: [F.AMOUNT,F.MINIMUM_COST] },
+  [EFFECT.REDUCE_RANDOM_HAND_COST]: { numberDefaults: { [F.AMOUNT]: 1, [F.MINIMUM_COST]: 0 }, defaultTarget: T.RANDOM_HAND_CARD, targets: [...HAND, T.SELF_CARD], numbers: [F.AMOUNT,F.MINIMUM_COST] },
   [EFFECT.DISCOVER_CARD]: { numberDefaults: { [F.OFFER_COUNT]: MECHANICS.DISCOVER_COUNT }, ...simple, numbers: [F.OFFER_COUNT], maxCount: MAX_EFFECT_CARD_COUNT },
   [EFFECT.CHOOSE_ONE]: { ...simple, params: [P.OPTIONS] },
   [EFFECT.RANDOM_EFFECT]: { ...count, params: [P.OPTIONS] },
