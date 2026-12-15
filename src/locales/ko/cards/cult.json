@@ -88,7 +88,7 @@
     }
   },
   "cult-offering": {
-    "name": "공물",
+    "name": "공양",
     "text": "내 패에서 현재 비용이 {effects.moveCard.filter.minCost} 이상인 카드 1장을 선택해 버린다. 카드를 {effects.draw.amount}장 뽑고 내 패에 {effects.createCard.cardId:card} {effects.createCard.amount}장을 생성한다."
   },
   "krapadila-ash-keeper": {

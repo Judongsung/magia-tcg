@@ -29,5 +29,15 @@
   "tags": [
     "cult",
     "draw"
-  ]
+  ],
+  "artUrl": "assets/cards/cult-offering-59b58d84df97.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 0,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 0
+    }
+  }
 }

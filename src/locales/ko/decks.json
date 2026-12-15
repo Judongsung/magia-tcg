@@ -357,5 +357,10 @@
     "name": "홍야의 여왕",
     "playstyle": "개발자 도구에서 추가한 상대 덱입니다.",
     "archetypeTags": []
+  },
+  "npc-b01ae556-8191-475c-a6f8-c77a3dd76af1": {
+    "name": "가짜 구원자",
+    "playstyle": "개발자 도구에서 추가한 상대 덱입니다.",
+    "archetypeTags": []
   }
 }

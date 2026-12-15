@@ -1,0 +1,89 @@
+{
+  "id": "npc-b01ae556-8191-475c-a6f8-c77a3dd76af1",
+  "heroId": "hero-seria-weaver",
+  "faction": "cult",
+  "cards": [
+    {
+      "cardId": "krapadila-flame-awakening",
+      "count": 1
+    },
+    {
+      "cardId": "cult-altar-project",
+      "count": 1
+    },
+    {
+      "cardId": "cult-frenzied-festival",
+      "count": 2
+    },
+    {
+      "cardId": "cult-curse",
+      "count": 1
+    },
+    {
+      "cardId": "krapadila-ember-acolyte",
+      "count": 1
+    },
+    {
+      "cardId": "cult-false-god",
+      "count": 1
+    },
+    {
+      "cardId": "cult-agitator",
+      "count": 2
+    },
+    {
+      "cardId": "cult-offering",
+      "count": 1
+    },
+    {
+      "cardId": "cult-staged-resurrection",
+      "count": 1
+    },
+    {
+      "cardId": "cult-false-idol",
+      "count": 2
+    },
+    {
+      "cardId": "cult-aspiring-martyr",
+      "count": 2
+    },
+    {
+      "cardId": "cult-test-of-faith",
+      "count": 2
+    },
+    {
+      "cardId": "cult-shaman-yugram",
+      "count": 1
+    },
+    {
+      "cardId": "cult-zealous-evangelist",
+      "count": 2
+    },
+    {
+      "cardId": "cult-special-offering",
+      "count": 2
+    },
+    {
+      "cardId": "cult-suspicious-bishop",
+      "count": 2
+    },
+    {
+      "cardId": "cult-doomsday-prophecy",
+      "count": 2
+    },
+    {
+      "cardId": "seria-stitcher",
+      "count": 1
+    },
+    {
+      "cardId": "seria-funeral-cocoon",
+      "count": 2
+    },
+    {
+      "cardId": "cult-confession",
+      "count": 1
+    }
+  ],
+  "strategyId": "npc-false-savior",
+  "difficulty": "hard"
+}

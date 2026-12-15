@@ -30,5 +30,15 @@
   ],
   "tags": [
     "cult"
-  ]
+  ],
+  "artUrl": "assets/cards/cult-devotee-contract-1ceea025e162.webp",
+  "artCrop": {
+    "x": 0.5428626100267888,
+    "y": 0.5,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5428626100267888,
+      "y": 0.5
+    }
+  }
 }

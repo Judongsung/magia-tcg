@@ -21,5 +21,15 @@
       "minimumCost": 0,
       "untilLeavesHand": true
     }
-  ]
+  ],
+  "artUrl": "assets/cards/cult-doomsday-prophecy-32653146a8bf.webp",
+  "artCrop": {
+    "x": 0.5,
+    "y": 1,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5,
+      "y": 1
+    }
+  }
 }

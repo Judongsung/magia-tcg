@@ -20,5 +20,15 @@
       "target": "randomFriendlyHandCard",
       "to": "graveyard"
     }
-  ]
+  ],
+  "artUrl": "assets/cards/cult-test-of-faith-0f705d873f5e.webp",
+  "artCrop": {
+    "x": 0.5958668197474174,
+    "y": 0.5,
+    "zoom": 1,
+    "origin": {
+      "x": 0.5958668197474174,
+      "y": 0.5
+    }
+  }
 }

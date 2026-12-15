@@ -16,5 +16,15 @@
       "target": "selfCard",
       "to": "board"
     }
-  ]
+  ],
+  "artUrl": "assets/cards/cult-aspiring-martyr-9f2821bb79b9.webp",
+  "artCrop": {
+    "zoom": 1.4918246976412703,
+    "x": 0.42690293137017254,
+    "y": 0.02869274618783685,
+    "origin": {
+      "x": 0.42690293137017254,
+      "y": 0.02869274618783685
+    }
+  }
 }

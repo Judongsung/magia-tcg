@@ -19,5 +19,15 @@
   "tags": [
     "cult",
     "discover"
-  ]
+  ],
+  "artUrl": "assets/cards/cult-enchanted-charm-1f87bc809d1b.webp",
+  "artCrop": {
+    "zoom": 1.822118800390509,
+    "x": 1,
+    "y": 0,
+    "origin": {
+      "x": 1,
+      "y": 0
+    }
+  }
 }
