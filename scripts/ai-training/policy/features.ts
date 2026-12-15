@@ -16,6 +16,7 @@ import type { CardDefinition } from '../../../src/game/cards/definition.ts'
 import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { Candidate } from './actions.ts'
 import { EFFECT_COLUMNS, effectSignals } from './effects.ts'
+import { ENTRY_COLUMNS, entryOptions, NO_ENTRY } from './entryOptions.ts'
 import { MANA_COLUMNS } from './manaOptions.ts'
 import { selfAura } from './selfAura.ts'
 
@@ -26,8 +27,9 @@ export const AURA_VERSION = 4
 export const TURN_DAMAGE_VERSION = 5
 export const MANA_VERSION = 6
 export const TARGET_BRANCH_VERSION = 7
-export const POLICY_VERSION = TARGET_BRANCH_VERSION
-export const CONTEXT_VERSIONS = [DYNAMIC_VERSION, AURA_VERSION, TURN_DAMAGE_VERSION, MANA_VERSION, POLICY_VERSION]
+export const ENTRY_VERSION = 8
+export const POLICY_VERSION = ENTRY_VERSION
+export const CONTEXT_VERSIONS = [DYNAMIC_VERSION, AURA_VERSION, TURN_DAMAGE_VERSION, MANA_VERSION, TARGET_BRANCH_VERSION, POLICY_VERSION]
 const ACTIONS = Object.values(BATTLE_ACTION).filter(type => type !== BATTLE_ACTION.MULLIGAN && type !== BATTLE_ACTION.SURRENDER)
 const TAGS = [TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.LIFESTEAL, TAG.RUSH, TAG.CHARGE, TAG.CLEAVE, TAG.OVERWHELM, TAG.IMMUNE]
 const EFFECTS = [EFFECT.DAMAGE, EFFECT.HEAL, EFFECT.BUFF, EFFECT.DRAW, EFFECT.SUMMON, EFFECT.CREATE_CARD,
@@ -50,11 +52,13 @@ export const ORIGINAL_COLUMNS = [
 ]
 
 const EFFECT_POLICY_COLUMNS = [...ORIGINAL_COLUMNS, ...EFFECT_COLUMNS]
-export const POLICY_COLUMNS = [...EFFECT_POLICY_COLUMNS, ...MANA_COLUMNS]
+const RESOURCE_COLUMNS = [...EFFECT_POLICY_COLUMNS, ...MANA_COLUMNS]
+export const POLICY_COLUMNS = [...RESOURCE_COLUMNS, ...ENTRY_COLUMNS]
 
 export function policyColumns(version: number) {
   if (version === ORIGINAL_VERSION) return ORIGINAL_COLUMNS
-  if (version === MANA_VERSION || version === TARGET_BRANCH_VERSION) return POLICY_COLUMNS
+  if (version === ENTRY_VERSION) return POLICY_COLUMNS
+  if (version === MANA_VERSION || version === TARGET_BRANCH_VERSION) return RESOURCE_COLUMNS
   if (version === STATIC_VERSION || CONTEXT_VERSIONS.includes(version)) return EFFECT_POLICY_COLUMNS
 
   throw new Error('Invalid policy version')
@@ -221,6 +225,10 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
       ready: version >= TURN_DAMAGE_VERSION ? ready : undefined, resources: version >= MANA_VERSION,
       branches: version >= TARGET_BRANCH_VERSION,
     }))
+    if (version >= ENTRY_VERSION) {
+      values.push(...(action.type === BATTLE_ACTION.SUMMON && held
+        ? entryOptions(view, owner, held.entry, held.card, action.slot, cost) : NO_ENTRY))
+    }
     if (values.length !== width) throw new Error('Policy feature width mismatch')
     for (const value of values) {
       const n = Number(value ?? 0)

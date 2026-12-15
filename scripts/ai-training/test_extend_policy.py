@@ -8,7 +8,7 @@ from pathlib import Path
 from extend_policy import active_decisions, extend_inputs, input_scale, train_extension
 from policy_data import parameters
 from samples import CLIP, SPLITS
-from train_policy import Decisions, MANA_VERSION, TURN_DAMAGE_VERSION
+from train_policy import Decisions, ENTRY_VERSION, MANA_VERSION, TARGET_BRANCH_VERSION, TURN_DAMAGE_VERSION
 
 import numpy as np
 
@@ -66,6 +66,13 @@ class ExtensionTests(unittest.TestCase):
             np.testing.assert_array_equal(after[0][:-1], before[0])
             for a, b in zip(before[1:], after[1:], strict=True):
                 np.testing.assert_array_equal(a, b)
+            entry = {**manifest, "version": ENTRY_VERSION}
+            parent = {**model, "featureVersion": TARGET_BRANCH_VERSION}
+            expanded, _ = extend_inputs(parent, entry)
+            np.testing.assert_array_equal(expanded[0], [[1.], [0.]])
+            # v6 and v7 have the same width but interpret targeted effects differently.
+            with self.assertRaises(ValueError):
+                extend_inputs({**parent, "featureVersion": MANA_VERSION}, entry)
             with self.assertRaises(ValueError):
                 extend_inputs({**model, "featureVersion": TURN_DAMAGE_VERSION - 1}, manifest)
             with self.assertRaises(ValueError):

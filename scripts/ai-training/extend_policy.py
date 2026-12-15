@@ -10,13 +10,14 @@ from network import Adam, PATIENCE, SEED
 from policy_data import parameters, read_model
 from pooling import INDEPENDENT, context_export, gradients, predict
 from samples import CLIP, TRAIN, VALIDATION, TEST
-from train_policy import (BEST, BATCH_DECISIONS, MANA_VERSION, TURN_DAMAGE_VERSION,
+from train_policy import (BEST, BATCH_DECISIONS, ENTRY_VERSION, MANA_VERSION, TARGET_BRANCH_VERSION, TURN_DAMAGE_VERSION,
                           Decisions, batch_data, evaluate, grouped_loss, load)
 
 import numpy as np
 
 EPOCHS = 24
 RATE = 0.003
+EXTENSIONS = {TURN_DAMAGE_VERSION: MANA_VERSION, TARGET_BRANCH_VERSION: ENTRY_VERSION}
 
 
 def active_decisions(data, width):
@@ -47,7 +48,7 @@ def extend_inputs(model, manifest):
     width = len(model["columns"])
     added = len(columns) - width
     if (added <= 0 or model["columns"] != columns[:width] or len(set(columns)) != len(columns)
-            or model["featureVersion"] != TURN_DAMAGE_VERSION or manifest["version"] != MANA_VERSION
+            or model["featureVersion"] not in EXTENSIONS or EXTENSIONS[model["featureVersion"]] != manifest["version"]
             or model["clip"] != CLIP):
         raise ValueError("Expected a policy with appended columns")
     params = parameters(model)
