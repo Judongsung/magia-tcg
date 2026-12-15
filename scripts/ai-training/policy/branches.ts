@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { closeSync, openSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
 import { isMainThread, Worker, workerData } from 'node:worker_threads'
 import { once } from 'node:events'
 import { TRAINING_SPLIT } from '../../../src/constants/ai/learning.ts'
 import { BATTLE_PHASE } from '../../../src/constants/battle/rules.ts'
-import { randomIndex, shuffle } from '../../../src/game/battle/random.ts'
+import { isValidSeed, randomIndex, shuffle } from '../../../src/game/battle/random.ts'
 import type { BattleAction, BattleState } from '../../../src/game/battle/types.ts'
 import { replayMatch } from '../../ai-simulation/matches/match.ts'
 import { createRunDirectory, readRun, recordedGames } from '../../ai-simulation/results/logs.ts'
@@ -22,8 +23,13 @@ const MANIFEST = 'manifest.json'
 const WORKERS = 2
 const TARGET = { train: 1000, validation: 100 }
 const RANDOM_POSITION_INTERVAL = 4
-const [dataset, path, previous] = process.argv.slice(2)
-if (!dataset || !path) throw new Error('Usage: npm run ai:policy:rollout -- <policy dataset> <model> [previous branches]')
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { seed: { type: 'string' } } })
+const [dataset, path, previous] = positionals
+const seed = Number(values.seed ?? BRANCH_SEED)
+if (!dataset || !path || positionals.length > 3) {
+  throw new Error('Usage: npm run ai:policy:rollout -- <policy dataset> <model> [previous branches] [--seed N]')
+}
+if (seed <= 0 || !isValidSeed(seed + WORKERS - 1)) throw new Error('Invalid rollout worker seed')
 const manifest = JSON.parse(readFileSync(join(dataset, MANIFEST), 'utf8'))
 const data = readFileSync(path, 'utf8')
 const model = JSON.parse(data)
@@ -42,6 +48,7 @@ type Split = keyof typeof TARGET
 const old = previous ? readFileSync(join(previous, LOG), 'utf8') : ''
 if (previous) {
   const prior = JSON.parse(readFileSync(join(previous, MANIFEST), 'utf8'))
+  assert.equal(resolve(prior.dataset), resolve(dataset), 'Cannot resume on another dataset')
   assert.equal(prior.sha256, sha256)
   assert.equal(prior.pairedSeeds, PAIRED_SEEDS)
   for (const line of old.trim().split('\n')) {
@@ -54,8 +61,8 @@ if (previous) {
   assert.equal(prior.count, previousGames.size)
 }
 
-async function collect(output: string, worker: number) {
-  const rng = { randomState: BRANCH_SEED + worker }
+async function collect(log: number, worker: number) {
+  const rng = { randomState: seed + worker }
   const hashes = new Set<string>()
   for (const split of Object.keys(TARGET)) {
     for (const line of readFileSync(join(dataset, split + '.jsonl'), 'utf8').trim().split('\n')) {
@@ -76,10 +83,9 @@ async function collect(output: string, worker: number) {
   }
   shuffle(rng, games)
   const totals = { train: 0, validation: 0 }
-  const full = (key: Split) => totals[key] * WORKERS + retained[key] >= TARGET[key]
+  const full = (key: Split) => totals[key] * WORKERS + worker + retained[key] >= TARGET[key]
   let count = 0
 
-  writeFileSync(file(output, worker), '')
   for (const { run, match, actions, split } of games) {
     if (full(TRAINING_SPLIT.TRAIN) && full(TRAINING_SPLIT.VALIDATION)) break
     if (full(split)) continue
@@ -99,11 +105,12 @@ async function collect(output: string, worker: number) {
       const branch = selectBranch(state, action, score)
       if (!branch) continue
       const seeds = Array.from({ length: PAIRED_SEEDS * 2 }, () => randomIndex(rng, SEED_RANGE))
+      assert.equal(new Set(seeds).size, seeds.length, 'Rollout seeds must be unique')
       const first = pairedOutcomes(state, branch.actions, seeds.slice(0, PAIRED_SEEDS), policy)
       const fresh = promising(first) ? pairedOutcomes(state, branch.actions, seeds.slice(PAIRED_SEEDS), policy) : []
       const pairs = fresh.length ? confirmedPairs(first, fresh) : []
       const outcomes = [...first, ...fresh]
-      appendFileSync(file(output, worker), JSON.stringify({ game: match.stateHash, seed: match.seed, step, owner: state.active,
+      writeFileSync(log, JSON.stringify({ game: match.stateHash, seed: match.seed, step, owner: state.active,
         decks: match.deckIds, split, ...branch, seeds: seeds.slice(0, outcomes.length), outcomes, pairs }) + '\n')
       if (pairs.length) totals[split]++
       if (++count % 100 === 0) console.log({ worker, count, totals })
@@ -131,8 +138,14 @@ if (isMainThread) {
   const logs = [old, ...workers.map((_, id) => readFileSync(file(output, id), 'utf8'))].join('')
   writeFileSync(join(output, LOG), logs)
   writeFileSync(join(output, MANIFEST), JSON.stringify({ dataset, model: path, sha256,
-    count: logs.trim().split('\n').length, pairedSeeds: PAIRED_SEEDS, seed: BRANCH_SEED, workers: WORKERS,
+    count: logs.trim().split('\n').length, pairedSeeds: PAIRED_SEEDS, seed, workers: WORKERS,
     positionTarget: TARGET, previous, retained }, null, 2))
 } else {
-  await collect(workerData.output, workerData.worker)
+  // Keep a single writer open so a progress reader cannot block a later reopen on Windows.
+  const log = openSync(file(workerData.output, workerData.worker), 'wx')
+  try {
+    await collect(log, workerData.worker)
+  } finally {
+    closeSync(log)
+  }
 }

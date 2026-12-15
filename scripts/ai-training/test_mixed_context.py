@@ -1,13 +1,18 @@
 import unittest
 
 from train_policy import Decisions, ranges
-from refine_policy import comparison_batch, mixed_step
+from refine_policy import CHECK_INTERVAL, comparison_batch, mixed_step, refine
 from network import Adam, ModelSpec, initialize
 from pooling import MEAN, SOURCE_MEAN, SOURCE_MAX, add_context
 import numpy as np
 
 
 class MixedContextTests(unittest.TestCase):
+    def test_step_limit_ends_on_a_validation_checkpoint(self):
+        for steps in (0, -CHECK_INTERVAL, CHECK_INTERVAL + 1):
+            with self.assertRaisesRegex(ValueError, "positive multiple"):
+                refine(None, steps=steps)
+
     def test_compared_logits_are_gathered_from_whole_decisions(self):
         counts = np.array([4, 2, 3])
         data = Decisions(np.arange(9, dtype=np.int8)[:, None], counts, np.zeros(3, dtype=int),

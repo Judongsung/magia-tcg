@@ -102,7 +102,9 @@ def mixed_step(params, optimizer, batch, imitation, scaler, preferences, rng, me
     optimizer.update(params, gradients(params, cache, gradient[:, None], method))
 
 
-def refine(directory, checkpoint=None, parent=OUTPUT_ROOT, training_data=None):
+def refine(directory, checkpoint=None, parent=OUTPUT_ROOT, training_data=None, steps=STEPS):
+    if steps <= 0 or steps % CHECK_INTERVAL:
+        raise ValueError(f"Steps must be a positive multiple of {CHECK_INTERVAL}")
     meta, behavior, rows = read_branches(directory, training_data)
     source = checkpoint or meta["model"]
     model, digest = read_model(source)
@@ -114,7 +116,7 @@ def refine(directory, checkpoint=None, parent=OUTPUT_ROOT, training_data=None):
     method = model.get("context", {}).get("method", INDEPENDENT)
     report = {"branches": str(directory), "source": str(source), "sourceHash": digest, "rate": RATE,
               "pairWeight": PAIR_WEIGHT, "dataHashes": {}, "validation": [], "seed": SELECTION_SEED,
-              "dataset": str(dataset), "pooling": method, "maxSteps": STEPS, "patience": PATIENCE}
+              "dataset": str(dataset), "pooling": method, "maxSteps": steps, "patience": PATIENCE}
     seen, games = set(), set()
     imitation = load(dataset, manifest, TRAIN, seen, games, report)
     validation = load(dataset, manifest, VALIDATION, seen, games, report)
@@ -132,7 +134,7 @@ def refine(directory, checkpoint=None, parent=OUTPUT_ROOT, training_data=None):
     optimizer = Adam(params, RATE)
     rng = np.random.default_rng(SELECTION_SEED)
     best_loss = float("inf")
-    for step in range(STEPS + 1):
+    for step in range(steps + 1):
         if step:
             batch = rng.integers(len(imitation.counts), size=BATCH_DECISIONS)
             mixed_step(params, optimizer, batch, imitation, scaler, train, rng, method)
@@ -145,6 +147,7 @@ def refine(directory, checkpoint=None, parent=OUTPUT_ROOT, training_data=None):
         if not np.isfinite(loss):
             raise ValueError("Non-finite validation loss")
         report["validation"].append({"step": step, "pair": paired, "mixed": loss, **metrics})
+        print(f"Step {step} validation {loss:.5f} imitation {metrics['loss']:.5f} pair {paired:.5f}", flush=True)
         if loss < best_loss:
             best_loss = loss
             report["bestStep"] = step
@@ -170,5 +173,6 @@ if __name__ == "__main__":
     parser.add_argument("directory", type=Path)
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--dataset", type=Path)
+    parser.add_argument("--steps", type=int, default=STEPS)
     args = parser.parse_args()
-    refine(args.directory, args.checkpoint, training_data=args.dataset)
+    refine(args.directory, args.checkpoint, training_data=args.dataset, steps=args.steps)
