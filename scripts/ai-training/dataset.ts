@@ -1,10 +1,9 @@
 import { appendFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { FEATURE_VERSION, TRAINING_FOLDS, TRAINING_SPLIT } from '../../src/constants/ai/learning.ts'
-import { FEATURE_NAMES } from '../../src/game/ai/learning/features.ts'
+import { TRAINING_FOLDS, TRAINING_SPLIT } from '../../src/constants/ai/learning.ts'
 import { registerSimulationHero } from '../ai-simulation/matches/catalog.ts'
 import { createRunDirectory, readRun, recordedGames } from '../ai-simulation/results/logs.ts'
-import { extractGame, splitForSeed } from './extract.ts'
+import { DATASETS, extractGame, splitForSeed, type Dataset } from './extract.ts'
 
 const OUTPUT_ROOT = 'temp/ai-training'
 const MANIFEST = 'manifest.json'
@@ -14,7 +13,7 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : String(error)
 }
 
-export async function buildDataset(directories: string[] | AsyncIterable<string>, parent = OUTPUT_ROOT) {
+export async function buildDataset(directories: string[] | AsyncIterable<string>, parent = OUTPUT_ROOT, dataset: Dataset = DATASETS.ALL) {
   if (Array.isArray(directories) && !directories.length) throw new Error('Provide at least one simulation directory')
   const output = createRunDirectory(parent)
   const seen = new Set<string>()
@@ -37,7 +36,7 @@ export async function buildDataset(directories: string[] | AsyncIterable<string>
 
         try {
           split = splitForSeed(seed)
-          game = extractGame(run, match, actions)
+          game = extractGame(run, match, actions, dataset)
         } catch (error) {
           appendFileSync(join(output, REJECTED), JSON.stringify({ directory, matchId, reason: message(error) }) + '\n')
           rejected++
@@ -65,7 +64,7 @@ export async function buildDataset(directories: string[] | AsyncIterable<string>
   }
 
   const report = {
-    featureVersion: FEATURE_VERSION, columns: FEATURE_NAMES, dimension: FEATURE_NAMES.length,
+    ...dataset, dimension: dataset.columns.length,
     sources, folds: TRAINING_FOLDS, splits, games: seen.size, duplicates, rejected,
   }
 

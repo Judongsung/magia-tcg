@@ -8,7 +8,7 @@ import { developStartingDecks } from './scripts/development/startingDecks.node.t
 const BUILD_TIME_ZONE = 'Asia/Seoul'
 const OFFLINE_AI_PATHS = [
   '/scripts/ai-training/', '/src/game/ai/learning/', '/src/constants/ai/learning.ts',
-  '/temp/ai-training/', '/temp/ai-training-runs/', '/temp/ai-models/',
+  '/temp/ai-training/', '/temp/ai-training-runs/', '/temp/ai-models/', '/temp/ai-policy/', '/temp/ai-model-comparisons/',
 ]
 
 const EXCLUDE_AI_TRAINING: Plugin = {

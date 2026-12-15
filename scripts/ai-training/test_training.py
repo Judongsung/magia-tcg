@@ -5,19 +5,21 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from train import evaluate_test, train
+from train import ARCHITECTURES, INITIAL_SEEDS, evaluate_test, train
 
 import numpy as np
 
-from network import L2, MODELS, gradients, initialize, log_loss, metrics, predict_logits, sigmoid
-from samples import SPLITS, Samples, fit_scaler, load_split, normalize, read_manifest
+from network import L2, MODELS, calibrate, gradients, initialize, log_loss, metrics, predict_logits, sigmoid
+from samples import SPLITS, TURN_FEATURE_VERSION, Samples, fit_scaler, load_split, normalize, read_manifest
 
 
-def example_dataset(folder):
+def example_dataset(folder, residual=False):
     manifest = {
         "featureVersion": 1, "dimension": 2, "columns": ["signal", "constant"],
         "rejected": 0, "splits": {},
     }
+    if residual:
+        manifest["featureVersion"] = TURN_FEATURE_VERSION
     for index, name in enumerate(SPLITS):
         games = 128 if not index else 24
         manifest["splits"][name] = {"rows": 2 * games, "games": games}
@@ -26,11 +28,45 @@ def example_dataset(folder):
                 for side in (0, 1):
                     row = {"source": 0, "matchId": game, "seed": index + 1, "turn": 1, "owner": side,
                            "features": [2 * side - 1, 1], "label": side, "weight": 0.5}
+                    if residual:
+                        row["heuristic"] = (2 * side - 1) * (-1 if game % 4 == 0 else 1)
                     stream.write(json.dumps(row) + "\n")
     (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
 
 class TrainingTests(unittest.TestCase):
+    def test_capacity_representatives_use_median_validation_loss(self):
+        with tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()):
+            folder = Path(root)
+            example_dataset(folder)
+            with self.assertRaisesRegex(ValueError, "turn-end"):
+                train(folder, folder, 1, capacity=True)
+            example_dataset(folder, residual=True)
+            output = train(folder, folder, 2, capacity=True)
+            report = json.loads((output / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual(set(report["architectures"]), set(ARCHITECTURES))
+            for key, group in report["architectures"].items():
+                runs = [m for m in report["models"].values() if m["architecture"] == key]
+                self.assertEqual([m["initialSeed"] for m in runs], list(INITIAL_SEEDS))
+                losses = [m["validation"]["logLoss"] for m in runs]
+                self.assertAlmostEqual(group["validationMean"], np.mean(losses))
+                representative = report["models"][group["representative"]]
+                self.assertAlmostEqual(representative["validation"]["logLoss"], np.median(losses))
+
+    def test_residual_uses_frozen_baseline(self):
+        with tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()):
+            folder = Path(root)
+            example_dataset(folder, residual=True)
+            training = load_split(folder, read_manifest(folder), "train", set())
+            calibration = calibrate(training)
+            self.assertAlmostEqual(calibration["scale"], np.log(3), places=6)
+            result = train(folder, folder, epochs=4)
+            report = json.loads((result / "report.json").read_text(encoding="utf-8"))
+            model = json.loads((result / "logistic.json").read_text(encoding="utf-8"))
+            self.assertEqual(model["calibration"], calibration)
+            self.assertAlmostEqual(report["heuristic"]["test"]["brier"], 0.1875)
+            self.assertLess(report["models"]["logistic"]["test"]["brier"], 0.1875)
+
     def test_gradient_matches_loss_for_both_models(self):
         rng = np.random.default_rng(42)
         x = rng.normal(size=(7, 5))

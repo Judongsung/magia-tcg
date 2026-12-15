@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BATTLE_EVENT } from '../../src/constants/battle/events.ts'
 import { PLAYER_INDICES } from '../../src/constants/battle/rules.ts'
@@ -12,11 +12,8 @@ import type { BattleDecks } from '../../src/game/decks/definition.ts'
 import { MAX_ACTIONS, replayMatch } from '../ai-simulation/matches/match.ts'
 import { observeWinningTurn, type TacticalCase } from '../ai-simulation/pattern/tactics.ts'
 import { readRun, recordedGames } from '../ai-simulation/results/logs.ts'
-import { evaluationPolicies, VARIANT } from './inference.ts'
+import { comparisonPolicies, VARIANT, type Policies } from './inference.ts'
 
-const VARIANTS = Object.values(VARIANT)
-type Variant = typeof VARIANTS[number]
-type Policies = ReturnType<typeof evaluationPolicies>
 type Pairing = { target: string; opponent: string; seeds: number[] }
 type Timing = { matchId: number; samples: [number, number][] }
 type Outcome = { won: boolean; missedLine?: BattleAction[] }
@@ -40,13 +37,14 @@ export function finishTurn(start: BattleState, choose: typeof chooseDefaultActio
 }
 
 export async function auditPair(directory: string, policies: Policies) {
+  const variants = Object.keys(policies)
   const { decks, schedule } = readRun(directory)
   const target = schedule.target
   const opponent = schedule.opponents[0]
   const timings: Timing[] = readFileSync(join(directory, 'timings.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line))
   const pending = new Set<string>()
   for (const seed of schedule.seeds) for (const owner of PLAYER_INDICES) {
-    for (const first of PLAYER_INDICES) for (const variant of VARIANTS) pending.add([seed, owner, first, variant].join('/'))
+    for (const first of PLAYER_INDICES) for (const variant of variants) pending.add([seed, owner, first, variant].join('/'))
   }
 
   const rows = []
@@ -55,7 +53,7 @@ export async function auditPair(directory: string, policies: Policies) {
     assert.ok(match.result && match.trial && !match.error)
     const { seed, startingPlayer, matchId } = match
     const { owner } = match.trial
-    const variant = match.trial.variant as Variant
+    const variant = match.trial.variant
     assert.ok(pending.delete([seed, owner, startingPlayer, variant].join('/')))
     assert.equal(match.deckIds[owner], target)
     assert.equal(match.deckIds[1 - owner], opponent)
@@ -65,7 +63,7 @@ export async function auditPair(directory: string, policies: Policies) {
     const played: string[] = []
     const discarded: string[] = []
     const collect = (example: TacticalCase) => {
-      const results = VARIANTS.map((name): [Variant, Outcome] => {
+      const results = variants.map((name): [string, Outcome] => {
         const { won, actions } = finishTurn(example.state, policies[name], pair)
 
         return [name, { won, missedLine: won ? undefined : actions }]
@@ -90,6 +88,7 @@ export async function auditPair(directory: string, policies: Policies) {
     assert.equal(matchId, timingId)
     assert.equal(samples.length, actions.filter(action => action.owner === owner).length)
     assert.ok(samples.every(([ms, previews]) => ms >= 0 && previews >= 0 && previews <= limit))
+    if (match.trial.directPolicy) assert.ok(samples.every(([, previews]) => previews === 0))
     const points = match.result.winner === null ? 0.5 : Number(match.result.winner === owner)
 
     rows.push({ matchId, variant, owner, seed, startingPlayer, points, turns: match.turns, played, discarded })
@@ -100,16 +99,24 @@ export async function auditPair(directory: string, policies: Policies) {
   return { target, opponent, seeds: schedule.seeds, rows, tactics }
 }
 
+function verifiedModel(path: string, hash: string) {
+  const model = readFileSync(path, 'utf8')
+  assert.equal(createHash('sha256').update(model).digest('hex'), hash)
+
+  return JSON.parse(model)
+}
+
 export async function auditRun(root: string) {
   const settings = JSON.parse(readFileSync(join(root, 'comparison.json'), 'utf8'))
-  const model = readFileSync(settings.modelPath, 'utf8')
-  assert.equal(createHash('sha256').update(model).digest('hex'), settings.hash)
-  const policies = evaluationPolicies(JSON.parse(model))
+  const model = verifiedModel(settings.modelPath, settings.hash)
+  const residual = settings.residualPath ? verifiedModel(settings.residualPath, settings.residualHash) : undefined
+  const policies = comparisonPolicies(model, residual, settings.limit, settings.conservative)
+  assert.deepEqual(Object.keys(policies), settings.variants)
   const pending = new Map((settings.schedule as Pairing[]).map(entry => [[entry.target, entry.opponent].join('/'), entry.seeds]))
   const pairs = []
 
   for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue
+    if (!entry.isDirectory() || !existsSync(join(root, entry.name, 'run.json'))) continue
     const pair = await auditPair(join(root, entry.name), policies)
     const key = [pair.target, pair.opponent].join('/')
     assert.deepEqual(pair.seeds, pending.get(key))

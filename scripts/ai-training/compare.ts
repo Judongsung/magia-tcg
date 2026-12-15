@@ -4,12 +4,14 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isMainThread, Worker, workerData } from 'node:worker_threads'
 import { decks } from '../../src/catalog/decks/index.ts'
+import { TURN_FEATURE_VERSION } from '../../src/constants/ai/learning.ts'
 import { FIRST, SIMULATION_SEED_STRIDE } from '../../src/constants/aiSimulation.ts'
 import { DEFAULT_SEARCH_POLICY } from '../../src/constants/battle/ai.ts'
 import { pairedGames } from '../ai-simulation/matches/fixtures.ts'
 import { simulateMatch } from '../ai-simulation/matches/match.ts'
 import { createRunDirectory, saveMatch, startLog } from '../ai-simulation/results/logs.ts'
-import { evaluationPolicies, POINTS_PER_LOGIT, VARIANT } from './inference.ts'
+import { comparisonPolicies, CONSERVATIVE, MAX_CORRECTION, POINTS_PER_LOGIT, VARIANT } from './inference.ts'
+import { isPolicy } from './policy/strategy.ts'
 
 const TARGETS = [
   'npc-b01ae556-8191-475c-a6f8-c77a3dd76af1', 'hellfire-joshua', 'npc-empire',
@@ -21,14 +23,24 @@ const OPPONENTS = [
 ]
 const HELD_OUT = ['npc-haran-duel', 'npc-principia-engineers']
 const FIRST_SEED = 2940157019
+const TURN_FIRST_SEED = 3781062451
+const CAPACITY_FIRST_SEED = 1397130921
+const POLICY_FIRST_SEED = 2419681739
 const SEEDS_PER_PAIR = 3
 const WORKERS = 2
 const OUTPUT_ROOT = 'temp/ai-model-comparisons'
 const PHASE = 'independent'
-const VARIANTS = Object.values(VARIANT)
 const modelPath = isMainThread ? process.argv[2] : workerData.modelPath
+const residualPath = isMainThread ? process.argv[3] : workerData.residualPath
+if (!modelPath) throw new Error('Usage: npm run ai:compare -- <model> [residual or second checkpoint]')
 const model = readFileSync(modelPath, 'utf8')
-const policies = evaluationPolicies(JSON.parse(model))
+const residual = residualPath ? readFileSync(residualPath, 'utf8') : undefined
+const primary = JSON.parse(model)
+const capacity = primary.featureVersion === TURN_FEATURE_VERSION
+const policy = isPolicy(primary)
+const firstSeed = policy ? POLICY_FIRST_SEED : capacity ? CAPACITY_FIRST_SEED : residual ? TURN_FIRST_SEED : FIRST_SEED
+const policies = comparisonPolicies(primary, residual === undefined ? undefined : JSON.parse(residual), MAX_CORRECTION, CONSERVATIVE)
+const variants = Object.keys(policies)
 
 function findDeck(id: string) {
   const deck = decks.find(entry => entry.id === id)
@@ -42,7 +54,7 @@ const schedule = [...TARGETS, ...HELD_OUT].flatMap(id => {
 
   return opponents.map(opponent => ({ target: id, opponent }))
 }).map((pair, index) => ({
-  ...pair, seeds: Array.from({ length: SEEDS_PER_PAIR }, (_, i) => FIRST_SEED + (index * SEEDS_PER_PAIR + i) * SIMULATION_SEED_STRIDE),
+  ...pair, seeds: Array.from({ length: SEEDS_PER_PAIR }, (_, i) => firstSeed + (index * SEEDS_PER_PAIR + i) * SIMULATION_SEED_STRIDE),
 }))
 
 function compare(root: string, worker: number) {
@@ -56,9 +68,11 @@ function compare(root: string, worker: number) {
 
     for (const { pair, owner, seed, startingPlayer } of pairedGames(target, [opponent], entry.seeds)) {
       // Rotate the timing order while keeping seat, opening player and seed identical.
-      for (let i = 0; i < VARIANTS.length; i++) {
-        const variant = VARIANTS[(i + fixture) % VARIANTS.length]
-        const trial = { owner, phase: PHASE, variant, weights: {}, search: DEFAULT_SEARCH_POLICY }
+      for (let i = 0; i < variants.length; i++) {
+        const variant = variants[(i + fixture) % variants.length]
+        const direct = policy && variant !== VARIANT.BASELINE
+        const trial = { owner, phase: PHASE, variant, weights: {},
+          ...(direct ? { directPolicy: true } : { search: DEFAULT_SEARCH_POLICY }) }
         const samples: number[][] = []
         const { match, actions } = simulateMatch(pair, {
           matchId: ++matchId, deckIds: [pair[0].id, pair[1].id], trial, seed, startingPlayer,
@@ -78,13 +92,17 @@ if (isMainThread) {
   const root = createRunDirectory(OUTPUT_ROOT)
   const metadata = {
     modelPath, hash: createHash('sha256').update(model).digest('hex'), heldOut: HELD_OUT, schedule,
-    variants: VARIANTS, pointsPerLogit: POINTS_PER_LOGIT, workers: WORKERS,
+    variants, workers: WORKERS,
+    ...(residual === undefined ? { pointsPerLogit: POINTS_PER_LOGIT } : {
+      residualPath, residualHash: createHash('sha256').update(residual).digest('hex'),
+      ...(policy ? { policy: true } : { limit: MAX_CORRECTION, conservative: capacity ? undefined : CONSERVATIVE }),
+    }),
   }
   writeFileSync(join(root, 'comparison.json'), JSON.stringify(metadata, null, 2))
   console.log(root)
 
   const workers = Array.from({ length: WORKERS }, (_, worker) =>
-    new Worker(new URL(import.meta.url), { workerData: { worker, modelPath, root } }))
+    new Worker(new URL(import.meta.url), { workerData: { worker, modelPath, residualPath, root } }))
   try {
     await Promise.all(workers.map(async worker => {
       const [code] = await once(worker, 'exit')

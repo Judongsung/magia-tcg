@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { scenario, addUnit } from '../helpers/scenario.mjs'
+import { policyActions, MAX_PER_SOURCE } from '../../scripts/ai-training/policy/actions.ts'
+import { encodeCandidates, POLICY_COLUMNS, POLICY_VERSION } from '../../scripts/ai-training/policy/features.ts'
+import { compilePolicy, policyStrategy } from '../../scripts/ai-training/policy/strategy.ts'
+import { comparisonPolicies } from '../../scripts/ai-training/inference.ts'
+import { legalBattleActions, matchingActionGroup } from '../../src/game/battle/actions.ts'
+import { applyBattleAction } from '../../src/game/battle/index.ts'
+
+function prefer(feature) {
+  const columns = [...POLICY_COLUMNS]
+  const inputs = columns.length
+  assert.ok(columns.includes(feature))
+
+  return {
+    columns, featureVersion: POLICY_VERSION, modelVersion: 1, clip: 8,
+    mean: Array(inputs).fill(0), inverseStd: Array(inputs).fill(1),
+    layers: [{ inputs, outputs: 1, weights: columns.map(key => Number(key === feature)), bias: [0], activation: 'linear' }],
+  }
+}
+
+test('정책 모델은 합법 행동 중 점수가 높은 대상을 선택하며 빔 예산과 전장 원본을 변경하지 않는다', () => {
+  const state = scenario('emp-guard')
+  const mine = addUnit(state, 0, 'emp-guard')
+  const foe = addUnit(state, 1, 'emp-recruit')
+  const original = structuredClone(state)
+  const budget = { used: 0, limit: 0 }
+  const policies = comparisonPolicies(prefer('action.end-turn'), prefer('cleanKill'))
+
+  assert.deepEqual(policies.first(state, 0, undefined, budget), { type: 'end-turn' })
+  assert.deepEqual(policies.best(state, 0, undefined, budget), { type: 'attack', attackerId: mine.instanceId, target: foe.instanceId })
+  assert.equal(policies.best(state, 1), undefined)
+  assert.equal(budget.used, 0)
+  assert.deepEqual(state, original)
+  assert.equal(new Set(POLICY_COLUMNS).size, POLICY_COLUMNS.length)
+})
+
+test('정책 입력에는 상대 패, 덱 순서, 정체불명 하수인의 실제 스탯과 시드가 노출되지 않는다', () => {
+  const state = scenario('emp-guard')
+  addUnit(state, 0, 'emp-recruit')
+  const target = addUnit(state, 1, 'emp-guard')
+  target.concealedCost = 2
+  const encode = () => encodeCandidates(state, 0, policyActions(state, 0).candidates)
+  const x = encode()
+
+  state.seed++
+  state.randomState++
+  state.players[0].deck.reverse()
+  state.players[1].hand[0].cardId = 'cult-false-god'
+  target.cardId = 'emp-recruit'
+  target.attack += 12
+  target.health += 10
+  assert.deepEqual(encode(), x)
+  delete target.concealedCost
+  assert.notDeepEqual(encode(), x)
+})
+
+test('작은 선택은 엔진과 일치하며 큰 복수 선택은 교사 수를 보지 않고 같은 표본을 추출한다', () => {
+  const state = scenario('cult-confession')
+  const hand = state.players[0].hand
+  hand.push({ cardId: 'cult-special-offering', instanceId: state.nextInstanceId++ })
+  const legal = legalBattleActions(state, 0).filter(a => a.type !== 'surrender')
+  const small = policyActions(state, 0)
+
+  assert.deepEqual(small.candidates.map(c => c.action), legal)
+  for (const [index, action] of legal.entries()) assert.equal(policyActions(state, 0, action).selected, index)
+  while (hand.length < 10) hand.push({ cardId: 'emp-guard', instanceId: state.nextInstanceId++ })
+  const all = policyActions(state, 0)
+  const selected = all.candidates.filter(c => c.action.type === 'cast')
+  assert.equal(all.sampled, true)
+  assert.equal(selected.length, MAX_PER_SOURCE)
+  const offered = new Set(selected.map(c => JSON.stringify(c.action)))
+  const omitted = legalBattleActions(state, 0).find(a => a.type === 'cast' && !offered.has(JSON.stringify(a)))
+  assert.ok(omitted)
+  const result = policyActions(state, 0, omitted)
+  assert.equal(result.selected, -1)
+  assert.deepEqual(all.candidates, result.candidates)
+  const action = policyStrategy(prefer('chosenDiscardReward'))(state, 0)
+  assert.ok(matchingActionGroup(state, 0, action))
+  assert.equal(action.type, 'cast')
+  assert.ok(Object.values(action.choices).includes(hand[1].instanceId))
+  assert.doesNotThrow(() => applyBattleAction(state, 0, action))
+})
+
+test('정책 모델은 열 순서와 출력층을 확인하고 가치 모델의 출력을 거부한다', () => {
+  const model = prefer('hero')
+  model.layers[0].activation = 'sigmoid'
+  assert.throws(() => compilePolicy(model), /layer/)
+  model.columns.reverse()
+  assert.throws(() => compilePolicy(model), /schema/)
+})

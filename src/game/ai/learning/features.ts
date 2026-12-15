@@ -15,6 +15,9 @@ import { cardFeatures } from './cardFeatures.ts'
 const SIDES = ['own', 'enemy'] as const
 const SLOTS = Array.from({ length: BATTLE_RULES.BOARD_SLOTS }, (_, i) => i)
 const COST_BINS = Array.from({ length: BATTLE_RULES.MANA_LIMIT + 1 }, (_, i) => i)
+export const HAND_FIELDS = [
+  ...Object.keys(emptyHand()), ...COST_BINS.map(cost => 'cost.' + cost),
+]
 
 const UNIT_FIELDS: Record<string, (unit: BattleUnit, view: BattleState, owner: PlayerIndex) => number | boolean> = {
   occupied: () => true,
@@ -53,7 +56,7 @@ function emptyHand() {
   }
 }
 
-function handValues(view: BattleState, side: PlayerIndex, visible: boolean) {
+export function handValues(view: BattleState, side: PlayerIndex, visible: boolean) {
   const values = emptyHand()
   const costs = COST_BINS.map(() => 0)
   if (!visible) return [...Object.values(values), ...costs]
@@ -110,15 +113,18 @@ export const FEATURE_NAMES = [
   ...SIDES.flatMap(prefix => [
     ...Object.keys(SIDE_FIELDS).map(key => prefix + '.' + key),
     prefix + '.hand.visible',
-    ...Object.keys(emptyHand()).map(key => prefix + '.hand.' + key),
-    ...COST_BINS.map(cost => prefix + '.hand.cost.' + cost),
+    ...HAND_FIELDS.map(key => prefix + '.hand.' + key),
     ...SLOTS.flatMap(slot => Object.keys(UNIT_FIELDS).map(key => prefix + '.slot.' + slot + '.' + key)),
   ]),
 ] as const
 
 // Encode only the information used by this side's planner. Never pass a raw opponent hand to the readers.
 export function positionFeatures(state: BattleState, owner: PlayerIndex): Float32Array {
-  const { view } = planningPosition(state, owner)
+  return positionFeaturesFromView(planningPosition(state, owner).view, owner)
+}
+
+// Only for descendants of a masked search root. Never pass an unfiltered opponent hand here.
+export function positionFeaturesFromView(view: BattleState, owner: PlayerIndex): Float32Array {
   const features = new Float32Array(FEATURE_NAMES.length)
   let offset = 0
   let playable = 0

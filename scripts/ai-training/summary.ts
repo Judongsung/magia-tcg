@@ -4,10 +4,10 @@ import type { auditRun } from './audit.ts'
 import { VARIANT } from './inference.ts'
 
 type Pairs = Awaited<ReturnType<typeof auditRun>>
-const VARIANTS = Object.values(VARIANT)
 const GROUP = { ALL: 'all', KNOWN: 'known', NEW_TARGET: 'newTarget', NEW_OPPONENT: 'newOpponent' } as const
 
 function timing(samples: number[][]) {
+  if (!samples.length) return null
   const times = samples.map(([ms]) => ms).sort((a, b) => a - b)
   const percentile = (q: number) => times[Math.ceil(times.length * q) - 1]
 
@@ -19,7 +19,7 @@ function timing(samples: number[][]) {
 }
 
 export function summarize(root: string, pairs: Pairs) {
-  const { heldOut }: { heldOut: string[] } = JSON.parse(readFileSync(join(root, 'comparison.json'), 'utf8'))
+  const { heldOut, variants }: { heldOut: string[]; variants: string[] } = JSON.parse(readFileSync(join(root, 'comparison.json'), 'utf8'))
   const groups = {
     [GROUP.ALL]: pairs,
     [GROUP.KNOWN]: pairs.filter(pair => !heldOut.includes(pair.target) && !heldOut.includes(pair.opponent)),
@@ -37,7 +37,7 @@ export function summarize(root: string, pairs: Pairs) {
   function scores(selected: Pairs) {
     const tactics = selected.flatMap(pair => pair.tactics)
 
-    return Object.fromEntries(VARIANTS.map(variant => {
+    return Object.fromEntries(variants.map(variant => {
       let better = 0
       let worse = 0
       const games = selected.flatMap(pair => {
@@ -62,7 +62,7 @@ export function summarize(root: string, pairs: Pairs) {
     }))
   }
 
-  const performance = Object.fromEntries(VARIANTS.map(variant => {
+  const performance = Object.fromEntries(variants.map(variant => {
     const samples = pairs.flatMap(pair => pair.rows.filter(row => row.variant === variant)
       .flatMap(row => timings.get(pair.directory)!.get(row.matchId)!))
 

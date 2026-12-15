@@ -14,6 +14,8 @@ ADAM_EPSILON = 1e-8
 L2 = 0.0001
 BINS = 10
 SEED = 51021
+CALIBRATION_STEPS = 30
+CALIBRATION_TOLERANCE = 1e-8
 
 
 @dataclass(frozen=True)
@@ -23,9 +25,10 @@ class ModelSpec:
     rate: float
 
 
+MLP = ModelSpec("mlp", (64, 32), 0.001)
 MODELS = (
     ModelSpec("logistic", (), 0.003),
-    ModelSpec("mlp", (64, 32), 0.001),
+    MLP,
 )
 
 
@@ -55,9 +58,34 @@ def sigmoid(logits):
     return 1 / (1 + np.exp(-np.clip(logits, -80, 80)))
 
 
-def gradients(params, x, y, weights):
+def calibrate(train: Samples):
+    """Fit a two-parameter logistic baseline on training games only."""
+    x = np.column_stack((train.heuristic, np.ones(len(train.y))))
+    coeff = np.zeros(2)
+    for _ in range(CALIBRATION_STEPS):
+        p = sigmoid(x @ coeff)
+        gradient = x.T @ ((p - train.y) * train.weights)
+        hessian = x.T @ (x * (train.weights * p * (1 - p))[:, None])
+        update = np.linalg.solve(hessian, gradient)
+        coeff -= update
+        if np.max(np.abs(update)) < CALIBRATION_TOLERANCE:
+            break
+    else:
+        raise ValueError("Heuristic calibration did not converge")
+    if not np.isfinite(coeff).all() or coeff[0] <= 0:
+        raise ValueError("Invalid heuristic calibration")
+    return {"scale": float(coeff[0]), "bias": float(coeff[1])}
+
+
+def gradients(params, x, y, weights, offset=None):
     activations, logits = forward(params, x)
+    if offset is not None:
+        logits = logits + offset
     delta = ((sigmoid(logits) - y) * weights / len(y))[:, None]
+    return backward(params, activations, delta)
+
+
+def backward(params, activations, delta):
     grads = [None] * len(params)
     for i in range(len(params) - 2, -1, -2):
         inputs = activations[i // 2]
@@ -71,6 +99,11 @@ def gradients(params, x, y, weights):
 def predict_logits(params, x):
     return np.concatenate([forward(params, x[start:start + BLOCK_SIZE])[1]
                            for start in range(0, len(x), BLOCK_SIZE)])
+
+
+def predict_score(params, data: Samples):
+    logits = predict_logits(params, data.x)
+    return logits if data.offset is None else logits + data.offset
 
 
 def log_loss(logits, y, weights):
@@ -98,12 +131,29 @@ def metrics(logits, y, weights):
                 ece=error, calibration=calibration)
 
 
-def fit(train: Samples, validation: Samples, spec: ModelSpec, epochs: int):
+class Adam:
+    def __init__(self, params, rate):
+        self.rate = rate
+        self.first = [np.zeros_like(p) for p in params]
+        self.second = [np.zeros_like(p) for p in params]
+        self.step = 0
+
+    def update(self, params, grads):
+        self.step += 1
+        for p, grad, m, v in zip(params, grads, self.first, self.second):
+            m *= BETA1
+            m += (1 - BETA1) * grad
+            v *= BETA2
+            v += (1 - BETA2) * grad * grad
+            p -= self.rate * (m / (1 - BETA1 ** self.step)) / (np.sqrt(v / (1 - BETA2 ** self.step)) + ADAM_EPSILON)
+
+
+def fit(train: Samples, validation: Samples, spec: ModelSpec, epochs: int, initial_seed=None):
     rng = np.random.default_rng(SEED)
-    params = initialize(train.x.shape[1], spec, rng)
-    first = [np.zeros_like(p) for p in params]
-    second = [np.zeros_like(p) for p in params]
-    step = 0
+    # For capacity studies, decouple initialization from the common minibatch order.
+    init = rng if initial_seed is None else np.random.default_rng(initial_seed)
+    params = initialize(train.x.shape[1], spec, init)
+    optimizer = Adam(params, spec.rate)
     best_loss = float("inf")
     best_epoch = 0
     best = None
@@ -112,16 +162,11 @@ def fit(train: Samples, validation: Samples, spec: ModelSpec, epochs: int):
         order = rng.permutation(len(train.y))
         for start in range(0, len(order), BATCH_SIZE):
             batch = order[start:start + BATCH_SIZE]
-            grads = gradients(params, train.x[batch], train.y[batch], train.weights[batch])
-            step += 1
-            for p, grad, m, v in zip(params, grads, first, second):
-                m *= BETA1
-                m += (1 - BETA1) * grad
-                v *= BETA2
-                v += (1 - BETA2) * grad * grad
-                p -= spec.rate * (m / (1 - BETA1 ** step)) / (np.sqrt(v / (1 - BETA2 ** step)) + ADAM_EPSILON)
+            offset = None if train.offset is None else train.offset[batch]
+            grads = gradients(params, train.x[batch], train.y[batch], train.weights[batch], offset)
+            optimizer.update(params, grads)
 
-        logits = predict_logits(params, validation.x)
+        logits = predict_score(params, validation)
         loss = log_loss(logits, validation.y, validation.weights)
         if not np.isfinite(loss):
             raise FloatingPointError(f"{spec.name}: non-finite validation loss at epoch {epoch}")

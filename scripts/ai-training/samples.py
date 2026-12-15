@@ -14,6 +14,7 @@ SPLITS = (TRAIN, VALIDATION, TEST)
 BLOCK_SIZE = 4096
 CLIP = 8.0
 MIN_STD = 0.05
+TURN_FEATURE_VERSION = 2
 
 
 @dataclass
@@ -24,11 +25,15 @@ class Samples:
     turns: np.ndarray
     seeds: set[int]
     digest: str
+    heuristic: np.ndarray | None = None
+    offset: np.ndarray | None = None
 
 
 def read_manifest(folder: Path) -> dict:
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     columns = manifest["columns"]
+    if manifest["featureVersion"] not in (1, TURN_FEATURE_VERSION):
+        raise ValueError("Unsupported feature version")
     if not columns or len(set(columns)) != len(columns) or len(columns) != manifest["dimension"]:
         raise ValueError("Invalid feature columns")
     if manifest["rejected"] or any(manifest["splits"][name]["games"] < 1 for name in SPLITS):
@@ -44,6 +49,7 @@ def load_split(folder: Path, manifest: dict, name: str, previous_seeds: set[int]
     y = np.empty(size, dtype=np.float32)
     weights = np.empty(size, dtype=np.float32)
     turns = np.empty(size, dtype=np.int32)
+    heuristic = np.empty(size, dtype=np.float32) if manifest["featureVersion"] == TURN_FEATURE_VERSION else None
     seeds = set()
     totals = {}
     digest = hashlib.sha256()
@@ -68,6 +74,8 @@ def load_split(folder: Path, manifest: dict, name: str, previous_seeds: set[int]
             y[index] = row["label"]
             weights[index] = weight
             turns[index] = row["turn"]
+            if heuristic is not None:
+                heuristic[index] = row["heuristic"]
             count += 1
 
     if count != size or len(totals) != summary["games"] or any(abs(w - 1) > 1e-6 for w in totals.values()):
@@ -77,21 +85,27 @@ def load_split(folder: Path, manifest: dict, name: str, previous_seeds: set[int]
             raise ValueError(f"{path}: non-finite feature")
     # Mean weight one keeps the gradient scale independent of game length.
     weights *= size / len(totals)
-    return Samples(x, y, weights, turns, seeds, digest.hexdigest())
+    if heuristic is not None and not np.isfinite(heuristic).all():
+        raise ValueError(f"{path}: non-finite heuristic")
+    return Samples(x, y, weights, turns, seeds, digest.hexdigest(), heuristic)
 
 
 def fit_scaler(train: Samples) -> tuple[np.ndarray, np.ndarray]:
     """Fit on train only. Unobserved features stay inactive at inference time."""
-    total = train.weights.sum(dtype=np.float64)
-    mean = np.zeros(train.x.shape[1], dtype=np.float64)
+    return column_scaler(train.x, train.weights)
+
+
+def column_scaler(x, weights):
+    total = weights.sum(dtype=np.float64)
+    mean = np.zeros(x.shape[1], dtype=np.float64)
     variance = np.zeros_like(mean)
-    for start in range(0, len(train.x), BLOCK_SIZE):
+    for start in range(0, len(x), BLOCK_SIZE):
         block = slice(start, start + BLOCK_SIZE)
-        mean += train.weights[block].astype(np.float64) @ train.x[block]
+        mean += weights[block].astype(np.float64) @ x[block]
     mean /= total
-    for start in range(0, len(train.x), BLOCK_SIZE):
+    for start in range(0, len(x), BLOCK_SIZE):
         block = slice(start, start + BLOCK_SIZE)
-        variance += train.weights[block].astype(np.float64) @ np.square(train.x[block] - mean)
+        variance += weights[block].astype(np.float64) @ np.square(x[block] - mean)
     std = np.sqrt(variance / total)
     inverse = np.where(std > 1e-8, 1 / np.maximum(std, MIN_STD), 0)
     return mean.astype(np.float32), inverse.astype(np.float32)

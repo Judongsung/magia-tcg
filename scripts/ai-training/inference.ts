@@ -1,87 +1,98 @@
-import { FEATURE_VERSION } from '../../src/constants/ai/learning.ts'
+import { FEATURE_VERSION, TURN_FEATURE_VERSION } from '../../src/constants/ai/learning.ts'
 import { createPositionScorer, evaluatePosition } from '../../src/game/ai/evaluate.ts'
 import { chooseDefaultAction } from '../../src/game/ai/gameplay.ts'
-import { FEATURE_NAMES, positionFeatures } from '../../src/game/ai/learning/features.ts'
+import { FEATURE_NAMES, positionFeaturesFromView } from '../../src/game/ai/learning/features.ts'
+import { TURN_FEATURE_NAMES, turnFeaturesFromView } from '../../src/game/ai/learning/turnFeatures.ts'
 import { TAUNT_FINISH_BEAM } from '../../src/game/ai/strategies/beam/config.ts'
 import { createBeamStrategy } from '../../src/game/ai/strategies/beam/index.ts'
+import { compile, type Model } from './model.ts'
+import { isPolicy, policyStrategy } from './policy/strategy.ts'
 
-const MODEL_VERSION = 1
-const ACTIVATION = { OUTPUT: 'sigmoid', HIDDEN: 'relu' } as const
 export const VARIANT = { BASELINE: 'baseline', LEARNED: 'learned', MIXED: 'mixed' } as const
 export const POINTS_PER_LOGIT = 10
+export const MAX_CORRECTION = 2
+const LOGIT_TEMPERATURE = 2
+export const CONSERVATIVE = { limit: 0.25, temperature: LOGIT_TEMPERATURE } as const
+const TURN_VARIANT = { BOUNDED: 'bounded', RESIDUAL: 'residual' } as const
+const POLICY_VARIANT = { FIRST: 'first', BEST: 'best' } as const
+export type Policies = Record<string, typeof chooseDefaultAction>
 
-interface Layer {
-  inputs: number
-  outputs: number
-  weights: number[]
-  bias: number[]
-  activation: string
-}
-
-interface Model {
-  modelVersion: number
-  featureVersion: number
-  columns: string[]
-  mean: number[]
-  inverseStd: number[]
-  clip: number
-  layers: Layer[]
-}
-
-function vector(values: number[], size: number) {
-  if (!Array.isArray(values) || values.length !== size || !values.every(Number.isFinite)) throw new Error('Invalid model vector')
-  const result = Float32Array.from(values)
-  if (!result.every(Number.isFinite)) throw new Error('Model vector exceeds Float32 range')
-
-  return result
-}
-
-// Only the log-odds are needed for ranking. Avoid rounding high probabilities to 1.
 export function compileModel(model: Model) {
-  if (model.modelVersion !== MODEL_VERSION || model.featureVersion !== FEATURE_VERSION ||
-    JSON.stringify(model.columns) !== JSON.stringify(FEATURE_NAMES)) throw new Error('Incompatible AI feature schema')
+  return compile(model, FEATURE_VERSION, FEATURE_NAMES)
+}
 
-  let width = FEATURE_NAMES.length
-  const mean = vector(model.mean, width)
-  const inverse = vector(model.inverseStd, width)
-  const clip = model.clip
-  if (!Number.isFinite(clip) || clip <= 0 || inverse.some(value => value < 0)) throw new Error('Invalid normalization')
-
-  const layers = model.layers.map((layer, index) => {
-    const { inputs, outputs, activation } = layer
-    const last = index === model.layers.length - 1
-
-    if (inputs !== width || !Number.isSafeInteger(outputs) || outputs < 1 || (last && outputs !== 1)
-      || activation !== (last ? ACTIVATION.OUTPUT : ACTIVATION.HIDDEN)) throw new Error('Invalid network layer ' + index)
-    width = outputs
-
-    return { weights: vector(layer.weights, inputs * outputs), bias: vector(layer.bias, outputs), buffer: new Float32Array(outputs), last }
-  })
-  if (!layers.length) throw new Error('Missing output layer')
-
-  const normalized = new Float32Array(mean.length)
-
-  return (features: Float32Array) => {
-    if (features.length !== mean.length) throw new Error('Invalid input width')
-    for (let i = 0; i < normalized.length; i++) {
-      normalized[i] = Math.min(clip, Math.max(-clip, Math.fround(features[i] - mean[i]) * inverse[i]))
-    }
-
-    let x = normalized
-    for (const { weights, bias, buffer, last } of layers) {
-      let k = 0
-      for (let i = 0; i < buffer.length; i++) {
-        let z = bias[i]
-
-        for (let j = 0; j < x.length; j++) z += x[j] * weights[k++]
-        buffer[i] = last ? z : Math.max(z, 0)
-      }
-      x = buffer
-    }
-    if (!Number.isFinite(x[0])) throw new Error('Non-finite value prediction')
-
-    return x[0]
+export function compileResidual(model: Model) {
+  const calibration = model.calibration
+  if (!calibration || !Number.isFinite(calibration.scale) || calibration.scale <= 0 || !Number.isFinite(calibration.bias)) {
+    throw new Error('Invalid heuristic calibration')
   }
+
+  return compile(model, TURN_FEATURE_VERSION, TURN_FEATURE_NAMES)
+}
+
+function turnStrategy(model: Model, limit: number, temperature?: number) {
+  if (!Number.isFinite(limit) || limit < 0) throw new Error('Invalid correction limit')
+  if (temperature !== undefined && (!Number.isFinite(temperature) || temperature <= 0)) throw new Error('Invalid temperature')
+  const residual = model.featureVersion === TURN_FEATURE_VERSION
+  const predict = residual ? compileResidual(model) : compileModel(model)
+  // A fixed temperature lets experiments vary the cap without also changing the saturation threshold.
+  const divisor = residual ? temperature ?? model.calibration!.scale * limit : LOGIT_TEMPERATURE
+
+  return createBeamStrategy({
+    ...TAUNT_FINISH_BEAM,
+    createScorer(root, owner, profile, weights) {
+      const original = createPositionScorer(root, owner, profile, weights)
+
+      return state => {
+        const base = original(state)
+        if (!limit || state.result || state.turn === root.turn || state.active === owner ||
+          state.pendingChoice || state.pendingSummon) return base
+
+        // Map the learned log-odds correction back to heuristic points before limiting its influence.
+        const features = residual ? turnFeaturesFromView(state, owner, profile) : positionFeaturesFromView(state, owner)
+
+        return base + limit * Math.tanh(predict(features) / divisor)
+      }
+    },
+  })
+}
+
+export function turnPolicies(model: Model, residual: Model, limit = MAX_CORRECTION, temperature?: number): Policies {
+  if (model.featureVersion !== FEATURE_VERSION || residual.featureVersion !== TURN_FEATURE_VERSION) throw new Error('Incompatible model pair')
+  return {
+    [VARIANT.BASELINE]: chooseDefaultAction,
+    [TURN_VARIANT.BOUNDED]: turnStrategy(model, limit),
+    [TURN_VARIANT.RESIDUAL]: turnStrategy(residual, limit, temperature),
+  }
+}
+
+export function residualPolicies(models: Record<string, Model>, limit = MAX_CORRECTION): Policies {
+  const policies: Policies = { [VARIANT.BASELINE]: chooseDefaultAction }
+
+  for (const [name, model] of Object.entries(models)) {
+    if (model.featureVersion !== TURN_FEATURE_VERSION || name in policies) throw new Error('Invalid residual candidate: ' + name)
+    policies[name] = turnStrategy(model, limit)
+  }
+
+  return policies
+}
+
+export function comparisonPolicies(model: Model, residual?: Model, limit = MAX_CORRECTION,
+  conservative?: { limit: number; temperature: number }): Policies {
+  if (isPolicy(model)) {
+    if (!residual || !isPolicy(residual)) throw new Error('Policy comparison needs first and best checkpoints')
+    return {
+      [VARIANT.BASELINE]: chooseDefaultAction,
+      [POLICY_VARIANT.FIRST]: policyStrategy(model),
+      [POLICY_VARIANT.BEST]: policyStrategy(residual),
+    }
+  }
+  if (!residual) return evaluationPolicies(model)
+  if (model.featureVersion === TURN_FEATURE_VERSION) return residualPolicies({ reference: model, challenger: residual }, limit)
+  const policies = turnPolicies(model, residual, limit)
+  if (conservative) policies.conservative = turnStrategy(residual, conservative.limit, conservative.temperature)
+
+  return policies
 }
 
 export function evaluationPolicies(model: Model) {
@@ -93,7 +104,7 @@ export function evaluationPolicies(model: Model) {
 
       return state => {
         if (state.result) return evaluatePosition(state, owner, profile, weights)
-        const score = POINTS_PER_LOGIT * predict(positionFeatures(state, owner))
+        const score = POINTS_PER_LOGIT * predict(positionFeaturesFromView(state, owner))
 
         return original ? (score + original(state)) / 2 : score
       }

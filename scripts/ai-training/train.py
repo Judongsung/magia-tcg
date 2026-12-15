@@ -16,8 +16,8 @@ for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "
 
 import numpy as np
 
-from network import BATCH_SIZE, L2, MODELS, PATIENCE, SEED, fit, metrics, predict_logits
-from samples import CLIP, TEST, TRAIN, VALIDATION, fit_scaler, load_split, normalize, read_manifest
+from network import BATCH_SIZE, L2, MLP, MODELS, PATIENCE, SEED, ModelSpec, calibrate, fit, log_loss, metrics, predict_score
+from samples import CLIP, TEST, TRAIN, TURN_FEATURE_VERSION, VALIDATION, fit_scaler, load_split, normalize, read_manifest
 
 OUTPUT_ROOT = Path("temp/ai-models")
 MODEL_VERSION = 1
@@ -25,6 +25,8 @@ DEFAULT_EPOCHS = 20
 REPORT = "report.json"
 OPENING_END = 6
 MIDGAME_END = 12
+INITIAL_SEEDS = (SEED, 63143, 79031)
+ARCHITECTURES = {"A": MLP.hidden, "B": (128, 64), "C": (64, 48, 32), "D": (128, 64, 32)}
 
 
 def save_json(path: Path, value: dict):
@@ -32,7 +34,7 @@ def save_json(path: Path, value: dict):
                     encoding="utf-8")
 
 
-def export_model(path, manifest, scaler, params):
+def export_model(path, manifest, scaler, params, calibration, output_activation="sigmoid"):
     mean, inverse = scaler
     layers = []
     for index in range(0, len(params), 2):
@@ -43,10 +45,11 @@ def export_model(path, manifest, scaler, params):
             "outputs": matrix.shape[1],
             "weights": matrix.T.ravel().tolist(),
             "bias": bias.tolist(),
-            "activation": "sigmoid" if index == len(params) - 2 else "relu",
+            "activation": output_activation if index == len(params) - 2 else "relu",
         })
     save_json(path, {
         "modelVersion": MODEL_VERSION, "featureVersion": manifest["featureVersion"],
+        "calibration": calibration,
         "columns": manifest["columns"], "mean": mean.tolist(), "inverseStd": inverse.tolist(),
         "clip": CLIP, "layers": layers,
     })
@@ -71,9 +74,24 @@ def evaluate_test(logits, data):
     return scores
 
 
-def train(folder: Path, parent: Path, epochs: int):
+def capacity_summary(models):
+    summary = {}
+    for name in ARCHITECTURES:
+        runs = [key for key in models if models[key]["architecture"] == name]
+        runs.sort(key=lambda key: models[key]["validation"]["logLoss"])
+        losses = [models[key]["validation"]["logLoss"] for key in runs]
+        summary[name] = {
+            "representative": runs[len(runs) // 2], "validationMean": float(np.mean(losses)),
+            "validationStd": float(np.std(losses, ddof=1)),
+        }
+    return summary
+
+
+def train(folder: Path, parent: Path, epochs: int, capacity=False):
     started = time.perf_counter()
     manifest = read_manifest(folder)
+    if capacity and manifest["featureVersion"] != TURN_FEATURE_VERSION:
+        raise ValueError("Capacity comparison requires a turn-end dataset")
     parent.mkdir(parents=True, exist_ok=True)
     output = Path(tempfile.mkdtemp(prefix=folder.name + "-", dir=parent))
     print(f"Model directory: {output}", flush=True)
@@ -87,6 +105,12 @@ def train(folder: Path, parent: Path, epochs: int):
 
     def load(name):
         data = load_split(folder, manifest, name, previous_seeds)
+        if data.heuristic is not None:
+            if name == TRAIN:
+                report["calibration"] = calibrate(data)
+            calibration = report["calibration"]
+            data.offset = calibration["scale"] * data.heuristic + calibration["bias"]
+            report.setdefault("heuristic", {})[name] = metrics(data.offset, data.y, data.weights)
         previous_seeds.update(data.seeds)
         report["dataHashes"][name] = data.digest
         print(f"{name}: {len(data.y)} positions, {len(data.seeds)} seeds", flush=True)
@@ -98,26 +122,42 @@ def train(folder: Path, parent: Path, epochs: int):
     validation = load(VALIDATION)
     normalize(validation, *scaler)
     candidates = {}
-    for spec in MODELS:
-        params, best_epoch, history = fit(training, validation, spec, epochs)
+    runs = [(spec, None, None) for spec in MODELS]
+    if capacity:
+        runs = [(ModelSpec(f"{name}-{seed}", hidden, MLP.rate), name, seed)
+                for seed in INITIAL_SEEDS for name, hidden in ARCHITECTURES.items()]
+    for spec, architecture, seed in runs:
+        before = time.perf_counter()
+        params, best_epoch, history = fit(training, validation, spec, epochs, seed)
         candidates[spec.name] = params
         model = output / (spec.name + ".json")
         report["models"][spec.name] = {
             "spec": asdict(spec), "parameters": sum(p.size for p in params),
             "bestEpoch": best_epoch, "validationLoss": history,
-            "validation": metrics(predict_logits(params, validation.x), validation.y, validation.weights),
-            "sha256": export_model(model, manifest, scaler, params),
+            "validation": metrics(predict_score(params, validation), validation.y, validation.weights),
+            "sha256": export_model(model, manifest, scaler, params, report.get("calibration")),
         }
+        if capacity:
+            report["models"][spec.name].update(
+                architecture=architecture, initialSeed=seed, elapsedSeconds=time.perf_counter() - before,
+                trainLoss=log_loss(predict_score(params, training), training.y, training.weights),
+            )
 
     # Freeze the choice before loading test labels. Both models remain available for auditing.
-    selected = min(candidates, key=lambda name: report["models"][name]["validation"]["logLoss"])
+    if capacity:
+        groups = capacity_summary(report["models"])
+        report["architectures"] = groups
+        winner = min(groups, key=lambda name: groups[name]["validationMean"])
+        selected = groups[winner]["representative"]
+    else:
+        selected = min(candidates, key=lambda name: report["models"][name]["validation"]["logLoss"])
     report["selected"] = selected
     del training, validation
     test = load(TEST)
     normalize(test, *scaler)
     report["constantHalf"] = evaluate_test(np.zeros_like(test.y), test)
     for name, params in candidates.items():
-        scores = evaluate_test(predict_logits(params, test.x), test)
+        scores = evaluate_test(predict_score(params, test), test)
         report["models"][name]["test"] = scores
         print(f"{name}: test loss {scores['logLoss']:.6f}, Brier {scores['brier']:.6f}, ECE {scores['ece']:.6f}")
 
@@ -131,7 +171,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", type=Path)
     parser.add_argument("--epochs", type=int, default=DEFAULT_EPOCHS)
+    parser.add_argument("--capacity", action="store_true", help="Compare four residual networks at three initial seeds")
     args = parser.parse_args()
     if args.epochs < 1:
         parser.error("--epochs must be positive")
-    train(args.dataset, OUTPUT_ROOT, args.epochs)
+    train(args.dataset, OUTPUT_ROOT, args.epochs, args.capacity)
