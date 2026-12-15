@@ -33,16 +33,17 @@
       "count": 2
     },
     {
-      "cardId": "principia-production-supervisor",
+      "cardId": "principia-prototype-turret",
       "count": 2
     },
     {
-      "cardId": "principia-assembly-shift",
+      "cardId": "principia-armored-riveter",
       "count": 2
     },
     {
-      "cardId": "principia-scrap-hauler",
+      "cardId": "principia-field-welder",
       "count": 2
     }
-  ]
+  ],
+  "difficulty": "normal"
 }

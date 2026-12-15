@@ -35,6 +35,19 @@
     {
       "cardId": "emp-command",
       "count": 2
+    },
+    {
+      "cardId": "emp-vanguard",
+      "count": 2
+    },
+    {
+      "cardId": "emp-arsenal-ledger",
+      "count": 2
+    },
+    {
+      "cardId": "emp-supply",
+      "count": 1
     }
-  ]
+  ],
+  "difficulty": "normal"
 }
