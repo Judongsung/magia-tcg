@@ -6,17 +6,14 @@ import type { BattleAction, BattleState, PlayerIndex } from '../../../src/game/b
 import { ACTIVATION, compile, type Model } from '../model.ts'
 import { compileContext } from './pool.ts'
 import { groupIndices, policyActions, type Candidate } from './actions.ts'
-import { CONTEXT_VERSIONS, encodeCandidates, ORIGINAL_COLUMNS, ORIGINAL_VERSION, POLICY_COLUMNS, STATIC_VERSION } from './features.ts'
+import { encodeCandidates, policyColumns } from './features.ts'
 
 export function isPolicy(model: Model) {
   return model.layers.at(-1)?.activation === ACTIVATION.POLICY
 }
 
 export function compilePolicy(model: Model) {
-  if (model.featureVersion === ORIGINAL_VERSION) return compile(model, ORIGINAL_VERSION, ORIGINAL_COLUMNS, ACTIVATION.POLICY)
-  if (model.featureVersion !== STATIC_VERSION && !CONTEXT_VERSIONS.includes(model.featureVersion)) throw new Error('Invalid policy version')
-
-  return compile(model, model.featureVersion, POLICY_COLUMNS, ACTIVATION.POLICY)
+  return compile(model, model.featureVersion, policyColumns(model.featureVersion), ACTIVATION.POLICY)
 }
 
 export function compileDecision(model: Model) {

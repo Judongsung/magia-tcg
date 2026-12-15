@@ -16,14 +16,17 @@ import type { CardDefinition } from '../../../src/game/cards/definition.ts'
 import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { Candidate } from './actions.ts'
 import { EFFECT_COLUMNS, effectSignals } from './effects.ts'
+import { MANA_COLUMNS } from './manaOptions.ts'
 import { selfAura } from './selfAura.ts'
 
 export const ORIGINAL_VERSION = 1
 export const STATIC_VERSION = 2
 export const DYNAMIC_VERSION = 3
 export const AURA_VERSION = 4
-export const POLICY_VERSION = 5
-export const CONTEXT_VERSIONS = [DYNAMIC_VERSION, AURA_VERSION, POLICY_VERSION]
+export const TURN_DAMAGE_VERSION = 5
+export const MANA_VERSION = 6
+export const POLICY_VERSION = MANA_VERSION
+export const CONTEXT_VERSIONS = [DYNAMIC_VERSION, AURA_VERSION, TURN_DAMAGE_VERSION, POLICY_VERSION]
 const ACTIONS = Object.values(BATTLE_ACTION).filter(type => type !== BATTLE_ACTION.MULLIGAN && type !== BATTLE_ACTION.SURRENDER)
 const TAGS = [TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.LIFESTEAL, TAG.RUSH, TAG.CHARGE, TAG.CLEAVE, TAG.OVERWHELM, TAG.IMMUNE]
 const EFFECTS = [EFFECT.DAMAGE, EFFECT.HEAL, EFFECT.BUFF, EFFECT.DRAW, EFFECT.SUMMON, EFFECT.CREATE_CARD,
@@ -45,7 +48,16 @@ export const ORIGINAL_COLUMNS = [
   'chosenTemporary', 'chosenToken', 'chosenOngoing', 'chosenOptions', 'chosenFromHand', 'chosenFromGrave',
 ]
 
-export const POLICY_COLUMNS = [...ORIGINAL_COLUMNS, ...EFFECT_COLUMNS]
+const EFFECT_POLICY_COLUMNS = [...ORIGINAL_COLUMNS, ...EFFECT_COLUMNS]
+export const POLICY_COLUMNS = [...EFFECT_POLICY_COLUMNS, ...MANA_COLUMNS]
+
+export function policyColumns(version: number) {
+  if (version === ORIGINAL_VERSION) return ORIGINAL_COLUMNS
+  if (version === MANA_VERSION) return POLICY_COLUMNS
+  if (version === STATIC_VERSION || CONTEXT_VERSIONS.includes(version)) return EFFECT_POLICY_COLUMNS
+
+  throw new Error('Invalid policy version')
+}
 
 function boardValues(view: BattleState, side: PlayerIndex) {
   const player = view.players[side]
@@ -63,7 +75,7 @@ export function encodeCandidates(state: BattleState, owner: PlayerIndex, candida
 }
 
 export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Candidate[], version = POLICY_VERSION) {
-  const width = version === ORIGINAL_VERSION ? ORIGINAL_COLUMNS.length : POLICY_COLUMNS.length
+  const width = policyColumns(version).length
   const other = opponent(owner)
   const own = view.players[owner]
   const enemy = view.players[other]
@@ -205,7 +217,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
     ]
     if (version !== ORIGINAL_VERSION) values.push(...effectSignals(view, owner, action, held?.entry, cost, {
       dynamic: version >= DYNAMIC_VERSION, extended: version >= AURA_VERSION,
-      ready: version === POLICY_VERSION ? ready : undefined,
+      ready: version >= TURN_DAMAGE_VERSION ? ready : undefined, resources: version >= MANA_VERSION,
     }))
     if (values.length !== width) throw new Error('Policy feature width mismatch')
     for (const value of values) {

@@ -5,12 +5,13 @@ import { decks } from '../../src/catalog/decks/index.ts'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { refreshAuras } from '../../src/game/battle/board/auras.ts'
 import { policyActions } from '../../scripts/ai-training/policy/actions.ts'
-import { AURA_VERSION, encodeCandidates, POLICY_COLUMNS, POLICY_VERSION } from '../../scripts/ai-training/policy/features.ts'
+import { AURA_VERSION, encodeCandidates, policyColumns, POLICY_VERSION } from '../../scripts/ai-training/policy/features.ts'
 
 function choices(state, type, version = POLICY_VERSION) {
   const candidates = policyActions(state, 0).candidates
   const rows = encodeCandidates(state, 0, candidates, version)
-  const column = (i, name) => rows[i * POLICY_COLUMNS.length + POLICY_COLUMNS.indexOf(name)]
+  const columns = policyColumns(version)
+  const column = (i, name) => rows[i * columns.length + columns.indexOf(name)]
 
   return candidates.map(({ action }, i) => ({
     action, finish: column(i, 'heroKill'), damage: column(i, 'heroDamage'),

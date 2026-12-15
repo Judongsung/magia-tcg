@@ -51,6 +51,7 @@
     "ai:policy:collect": "node scripts/ai-training/policy/trajectories.ts",
     "ai:policy:aggregate": "python -B scripts/ai-training/aggregate_policy.py",
     "ai:policy:train": "python -B scripts/ai-training/train_policy.py",
+    "ai:policy:extend": "python -B scripts/ai-training/extend_policy.py",
     "ai:policy:rollout": "node scripts/ai-training/policy/branches.ts",
     "ai:policy:refine": "python -B scripts/ai-training/refine_policy.py",
     "ai:policy:evolve": "python -B scripts/ai-training/evolve_policy.py",

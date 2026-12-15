@@ -15,6 +15,7 @@ import { resolveReferences } from '../../../src/game/battle/resolution/resultRef
 import { effectDamage, statBuffGain } from '../../../src/game/battle/values.ts'
 import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { BattleAction, BattleCard, BattleState, EffectResults, PlayerIndex, TriggerStep } from '../../../src/game/battle/types.ts'
+import { manaOptions, NO_MANA_OPTIONS } from './manaOptions.ts'
 import { turnDamage, type ReadyAttacks } from './turnDamage.ts'
 
 const TYPES = [EFFECT.SEARCH_CARD, EFFECT.SUMMON, EFFECT.DRAW, EFFECT.CREATE_CARD, EFFECT.BUFF, EFFECT.DAMAGE,
@@ -26,6 +27,7 @@ export const EFFECT_COLUMNS = [
   ...TYPES.map(type => 'active.' + type), ...GRANTABLE_TAGS.map(tag => 'grant.' + tag),
 ]
 const EMPTY = EFFECT_COLUMNS.map(() => 0)
+const EMPTY_WITH_MANA = [...EMPTY, ...NO_MANA_OPTIONS]
 
 function actionTrigger(state: BattleState, owner: PlayerIndex, action: BattleAction, source?: BattleCard): TriggerStep | undefined {
   if (action.type === BATTLE_ACTION.SELECT_EFFECT) {
@@ -45,9 +47,11 @@ function actionTrigger(state: BattleState, owner: PlayerIndex, action: BattleAct
 
 // Read the selected branch of the engine's plan. Never execute effects, roll RNG or inspect a successor.
 export function effectSignals(state: BattleState, owner: PlayerIndex, action: BattleAction, source: BattleCard | undefined,
-  cost: number, { dynamic, extended, ready }: { dynamic: boolean; extended: boolean; ready?: ReadyAttacks }) {
+  cost: number, { dynamic, extended, ready, resources }: {
+    dynamic: boolean; extended: boolean; ready?: ReadyAttacks; resources: boolean
+  }) {
   const trigger = actionTrigger(state, owner, action, source)
-  if (!trigger) return EMPTY
+  if (!trigger) return resources ? EMPTY_WITH_MANA : EMPTY
 
   const choices = { ...state.pendingChoice?.committedPlay?.choices, ...(BATTLE_FIELD.CHOICES in action ? action.choices : {}) }
   const other = opponent(owner)
@@ -171,6 +175,15 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
   // separate heroDamage column still reports damage from the effect itself.
   const lethal = (projection?.total(heroDamage) ?? heroDamage) >= enemy.health && !heroCanPreventDamage(state, other)
 
-  return [face, friendlyHero, heroDamage, lethal, unitDamage, kill, removal, attack, health, heal, draw, summon, area, mana,
+  const signals = [face, friendlyHero, heroDamage, lethal, unitDamage, kill, removal, attack, health, heal, draw, summon, area, mana,
     ...TYPES.map(type => active.has(type)), ...GRANTABLE_TAGS.map(tag => granted.has(tag))]
+
+  if (resources) {
+    // Compound effects can change the hand or board before the mana is available.
+    const direct = mana > cost && active.size === 1 && active.has(EFFECT.CHANGE_MANA)
+
+    signals.push(...(direct ? manaOptions(state, owner, action, cost, mana) : NO_MANA_OPTIONS))
+  }
+
+  return signals
 }

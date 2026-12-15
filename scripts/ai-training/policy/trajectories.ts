@@ -10,7 +10,7 @@ import { createRunDirectory, readRun, saveMatch, startLog } from '../../ai-simul
 import { splitForSeed } from '../extract.ts'
 import { MAX_PER_SOURCE } from './actions.ts'
 import { decisionStats, MANIFEST, POLICY_ROOT, recordDecisions } from './decisions.ts'
-import { CONTEXT_VERSIONS, POLICY_COLUMNS } from './features.ts'
+import { CONTEXT_VERSIONS, policyColumns } from './features.ts'
 import { policyStrategy } from './strategy.ts'
 import { trajectorySchedule } from './trajectorySchedule.ts'
 
@@ -26,7 +26,8 @@ if (!source || !checkpoint || !Number.isSafeInteger(firstSeed) || firstSeed <= 0
 const base = JSON.parse(readFileSync(join(source, MANIFEST), 'utf8'))
 const raw = readFileSync(checkpoint)
 const model = JSON.parse(raw.toString())
-for (const item of [base, model]) assert.deepEqual(item.columns, POLICY_COLUMNS)
+const columns = policyColumns(base.version)
+for (const item of [base, model]) assert.deepEqual(item.columns, columns)
 assert.ok(CONTEXT_VERSIONS.includes(base.version))
 assert.equal(model.featureVersion, base.version)
 assert.equal(base.limit, MAX_PER_SOURCE)
@@ -67,7 +68,7 @@ for (const [index, target] of decks.entries()) {
   }
 }
 writeFileSync(join(output, MANIFEST), JSON.stringify({
-  source, checkpoint, sha256, firstSeed, excluded, version: base.version, columns: POLICY_COLUMNS,
+  source, checkpoint, sha256, firstSeed, excluded, version: base.version, columns,
   limit: MAX_PER_SOURCE, deckIds: decks.map(deck => deck.id), splits,
 }, null, 2))
 console.table(splits)
