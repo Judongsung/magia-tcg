@@ -10,7 +10,7 @@ import { createRunDirectory, readRun, saveMatch, startLog } from '../../ai-simul
 import { splitForSeed } from '../extract.ts'
 import { MAX_PER_SOURCE } from './actions.ts'
 import { decisionStats, MANIFEST, POLICY_ROOT, recordDecisions } from './decisions.ts'
-import { POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
+import { CONTEXT_VERSIONS, POLICY_COLUMNS } from './features.ts'
 import { policyStrategy } from './strategy.ts'
 import { trajectorySchedule } from './trajectorySchedule.ts'
 
@@ -27,8 +27,8 @@ const base = JSON.parse(readFileSync(join(source, MANIFEST), 'utf8'))
 const raw = readFileSync(checkpoint)
 const model = JSON.parse(raw.toString())
 for (const item of [base, model]) assert.deepEqual(item.columns, POLICY_COLUMNS)
-assert.equal(base.version, POLICY_VERSION)
-assert.equal(model.featureVersion, POLICY_VERSION)
+assert.ok(CONTEXT_VERSIONS.includes(base.version))
+assert.equal(model.featureVersion, base.version)
 assert.equal(base.limit, MAX_PER_SOURCE)
 const policy = policyStrategy(model)
 const sha256 = createHash('sha256').update(raw).digest('hex')
@@ -59,7 +59,7 @@ for (const [index, target] of decks.entries()) {
       saveMatch(log, match, actions)
       if (!match.stateHash || match.error || !match.result) throw new Error(match.error ?? 'Incomplete game in ' + log)
       assert.ok(!seen.has(match.stateHash), 'Duplicate game ' + match.stateHash)
-      recordDecisions(output, splits[split], pair, match, actions, owner)
+      recordDecisions(output, splits[split], pair, match, actions, owner, base.version)
       seen.add(match.stateHash)
       const completed = splits[TRAIN].games + splits[VALIDATION].games
       if (completed % PROGRESS_INTERVAL === 0) console.log(completed)
@@ -67,7 +67,7 @@ for (const [index, target] of decks.entries()) {
   }
 }
 writeFileSync(join(output, MANIFEST), JSON.stringify({
-  source, checkpoint, sha256, firstSeed, excluded, version: POLICY_VERSION, columns: POLICY_COLUMNS,
+  source, checkpoint, sha256, firstSeed, excluded, version: base.version, columns: POLICY_COLUMNS,
   limit: MAX_PER_SOURCE, deckIds: decks.map(deck => deck.id), splits,
 }, null, 2))
 console.table(splits)

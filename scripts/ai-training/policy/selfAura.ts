@@ -4,9 +4,9 @@ import { conditionsMet, matchesCard } from '../../../src/game/battle/resolution/
 import type { BattleState, PlayerIndex } from '../../../src/game/battle/types.ts'
 import type { CardDefinition } from '../../../src/game/cards/definition.ts'
 
-// A played unit counts on the board and no longer counts in the hand.
+// The played card leaves the hand. New units can change auras on existing attackers.
 // Shift thresholds so the shared condition reader can use the unchanged view.
-export function selfAura(state: BattleState, owner: PlayerIndex, card: CardDefinition) {
+export function selfAura(state: BattleState, owner: PlayerIndex, card: CardDefinition, added = 1, played: CardDefinition | null = card) {
   let attack = 0
   let health = 0
   const tags: string[] = []
@@ -16,9 +16,9 @@ export function selfAura(state: BattleState, owner: PlayerIndex, card: CardDefin
     if (aura.conditions?.some(c => c.type === CONDITION.UNIT_COUNT && c.filter)) continue
     const conditions = aura.conditions?.map(c => {
       if (effectOwner(owner, c.side) !== owner) return c
-      const inHand = c.type === CONDITION.HAND_CARD && matchesCard(card, c.filter)
+      const inHand = c.type === CONDITION.HAND_CARD && played && matchesCard(played, c.filter)
       if (!inHand && c.type !== CONDITION.UNIT_COUNT) return c
-      const shift = inHand ? 1 : -1
+      const shift = inHand ? 1 : -added
 
       return { ...c, min: (c.min ?? DEFAULT_CONDITION_MINIMUM) + shift, max: c.max === undefined ? undefined : c.max + shift }
     })

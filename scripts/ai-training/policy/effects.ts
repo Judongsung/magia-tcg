@@ -15,6 +15,7 @@ import { resolveReferences } from '../../../src/game/battle/resolution/resultRef
 import { effectDamage, statBuffGain } from '../../../src/game/battle/values.ts'
 import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { BattleAction, BattleCard, BattleState, EffectResults, PlayerIndex, TriggerStep } from '../../../src/game/battle/types.ts'
+import { turnDamage, type ReadyAttacks } from './turnDamage.ts'
 
 const TYPES = [EFFECT.SEARCH_CARD, EFFECT.SUMMON, EFFECT.DRAW, EFFECT.CREATE_CARD, EFFECT.BUFF, EFFECT.DAMAGE,
   EFFECT.HEAL, EFFECT.MOVE_CARD, EFFECT.GRANT_TAG, EFFECT.APPLY_STATUS, EFFECT.EXILE, EFFECT.CHANGE_MANA,
@@ -44,7 +45,7 @@ function actionTrigger(state: BattleState, owner: PlayerIndex, action: BattleAct
 
 // Read the selected branch of the engine's plan. Never execute effects, roll RNG or inspect a successor.
 export function effectSignals(state: BattleState, owner: PlayerIndex, action: BattleAction, source: BattleCard | undefined,
-  cost: number, { dynamic, extended }: { dynamic: boolean; extended: boolean }) {
+  cost: number, { dynamic, extended, ready }: { dynamic: boolean; extended: boolean; ready?: ReadyAttacks }) {
   const trigger = actionTrigger(state, owner, action, source)
   if (!trigger) return EMPTY
 
@@ -56,6 +57,7 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
   const granted = new Set<string>()
   const scopes = new Map<EffectResults, EffectResults>()
   const own = state.players[owner]
+  const projection = ready && state.active === owner ? turnDamage(state, owner, ready, action, source) : undefined
   let handKnown = true
   let manaKnown = true
   let face = false, friendlyHero = false, heroDamage = 0, unitDamage = 0, kill = false, removal = false
@@ -64,6 +66,7 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
   const steps = planSteps(state, trigger, choices)
   if (extended && action.type === BATTLE_ACTION.EQUIP && source) {
     const bonus = equipmentBonus(battleCards(state).get(source.cardId)!, cardStatBonus(source))
+    projection?.equip(bonus.attack ?? 0)
     attack += bonus.attack ?? 0
     health += bonus.health ?? 0
     for (const tag of bonus.grantTags ?? []) granted.add(tag)
@@ -78,6 +81,7 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
     let referenced: (string | number)[] | undefined
     if (!conditionsMet(state, owner, effect.conditions)) continue
     const scope = step.context?.results
+    let known = !effect.resultRefs
     if (dynamic && scope && resultIndex !== undefined) {
       // Each choice branch owns its result indices. Do not mutate a pending trigger's context.
       const results = scopes.get(scope) ?? scope.slice()
@@ -86,6 +90,7 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
         const resolved = resolveReferences(state, owner, effect, results)
         if (!resolved) continue
         effect = resolved.effect
+        known = true
         if (extended) referenced = resolved.ids
       }
       const type = effect.type
@@ -114,18 +119,22 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
       if (type !== EFFECT.COUNT_HAND_CARDS) manaKnown = false
     }
     active.add(effect.type)
+    const selected: (number | string)[] = effect.selection ? selectedTargets(path, choices) : [choices[effectTargetKey(effect, path)]]
+    if (known && (effect.type === EFFECT.SUMMON || effect.to === CARD_ZONE.BOARD)) {
+      projection?.summon(effect, selected)
+    }
     if (effect.tag && effect.type === EFFECT.GRANT_TAG) granted.add(effect.tag)
     if (effect.type === EFFECT.BUFF) {
       const bonus = statBuffGain(state, owner, effect.attack ?? 0, effect.health ?? 0)
 
       attack += bonus.attack
       health += bonus.health
+      if (known) projection?.buff(effect, selected, bonus.attack, referenced)
     }
     if (effect.type === EFFECT.HEAL) heal += effect.amount ?? 0
     if (effect.type === EFFECT.CHANGE_MANA) mana += effect.amount ?? 0
     if (effect.type === EFFECT.DRAW) draw += effect.amount ?? 1
     if (effect.type === EFFECT.SUMMON) summon += effect.amount ?? 1
-    const selected: (number | string)[] = effect.selection ? selectedTargets(path, choices) : [choices[effectTargetKey(effect, path)]]
     const hitsHero = effect.target === EFFECT_TARGET.ENEMY_HERO || selected.includes(HERO_TARGET)
     const all = effect.target === EFFECT_TARGET.ENEMY_UNITS
     face ||= hitsHero
@@ -158,7 +167,9 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
       kill ||= !unit.links?.length && amount >= unit.health
     }
   }
-  const lethal = heroDamage >= enemy.health && !heroCanPreventDamage(state, other)
+  // v5 expands the kill hint to include available follow-up attacks. The
+  // separate heroDamage column still reports damage from the effect itself.
+  const lethal = (projection?.total(heroDamage) ?? heroDamage) >= enemy.health && !heroCanPreventDamage(state, other)
 
   return [face, friendlyHero, heroDamage, lethal, unitDamage, kill, removal, attack, health, heal, draw, summon, area, mana,
     ...TYPES.map(type => active.has(type)), ...GRANTABLE_TAGS.map(tag => granted.has(tag))]

@@ -11,7 +11,7 @@ from policy_data import parameters, read_model
 from pooling import INDEPENDENT, context_export, gradients, predict
 from refine_policy import CHECK_INTERVAL, PATIENCE, RATE, SELECTION_SEED
 from samples import CLIP, TEST, TRAIN, VALIDATION
-from train_policy import BEST, BATCH_DECISIONS, POLICY_VERSION, batch_data, evaluate, grouped_loss, load, ranges
+from train_policy import BEST, BATCH_DECISIONS, CONTEXT_VERSIONS, batch_data, evaluate, grouped_loss, load, ranges
 
 import numpy as np
 
@@ -88,8 +88,8 @@ def aggregate(directory, steps=STEPS, output=OUTPUT_ROOT):
     source = Path(extra["source"])
     base = json.loads((source / MANIFEST).read_text(encoding="utf-8"))
     model, digest = read_model(extra["checkpoint"], extra["sha256"])
-    if (model["featureVersion"] != POLICY_VERSION or model["clip"] != CLIP
-            or any(m["columns"] != model["columns"] or m["version"] != POLICY_VERSION for m in (extra, base))
+    if (model["featureVersion"] not in CONTEXT_VERSIONS or model["clip"] != CLIP
+            or any(m["columns"] != model["columns"] or m["version"] != model["featureVersion"] for m in (extra, base))
             or extra["limit"] != base["limit"] or set(extra["splits"]) != {TRAIN, VALIDATION}):
         raise ValueError("Incompatible trajectory data")
 

@@ -9,7 +9,7 @@ import type { BattleDecks } from '../../../src/game/decks/definition.ts'
 import { replayMatch, type ActionRecord, type MatchRecord } from '../../ai-simulation/matches/match.ts'
 import { splitForSeed } from '../extract.ts'
 import { groupIndices, policyActions } from './actions.ts'
-import { encodeCandidates } from './features.ts'
+import { encodeCandidates, POLICY_VERSION } from './features.ts'
 
 export const POLICY_ROOT = 'temp/ai-policy'
 export const MANIFEST = 'manifest.json'
@@ -21,7 +21,7 @@ export function decisionStats() {
 // In student games, the logged action advances the replay. Only the training
 // label comes from asking the teacher what it would do in the same position.
 export function recordDecisions(directory: string, stats: ReturnType<typeof decisionStats>, pair: BattleDecks,
-  match: MatchRecord, actions: ActionRecord[], student?: PlayerIndex) {
+  match: MatchRecord, actions: ActionRecord[], student?: PlayerIndex, version = POLICY_VERSION) {
   const rows: Int8Array[] = []
   const labels: [number, number, number, number, number, number[]][] = []
   const split = splitForSeed(match.seed)
@@ -42,7 +42,7 @@ export function recordDecisions(directory: string, stats: ReturnType<typeof deci
       stats.forced++
       return
     }
-    rows.push(encodeCandidates(state, owner, candidates))
+    rows.push(encodeCandidates(state, owner, candidates, version))
     labels.push([candidates.length, selected, turn, step, owner, groupIndices(candidates)])
     stats.sampled += Number(sampled)
     stats.candidates += candidates.length
