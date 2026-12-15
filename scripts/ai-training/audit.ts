@@ -113,7 +113,7 @@ export async function auditRun(root: string) {
   const model = verifiedModel(settings.modelPath, settings.hash)
   const residual = settings.residualPath ? verifiedModel(settings.residualPath, settings.residualHash) : undefined
   const policies = settings.refinedPath
-    ? studyPolicies(model, residual, verifiedModel(settings.refinedPath, settings.refinedHash))
+    ? studyPolicies(model, residual, verifiedModel(settings.refinedPath, settings.refinedHash), settings.mixedStudy)
     : comparisonPolicies(model, residual, settings.limit, settings.conservative)
   assert.deepEqual(Object.keys(policies), settings.variants)
   const pending = new Map((settings.schedule as Pairing[]).map(entry => [[entry.target, entry.opponent].join('/'), entry.seeds]))

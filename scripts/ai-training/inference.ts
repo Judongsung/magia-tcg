@@ -19,7 +19,18 @@ const POLICY_VARIANT = { FIRST: 'first', BEST: 'best' } as const
 export const STUDY_VARIANT = { ORIGINAL: 'original', ENHANCED: 'enhanced', ROLLOUT: 'rollout', GUIDED: 'guided' } as const
 export type Policies = Record<string, typeof chooseDefaultAction>
 
-export function studyPolicies(original: Model, enhanced: Model, refined: Model): Policies {
+const WIDE_VARIANT = 'wide'
+
+export function studyPolicies(original: Model, enhanced: Model, refined: Model, mixedStudy = false): Policies {
+  if (mixedStudy) {
+    return {
+      [VARIANT.BASELINE]: chooseDefaultAction,
+      [STUDY_VARIANT.ENHANCED]: policyStrategy(original),
+      [WIDE_VARIANT]: policyStrategy(enhanced),
+      [VARIANT.MIXED]: policyStrategy(refined),
+    }
+  }
+
   return {
     [VARIANT.BASELINE]: chooseDefaultAction,
     [STUDY_VARIANT.ORIGINAL]: policyStrategy(original),

@@ -27,6 +27,8 @@ const TURN_FIRST_SEED = 3781062451
 const CAPACITY_FIRST_SEED = 1397130921
 const POLICY_FIRST_SEED = 2419681739
 const STUDY_FIRST_SEED = 3291102431
+const MIXED_FIRST_SEED = 1706091137
+const MIXED_FLAG = '--mixed'
 const STUDY_SEEDS_PER_PAIR = 1
 const SEEDS_PER_PAIR = 3
 const WORKERS = 2
@@ -35,17 +37,21 @@ const PHASE = 'independent'
 const modelPath = isMainThread ? process.argv[2] : workerData.modelPath
 const residualPath = isMainThread ? process.argv[3] : workerData.residualPath
 const refinedPath = isMainThread ? process.argv[4] : workerData.refinedPath
-if (!modelPath) throw new Error('Usage: npm run ai:compare -- <model> [residual or second checkpoint]')
+const mixedStudy = isMainThread ? process.argv[5] === MIXED_FLAG : workerData.mixedStudy
+if (!modelPath || (isMainThread && process.argv[5] && !mixedStudy)) {
+  throw new Error('Usage: npm run ai:compare -- <model> [second checkpoint] [third checkpoint] [--mixed]')
+}
 const model = readFileSync(modelPath, 'utf8')
 const residual = residualPath ? readFileSync(residualPath, 'utf8') : undefined
 const refined = refinedPath ? readFileSync(refinedPath, 'utf8') : undefined
 const primary = JSON.parse(model)
 const capacity = primary.featureVersion === TURN_FEATURE_VERSION
 const policy = isPolicy(primary)
-const firstSeed = refined ? STUDY_FIRST_SEED : policy ? POLICY_FIRST_SEED : capacity ? CAPACITY_FIRST_SEED : residual ? TURN_FIRST_SEED : FIRST_SEED
+const policySeed = mixedStudy ? MIXED_FIRST_SEED : refined ? STUDY_FIRST_SEED : POLICY_FIRST_SEED
+const firstSeed = policy ? policySeed : capacity ? CAPACITY_FIRST_SEED : residual ? TURN_FIRST_SEED : FIRST_SEED
 const seedsPerPair = refined ? STUDY_SEEDS_PER_PAIR : SEEDS_PER_PAIR
 const policies = refined && residual
-  ? studyPolicies(primary, JSON.parse(residual), JSON.parse(refined))
+  ? studyPolicies(primary, JSON.parse(residual), JSON.parse(refined), mixedStudy)
   : comparisonPolicies(primary, residual === undefined ? undefined : JSON.parse(residual), MAX_CORRECTION, CONSERVATIVE)
 const variants = Object.keys(policies)
 
@@ -99,7 +105,7 @@ if (isMainThread) {
   const root = createRunDirectory(OUTPUT_ROOT)
   const metadata = {
     modelPath, hash: createHash('sha256').update(model).digest('hex'), heldOut: HELD_OUT, schedule,
-    variants, workers: WORKERS,
+    variants, workers: WORKERS, mixedStudy,
     ...(refined && { refinedPath, refinedHash: createHash('sha256').update(refined).digest('hex') }),
     ...(residual === undefined ? { pointsPerLogit: POINTS_PER_LOGIT } : {
       residualPath, residualHash: createHash('sha256').update(residual).digest('hex'),
@@ -110,7 +116,7 @@ if (isMainThread) {
   console.log(root)
 
   const workers = Array.from({ length: WORKERS }, (_, worker) =>
-    new Worker(new URL(import.meta.url), { workerData: { worker, modelPath, residualPath, refinedPath, root } }))
+    new Worker(new URL(import.meta.url), { workerData: { worker, modelPath, residualPath, refinedPath, mixedStudy, root } }))
   try {
     await Promise.all(workers.map(async worker => {
       const [code] = await once(worker, 'exit')

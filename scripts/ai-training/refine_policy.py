@@ -1,7 +1,6 @@
-"""Fine-tune a cloned policy on paired continuations. No game or search code in training."""
+"""Mix imitation batches with pairs confirmed by independent continuations."""
 
 import argparse
-import hashlib
 import itertools
 import json
 import tempfile
@@ -9,31 +8,47 @@ from pathlib import Path
 
 from train import OUTPUT_ROOT, REPORT, export_model, save_json
 from network import Adam, backward, forward, sigmoid
-from train_policy import BEST, POLICY_VERSION
+from train_policy import BEST, BATCH_DECISIONS, batch_data, evaluate, grouped_loss, load
+from samples import TRAIN, VALIDATION, TEST
+from policy_data import parameters, read_branches, read_model
 
 import numpy as np
 
 RATE = 0.0001
-STEPS = 20
-VALIDATION_MODULUS = 5
-MIN_ADVANTAGE = 0.25
+STEPS = 200
+CHECK_INTERVAL = 20
+PAIR_WEIGHT = 0.25
+PAIR_BATCH = 128
 SELECTION_SEED = 16373
 
 
-def pairs(rows, model):
+def confirmed(values, n):
+    result = []
+    for i, j in itertools.combinations(range(values.shape[1]), 2):
+        margin = values[:, i] - values[:, j]
+        first = margin[:n].sum()
+        if abs(first) >= 1 and np.sign(first) * margin[n:].sum() >= 1:
+            result.append([i, j])
+    return result
+
+
+def pairs(rows, model, n):
     features, labels, weights = [], [], []
     for row in rows:
         values = np.asarray(row["outcomes"], dtype=np.float32)
         choices = row["features"]
-        if values.ndim != 2 or values.shape[1] != len(choices) or not np.isin(values, [0, .5, 1]).all():
+        if (values.ndim != 2 or values.shape[1] != len(choices) or values.shape[0] not in (n, 2 * n)
+                or not np.isin(values, [0, .5, 1]).all()):
             raise ValueError("Invalid paired outcomes")
-        for i, j in itertools.combinations(range(len(choices)), 2):
+        indices = confirmed(values, n)
+        if indices != row["pairs"]:
+            raise ValueError("Incorrectly confirmed pairs")
+        for i, j in indices:
             advantage = float(np.mean(values[:, i] - values[:, j]))
-            if abs(advantage) < MIN_ADVANTAGE:
-                continue
             features.extend((choices[i], choices[j]))
             labels.append((1 + advantage) / 2)
-            weights.append(abs(advantage))
+            # Multiple comparisons from one board are correlated.
+            weights.append(abs(advantage) / len(indices))
     if not labels:
         raise ValueError("No decisive pairs")
     x = np.asarray(features, dtype=np.float32)
@@ -53,59 +68,74 @@ def compare(logits, labels, weights):
     return float(loss), np.column_stack((gradient, -gradient)).reshape(-1, 1)
 
 
-def refine(directory, parent=OUTPUT_ROOT):
-    meta = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
-    raw = Path(meta["model"]).read_bytes()
-    if hashlib.sha256(raw).hexdigest() != meta["sha256"]:
-        raise ValueError("Checkpoint hash mismatch")
-    model = json.loads(raw)
-    if model["featureVersion"] != POLICY_VERSION or model["layers"][-1]["activation"] != "linear":
-        raise ValueError("Expected a policy checkpoint")
-    with (directory / "branches.jsonl").open(encoding="utf-8") as stream:
-        rows = [json.loads(line) for line in stream]
-    if len(rows) != meta["count"] or len(set(r["seed"] for r in rows)) != len(rows):
-        raise ValueError("Incomplete or duplicated branch seeds")
-    for row in rows:
-        if len(row["outcomes"]) != meta["pairedSeeds"] or len(set(row["seeds"])) != meta["pairedSeeds"]:
-            raise ValueError("Incorrect paired sample count")
+def mixed_step(params, optimizer, batch, imitation, scaler, preferences, rng):
+    x, counts, starts, correct = batch_data(imitation, batch, scaler)
+    features, labels, weights = preferences
+    sample = rng.choice(len(labels), size=PAIR_BATCH, p=weights)
+    pair_rows = (sample[:, None] * 2 + np.arange(2)).ravel()
+    activations, logits = forward(params, np.concatenate((x, features[pair_rows])))
+    _, delta = grouped_loss(logits[:len(x)], counts, starts, correct)
+    delta *= np.repeat(imitation.weights[batch] / len(batch), counts)
+    _, paired = compare(logits[len(x):], labels[sample], np.full(PAIR_BATCH, 1 / PAIR_BATCH, dtype=np.float32))
+    gradient = np.concatenate((delta[:, None], PAIR_WEIGHT * paired))
+    optimizer.update(params, backward(params, activations, gradient))
 
-    np.random.default_rng(SELECTION_SEED).shuffle(rows)
-    train = pairs([r for i, r in enumerate(rows) if i % VALIDATION_MODULUS], model)
-    valid = pairs(rows[::VALIDATION_MODULUS], model)
-    params = []
-    for layer in model["layers"]:
-        matrix = np.asarray(layer["weights"], dtype=np.float32).reshape(layer["outputs"], layer["inputs"])
-        params.extend((matrix.T.copy(), np.asarray(layer["bias"], dtype=np.float32)))
+
+def refine(directory, checkpoint=None, parent=OUTPUT_ROOT):
+    meta, behavior, rows = read_branches(directory)
+    source = checkpoint or meta["model"]
+    model, digest = read_model(source)
+    if model["columns"] != behavior["columns"]:
+        raise ValueError("Training and rollout features differ")
+    dataset = Path(meta["dataset"])
+    manifest = json.loads((dataset / "manifest.json").read_text(encoding="utf-8"))
+    report = {"branches": str(directory), "source": str(source), "sourceHash": digest, "rate": RATE,
+              "pairWeight": PAIR_WEIGHT, "dataHashes": {}, "validation": [], "seed": SELECTION_SEED}
+    seen, games = set(), set()
+    imitation = load(dataset, manifest, TRAIN, seen, games, report)
+    validation = load(dataset, manifest, VALIDATION, seen, games, report)
+    train, valid = (pairs([r for r in rows if r["split"] == split], model, meta["pairedSeeds"])
+                    for split in (TRAIN, VALIDATION))
+    report.update(trainingPairs=len(train[1]), validationPairs=len(valid[1]))
+    if len(train[1]) < meta["target"][TRAIN] or len(valid[1]) < meta["target"][VALIDATION]:
+        raise ValueError("Insufficient confirmed comparisons")
+    params = parameters(model)
+    scaler = tuple(np.asarray(model[key], dtype=np.float32) for key in ("mean", "inverseStd"))
     optimizer = Adam(params, RATE)
-    losses = []
-    best = None
+    rng = np.random.default_rng(SELECTION_SEED)
+    best_loss = float("inf")
     for step in range(STEPS + 1):
         if step:
-            activations, logits = forward(params, train[0])
-            _, delta = compare(logits, *train[1:])
-            optimizer.update(params, backward(params, activations, delta))
-        _, logits = forward(params, valid[0])
-        loss, _ = compare(logits, *valid[1:])
+            batch = rng.integers(len(imitation.counts), size=BATCH_DECISIONS)
+            mixed_step(params, optimizer, batch, imitation, scaler, train, rng)
+        if step % CHECK_INTERVAL:
+            continue
+        metrics = evaluate(params, validation, scaler)
+        paired, _ = compare(forward(params, valid[0])[1], *valid[1:])
+        loss = metrics["loss"] + PAIR_WEIGHT * paired
         if not np.isfinite(loss):
             raise ValueError("Non-finite validation loss")
-        if step and (best is None or loss < losses[best]):
-            best = step
+        report["validation"].append({"step": step, "pair": paired, "mixed": loss, **metrics})
+        if loss < best_loss:
+            best_loss = loss
+            report["bestStep"] = step
             snapshot = [p.copy() for p in params]
-        losses.append(loss)
 
+    del imitation, validation
+    test = load(dataset, manifest, TEST, seen, games, report)
+    report["test"] = evaluate(snapshot, test, scaler)
     parent.mkdir(parents=True, exist_ok=True)
-    out = Path(tempfile.mkdtemp(prefix="refined-", dir=parent))
-    scaler = tuple(np.array(model[key]) for key in ("mean", "inverseStd"))
-    digest = export_model(out / (BEST + ".json"), model, scaler, snapshot, None, output_activation="linear")
-    report = {"branches": str(directory), "sourceHash": meta["sha256"], "sha256": digest, "rate": RATE,
-              "trainingPairs": len(train[1]), "validationPairs": len(valid[1]), "validationLoss": losses,
-              "bestStep": best, "improved": losses[best] < losses[0]}
+    out = Path(tempfile.mkdtemp(prefix="mixed-", dir=parent))
+    report["sha256"] = export_model(out / (BEST + ".json"), model, scaler, snapshot, None, output_activation="linear")
     save_json(out / REPORT, report)
-    print(out, report)
+    print(out, flush=True)
+    print("Best step", report["bestStep"], "validation", best_loss, "test", report["test"])
     return out
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    refine(parser.parse_args().directory)
+    parser.add_argument("--checkpoint", type=Path)
+    args = parser.parse_args()
+    refine(args.directory, args.checkpoint)

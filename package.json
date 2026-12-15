@@ -51,6 +51,7 @@
     "ai:policy:train": "python -B scripts/ai-training/train_policy.py",
     "ai:policy:rollout": "node scripts/ai-training/policy/branches.ts",
     "ai:policy:refine": "python -B scripts/ai-training/refine_policy.py",
+    "ai:policy:evolve": "python -B scripts/ai-training/evolve_policy.py",
     "ai:compare": "node scripts/ai-training/compare.ts",
     "ai:audit": "node scripts/ai-training/report.ts",
     "test": "node --test \"tests/**/*.test.mjs\"",

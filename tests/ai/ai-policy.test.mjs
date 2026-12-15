@@ -1,9 +1,10 @@
+import { competitive, confirmedPairs, selectBranch } from '../../scripts/ai-training/policy/selection.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { policyActions, MAX_PER_SOURCE } from '../../scripts/ai-training/policy/actions.ts'
 import { encodeCandidates, POLICY_COLUMNS, POLICY_VERSION } from '../../scripts/ai-training/policy/features.ts'
-import { compilePolicy, policyStrategy } from '../../scripts/ai-training/policy/strategy.ts'
+import { compilePolicy, policyScorer, policyStrategy } from '../../scripts/ai-training/policy/strategy.ts'
 import { comparisonPolicies } from '../../scripts/ai-training/inference.ts'
 import { legalBattleActions, matchingActionGroup } from '../../src/game/battle/actions.ts'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
@@ -163,4 +164,51 @@ test('후속 대전은 같은 시드의 행동 순서를 바꿔도 대응하는 
   assert.deepEqual(pairedOutcomes(state, [power, pass], seeds, choose), seeds.map(() => [1, 0]))
   assert.deepEqual(pairedOutcomes(state, [pass, power], seeds, choose), seeds.map(() => [0, 1]))
   assert.deepEqual(state, original)
+})
+
+test('접전 판정은 비공개 적의 실제 스탯을 모르며 극단적인 생명력 차이를 거른다', () => {
+  const state = scenario('emp-guard')
+  const target = addUnit(state, 1, 'emp-guard')
+  for (const player of state.players) player.maxMana = 6
+  target.concealedCost = 2
+  target.attack = 100
+  target.maxHealth = target.health = 100
+  const before = structuredClone(state)
+
+  assert.ok(competitive(state))
+  assert.deepEqual(state, before)
+  delete target.concealedCost
+  assert.ok(!competitive(state))
+  state.players[1].board.fill(null)
+  state.players[1].health = 1
+  assert.ok(!competitive(state))
+})
+
+test('분기 제안은 같은 배치만으로 갈린 수를 건너뛰고 다른 공격 대상은 보존한다', () => {
+  const state = scenario('emp-guard')
+  const unit = addUnit(state, 0, 'emp-guard')
+  const foe = addUnit(state, 1, 'emp-guard')
+  const candidates = policyActions(state, 0).candidates
+  const summons = candidates.filter(c => c.action.type === 'summon')
+  const attacker = { type: 'attack', attackerId: unit.instanceId }
+  const strike = { ...attacker, target: foe.instanceId }
+  const score = policyScorer(prefer('hero'))
+
+  assert.equal(selectBranch(state, summons[0].action, policyScorer(prefer('position'))), undefined)
+  const selected = selectBranch(state, strike, score)
+  assert.ok(selected)
+  assert.deepEqual(selected.actions.slice(0, 2), [strike, { ...attacker, target: 'hero' }])
+  assert.equal(selected.actions.filter(a => a.type === 'summon').length, 1)
+  assert.equal(selected.groups.length, candidates.length)
+  assert.deepEqual(selected.indices.map(i => candidates[i].action), selected.actions)
+})
+
+test('새 시드에서도 같은 방향으로 앞선 행동 쌍만 보존한다', () => {
+  const win = [[1, 0], [1, 1], [0, 0], [0, 0]]
+  const loss = win.map(([x, y]) => [y, x])
+  const tie = win.map(([x]) => [x, x])
+  assert.deepEqual(confirmedPairs(win, win), [[0, 1]])
+  assert.deepEqual(confirmedPairs(win, loss), [])
+  assert.deepEqual(confirmedPairs(win, tie), [])
+  assert.deepEqual(confirmedPairs(tie, win), [])
 })
