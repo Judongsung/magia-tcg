@@ -5,13 +5,13 @@ import { join } from 'node:path'
 import { isMainThread, Worker, workerData } from 'node:worker_threads'
 import { decks } from '../../src/catalog/decks/index.ts'
 import { TURN_FEATURE_VERSION } from '../../src/constants/ai/learning.ts'
-import { FIRST, SIMULATION_SEED_STRIDE } from '../../src/constants/aiSimulation.ts'
+import { FIRST } from '../../src/constants/aiSimulation.ts'
 import { DEFAULT_SEARCH_POLICY } from '../../src/constants/battle/ai.ts'
 import { pairedGames } from '../ai-simulation/matches/fixtures.ts'
 import { simulateMatch } from '../ai-simulation/matches/match.ts'
 import { createRunDirectory, saveMatch, startLog } from '../ai-simulation/results/logs.ts'
 import { comparisonPolicies, CONSERVATIVE, MAX_CORRECTION, POINTS_PER_LOGIT, studyPolicies, STUDY_VARIANT, VARIANT } from './inference.ts'
-import { LEAGUE, checkpoints, leaguePolicies, type Checkpoint } from './policy/league.ts'
+import { LEAGUE, leagueOptions, leaguePolicies, pairingSeeds } from './policy/league.ts'
 import { isPolicy } from './policy/strategy.ts'
 
 const TARGETS = [
@@ -36,14 +36,16 @@ const WORKERS = 2
 const OUTPUT_ROOT = 'temp/ai-model-comparisons'
 const PHASE = 'independent'
 const args: string[] = isMainThread ? process.argv.slice(2) : workerData.args
-const league: Checkpoint[] | undefined = isMainThread
-  ? args[0] === LEAGUE.FLAG ? checkpoints(args.slice(1)) : undefined
+const league: ReturnType<typeof leagueOptions> | undefined = isMainThread
+  ? args[0] === LEAGUE.FLAG ? leagueOptions(args.slice(1)) : undefined
   : workerData.league
 
 function experiment() {
   if (league) {
-    return { policies: leaguePolicies(league), policy: true, metadata: { league },
-      firstSeed: LEAGUE.FIRST_SEED, seedsPerPair: STUDY_SEEDS_PER_PAIR }
+    const { models, firstSeed, seedsPerPair } = league
+
+    return { policies: leaguePolicies(models), policy: true, metadata: { league: models, firstSeed, seedsPerPair },
+      firstSeed, seedsPerPair }
   }
 
   const [modelPath, residualPath, refinedPath, flag] = args
@@ -92,7 +94,7 @@ const schedule = [...TARGETS, ...HELD_OUT].flatMap(id => {
 
   return opponents.map(opponent => ({ target: id, opponent }))
 }).map((pair, index) => ({
-  ...pair, seeds: Array.from({ length: seedsPerPair }, (_, i) => firstSeed + (index * seedsPerPair + i) * SIMULATION_SEED_STRIDE),
+  ...pair, seeds: pairingSeeds(firstSeed, seedsPerPair, index),
 }))
 
 function compare(root: string, worker: number) {

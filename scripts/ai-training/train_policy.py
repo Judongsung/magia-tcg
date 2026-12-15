@@ -141,7 +141,7 @@ def evaluate(params, data, scaler, method=INDEPENDENT):
     }
 
 
-def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0], method=INDEPENDENT):
+def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0], method=INDEPENDENT, seed=SEED):
     started = time.perf_counter()
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if manifest["version"] not in (ORIGINAL_VERSION, STATIC_VERSION, POLICY_VERSION) or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
@@ -153,7 +153,7 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     parent.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix="policy-", dir=parent))
     print("Policy directory:", out, flush=True)
-    report = {"dataset": str(folder), "splits": manifest["splits"], "dataHashes": {}, "seed": SEED,
+    report = {"dataset": str(folder), "splits": manifest["splits"], "dataHashes": {}, "seed": seed,
               "rate": spec.rate, "batch": BATCH_DECISIONS, "hidden": spec.hidden, "validation": [],
               "maxEpochs": epochs, "featureVersion": manifest["version"], "pooling": method}
     seen, games = set(), set()
@@ -162,9 +162,9 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     if method != INDEPENDENT and (manifest["version"] != POLICY_VERSION or training.groups is None or validation.groups is None):
         raise ValueError("Context models require a dataset with source groups")
     scaler = column_scaler(training.x, np.repeat(training.weights / training.counts, training.counts))
-    rng = np.random.default_rng(SEED)
+    rng = np.random.default_rng(seed)
     params = initialize(training.x.shape[1], spec, rng)
-    add_context(params, method, SEED + 1)
+    add_context(params, method, seed + 1)
     optimizer = Adam(params, spec.rate)
     best_loss = float("inf")
     snapshots = {}
@@ -213,5 +213,6 @@ if __name__ == "__main__":
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--width", type=int, choices=WIDTHS, default=POLICY.hidden[0])
     parser.add_argument("--pool", choices=POOLING, default=INDEPENDENT)
+    parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args()
-    train_policy(args.dataset, epochs=args.epochs, width=args.width, method=args.pool)
+    train_policy(args.dataset, epochs=args.epochs, width=args.width, method=args.pool, seed=args.seed)

@@ -1,27 +1,49 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { parseArgs } from 'node:util'
+import { MAX_SIMULATION_SEEDS, SIMULATION_SEED_STRIDE } from '../../../src/constants/aiSimulation.ts'
 import { chooseDefaultAction } from '../../../src/game/ai/gameplay.ts'
+import { isValidSeed } from '../../../src/game/battle/random.ts'
 import { VARIANT, STUDY_VARIANT, type Policies } from '../inference.ts'
 import { policyStrategy } from './strategy.ts'
 
-export const LEAGUE = { FLAG: '--policies', FIRST_SEED: 383195027 } as const
+export const LEAGUE = { FLAG: '--policies', FIRST_SEED: 383195027, SEEDS_PER_PAIR: 1 } as const
 export interface Checkpoint {
   name: string
   path: string
   hash: string
 }
 
-export function checkpoints(args: string[]): Checkpoint[] {
-  if (!args.length) throw new Error('Expected one or more name=checkpoint pairs')
+export function leagueOptions(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args, allowPositionals: true,
+    options: { 'first-seed': { type: 'string' }, 'seeds-per-pair': { type: 'string' } },
+  })
+  const firstSeed = Number(values['first-seed'] ?? LEAGUE.FIRST_SEED)
+  const seedsPerPair = Number(values['seeds-per-pair'] ?? LEAGUE.SEEDS_PER_PAIR)
+  if (!isValidSeed(firstSeed) || firstSeed === 0) throw new Error('Invalid first seed')
+  if (!Number.isInteger(seedsPerPair) || seedsPerPair < 1 || seedsPerPair > MAX_SIMULATION_SEEDS) {
+    throw new Error('Invalid seeds per pair')
+  }
+  if (!positionals.length) throw new Error('Expected one or more name=checkpoint pairs')
 
-  return args.map(arg => {
+  const models = positionals.map(arg => {
     const index = arg.indexOf('=')
     if (index <= 0) throw new Error('Expected name=checkpoint')
     const path = arg.slice(index + 1)
 
     return { name: arg.slice(0, index), path, hash: createHash('sha256').update(readFileSync(path)).digest('hex') }
   })
+
+  return { firstSeed, seedsPerPair, models }
+}
+
+export function pairingSeeds(firstSeed: number, count: number, index: number) {
+  const seeds = Array.from({ length: count }, (_, i) => firstSeed + (index * count + i) * SIMULATION_SEED_STRIDE)
+  if (!seeds.every(isValidSeed)) throw new Error('Comparison schedule exceeds the seed range')
+
+  return seeds
 }
 
 export function leaguePolicies(models: Checkpoint[]) {

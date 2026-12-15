@@ -6,6 +6,22 @@ import { groupIndices, policyActions } from '../../scripts/ai-training/policy/ac
 import { encodeCandidates, POLICY_COLUMNS, POLICY_VERSION, STATIC_VERSION } from '../../scripts/ai-training/policy/features.ts'
 import { compileDecision, compilePolicy } from '../../scripts/ai-training/policy/strategy.ts'
 import { pool, POOL } from '../../scripts/ai-training/policy/pool.ts'
+import { LEAGUE, leagueOptions, pairingSeeds } from '../../scripts/ai-training/policy/league.ts'
+
+test('정책 비교는 기존 기본값을 유지하고 대진마다 겹치지 않는 시드를 배정한다', () => {
+  const model = 'test=package.json'
+  const defaults = leagueOptions([model])
+  assert.equal(defaults.firstSeed, LEAGUE.FIRST_SEED)
+  assert.equal(defaults.seedsPerPair, 1)
+  const settings = leagueOptions(['--first-seed', '45001', '--seeds-per-pair', '3', model])
+  assert.deepEqual(settings.models, defaults.models)
+  const seeds = Array.from({ length: 60 }, (_, i) => pairingSeeds(settings.firstSeed, settings.seedsPerPair, i)).flat()
+  assert.equal(seeds[0], 45001)
+  assert.equal(new Set(seeds).size, 180)
+  assert.throws(() => leagueOptions(['--seeds-per-pair', '0', model]), /Invalid seeds/)
+  assert.throws(() => leagueOptions(['--first-seed', '0', model]), /Invalid first/)
+  assert.throws(() => pairingSeeds(2 ** 32 - 1, 3, 1), /seed range/)
+})
 
 function fields(state, candidate, version = POLICY_VERSION) {
   const row = encodeCandidates(state, 0, [candidate], version)

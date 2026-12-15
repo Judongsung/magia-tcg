@@ -53,6 +53,16 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual(report["models"][BEST]["test"]["agreement"], 1)
             self.assertAlmostEqual(report["models"][BEST]["test"]["includingMisses"], 2 / 3)
             self.assertTrue((output / "first.json").exists())
+            def model_hash(seed):
+                trial = train_policy(path, path, epochs=1, seed=seed)
+                run = json.loads((trial / "report.json").read_text(encoding="utf-8"))
+                self.assertEqual(run["seed"], seed)
+
+                return run["models"][BEST]["sha256"]
+
+            previous = model_hash(42)
+            self.assertEqual(previous, model_hash(42))
+            self.assertNotEqual(previous, model_hash(43))
             (path / "train.bin").write_bytes(b"")
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 train_policy(path, path, epochs=1)
