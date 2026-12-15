@@ -53,6 +53,7 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual(report["models"][BEST]["test"]["agreement"], 1)
             self.assertAlmostEqual(report["models"][BEST]["test"]["includingMisses"], 2 / 3)
             self.assertTrue((output / "first.json").exists())
+
             def model_hash(seed):
                 trial = train_policy(path, path, epochs=1, seed=seed)
                 run = json.loads((trial / "report.json").read_text(encoding="utf-8"))

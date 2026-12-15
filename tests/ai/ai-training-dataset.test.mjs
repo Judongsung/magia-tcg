@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -10,6 +10,11 @@ import { simulateMatch } from '../../scripts/ai-simulation/matches/match.ts'
 import { saveMatch, startLog } from '../../scripts/ai-simulation/results/logs.ts'
 import { buildDataset } from '../../scripts/ai-training/dataset.ts'
 import { outcomeValue, splitForSeed } from '../../scripts/ai-training/extract.ts'
+import { decisionStats, recordDecisions } from '../../scripts/ai-training/policy/decisions.ts'
+import { POLICY_COLUMNS } from '../../scripts/ai-training/policy/features.ts'
+import { legalBattleActions } from '../../src/game/battle/actions.ts'
+import { chooseDefaultAction } from '../../src/game/ai/gameplay.ts'
+import { trajectorySchedule } from '../../scripts/ai-training/policy/trajectorySchedule.ts'
 
 const pair = ['npc-empire', 'npc-principia-automata'].map(id => decks.find(deck => deck.id === id))
 const deckIds = pair.map(deck => deck.id)
@@ -37,6 +42,23 @@ test('같은 시드는 실행 단위와 무관하게 한 분할에만 포함하�
   assert.equal(outcomeValue(1, 1), 1)
 })
 
+test('정책 궤적은 원본과 대조군 시드를 건너뛰고 훈련 및 검증 시드를 겹치지 않게 배정한다', t => {
+  const { directory } = fixture(t)
+  for (const seed of [44, 48, 49]) {
+    const split = splitForSeed(seed)
+    writeFileSync(join(directory, split + '.jsonl'), JSON.stringify({ seed, hash: split }))
+  }
+  const comparison = join(directory, 'comparison.json')
+  writeFileSync(comparison, JSON.stringify({ schedule: [{ seeds: [44 + 9973] }] }))
+  const { seeds, seen } = trajectorySchedule(directory, [comparison], 44, 3)
+  assert.equal(seen.size, 3)
+  assert.equal(seeds.length, 3)
+  assert.equal(new Set(seeds.flat()).size, 9)
+  assert.ok(seeds.flat().every(s => s > 44 + 9973))
+  for (const pair of seeds) assert.deepEqual(pair.map(splitForSeed), ['train', 'train', 'validation'])
+  assert.throws(() => trajectorySchedule(directory, [], 2 ** 32 - 1, 3), /Invalid training seed/)
+})
+
 test('동일 경기 중복을 제외하고 매 의사결정 직전 양측 시야를 묶어 경기 가중치의 합을 1로 유지한다', async t => {
   const { directory, parent } = fixture(t)
   assert.ok(game.match.result)
@@ -60,6 +82,30 @@ test('동일 경기 중복을 제외하고 매 의사결정 직전 양측 시야
     assert.ok(row.features.every(Number.isFinite))
     assert.equal(row.features[FEATURE_NAMES.indexOf('own.active')], Number(entry.owner === row.owner))
   }
+})
+
+test('정책망의 실제 행동을 재생하고 해당 좌석에만 빔의 선택을 정답으로 기록한다', t => {
+  const { directory } = fixture(t)
+  const trial = { owner: 0, phase: 'dagger', variant: 'student', directPolicy: true, weights: {} }
+  const student = (state, owner) => state.phase === 'mulligan'
+    ? chooseDefaultAction(state, owner)
+    : legalBattleActions(state, owner).find(a => a.type === 'end-turn') ?? chooseDefaultAction(state, owner)
+  const match = simulateMatch(pair, { seed, startingPlayer: 0, deckIds, matchId: 1, trial },
+    undefined, undefined, undefined, student)
+  assert.ok(match.match.result)
+  const direct = decisionStats()
+  const teacher = decisionStats()
+  recordDecisions(directory, direct, pair, match.match, match.actions)
+  recordDecisions(directory, teacher, pair, match.match, match.actions, trial.owner)
+  const [played, taught] = readFileSync(join(directory, 'train.jsonl'), 'utf8').trim().split('\n').map(JSON.parse)
+  assert.equal(played.hash, taught.hash)
+  assert.ok(teacher.disagreed > 0)
+  const decisions = played.labels.filter(row => row[4] === trial.owner)
+  assert.equal(decisions.length, taught.labels.length)
+  assert.equal(decisions.filter((row, i) => row[1] !== taught.labels[i][1]).length, teacher.disagreed)
+  const omitTarget = ([n, , ...rest]) => [n, ...rest]
+  assert.deepEqual(decisions.map(omitTarget), taught.labels.map(omitTarget))
+  assert.equal(readFileSync(join(directory, 'train.bin')).length, (direct.candidates + teacher.candidates) * POLICY_COLUMNS.length)
 })
 
 test('최종 해시가 다른 경기는 데이터로 쓰지 않고 실패한 원장과 경기 번호를 기록한다', async t => {

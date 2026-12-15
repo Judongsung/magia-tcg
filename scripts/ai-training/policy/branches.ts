@@ -13,13 +13,12 @@ import { replayMatch } from '../../ai-simulation/matches/match.ts'
 import { createRunDirectory, readRun, recordedGames } from '../../ai-simulation/results/logs.ts'
 import { splitForSeed } from '../extract.ts'
 import { policyScorer, policyStrategy } from './strategy.ts'
+import { MANIFEST, POLICY_ROOT } from './decisions.ts'
 import { pairedOutcomes, PAIRED_SEEDS } from './rollout.ts'
 import { competitive, confirmedPairs, promising, selectBranch } from './selection.ts'
 
 const BRANCH_SEED = 188704431
 const SEED_RANGE = 2 ** 32
-const ROOT = 'temp/ai-policy'
-const MANIFEST = 'manifest.json'
 const WORKERS = 2
 const TARGET = { train: 1000, validation: 100 }
 const RANDOM_POSITION_INTERVAL = 4
@@ -123,7 +122,7 @@ async function collect(log: number, worker: number) {
 }
 
 if (isMainThread) {
-  const output = createRunDirectory(ROOT)
+  const output = createRunDirectory(POLICY_ROOT)
   console.log(output)
   const workers = Array.from({ length: WORKERS }, (_, worker) =>
     new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: { output, worker } }))
