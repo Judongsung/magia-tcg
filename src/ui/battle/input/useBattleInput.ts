@@ -66,8 +66,8 @@ export function useBattleInput({ state, busy, step, onTrainingTurnEnd, onCommit,
 
   function pickEffect(option: EffectOption) {
     if (option.unavailable) return
-    if (decision.multiple && typeof option.value === 'number') {
-      toggleTarget(option.value)
+    if ((decision.multiple || decision.discard) && typeof option.value === 'number') {
+      toggleTarget(option.value, !decision.multiple)
       dismissHover()
 
       return
@@ -224,8 +224,10 @@ export function useBattleInput({ state, busy, step, onTrainingTurnEnd, onCommit,
 
         return
       }
-      // A field drop opens mode selection. A targeted power requires its highlighted target.
-      if (menuOptions.length || (selection.kind === BATTLE_SELECTION.HAND && !slot)) return
+      // Dropping a spell on a slot can start a hand selection without targeting that slot.
+      const choosingFromHand = state.players[0].hand.some(entry => directOption(entry.instanceId))
+
+      if (menuOptions.length || (selection.kind === BATTLE_SELECTION.HAND && (!slot || choosingFromHand))) return
     }
 
     select(null)

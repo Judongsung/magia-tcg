@@ -40,7 +40,7 @@ export function CardFace({ entry, text, battlefield, cost, expected, hideHealth 
 
   return <span className="arena-face">
     <AssetImage draggable={false} assetPath={card.artUrl} style={artStyle} />
-    {cost !== undefined && <CardCostBadge cost={cost} type={card.type} labels={text.cardFrame} />}
+    {cost !== undefined && <CardCostBadge cost={cost} discardAtTurnEnd={entry.discardAtTurnEnd} type={card.type} labels={text.cardFrame} />}
     <span className="arena-face__foot">
       {battlefield && <DebuffBadges statuses={battlefield.statuses} text={text} />}
       <strong>{name}</strong>

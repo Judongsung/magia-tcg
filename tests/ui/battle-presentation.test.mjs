@@ -4,7 +4,7 @@ import { applyBattleAction, legalBattleActions } from '../../src/game/battle/ind
 import { cardsById, registerBattleCards } from '../../src/game/cards/registry.ts'
 import { getGameText } from '../../src/locales/index.ts'
 import { battleActionGroups } from '../../src/game/battle/actions.ts'
-import { battleMotion } from '../../src/ui/battle/playback/battleMotion.ts'
+import { battleMotion, discardedInstanceIds } from '../../src/ui/battle/playback/battleMotion.ts'
 import { resolveBattleAction } from '../../src/ui/battle/playback/battleResolution.ts'
 import { nextEffectChoices, optionLabel, optionPrompt } from '../../src/ui/battle/input/effectChoices.ts'
 import { BATTLE_RULES } from '../../src/constants/battle/rules.ts'
@@ -15,6 +15,91 @@ function effectChoices(state, type, picked = {}, selected) {
 
   return nextEffectChoices(group, group?.actions[0], picked, state, selected)
 }
+
+test('단일 버리기는 가능한 사본을 고른 뒤 확정하고, 무작위 버리기는 패 선택을 열지 않는다', () => {
+  const state = scenario('cult-offering')
+  const original = { cardId: 'emp-guard', instanceId: state.nextInstanceId++ }
+  const costly = { cardId: 'cult-special-offering', instanceId: state.nextInstanceId++ }
+  state.players[0].hand.push(original, costly)
+  const choose = selected => effectChoices(state, 'cast', {}, new Set(selected))
+
+  assert.ok(choose([]).discard)
+  assert.equal(choose([]).confirmed, undefined)
+  assert.equal(choose([original.instanceId]).confirmed, undefined)
+  const picked = choose([costly.instanceId]).confirmed
+  assert.ok(picked)
+  assert.ok(effectChoices(state, 'cast', picked).complete)
+
+  const random = scenario('cult-test-of-faith')
+  addUnit(random, 0, 'emp-guard')
+  random.players[0].hand.push(costly)
+  const target = effectChoices(random, 'cast')
+  assert.ok(!target.discard)
+  const result = applyBattleAction(random, 0, legalBattleActions(random, 0).find(action => action.type === 'cast'))
+  assert.deepEqual(discardedInstanceIds(result.history), [costly.instanceId])
+})
+
+test('연소와 화로 개방은 버리기 창에서 각각 모든 카드와 화로 연료만 고를 수 있다', () => {
+  for (const id of ['krapadila-flame-awakening', 'krapadila-open-brazier']) {
+    const state = scenario(id)
+    const cards = ['emp-guard', 'krapadila-undying-ember', 'krapadila-defiled-bastard']
+      .map(cardId => ({ cardId, instanceId: state.nextInstanceId++ }))
+    state.players[0].hand.push(...cards)
+    const decision = effectChoices(state, 'cast')
+
+    assert.ok(decision.discard)
+    assert.ok(decision.confirmed)
+    const allowed = id === 'krapadila-open-brazier' ? cards.slice(1) : cards
+    assert.deepEqual(decision.options.map(option => option.value), allowed.map(card => card.instanceId))
+  }
+})
+
+test('저주는 버리기를 확정한 뒤 적을 선택하며 적을 지정하기 전에는 카드가 사라지지 않는다', () => {
+  const state = scenario('cult-curse')
+  const enemy = addUnit(state, 1, 'emp-guard')
+  const card = { cardId: 'emp-recruit', instanceId: state.nextInstanceId++ }
+  state.players[0].hand.push(card)
+  const selection = effectChoices(state, 'cast', {}, new Set([card.instanceId]))
+  assert.ok(selection.discard)
+  assert.ok(effectChoices(state, 'cast').confirmed)
+  const target = effectChoices(state, 'cast', selection.confirmed)
+  assert.ok(!target.discard)
+  assert.equal(target.options[0].value, enemy.instanceId)
+  assert.equal(target.complete, undefined)
+  assert.equal(state.players[0].hand.length, 2)
+  assert.deepEqual(discardedInstanceIds(state.history), [])
+})
+
+test('고해성사는 같은 이름의 카드도 버린 순서대로 각각 한 번씩 드로우 전에 보여준다', () => {
+  const state = scenario('cult-confession')
+  const cards = ['emp-guard', 'emp-guard', 'cult-shaman-yugram', 'emp-guard']
+    .map(cardId => ({ cardId, instanceId: state.nextInstanceId++ }))
+  state.players[0].hand.push(...cards)
+  const ids = cards.slice(0, 3).map(card => card.instanceId)
+  const selection = effectChoices(state, 'cast', {}, new Set(ids.toReversed()))
+  assert.ok(selection.discard)
+  assert.equal(selection.options.at(-1).unavailable, true)
+  const action = effectChoices(state, 'cast', selection.confirmed).complete
+  const { next, checkpoints } = resolveBattleAction(state, 0, action)
+
+  assert.equal(checkpoints[0].drawnInstanceId, undefined)
+  assert.deepEqual(discardedInstanceIds(checkpoints[0].state.history), ids)
+  assert.deepEqual(discardedInstanceIds(next.history), ids)
+  assert.ok(next.players[0].hand.some(card => card.instanceId === cards[3].instanceId))
+})
+
+test('턴 종료 버리기는 같은 이름으로 원래 패에 있던 카드와 새로 생성한 사본을 구분한다', () => {
+  const state = scenario('cult-frenzied-festival')
+  const original = { cardId: 'cult-fanatic', instanceId: state.nextInstanceId++ }
+  state.players[0].hand.push(original)
+  const cast = effectChoices(state, 'cast').complete
+  const before = applyBattleAction(state, 0, cast)
+  const { next } = resolveBattleAction(before, 0, { type: 'end-turn' })
+  const discarded = discardedInstanceIds(next.history.slice(before.history.length))
+
+  assert.deepEqual(discarded, before.players[0].hand.slice(1).map(card => card.instanceId))
+  assert.deepEqual(next.players[0].hand, [original])
+})
 
 test('일반 드로우와 반복 드로우는 패에 들어온 순서대로 한 장씩 재생 상태를 기록한다', () => {
   for (const [cardId, count] of [['neutral-insight', 2], ['emp-total-war', 3], ['neutral-wandering-para', 3]]) {

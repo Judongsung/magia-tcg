@@ -3,6 +3,10 @@ import { opponent } from '../../../game/battle/players.ts'
 import { BATTLE_EVENT } from '../../../constants/battle/events.ts'
 import type { BattleLogEntry, PlayerIndex } from '../../../game/battle/types.ts'
 
+export function discardedInstanceIds(events: BattleLogEntry[]) {
+  return events.flatMap(event => event.kind === BATTLE_EVENT.DISCARD ? [event.instanceId] : [])
+}
+
 export function battleMotion(events: BattleLogEntry[]) {
   const units = new Set<number>()
   const revealed = new Set<number>()

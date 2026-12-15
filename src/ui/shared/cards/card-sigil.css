@@ -15,6 +15,7 @@
   font-size: 5cqi;
 }
 .card-cost-badge__value {
+  position: relative;
   z-index: 1;
   display: grid;
   place-items: center;
@@ -27,6 +28,20 @@
   box-shadow: 0 1px 5px #05060666;
   font-weight: 680;
   line-height: 1;
+}
+.card-cost-badge__value > svg {
+  position: absolute;
+  top: calc(100% + .38em);
+  left: 50%;
+  translate: -50% 0;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: .13em;
+  border-radius: 50%;
+  background: #260d0eef;
+  color: #ff9688;
+  box-shadow: 0 1px 4px #0009;
+  pointer-events: none;
 }
 .card-cost-badge__value b { font: inherit; font-size: calc(19em / 12); }
 .card-cost-badge__value b[data-digits="2"] { font-size: 1.25em; }

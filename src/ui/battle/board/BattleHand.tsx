@@ -1,5 +1,7 @@
 import { expectedUnitStats } from '../../../locales/battleAbility.ts'
 import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
+import { BATTLE_DISCARD_MOTION_MS } from '../../../constants/battle/presentation.ts'
+import { DISCARD_AT_TURN_END_KEYWORD } from '../../../constants/keywordMarks.ts'
 import { BATTLE_SELECTION } from '../../../constants/battle/input.ts'
 import { useContext, type CSSProperties } from 'react'
 import { effectiveCardCost } from '../../../game/battle/cards/cardCost.ts'
@@ -11,12 +13,13 @@ import { CardFace } from './CardFace.tsx'
 import type { BattleInput } from '../input/useBattleInput.ts'
 import type { BattleHoverHandler } from './cardHover.ts'
 
-export function BattleHand({ state, owner, text, input, drawnInstanceId, onHover, dismissHover }: {
+export function BattleHand({ state, owner, text, input, drawnInstanceId, discards, onHover, dismissHover }: {
   state: BattleState
   owner: PlayerIndex
   text: GameText
   input: Pick<BattleInput, 'actions' | 'directOption' | 'selection' | 'selectHand' | 'pickEffect'>
   drawnInstanceId?: number
+  discards?: readonly number[]
   onHover: BattleHoverHandler
   dismissHover: () => void
 }) {
@@ -31,9 +34,14 @@ export function BattleHand({ state, owner, text, input, drawnInstanceId, onHover
     <h2>{owner === 0 ? labels.myHand : labels.enemyHand} <b>{player.hand.length}</b></h2>
     <div className="arena-hand__cards" data-hidden={hidden}
       style={{ '--hand-intervals': Math.max(1, player.hand.length - 1) } as CSSProperties}>{player.hand.map(entry => {
-      const drawn = entry.instanceId === drawnInstanceId || undefined
+      const index = discards?.indexOf(entry.instanceId) ?? -1
+      const motion = {
+        'data-drawn': entry.instanceId === drawnInstanceId || undefined,
+        'data-discarded': index >= 0 ? labels.discarded : undefined,
+        style: index >= 0 ? { animationDuration: BATTLE_DISCARD_MOTION_MS + 'ms', animationDelay: index * BATTLE_DISCARD_MOTION_MS + 'ms' } : undefined,
+      }
 
-      if (hidden) return <span key={entry.instanceId} className="arena-cardback" aria-hidden="true" data-drawn={drawn}><i /></span>
+      if (hidden) return <span key={entry.instanceId} className="arena-cardback" aria-hidden="true" {...motion}><i /></span>
 
       const card = cards.get(entry.cardId)!
       const cost = effectiveCardCost(entry, card, state, owner)
@@ -41,9 +49,14 @@ export function BattleHand({ state, owner, text, input, drawnInstanceId, onHover
       const effect = directOption(entry.instanceId)
       const conditionReady = Boolean(playable && !effect && hasReadyConditionalPlayEffect(state, owner, card, entry.instanceId))
 
+      const description = [
+        entry.discardAtTurnEnd && text.keywords[DISCARD_AT_TURN_END_KEYWORD].name,
+        conditionReady && labels.conditionalEffectReady,
+      ].filter(Boolean).join(' · ')
+
       return <button key={entry.instanceId} type="button" aria-label={text.cards[entry.cardId].name}
-        aria-description={conditionReady ? labels.conditionalEffectReady : undefined}
-        data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)} data-drawn={drawn}
+        aria-description={description || undefined}
+        data-hand={entry.instanceId} data-instance={entry.instanceId} data-target={Boolean(effect)} {...motion}
         data-drag-source={playable && !effect ? BATTLE_SELECTION.HAND : undefined}
         data-condition-ready={conditionReady || undefined}
         aria-disabled={effect ? Boolean(effect.unavailable) : !playable} aria-pressed={effect?.selected}

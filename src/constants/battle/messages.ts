@@ -16,6 +16,9 @@ export const BATTLE_MESSAGE_KEY = {
   END_TURN: 'endTurn',
   OPPONENT_TURN_NUMBER: 'opponentTurnNumber',
   SLOT: 'slot',
+  DISCARD_COUNT: 'discardCount',
+  DISCARD_UP_TO: 'discardUpTo',
+  DISCARD_RANGE: 'discardRange',
   REPLACE_OPENING: 'replaceOpening',
   TURN_NUMBER: 'turnNumber',
 } as const

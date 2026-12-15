@@ -1,6 +1,4 @@
 import { BattleCardViewContext } from '../../shared/cards/battleCardViewContext.ts'
-import { EFFECT } from '../../../constants/cards/effects.ts'
-import { RESOLUTION_STEP } from '../../../constants/battle/events.ts'
 import { BATTLE_SELECTION } from '../../../constants/battle/input.ts'
 import { useContext, type CSSProperties, type ReactNode } from 'react'
 import type { BattleState, PlayerIndex } from '../../../game/battle/types.ts'
@@ -32,13 +30,12 @@ export function BattleField({ state, text, motion, input, resultTitle, onHover, 
 
     return option ? !option.unavailable : Boolean(slotActions(owner, slot).length)
   }
-  const step = state.pendingChoice?.step
   const turnText = state.active === 0 ? labels.yourTurn : labels.theirTurn
   let instruction = resultTitle ?? turnText
 
   if (input.isPlacement && input.pendingSummon?.controller !== 1) instruction = labels.chooseSlot
   else if (selection?.kind === BATTLE_SELECTION.ATTACK) instruction = labels.attackTarget
-  else if (step?.kind === RESOLUTION_STEP.EFFECT && step.effect.type === EFFECT.DISCARD_FROM_HAND) instruction = labels.discard
+  else if (input.decision.discard) instruction = labels.discardTitle
   else if (input.decision.multiple) instruction = multipleTargetPrompt(text, input.decision.multiple)
   else if (input.decision.options.some(option => option.direct)) instruction = labels.chooseTarget
 

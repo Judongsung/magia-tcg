@@ -18,6 +18,7 @@ import { EffectChoiceDialog } from './input/EffectChoiceDialog.tsx'
 import { BattleHistory } from './panels/BattleHistory.tsx'
 import { BattleLeaveDialog } from './panels/BattleLeaveDialog.tsx'
 import { BattleResultDialog } from './panels/BattleResultDialog.tsx'
+import { DiscardPanel } from './panels/DiscardPanel.tsx'
 import { MulliganPanel } from './panels/MulliganPanel.tsx'
 import { useOpponentTurn } from './playback/useOpponentTurn.ts'
 import { BATTLE_ACTION, BATTLE_PHASE } from '../../constants/battle/rules.ts'
@@ -47,7 +48,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
   training?: { step: TutorialStep; title: string; guide: ReactNode; onResolved: (state: BattleState) => void; onRestart: () => void }
 }) {
   const startBattle = createInitial ?? (() => createBattle(decks, { customCards, deferOpponentChoices: true }))
-  const { state, busy, opponentPlay, motion, drawnInstanceId, present, reset: resetBattle, selectCard } = useBattlePresentation(startBattle, next => {
+  const { state, busy, opponentPlay, discards, motion, drawnInstanceId, present, reset: resetBattle, selectCard } = useBattlePresentation(startBattle, next => {
     if (!next.result) training?.onResolved(next)
   })
   const [zone, setZone] = useState<ZoneSelection | null>(null)
@@ -110,7 +111,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
   </div>
 
   const hand = (owner: PlayerIndex) => <BattleHand owner={owner} state={state} text={text} input={input}
-    drawnInstanceId={drawnInstanceId} onHover={onHover} dismissHover={dismissHover} />
+    drawnInstanceId={drawnInstanceId} discards={discards} onHover={onHover} dismissHover={dismissHover} />
 
   const progress = useCallback((card: CardDefinition, owner: PlayerIndex) =>
     cardProgress(card, state, owner).map(counter => progressText(text, card.id, counter)), [state, text])
@@ -134,7 +135,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
           </div>
           <BattleField state={state} text={text} motion={motion} input={input} resultTitle={resultTitle}
             onHover={onHover} onHoverUnidentified={onHoverUnidentified}>
-            {!drag.dragging && !busy && menuOptions.length === 0 && selectionControls}
+            {!drag.dragging && !busy && !decision.discard && menuOptions.length === 0 && selectionControls}
           </BattleField>
           <div className="arena-player-row">
             <div className="arena-band">
@@ -151,6 +152,8 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
         {state.phase === BATTLE_PHASE.MULLIGAN && <MulliganPanel hand={me.hand} headerAction={autoWin}
           actions={actions.filter(action => action.type === BATTLE_ACTION.MULLIGAN)}
           text={text} onConfirm={action => commit(resolveMulligan(state, action))} />}
+        {!drag.dragging && !busy && decision.discard && <DiscardPanel state={state} text={text} input={input}
+          onCancel={canCancel ? cancelSelection : undefined} />}
         {!drag.dragging && !busy && menuOptions.length > 0 && <EffectChoiceDialog state={state} text={text} input={input}
           onCancel={canCancel ? cancelSelection : undefined} actions={selectionControls} />}
         {opponentPlay && <OpponentPlayPreview opponentPlay={opponentPlay} state={state} text={text} />}

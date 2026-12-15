@@ -18,11 +18,12 @@ interface CardHoverPreviewProps extends CardHoverTarget {
   onDismiss: () => void
   findCard?: (id: string) => CardDefinition | undefined
   notesOnly?: boolean
+  discardAtTurnEnd?: boolean
   extraNotes?: ReactNode
 }
 
-export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, stats, currentCost, owner = 0, notesOnly, findCard, extraNotes }: CardHoverPreviewProps) {
-  const keywords = useMemo(() => cardKeywords(card, text, activeTags), [card, text, activeTags])
+export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, stats, currentCost, discardAtTurnEnd, owner = 0, notesOnly, findCard, extraNotes }: CardHoverPreviewProps) {
+  const keywords = useMemo(() => cardKeywords(card, text, activeTags, discardAtTurnEnd), [card, text, activeTags, discardAtTurnEnd])
   const progress = useContext(CardProgressContext)?.(card, owner) ?? []
   const battle = useContext(BattleCardViewContext)
 
@@ -35,7 +36,7 @@ export function CardHoverPreview({ card, text, anchor, onDismiss, activeTags, st
   })
 
   return <CardHoverPopup extraNotes={extraNotes} related={related} anchor={anchor} onDismiss={onDismiss} keywords={keywords} progress={{ heading: text.battle.conditionHeading, lines: progress }}>
-    {!notesOnly && <CardFrame card={card} owner={owner} stats={stats} currentCost={currentCost} activeTags={activeTags} text={text} />}
+    {!notesOnly && <CardFrame card={card} owner={owner} stats={stats} currentCost={currentCost} discardAtTurnEnd={discardAtTurnEnd} activeTags={activeTags} text={text} />}
   </CardHoverPopup>
 }
 

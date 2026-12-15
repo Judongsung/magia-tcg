@@ -8,9 +8,9 @@ import type { BattleState } from '../../../game/battle/types.ts'
 import { battleCards } from '../../../game/battle/cards/cardCatalog.ts'
 import type { BattleResolution } from './battleResolution.ts'
 import { BATTLE_MOTION_MS } from '../../../constants/battle/input.ts'
-import { BATTLE_DRAW_MOTION_MS, OPPONENT_PLAY_HOLD_MS } from '../../../constants/battle/presentation.ts'
+import { BATTLE_DISCARD_MOTION_MS, BATTLE_DRAW_MOTION_MS, OPPONENT_PLAY_HOLD_MS } from '../../../constants/battle/presentation.ts'
 import { loadOpponentPlaySpeed } from '../../../storage/battle/presentationSettings.ts'
-import { battleMotion } from './battleMotion.ts'
+import { battleMotion, discardedInstanceIds } from './battleMotion.ts'
 
 const BATTLE_MOTION_PAUSE_MS = 160
 const CUE_SPACING_SECONDS = 0.065
@@ -19,6 +19,7 @@ const ATTACK_CONTACT_SECONDS = BATTLE_MOTION_MS * 0.42 / 1000
 interface PresentationFrame {
   plays: { type: typeof LOG_SUBJECT.CARD | typeof LOG_SUBJECT.POWER; id: string; concealedCost?: number }[]
   motion: ReturnType<typeof battleMotion>
+  discards: number[]
   cues: SoundCue[]
   next: BattleState
   drawnInstanceId?: number
@@ -32,6 +33,7 @@ interface Transition {
   index: number
   plays: PresentationFrame['plays']
   pause?: boolean
+  discarding?: boolean
 }
 
 export function useBattlePresentation(createInitial: () => BattleState, onPresented?: (next: BattleState) => void) {
@@ -95,11 +97,16 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
     else finishFrame(pending)
   }
 
+  function showDiscardsOrResolve(pending: Transition) {
+    if (pending.frames[pending.index].discards.length) setTransition({ ...pending, discarding: true })
+    else resolve(pending)
+  }
+
   function showFrame(frames: PresentationFrame[], index: number) {
     const pending = { frames, index, plays: frames[index].plays }
 
     if (pending.plays.length) setTransition(pending)
-    else resolve(pending)
+    else showDiscardsOrResolve(pending)
   }
 
   const advance = useEffectEvent((pending: Transition) => {
@@ -109,7 +116,9 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
       const remaining = { ...pending, plays: pending.plays.slice(1) }
 
       if (remaining.plays.length) setTransition(remaining)
-      else resolve(remaining)
+      else showDiscardsOrResolve(remaining)
+    } else if (pending.discarding) {
+      resolve({ ...pending, discarding: false })
     } else {
       finishFrame(pending)
     }
@@ -121,7 +130,8 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
     const frame = transition.frames[transition.index]
     const motionDuration = frame.drawnInstanceId === undefined ? BATTLE_MOTION_MS : BATTLE_DRAW_MOTION_MS
     const duration = transition.pause ? BATTLE_MOTION_PAUSE_MS
-      : transition.plays.length ? OPPONENT_PLAY_HOLD_MS[opponentPlaySpeed] : motionDuration
+      : transition.plays.length ? OPPONENT_PLAY_HOLD_MS[opponentPlaySpeed]
+      : transition.discarding ? frame.discards.length * BATTLE_DISCARD_MOTION_MS : motionDuration
     const timer = window.setTimeout(() => advance(transition), duration)
 
     return () => window.clearTimeout(timer)
@@ -143,7 +153,9 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
         if (entry.kind === BATTLE_EVENT.POWER) plays.push({ type: LOG_SUBJECT.POWER, id: entry.heroId })
       }
 
-      return { next: snapshot, plays, cues, drawnInstanceId, motion: reducedMotion ? null : battleMotion(events) }
+      const discards = reducedMotion ? [] : discardedInstanceIds(events)
+
+      return { next: snapshot, plays, cues, drawnInstanceId, discards, motion: reducedMotion ? null : battleMotion(events) }
     })
 
     showFrame(frames, 0)
@@ -157,12 +169,15 @@ export function useBattlePresentation(createInitial: () => BattleState, onPresen
   }
 
   const opponentPlay = transition?.plays[0]
-  const visibleFrame = transition?.pause || opponentPlay ? undefined : transition?.frames[transition.index]
+  const frame = transition?.pause || opponentPlay ? undefined : transition?.frames[transition.index]
+  const visibleFrame = transition?.discarding ? undefined : frame
 
   return {
     state,
     busy: transition !== null,
     opponentPlay,
+    // Keep discarded cards hidden until the next hand state replaces the old one.
+    discards: frame?.discards,
     motion: visibleFrame?.motion,
     drawnInstanceId: visibleFrame?.drawnInstanceId,
     present,

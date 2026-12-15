@@ -15,6 +15,23 @@
   from { opacity: 0; transform: translateX(1.5rem) scale(.93); }
   to { opacity: 1; transform: translateX(0) scale(1); }
 }
+.arena-hand--mine { --discard-offset: 24%; }
+.arena-hand--enemy { --discard-offset: -24%; }
+.arena-hand__cards [data-discarded] {
+  animation: arena-discard ease-in forwards;
+  transform-origin: calc(var(--hand-width) / 2) center;
+}
+.arena-hand__cards [data-discarded]::after {
+  content: attr(data-discarded); position: absolute; z-index: 2; top: 40%; left: 0; width: var(--hand-width);
+  background: #411916ed; color: #ffe6dc; padding: .15rem 0; text-align: center; font-size: .78rem; font-weight: bold;
+  opacity: 0; animation: arena-discard-label step-start forwards; animation-delay: inherit; animation-duration: inherit;
+}
+@keyframes arena-discard {
+  0%, 40% { z-index: 3; opacity: 1; transform: scale(1.06); }
+  to { z-index: 3; opacity: 0; transform: translateY(var(--discard-offset)) rotate(-6deg) scale(.78); }
+}
+@keyframes arena-discard-label { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .arena [data-attacking], .arena [data-hit], .arena [data-hit] .arena-face, .arena [data-drawn] { animation: none !important; }
+  .arena [data-attacking], .arena [data-hit], .arena [data-hit] .arena-face, .arena [data-drawn],
+  .arena [data-discarded], .arena [data-discarded]::after { animation: none !important; }
 }

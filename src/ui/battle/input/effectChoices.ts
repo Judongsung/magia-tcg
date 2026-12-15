@@ -50,16 +50,25 @@ export function nextEffectChoices(group: BattleActionGroup | undefined, action: 
   const decision = describedBattleChoices(group, action, picked)
   const display = decision.options[0]?.[2]
   const multiple = display?.multiple
+  const discard = display?.kind === CHOICE_KIND.DISCARD
 
   if (multiple) {
-    const direct = display.kind === CHOICE_KIND.TARGET
+    const direct = discard || display.kind === CHOICE_KIND.TARGET
     const batch = targetSelection(multiple, selected)
     const options: EffectOption[] = batch.options.map(option => ({
       ...option, key: multiple.key, direct,
       cardId: direct ? undefined : historySubject(state, state.active, option.value)?.id,
     }))
 
-    return { options, multiple, confirmed: batch.confirmed }
+    return { options, multiple, discard, confirmed: batch.confirmed }
+  }
+
+  if (discard) {
+    const options: EffectOption[] = decision.options.map(([key, value]) => ({ key, value, direct: true }))
+    const chosen = options.find(option => typeof option.value === 'number' && selected.has(option.value))
+    const confirmed = chosen && selected.size === 1 ? { [chosen.key]: chosen.value } : undefined
+
+    return { options, discard, confirmed }
   }
 
   const options: EffectOption[] = decision.options.map(([key, value, display]) => {

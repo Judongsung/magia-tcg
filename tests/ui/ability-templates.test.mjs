@@ -4,6 +4,7 @@ import { localeFiles } from '#locale-files'
 import { cardsById } from '../../src/game/cards/registry.ts'
 import { resolveAbilityText } from '../../src/locales/abilityTemplate.ts'
 import { getGameText } from '../../src/locales/index.ts'
+import { DISCARD_AT_TURN_END_KEYWORD, KEYWORD_MARKS } from '../../src/constants/keywordMarks.ts'
 import { cardKeywords } from '../../src/ui/shared/cards/hover/cardKeywords.ts'
 
 const text = getGameText('ko')
@@ -57,6 +58,19 @@ test('독가시 번데기는 번역된 이름 대신 명시된 키워드 ID로 �
   ])
   assert.deepEqual(cardKeywords(card, text, ['taunt', 'shield']).map(keyword => keyword.id), ['taunt', 'poison', 'shield'])
   assert.deepEqual(resolveAbilityText({ name: '', text: '중독' }, card, { keywords, cards: text.cards }, card.id).keywordIds, [])
+})
+
+test('턴 종료 시 버려질 사본만 모래시계가 있는 설명을 기존 키워드 앞에 표시한다', () => {
+  const card = cardsById.get('emp-guard')
+  const normal = cardKeywords(card, text)
+  const [notice, ...rest] = cardKeywords(card, text, [], true)
+
+  assert.equal(notice.id, DISCARD_AT_TURN_END_KEYWORD)
+  assert.ok(KEYWORD_MARKS[notice.id])
+  assert.equal(notice.name, '턴 종료 시 버림')
+  assert.deepEqual(rest, normal)
+  assert.deepEqual(cardKeywords(card, text), normal)
+  assert.ok(!cardKeywords(cardsById.get('cult-frenzied-festival'), text).some(entry => entry.id === notice.id))
 })
 
 test('같은 단어가 반복돼도 참조한 위치만 강조하며 수치와 조사는 일반 텍스트로 남는다', () => {

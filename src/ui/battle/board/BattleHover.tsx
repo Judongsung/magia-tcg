@@ -26,7 +26,7 @@ export function BattleHover({ hover, state, text, dismissHover }: {
     ? player?.hand.find(entry => entry.instanceId === hover.instanceId) : undefined
 
   return hover.concealedCost === undefined
-    ? <CardHoverPreview {...hover} text={text} onDismiss={dismissHover}
+    ? <CardHoverPreview {...hover} discardAtTurnEnd={hand?.discardAtTurnEnd} text={text} onDismiss={dismissHover}
       extraNotes={groups.length ? <StatModifierNotes groups={groups} text={text} /> : undefined}
       stats={hand ? expectedUnitStats(state, hover.owner, hover.card, hand) : unit ?? undefined} />
     : <CardHoverPopup anchor={hover.anchor} onDismiss={dismissHover} keywords={[unidentified]}>

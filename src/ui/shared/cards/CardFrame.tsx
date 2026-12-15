@@ -20,6 +20,7 @@ type CardFrameProps = {
   text: GameText
   stats?: Pick<CardDefinition, 'attack' | 'health'>
   currentCost?: number
+  discardAtTurnEnd?: boolean
   hideHealth?: boolean
   activeTags?: readonly string[]
   owner?: PlayerIndex
@@ -33,7 +34,7 @@ type CardFrameProps = {
   | { card?: never; copy: AbilityText; concealedCost?: number }
 )
 
-export function CardFrame({ card: definition, owner, stats, currentCost, hideHealth, activeTags, text, copy, concealedCost,
+export function CardFrame({ card: definition, owner, stats, currentCost, discardAtTurnEnd, hideHealth, activeTags, text, copy, concealedCost,
   variant = CARD_VARIANT.DETAILED, onPick, disabled, selected, artworkRef }: CardFrameProps) {
   const presentation = useContext(BattleCardViewContext)
   const view = definition && owner !== undefined ? presentation?.viewCard(definition, owner) : undefined
@@ -52,7 +53,7 @@ export function CardFrame({ card: definition, owner, stats, currentCost, hideHea
   const tags = detailed && card ? [text.catalog.factions[card.faction], ...deckTagIds(card).map(id => text.keywords[id].name), ...cardGroupNames(card, text)] : []
 
   const content = <>
-    {type && cost !== undefined && <CardCostBadge type={type} labels={labels} cost={cost} />}
+    {type && cost !== undefined && <CardCostBadge type={type} discardAtTurnEnd={discardAtTurnEnd} labels={labels} cost={cost} />}
     {detailed && <CardText copy={contentText} />}
     <span className="game-card__crop" ref={artworkRef}>
       <AssetImage assetPath={artPath} loading="lazy" style={artImageStyle(card?.artCrop)} />
