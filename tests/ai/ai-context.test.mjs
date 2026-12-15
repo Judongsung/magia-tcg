@@ -3,7 +3,7 @@ import test from 'node:test'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { groupIndices, policyActions } from '../../scripts/ai-training/policy/actions.ts'
-import { DYNAMIC_VERSION, encodeCandidates, POLICY_COLUMNS, POLICY_VERSION, STATIC_VERSION } from '../../scripts/ai-training/policy/features.ts'
+import { DYNAMIC_VERSION, encodeCandidates, MANA_VERSION, POLICY_COLUMNS, POLICY_VERSION, STATIC_VERSION } from '../../scripts/ai-training/policy/features.ts'
 import { compileDecision, compilePolicy } from '../../scripts/ai-training/policy/strategy.ts'
 import { pool, POOL } from '../../scripts/ai-training/policy/pool.ts'
 import { LEAGUE, leagueOptions, pairingSeeds } from '../../scripts/ai-training/policy/league.ts'
@@ -29,6 +29,76 @@ function fields(state, candidate, version = POLICY_VERSION) {
   const row = encodeCandidates(state, 0, [candidate], version)
   return Object.fromEntries(POLICY_COLUMNS.map((key, i) => [key, row[i]]))
 }
+
+test('선택한 대상에 따라 실행되는 효과만 읽고 이전 모델의 입력을 보존한다', () => {
+  const state = scenario('krapadila-undying-ember')
+  state.players[0].health -= 5
+  const target = addUnit(state, 1, 'emp-guard')
+  target.health = 2
+  state.valueModifiers = [{ owner: 0, modifier: { side: 'friendly', value: 'effectDamage', amount: 1 } }]
+  const before = structuredClone(state)
+  const casts = policyActions(state, 0).candidates.filter(c => c.action.type === 'cast')
+  assert.equal(casts.length, 2)
+  const hit = casts.find(c => Object.values(c.action.choices).includes(target.instanceId))
+  const heal = casts.find(c => c !== hit)
+  const damage = fields(state, hit)
+  const recovery = fields(state, heal)
+  assert.deepEqual([damage.targetDamage, damage.unitKill, damage['active.createCard'], damage.chosenHeal], [2, 1, 1, 0])
+  assert.deepEqual([recovery.targetDamage, recovery.unitKill, recovery['active.createCard'], recovery.chosenHeal], [0, 0, 0, 3])
+  assert.equal(recovery.targetsOwnHero, 1)
+  assert.equal(fields(state, hit, MANA_VERSION).targetDamage, 0)
+  assert.equal(fields(state, heal, MANA_VERSION).chosenHeal, 0)
+  assert.deepEqual(state, before)
+
+  const afterHit = applyBattleAction(state, 0, hit.action)
+  assert.equal(afterHit.players[1].board.filter(Boolean).length, 0)
+  assert.equal(afterHit.players[0].hand.length, 1)
+  const afterHeal = applyBattleAction(state, 0, heal.action)
+  assert.equal(afterHeal.players[0].health, state.players[0].health + recovery.chosenHeal)
+  assert.equal(afterHeal.players[0].hand.length, 0)
+  target.tags.push('shield')
+  assert.equal(fields(state, hit).unitKill, 0)
+  assert.equal(fields(state, hit).targetDamage, 0)
+})
+
+test('대상별 피해를 읽어도 연결로 분산되는 피해를 확정 처치로 간주하지 않는다', () => {
+  const state = scenario('krapadila-undying-ember')
+  const target = addUnit(state, 1, 'emp-guard')
+  const partner = addUnit(state, 1, 'emp-guard')
+  target.health = 1
+  target.links = [partner.instanceId]
+  partner.links = [target.instanceId]
+  const hit = policyActions(state, 0).candidates.find(c => c.action.type === 'cast'
+    && Object.values(c.action.choices).includes(target.instanceId))
+  const damage = fields(state, hit)
+  assert.deepEqual([damage.targetDamage, damage.unitKill], [1, 0])
+
+  const after = applyBattleAction(state, 0, hit.action)
+  assert.equal(after.players[1].board[0].health, 1)
+  assert.equal(after.players[1].board[1].health, partner.health - 1)
+})
+
+test('사용자 정의 카드의 대상 키와 분기 안의 조건을 읽으며 미결정 분기는 추정하지 않는다', () => {
+  const spell = { id: 'test-branches', type: 'spell', tags: [], cost: 0,
+    effects: [{ trigger: 'onPlay', type: 'branchByTargetKind', target: 'chosenEnemyUnitOrDamagedFriendlyHero', targetKey: 'recipient',
+      branches: [
+        { kind: 'unit', side: 'enemy', effects: [{ type: 'damage', target: 'branchTarget', amount: 4 }] },
+        { kind: 'hero', side: 'friendly', effects: [{ type: 'heal', target: 'branchTarget', amount: 2 },
+          { type: 'draw', amount: 2, conditions: [{ type: 'gameStat', stat: 'repairs', side: 'friendly', min: 1 }] }] },
+      ] }] }
+  const state = scenario(spell.id, undefined, [spell])
+  const foe = addUnit(state, 1, 'emp-guard')
+  state.players[0].health -= 3
+  const cast = choices => fields(state, { action: { type: 'cast', instanceId: state.players[0].hand[0].instanceId, choices } })
+  const face = policyActions(state, 0).candidates.find(c => c.action.choices?.recipient === 'friendlyHero')
+  const hero = fields(state, face)
+  assert.deepEqual([hero.chosenHeal, hero.targetsOwnHero, hero.chosenDraw, hero.targetDamage], [2, 1, 0, 0])
+  const after = applyBattleAction(state, 0, face.action)
+  assert.equal(after.players[0].health, state.players[0].health + 2)
+  assert.equal(after.players[0].hand.length, 0)
+  assert.equal(cast({ recipient: foe.instanceId }).targetDamage, 4)
+  assert.equal(cast({})['active.damage'], 0)
+})
 
 test('소환할 하수인 자신이 포함되는 오라와 상대 단독 하수인 조건을 공개 정보로 읽는다', () => {
   for (const friendly of [0, 1]) for (const enemy of [0, 1, 2]) {

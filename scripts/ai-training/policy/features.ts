@@ -25,8 +25,9 @@ export const DYNAMIC_VERSION = 3
 export const AURA_VERSION = 4
 export const TURN_DAMAGE_VERSION = 5
 export const MANA_VERSION = 6
-export const POLICY_VERSION = MANA_VERSION
-export const CONTEXT_VERSIONS = [DYNAMIC_VERSION, AURA_VERSION, TURN_DAMAGE_VERSION, POLICY_VERSION]
+export const TARGET_BRANCH_VERSION = 7
+export const POLICY_VERSION = TARGET_BRANCH_VERSION
+export const CONTEXT_VERSIONS = [DYNAMIC_VERSION, AURA_VERSION, TURN_DAMAGE_VERSION, MANA_VERSION, POLICY_VERSION]
 const ACTIONS = Object.values(BATTLE_ACTION).filter(type => type !== BATTLE_ACTION.MULLIGAN && type !== BATTLE_ACTION.SURRENDER)
 const TAGS = [TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.LIFESTEAL, TAG.RUSH, TAG.CHARGE, TAG.CLEAVE, TAG.OVERWHELM, TAG.IMMUNE]
 const EFFECTS = [EFFECT.DAMAGE, EFFECT.HEAL, EFFECT.BUFF, EFFECT.DRAW, EFFECT.SUMMON, EFFECT.CREATE_CARD,
@@ -53,7 +54,7 @@ export const POLICY_COLUMNS = [...EFFECT_POLICY_COLUMNS, ...MANA_COLUMNS]
 
 export function policyColumns(version: number) {
   if (version === ORIGINAL_VERSION) return ORIGINAL_COLUMNS
-  if (version === MANA_VERSION) return POLICY_COLUMNS
+  if (version === MANA_VERSION || version === TARGET_BRANCH_VERSION) return POLICY_COLUMNS
   if (version === STATIC_VERSION || CONTEXT_VERSIONS.includes(version)) return EFFECT_POLICY_COLUMNS
 
   throw new Error('Invalid policy version')
@@ -218,6 +219,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
     if (version !== ORIGINAL_VERSION) values.push(...effectSignals(view, owner, action, held?.entry, cost, {
       dynamic: version >= DYNAMIC_VERSION, extended: version >= AURA_VERSION,
       ready: version >= TURN_DAMAGE_VERSION ? ready : undefined, resources: version >= MANA_VERSION,
+      branches: version >= TARGET_BRANCH_VERSION,
     }))
     if (values.length !== width) throw new Error('Policy feature width mismatch')
     for (const value of values) {

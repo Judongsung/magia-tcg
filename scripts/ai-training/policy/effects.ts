@@ -1,9 +1,10 @@
 import { RESOLUTION_STEP } from '../../../src/constants/battle/events.ts'
 import { BATTLE_ACTION, BATTLE_FIELD, COMBAT_TAGS, GRANTABLE_TAGS, HERO_TARGET } from '../../../src/constants/battle/rules.ts'
-import { CARD_ZONE, EFFECT, EFFECT_TARGET, TRIGGER } from '../../../src/constants/cards/effects.ts'
+import { CARD_ZONE, EFFECT, EFFECT_SIDE, EFFECT_TARGET, TRIGGER } from '../../../src/constants/cards/effects.ts'
 import { targetStatus } from '../../../src/game/battle/board/status.ts'
 import { battleCards } from '../../../src/game/battle/cards/cardCatalog.ts'
 import { cardStatBonus } from '../../../src/game/battle/board/statModifiers.ts'
+import { isChosenTarget } from '../../../src/game/cards/effectSpecs.ts'
 import { equipmentBonus } from '../../../src/game/cards/definition.ts'
 import { effectTargetKey } from '../../../src/game/battle/effects/targets.ts'
 import { heroCanPreventDamage } from '../../../src/game/battle/hooks.ts'
@@ -18,6 +19,7 @@ import type { BattleAction, BattleCard, BattleState, EffectResults, PlayerIndex,
 import { manaOptions, NO_MANA_OPTIONS } from './manaOptions.ts'
 import { turnDamage, type ReadyAttacks } from './turnDamage.ts'
 
+const TARGET_KIND = { UNIT: 'unit', HERO: 'hero' } as const
 const TYPES = [EFFECT.SEARCH_CARD, EFFECT.SUMMON, EFFECT.DRAW, EFFECT.CREATE_CARD, EFFECT.BUFF, EFFECT.DAMAGE,
   EFFECT.HEAL, EFFECT.MOVE_CARD, EFFECT.GRANT_TAG, EFFECT.APPLY_STATUS, EFFECT.EXILE, EFFECT.CHANGE_MANA,
   EFFECT.CONNECT, EFFECT.DISCARD_FROM_HAND, EFFECT.SET_HEALTH, EFFECT.DESTROY_AND_EXILE, EFFECT.REPAIR]
@@ -47,8 +49,8 @@ function actionTrigger(state: BattleState, owner: PlayerIndex, action: BattleAct
 
 // Read the selected branch of the engine's plan. Never execute effects, roll RNG or inspect a successor.
 export function effectSignals(state: BattleState, owner: PlayerIndex, action: BattleAction, source: BattleCard | undefined,
-  cost: number, { dynamic, extended, ready, resources }: {
-    dynamic: boolean; extended: boolean; ready?: ReadyAttacks; resources: boolean
+  cost: number, { dynamic, extended, ready, resources, branches }: {
+    dynamic: boolean; extended: boolean; ready?: ReadyAttacks; resources: boolean; branches: boolean
   }) {
   const trigger = actionTrigger(state, owner, action, source)
   if (!trigger) return resources ? EMPTY_WITH_MANA : EMPTY
@@ -78,12 +80,28 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
     steps.push(...planSteps(state, { ...trigger, trigger: TRIGGER.EQUIP }, choices))
   }
 
-  for (const step of steps) {
+  for (const [index, step] of steps.entries()) {
     if (step.kind !== RESOLUTION_STEP.EFFECT) continue
     const { path, resultIndex } = step
     let effect = step.effect
     let referenced: (string | number)[] | undefined
     if (!conditionsMet(state, owner, effect.conditions)) continue
+    const target = branches && effect.target === EFFECT_TARGET.BRANCH_TARGET
+      ? step.context?.branchTarget : choices[effectTargetKey(effect, path)]
+    if (branches && effect.type === EFFECT.BRANCH_BY_TARGET_KIND) {
+      // Only follow an already selected target. A random selector would need the engine's RNG.
+      if (target === undefined || (!isChosenTarget(effect.target) && effect.target !== EFFECT_TARGET.BRANCH_TARGET)) continue
+      const kind = typeof target === 'number' ? TARGET_KIND.UNIT : TARGET_KIND.HERO
+      const side = target === EFFECT_TARGET.FRIENDLY_HERO ? EFFECT_SIDE.FRIENDLY : EFFECT_SIDE.ENEMY
+      const branch = effect.branches?.find(b => b.kind === kind && b.side === side)
+      if (branch) {
+        const context = { ...step.context, branchTarget: target, results: [] }
+        const event = { ...trigger, effects: branch.effects, path: path + '/' + kind, context }
+
+        steps.splice(index + 1, 0, ...planSteps(state, event, choices))
+      }
+      continue
+    }
     const scope = step.context?.results
     let known = !effect.resultRefs
     if (dynamic && scope && resultIndex !== undefined) {
@@ -123,7 +141,7 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
       if (type !== EFFECT.COUNT_HAND_CARDS) manaKnown = false
     }
     active.add(effect.type)
-    const selected: (number | string)[] = effect.selection ? selectedTargets(path, choices) : [choices[effectTargetKey(effect, path)]]
+    const selected: (number | string)[] = effect.selection ? selectedTargets(path, choices) : target === undefined ? [] : [target]
     if (known && (effect.type === EFFECT.SUMMON || effect.to === CARD_ZONE.BOARD)) {
       projection?.summon(effect, selected)
     }
