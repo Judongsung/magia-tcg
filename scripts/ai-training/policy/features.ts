@@ -16,10 +16,12 @@ import type { CardDefinition } from '../../../src/game/cards/definition.ts'
 import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { Candidate } from './actions.ts'
 import { EFFECT_COLUMNS, effectSignals } from './effects.ts'
+import { selfAura } from './selfAura.ts'
 
 export const ORIGINAL_VERSION = 1
 export const STATIC_VERSION = 2
-export const POLICY_VERSION = 3
+export const DYNAMIC_VERSION = 3
+export const POLICY_VERSION = 4
 const ACTIONS = Object.values(BATTLE_ACTION).filter(type => type !== BATTLE_ACTION.MULLIGAN && type !== BATTLE_ACTION.SURRENDER)
 const TAGS = [TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.LIFESTEAL, TAG.RUSH, TAG.CHARGE, TAG.CLEAVE, TAG.OVERWHELM, TAG.IMMUNE]
 const EFFECTS = [EFFECT.DAMAGE, EFFECT.HEAL, EFFECT.BUFF, EFFECT.DRAW, EFFECT.SUMMON, EFFECT.CREATE_CARD,
@@ -70,6 +72,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
     return [entry.instanceId, { entry, card, cost: effectiveCardCost(entry, card, view, owner) }]
   }))
   const attackers = new Set<number>()
+  const auras = new Map<number, ReturnType<typeof selfAura>>()
   const playable = new Set<number>()
   let faceDamage = 0
   let maxCost = 0
@@ -101,8 +104,13 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
     const flags = card && cardFeatures(card)
     const bonus = cardStatBonus(held?.entry)
     const cost = held?.cost ?? power?.cost ?? 0
-    const attack = attacker?.attack ?? ((card?.attack ?? 0) + (bonus?.attack ?? 0))
-    const health = attacker?.health ?? ((card?.health ?? 0) + (bonus?.health ?? 0))
+    let aura: ReturnType<typeof selfAura> | undefined
+    if (version === POLICY_VERSION && action.type === BATTLE_ACTION.SUMMON && card?.auras?.length) {
+      aura = auras.get(action.instanceId) ?? selfAura(view, owner, card)
+      auras.set(action.instanceId, aura)
+    }
+    const attack = attacker?.attack ?? ((card?.attack ?? 0) + (bonus?.attack ?? 0) + (aura?.attack ?? 0))
+    const health = attacker?.health ?? ((card?.health ?? 0) + (bonus?.health ?? 0) + (aura?.health ?? 0))
     const tags = attacker?.tags ?? card?.tags
     const effects = power?.effects ?? card?.effects ?? []
     const face = strike?.target === HERO_TARGET
@@ -177,7 +185,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
       cost, own.mana - cost, cost === own.mana && cost > 0, attack, health, flags?.ongoing,
       effects.some(e => e.trigger === TRIGGER.PLAY || e.trigger === TRIGGER.ENTER), effects.some(e => e.trigger === TRIGGER.DEATH),
       flags?.token, held ? held.card.cost - cost : 0, held?.entry.discardAtTurnEnd, flags?.discardReward,
-      ...TAGS.map(tag => tags?.includes(tag)), ...EFFECTS.map(type => effects.some(e => e.type === type)),
+      ...TAGS.map(tag => tags?.includes(tag) || aura?.tags.includes(tag)), ...EFFECTS.map(type => effects.some(e => e.type === type)),
       damage, effects.find(e => e.type === EFFECT.HEAL)?.amount, buff?.attack, buff?.health,
       slot === undefined ? 0 : side === 0 ? slot + 1 : board.length - slot,
       slot !== undefined && card && designatedSlot(view, side, card.id) === slot, adjacent.length,
@@ -188,7 +196,9 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
       kill, survive, kill && survive, kill && !survive, strike ? Math.max(0, attack - targetHealth) : 0,
       friendly, hostile, count, chosenCost, chosenAttack, chosenHealth, reward, temporary, tokens, engines, options, fromHand, fromGrave,
     ]
-    if (version !== ORIGINAL_VERSION) values.push(...effectSignals(view, owner, action, held?.entry, cost, version === POLICY_VERSION))
+    if (version !== ORIGINAL_VERSION) values.push(...effectSignals(view, owner, action, held?.entry, cost, {
+      dynamic: version >= DYNAMIC_VERSION, extended: version === POLICY_VERSION,
+    }))
     if (values.length !== width) throw new Error('Policy feature width mismatch')
     for (const value of values) {
       const n = Number(value ?? 0)

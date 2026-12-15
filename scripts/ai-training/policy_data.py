@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from train_policy import POLICY_VERSION, STATIC_VERSION
+from train_policy import CONTEXT_VERSIONS, STATIC_VERSION
 from pooling import context_width
 from samples import TRAIN, VALIDATION
 
@@ -17,7 +17,7 @@ def read_model(path, expected=None):
     if expected and digest != expected:
         raise ValueError("Checkpoint hash mismatch")
     model = json.loads(raw)
-    if model["featureVersion"] not in (STATIC_VERSION, POLICY_VERSION) or model["layers"][-1]["activation"] != "linear":
+    if model["featureVersion"] not in (STATIC_VERSION, *CONTEXT_VERSIONS) or model["layers"][-1]["activation"] != "linear":
         raise ValueError("Expected a policy checkpoint")
     return model, digest
 

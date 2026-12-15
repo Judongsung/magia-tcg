@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { scenario } from '../helpers/scenario.mjs'
+import { addUnit, scenario } from '../helpers/scenario.mjs'
 import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { groupIndices, policyActions } from '../../scripts/ai-training/policy/actions.ts'
-import { encodeCandidates, POLICY_COLUMNS, POLICY_VERSION, STATIC_VERSION } from '../../scripts/ai-training/policy/features.ts'
+import { DYNAMIC_VERSION, encodeCandidates, POLICY_COLUMNS, POLICY_VERSION, STATIC_VERSION } from '../../scripts/ai-training/policy/features.ts'
 import { compileDecision, compilePolicy } from '../../scripts/ai-training/policy/strategy.ts'
 import { pool, POOL } from '../../scripts/ai-training/policy/pool.ts'
 import { LEAGUE, leagueOptions, pairingSeeds } from '../../scripts/ai-training/policy/league.ts'
+import { selfAura } from '../../scripts/ai-training/policy/selfAura.ts'
+import { battleCards } from '../../src/game/battle/cards/cardCatalog.ts'
 
 test('정책 비교는 기존 기본값을 유지하고 대진마다 겹치지 않는 시드를 배정한다', () => {
   const model = 'test=package.json'
@@ -27,6 +29,83 @@ function fields(state, candidate, version = POLICY_VERSION) {
   const row = encodeCandidates(state, 0, [candidate], version)
   return Object.fromEntries(POLICY_COLUMNS.map((key, i) => [key, row[i]]))
 }
+
+test('소환할 하수인 자신이 포함되는 오라와 상대 단독 하수인 조건을 공개 정보로 읽는다', () => {
+  for (const friendly of [0, 1]) for (const enemy of [0, 1, 2]) {
+    const state = scenario('emp-haran')
+    for (let i = 0; i < friendly; i++) addUnit(state, 0, 'emp-haran-page')
+    for (let i = 0; i < enemy; i++) addUnit(state, 1, 'emp-haran-page')
+    const before = structuredClone(state)
+    const plays = policyActions(state, 0).candidates.filter(c => c.action.type === 'summon')
+    assert.equal(plays.length, 6 - friendly)
+    assert.equal(fields(state, plays[0], DYNAMIC_VERSION).attack, 1)
+    for (const play of plays) {
+      const row = fields(state, play)
+      const unit = applyBattleAction(state, 0, play.action).players[0].board[play.action.slot]
+      assert.equal(row.attack, unit.attack)
+      assert.equal(row.health, unit.health)
+      assert.equal(row['tag.taunt'], Number(unit.tags.includes('taunt')))
+    }
+    assert.deepEqual(state, before)
+  }
+})
+
+test('소환 시 손패 조건에 본인을 세지 않고 다른 사본은 센다', () => {
+  const state = scenario('emp-haran-page')
+  const card = battleCards(state).get(state.players[0].hand[0].cardId)
+  const bonus = filter => selfAura(state, 0, { ...card, auras: [{
+    type: 'stat', target: 'self', attack: 2, conditions: [{ type: 'handCard', filter }],
+  }] }).attack
+  assert.equal(bonus({ cardId: card.id }), 0)
+  state.players[0].hand.push({ cardId: card.id, instanceId: state.nextInstanceId++ })
+  assert.equal(bonus({ cardId: card.id }), 2)
+  state.players[0].hand.push({ cardId: 'emp-blade', instanceId: state.nextInstanceId++ })
+  assert.equal(bonus({ cardId: 'emp-blade' }), 2)
+})
+
+test('장비 자체 강화와 장착 시 조건부 효과를 함께 읽고 기존 입력은 유지한다', () => {
+  for (const id of ['emp-blade', 'emp-sheathed-momentum']) for (const count of [1, 2]) {
+    const state = scenario(id)
+    for (let i = 0; i < count; i++) addUnit(state, 0, 'emp-haran-page')
+    const play = policyActions(state, 0).candidates.find(c => c.action.type === 'equip')
+    const original = state.players[0].board[0]
+    const row = fields(state, play)
+    const unit = applyBattleAction(state, 0, play.action).players[0].board[0]
+    assert.equal(fields(state, play, DYNAMIC_VERSION).chosenAttackBuff, 0)
+    assert.equal(row.chosenAttackBuff, unit.attack - original.attack)
+    assert.equal(row.chosenHealthBuff, unit.health - original.health)
+    assert.equal(row['grant.rush'], Number(id === 'emp-blade'))
+  }
+})
+
+test('장비의 사용 효과에서 선택한 기능을 장착 효과와 구분한다', () => {
+  const state = scenario('principia-modular-frame')
+  addUnit(state, 0, 'emp-haran-page')
+  const plays = policyActions(state, 0).candidates.filter(c => c.action.type === 'equip')
+  assert.equal(plays.length, 3)
+  for (const play of plays) {
+    const row = fields(state, play)
+    const before = state.players[0].board[0]
+    const after = applyBattleAction(state, 0, play.action).players[0].board[0]
+    assert.equal(row.chosenAttackBuff, after.attack - before.attack)
+    assert.equal(row.chosenHealthBuff, after.maxHealth - before.maxHealth)
+  }
+})
+
+test('생명력 설정으로 잃은 양과 참조 대상 한 장을 광역 강화와 구분한다', () => {
+  const state = scenario('emp-bone-shattering')
+  addUnit(state, 0, 'emp-haran-retainer')
+  addUnit(state, 0, 'emp-haran-page')
+  const plays = policyActions(state, 0).candidates.filter(c => c.action.type === 'cast')
+  assert.equal(plays.length, 2)
+  for (const play of plays) {
+    const row = fields(state, play)
+    const next = applyBattleAction(state, 0, play.action)
+    const attack = s => s.players[0].board.reduce((n, u) => n + (u?.attack ?? 0), 0)
+    assert.equal(row.chosenAttackBuff, attack(next) - attack(state))
+    assert.equal(row.area, 0)
+  }
+})
 
 test('패 수를 참조하는 출전 피해를 식별하고 원본과 비공개 정보를 보존한다', () => {
   const state = scenario('krapadila-scale-priest')

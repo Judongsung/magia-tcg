@@ -19,7 +19,9 @@ from samples import CLIP, TEST, TRAIN, VALIDATION, column_scaler
 
 ORIGINAL_VERSION = 1
 STATIC_VERSION = 2
-POLICY_VERSION = 3
+DYNAMIC_VERSION = 3
+POLICY_VERSION = 4
+CONTEXT_VERSIONS = (DYNAMIC_VERSION, POLICY_VERSION)
 POLICY = ModelSpec("policy", (32, 16), 0.002)
 WIDTHS = (32, 64, 128)
 EPOCHS = 10
@@ -144,7 +146,7 @@ def evaluate(params, data, scaler, method=INDEPENDENT):
 def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0], method=INDEPENDENT, seed=SEED):
     started = time.perf_counter()
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    if manifest["version"] not in (ORIGINAL_VERSION, STATIC_VERSION, POLICY_VERSION) or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
+    if manifest["version"] not in (ORIGINAL_VERSION, STATIC_VERSION, *CONTEXT_VERSIONS) or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
         raise ValueError("Invalid policy schema or epoch count")
     if width not in WIDTHS:
         raise ValueError("Invalid policy width")
@@ -159,7 +161,7 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     seen, games = set(), set()
     training = load(folder, manifest, TRAIN, seen, games, report)
     validation = load(folder, manifest, VALIDATION, seen, games, report)
-    if method != INDEPENDENT and (manifest["version"] != POLICY_VERSION or training.groups is None or validation.groups is None):
+    if method != INDEPENDENT and (manifest["version"] not in CONTEXT_VERSIONS or training.groups is None or validation.groups is None):
         raise ValueError("Context models require a dataset with source groups")
     scaler = column_scaler(training.x, np.repeat(training.weights / training.counts, training.counts))
     rng = np.random.default_rng(seed)

@@ -1,5 +1,5 @@
 import { ACTIVATION, dense, prepare, vector, type Model } from '../model.ts'
-import { POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
+import { DYNAMIC_VERSION, POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
 
 export const POOL = { MEAN: 'mean', SOURCE_MEAN: 'source-mean', SOURCE_MAX: 'source-max' } as const
 
@@ -34,7 +34,8 @@ export function pool(rows: Float32Array[], groups: number[], method: string) {
 
 // One call covers exactly one decision. The shared projection is added before ReLU.
 export function compileContext(model: Model) {
-  const { layers, normalize } = prepare(model, POLICY_VERSION, POLICY_COLUMNS, ACTIVATION.POLICY)
+  const version = model.featureVersion === DYNAMIC_VERSION ? DYNAMIC_VERSION : POLICY_VERSION
+  const { layers, normalize } = prepare(model, version, POLICY_COLUMNS, ACTIVATION.POLICY)
   const spec = model.context
   if (!spec || !Object.values<string>(POOL).includes(spec.method) || layers.length !== 3) throw new Error('Invalid policy context')
   const [first, second, last] = layers

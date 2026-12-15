@@ -3,6 +3,8 @@ import { BATTLE_ACTION, BATTLE_FIELD, COMBAT_TAGS, GRANTABLE_TAGS, HERO_TARGET }
 import { CARD_ZONE, EFFECT, EFFECT_TARGET, TRIGGER } from '../../../src/constants/cards/effects.ts'
 import { targetStatus } from '../../../src/game/battle/board/status.ts'
 import { battleCards } from '../../../src/game/battle/cards/cardCatalog.ts'
+import { cardStatBonus } from '../../../src/game/battle/board/statModifiers.ts'
+import { equipmentBonus } from '../../../src/game/cards/definition.ts'
 import { effectTargetKey } from '../../../src/game/battle/effects/targets.ts'
 import { heroCanPreventDamage } from '../../../src/game/battle/hooks.ts'
 import { heroPowerInstanceId, opponent } from '../../../src/game/battle/players.ts'
@@ -41,7 +43,8 @@ function actionTrigger(state: BattleState, owner: PlayerIndex, action: BattleAct
 }
 
 // Read the selected branch of the engine's plan. Never execute effects, roll RNG or inspect a successor.
-export function effectSignals(state: BattleState, owner: PlayerIndex, action: BattleAction, source?: BattleCard, cost = 0, dynamic = true) {
+export function effectSignals(state: BattleState, owner: PlayerIndex, action: BattleAction, source: BattleCard | undefined,
+  cost: number, { dynamic, extended }: { dynamic: boolean; extended: boolean }) {
   const trigger = actionTrigger(state, owner, action, source)
   if (!trigger) return EMPTY
 
@@ -58,10 +61,21 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
   let face = false, friendlyHero = false, heroDamage = 0, unitDamage = 0, kill = false, removal = false
   let attack = 0, health = 0, heal = 0, draw = 0, summon = 0, area = false, mana = 0
 
-  for (const step of planSteps(state, trigger, choices)) {
+  const steps = planSteps(state, trigger, choices)
+  if (extended && action.type === BATTLE_ACTION.EQUIP && source) {
+    const bonus = equipmentBonus(battleCards(state).get(source.cardId)!, cardStatBonus(source))
+    attack += bonus.attack ?? 0
+    health += bonus.health ?? 0
+    for (const tag of bonus.grantTags ?? []) granted.add(tag)
+    // Equipping also fires a separate trigger after the ordinary play effects.
+    steps.push(...planSteps(state, { ...trigger, trigger: TRIGGER.EQUIP }, choices))
+  }
+
+  for (const step of steps) {
     if (step.kind !== RESOLUTION_STEP.EFFECT) continue
     const { path, resultIndex } = step
     let effect = step.effect
+    let referenced: (string | number)[] | undefined
     if (!conditionsMet(state, owner, effect.conditions)) continue
     const scope = step.context?.results
     if (dynamic && scope && resultIndex !== undefined) {
@@ -72,8 +86,16 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
         const resolved = resolveReferences(state, owner, effect, results)
         if (!resolved) continue
         effect = resolved.effect
+        if (extended) referenced = resolved.ids
       }
       const type = effect.type
+      if (extended && type === EFFECT.SET_HEALTH && effect.amount !== undefined && effect.target === EFFECT_TARGET.CHOSEN_FRIENDLY_UNIT) {
+        const unit = own.board.find(u => u && u.instanceId === choices[effectTargetKey(effect, path)])
+        if (unit && unit.health > 0) {
+          const remaining = Math.min(unit.maxHealth, effect.amount)
+          results[resultIndex] = { type, path, targets: [unit.instanceId], healthLost: Math.max(0, unit.health - remaining) }
+        }
+      }
       if (handKnown && type === EFFECT.COUNT_HAND_CARDS) {
         const handCardCount = own.hand.filter(c => c.instanceId !== source?.instanceId &&
           (!effect.cardId || c.cardId === effect.cardId)).length
@@ -108,8 +130,9 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
     const all = effect.target === EFFECT_TARGET.ENEMY_UNITS
     face ||= hitsHero
     friendlyHero ||= effect.target === EFFECT_TARGET.FRIENDLY_HERO || selected.includes(EFFECT_TARGET.FRIENDLY_HERO)
-    area ||= all || effect.target === EFFECT_TARGET.FRIENDLY_UNITS
-    const victims = enemy.board.filter(unit => unit && (all || selected.includes(unit.instanceId)))
+    area ||= !referenced && (all || effect.target === EFFECT_TARGET.FRIENDLY_UNITS)
+    const victims = enemy.board.filter(unit => unit && (all || selected.includes(unit.instanceId))
+      && (!referenced || referenced.includes(unit.instanceId)))
 
     if (victims.length && (effect.type === EFFECT.EXILE || effect.type === EFFECT.DESTROY_AND_EXILE ||
       effect.type === EFFECT.MOVE_CARD && effect.to !== CARD_ZONE.BOARD)) removal = true
