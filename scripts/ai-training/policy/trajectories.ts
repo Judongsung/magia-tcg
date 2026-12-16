@@ -8,6 +8,7 @@ import { pairedGames } from '../../ai-simulation/matches/fixtures.ts'
 import { simulateMatch } from '../../ai-simulation/matches/match.ts'
 import { createRunDirectory, readRun, saveMatch, startLog } from '../../ai-simulation/results/logs.ts'
 import { splitForSeed } from '../extract.ts'
+import { teacherDeck } from '../teacher.ts'
 import { MAX_PER_SOURCE } from './actions.ts'
 import { decisionStats, MANIFEST, POLICY_ROOT, recordDecisions } from './decisions.ts'
 import { CONTEXT_VERSIONS, policyColumns } from './features.ts'
@@ -35,7 +36,7 @@ const policy = policyStrategy(model)
 const sha256 = createHash('sha256').update(raw).digest('hex')
 const parent = JSON.parse(readFileSync(join(base.source, MANIFEST), 'utf8'))
 const runs = (parent.sources as { directory: string }[]).map(s => readRun(s.directory))
-const decks = [...new Map(runs.flatMap(run => run.decks).map(deck => [deck.id, deck])).values()]
+const decks = [...new Map(runs.flatMap(run => run.decks).map(deck => [deck.id, deck])).values()].map(teacherDeck)
 assert.ok(decks.length >= 2 && runs.every(run => !run.catalog))
 const { seen, seeds } = trajectorySchedule(source, excluded, firstSeed, decks.length)
 const { TRAIN, VALIDATION } = TRAINING_SPLIT

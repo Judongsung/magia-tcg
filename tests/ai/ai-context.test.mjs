@@ -15,6 +15,8 @@ test('정책 비교는 기존 기본값을 유지하고 대진마다 겹치지 �
   const defaults = leagueOptions([model])
   assert.equal(defaults.firstSeed, LEAGUE.FIRST_SEED)
   assert.equal(defaults.seedsPerPair, 1)
+  assert.equal(defaults.hellfire, false)
+  assert.equal(leagueOptions(['--pilot', '--hellfire', model]).hellfire, true)
   const settings = leagueOptions(['--first-seed', '45001', '--seeds-per-pair', '3', model])
   assert.deepEqual(settings.models, defaults.models)
   const seeds = Array.from({ length: 60 }, (_, i) => pairingSeeds(settings.firstSeed, settings.seedsPerPair, i)).flat()

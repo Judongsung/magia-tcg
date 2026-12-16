@@ -18,7 +18,10 @@ export interface Checkpoint {
 export function leagueOptions(args: string[]) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { 'first-seed': { type: 'string' }, 'seeds-per-pair': { type: 'string' } },
+    options: {
+      'first-seed': { type: 'string' }, 'seeds-per-pair': { type: 'string' },
+      pilot: { type: 'boolean', default: false }, hellfire: { type: 'boolean', default: false },
+    },
   })
   const firstSeed = Number(values['first-seed'] ?? LEAGUE.FIRST_SEED)
   const seedsPerPair = Number(values['seeds-per-pair'] ?? LEAGUE.SEEDS_PER_PAIR)
@@ -36,7 +39,7 @@ export function leagueOptions(args: string[]) {
     return { name: arg.slice(0, index), path, hash: createHash('sha256').update(readFileSync(path)).digest('hex') }
   })
 
-  return { firstSeed, seedsPerPair, models }
+  return { firstSeed, seedsPerPair, models, pilot: values.pilot, hellfire: values.hellfire }
 }
 
 export function pairingSeeds(firstSeed: number, count: number, index: number) {

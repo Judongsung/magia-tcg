@@ -5,6 +5,7 @@ import { FIRST, SIMULATION_SEED_STRIDE } from '../../src/constants/aiSimulation.
 import { isValidSeed } from '../../src/game/battle/random.ts'
 import { simulateSeries } from '../ai-simulation/matches/series.ts'
 import { createRunDirectory, saveMatch, startLog } from '../ai-simulation/results/logs.ts'
+import { teacherDeck } from './teacher.ts'
 
 const ROOT = 'temp/ai-training-runs'
 const WORKERS = 2
@@ -22,7 +23,7 @@ const pool = ids.map(id => {
   const deck = decks.find(entry => entry.id === id)
   if (!deck) throw new Error('Unknown deck: ' + id)
 
-  return deck
+  return teacherDeck(deck)
 })
 const root = createRunDirectory(ROOT)
 const total = pool.length * (pool.length - 1) * seedCount

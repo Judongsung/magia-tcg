@@ -13,6 +13,8 @@ import { createRunDirectory, saveMatch, startLog } from '../ai-simulation/result
 import { comparisonPolicies, CONSERVATIVE, MAX_CORRECTION, POINTS_PER_LOGIT, studyPolicies, STUDY_VARIANT, VARIANT } from './inference.ts'
 import { LEAGUE, leagueOptions, leaguePolicies, pairingSeeds } from './policy/league.ts'
 import { isPolicy } from './policy/strategy.ts'
+import { BENCHMARK as HELD_OUT } from './diversity/pool.ts'
+import { teacherDeck } from './teacher.ts'
 
 const TARGETS = [
   'npc-b01ae556-8191-475c-a6f8-c77a3dd76af1', 'hellfire-joshua', 'npc-empire',
@@ -22,7 +24,6 @@ const OPPONENTS = [
   'hellfire-abraham', 'npc-hanna-exile', 'npc-principia-automata',
   'npc-85b75421-7536-4564-8832-d5e1293fc9fc', 'npc-empire-arsenal', 'hellfire-engineer-heart',
 ]
-const HELD_OUT = ['npc-haran-duel', 'npc-principia-engineers']
 const FIRST_SEED = 2940157019
 const TURN_FIRST_SEED = 3781062451
 const CAPACITY_FIRST_SEED = 1397130921
@@ -42,9 +43,9 @@ const league: ReturnType<typeof leagueOptions> | undefined = isMainThread
 
 function experiment() {
   if (league) {
-    const { models, firstSeed, seedsPerPair } = league
+    const { models, firstSeed, seedsPerPair, pilot, hellfire } = league
 
-    return { policies: leaguePolicies(models), policy: true, metadata: { league: models, firstSeed, seedsPerPair },
+    return { policies: leaguePolicies(models), policy: true, metadata: { league: models, firstSeed, seedsPerPair, pilot, hellfire },
       firstSeed, seedsPerPair }
   }
 
@@ -86,11 +87,13 @@ function findDeck(id: string) {
   const deck = decks.find(entry => entry.id === id)
   if (!deck) throw new Error('Unknown comparison deck: ' + id)
 
-  return deck
+  return league?.hellfire ? teacherDeck(deck) : deck
 }
 
-const schedule = [...TARGETS, ...HELD_OUT].flatMap(id => {
-  const opponents = HELD_OUT.includes(id) ? OPPONENTS : [...OPPONENTS, ...HELD_OUT]
+const schedule = [...TARGETS, ...HELD_OUT].flatMap((id, index) => {
+  const opponents = HELD_OUT.includes(id) ? OPPONENTS
+    : league?.pilot ? [OPPONENTS[index % OPPONENTS.length], HELD_OUT[index % HELD_OUT.length]]
+      : [...OPPONENTS, ...HELD_OUT]
 
   return opponents.map(opponent => ({ target: id, opponent }))
 }).map((pair, index) => ({
