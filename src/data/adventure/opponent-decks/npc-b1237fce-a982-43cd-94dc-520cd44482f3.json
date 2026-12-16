@@ -1,0 +1,88 @@
+{
+  "id": "npc-b1237fce-a982-43cd-94dc-520cd44482f3",
+  "heroId": "hero-virgil",
+  "faction": "tower",
+  "cards": [
+    {
+      "cardId": "tower-spark",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-backstage-double",
+      "count": 2
+    },
+    {
+      "cardId": "tower-grand-thesis",
+      "count": 1
+    },
+    {
+      "cardId": "tower-analysis",
+      "count": 2
+    },
+    {
+      "cardId": "hanna-backstage-runner",
+      "count": 1
+    },
+    {
+      "cardId": "tower-variable-adjustment",
+      "count": 1
+    },
+    {
+      "cardId": "tower-catalyst-stone",
+      "count": 1
+    },
+    {
+      "cardId": "tower-theorist",
+      "count": 2
+    },
+    {
+      "cardId": "tower-backflow",
+      "count": 2
+    },
+    {
+      "cardId": "tower-measuring-golem",
+      "count": 2
+    },
+    {
+      "cardId": "tower-virgil",
+      "count": 1
+    },
+    {
+      "cardId": "tower-miriam",
+      "count": 1
+    },
+    {
+      "cardId": "tower-moses",
+      "count": 1
+    },
+    {
+      "cardId": "tower-perpetual-engine",
+      "count": 1
+    },
+    {
+      "cardId": "tower-grand-calculation",
+      "count": 1
+    },
+    {
+      "cardId": "association-recommendation",
+      "count": 2
+    },
+    {
+      "cardId": "association-emergency-call",
+      "count": 2
+    },
+    {
+      "cardId": "association-field-order",
+      "count": 2
+    },
+    {
+      "cardId": "neutral-warden",
+      "count": 1
+    },
+    {
+      "cardId": "association-sanction",
+      "count": 2
+    }
+  ],
+  "difficulty": "hard"
+}

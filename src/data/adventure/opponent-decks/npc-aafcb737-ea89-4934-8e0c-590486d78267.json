@@ -1,0 +1,92 @@
+{
+  "id": "npc-aafcb737-ea89-4934-8e0c-590486d78267",
+  "heroId": "hero-pyeonggang",
+  "faction": "empire",
+  "cards": [
+    {
+      "cardId": "emp-soul-harvest",
+      "count": 1
+    },
+    {
+      "cardId": "emp-vanguard",
+      "count": 2
+    },
+    {
+      "cardId": "emp-bone-shattering",
+      "count": 1
+    },
+    {
+      "cardId": "emp-martial-training",
+      "count": 1
+    },
+    {
+      "cardId": "emp-supply",
+      "count": 2
+    },
+    {
+      "cardId": "emp-command",
+      "count": 1
+    },
+    {
+      "cardId": "emp-conscription",
+      "count": 2
+    },
+    {
+      "cardId": "emp-total-war",
+      "count": 2
+    },
+    {
+      "cardId": "emp-nagne-duo",
+      "count": 2
+    },
+    {
+      "cardId": "emp-flowing-step-swordswoman",
+      "count": 2
+    },
+    {
+      "cardId": "emp-vanguard-captain",
+      "count": 1
+    },
+    {
+      "cardId": "emp-volley",
+      "count": 2
+    },
+    {
+      "cardId": "emp-grandmaster",
+      "count": 1
+    },
+    {
+      "cardId": "emp-desperate-resistance",
+      "count": 2
+    },
+    {
+      "cardId": "emp-war-of-attrition",
+      "count": 1
+    },
+    {
+      "cardId": "emp-munak",
+      "count": 1
+    },
+    {
+      "cardId": "emp-grand-tournament",
+      "count": 1
+    },
+    {
+      "cardId": "emp-emperor-incarnate",
+      "count": 1
+    },
+    {
+      "cardId": "emp-iron-body-practitioner",
+      "count": 2
+    },
+    {
+      "cardId": "emp-haran-page",
+      "count": 1
+    },
+    {
+      "cardId": "emp-needle-adept",
+      "count": 1
+    }
+  ],
+  "difficulty": "normal"
+}

@@ -1,0 +1,88 @@
+{
+  "id": "npc-e83f5606-735b-4a56-8f29-6ec8484aaa5d",
+  "heroId": "hero-seria-weaver",
+  "faction": "cult",
+  "cards": [
+    {
+      "cardId": "seria-grand-web-project",
+      "count": 1
+    },
+    {
+      "cardId": "seria-unravel",
+      "count": 2
+    },
+    {
+      "cardId": "cult-devotee-contract",
+      "count": 1
+    },
+    {
+      "cardId": "seria-knotclaw-spiderling",
+      "count": 2
+    },
+    {
+      "cardId": "seria-threadling",
+      "count": 2
+    },
+    {
+      "cardId": "seria-duel-web",
+      "count": 1
+    },
+    {
+      "cardId": "seria-mother-thread",
+      "count": 1
+    },
+    {
+      "cardId": "seria-hunting-thread",
+      "count": 2
+    },
+    {
+      "cardId": "seria-stitcher",
+      "count": 2
+    },
+    {
+      "cardId": "seria-broodkeeper",
+      "count": 2
+    },
+    {
+      "cardId": "seria-mending",
+      "count": 1
+    },
+    {
+      "cardId": "nemeria-mark",
+      "count": 1
+    },
+    {
+      "cardId": "seria-duelist",
+      "count": 2
+    },
+    {
+      "cardId": "seria-cross-stitcher",
+      "count": 1
+    },
+    {
+      "cardId": "seria-knot-hunter",
+      "count": 2
+    },
+    {
+      "cardId": "seria-silk-bastion",
+      "count": 1
+    },
+    {
+      "cardId": "seria-cocoon-sentinel",
+      "count": 2
+    },
+    {
+      "cardId": "seria-funeral-cocoon",
+      "count": 2
+    },
+    {
+      "cardId": "seria-goddess",
+      "count": 1
+    },
+    {
+      "cardId": "seria-grand-weaving",
+      "count": 1
+    }
+  ],
+  "difficulty": "normal"
+}
