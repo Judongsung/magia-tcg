@@ -11,7 +11,7 @@
 | 연관 카드가 많은데도 영원한 불의 권능을 계속 아낀다. | 해당 덱의 `synergy`를 높인다. 당장 전장을 정리해야 할 때도 강화부터 쓴다면 낮춘다. |
 | 특정 카드를 시작 손패에서 자주 교체한다. | 해당 카드 ID를 `softKeepIds` 또는 `keepIds`에 추가한다. `keepIds`의 유지 가점이 더 크다. |
 
-가중치를 조정하면 AI가 비교한 수순의 **상대 점수**가 달라진다. 실제 선택은 전장, 손패, 다른 가중치의 영향을 함께 받는다. 탐색에서 승리가 확인된 수는 일반 전장 점수보다 우선한다. [전장 평가](../src/game/ai/evaluate.ts) · [실전 탐색](../src/game/ai/strategies/beam/index.ts)
+가중치를 조정하면 AI가 비교한 수순의 **상대 점수**가 달라진다. 실제 선택은 전장, 손패, 다른 가중치의 영향을 함께 받는다. 탐색에서 승리가 확인된 수는 일반 전장 점수보다 우선한다. [전장 평가](../../src/game/ai/evaluate.ts) · [실전 탐색](../../src/game/ai/strategies/beam/index.ts)
 
 ## 공용 평가 가중치
 
@@ -33,7 +33,7 @@
 | `DISCOUNT` | 0.35 | 손패 카드의 비용을 할인하는 효과를 더 가치 있게 평가한다. 비용이 늘어난 손패는 더 낮게 평가한다. | 손패에 저장된 할인·비용 증가보다 전장이나 손패 장수의 비중이 커진다. |
 | `MANA_TOKEN_RESERVE` | 0.4 | 초반에 마나 결정을 손에 남기는 가치를 높여, 동전 사용 이후 수순에서 더 큰 이득이 필요해진다. | 마나 결정으로 초반에 소폭의 전개 이득을 얻는 수를 선택하기 쉬워진다. |
 
-`FORMATION`, `SHIELD`, `TAUNT`, `MINION`은 양쪽 하수인의 가치에 영향을 준다. `TAUNT`는 실제로 활성화된 도발에 적용하고, `PENDING_SUMMON`은 배치가 남은 소환에 한 번 적용한다. 두 프로젝트 가중치는 덱의 `engine`을 곱해 반영한다. [가중치 기본값](../src/constants/battle/ai.ts) · [전장 평가식](../src/game/ai/evaluate.ts)
+`FORMATION`, `SHIELD`, `TAUNT`, `MINION`은 양쪽 하수인의 가치에 영향을 준다. `TAUNT`는 실제로 활성화된 도발에 적용하고, `PENDING_SUMMON`은 배치가 남은 소환에 한 번 적용한다. 두 프로젝트 가중치는 덱의 `engine`을 곱해 반영한다. [가중치 기본값](../../src/constants/battle/ai.ts) · [전장 평가식](../../src/game/ai/evaluate.ts)
 
 마나 결정 보유 가점은 최대 마나 1에서 전부 적용하며, 최대 마나 2에서 절반, 3부터 0점이 된다. 현재 남은 마나와 손패 장수는 평가식의 각 항목에 반영한다.
 
@@ -47,11 +47,11 @@
 | `ENEMY_BOARD`를 0.75에서 0.375로 낮춤 | +3.5점 | +4.8점 |
 | `FACE_DAMAGE`를 0.7에서 1.4로 높임 | +5.0점 | +7.6점 |
 
-두 조정 모두 이 상황에서는 영웅 공격을 유리하게 한다. `ENEMY_BOARD` 조정은 제거의 이득을 줄이고, `FACE_DAMAGE` 조정은 영웅 피해의 이득을 키운다. 계산식은 적 하수인 제거의 경우 `4 × (ENEMY_BOARD + control)`, 영웅 피해의 경우 `4 × (FACE_DAMAGE + aggression)`이다. [전장 평가식](../src/game/ai/evaluate.ts)
+두 조정 모두 이 상황에서는 영웅 공격을 유리하게 한다. `ENEMY_BOARD` 조정은 제거의 이득을 줄이고, `FACE_DAMAGE` 조정은 영웅 피해의 이득을 키운다. 계산식은 적 하수인 제거의 경우 `4 × (ENEMY_BOARD + control)`, 영웅 피해의 경우 `4 × (FACE_DAMAGE + aggression)`이다. [전장 평가식](../../src/game/ai/evaluate.ts)
 
 ## 덱별 전략 성향
 
-프로필은 `src/data/ai/profiles/<ID>.json`에 저장한다. 플레이어의 `strategyId`가 있으면 해당 ID를 조회하고, 생략된 경우 `deckId`를 조회한다. 조회한 ID에 해당하는 파일이 없으면 표의 기본 프리셋을 적용한다. 예를 들어 `hellfire-joshua`는 별도 프리셋이 등록되어 있지 않아 기본값을 사용한다. [프로필 디렉터리](../src/data/ai/profiles/) · [프로필 조회](../src/game/ai/strategy.ts) · [기본 프리셋](../src/constants/battle/ai.ts)
+프로필은 `src/data/ai/profiles/<ID>.json`에 저장한다. 플레이어의 `strategyId`가 있으면 해당 ID를 조회하고, 생략된 경우 `deckId`를 조회한다. 조회한 ID에 해당하는 파일이 없으면 표의 기본 프리셋을 적용한다. 예를 들어 `hellfire-joshua`는 별도 프리셋이 등록되어 있지 않아 기본값을 사용한다. [프로필 디렉터리](../../src/data/ai/profiles/) · [프로필 조회](../../src/game/ai/strategy.ts) · [기본 프리셋](../../src/constants/battle/ai.ts)
 
 | 항목 | 기본 프리셋 | 높이면 | 낮추면 |
 |---|---:|---|---|
@@ -70,17 +70,17 @@
 
 예를 들어 패에 불씨와 화로 개방이 있고 덱에 용린 점화가 2장 남았다면 연관 점수는 2.4다. 영원한 불의 권능 한 장을 쓸 때 약 6.2점이 더해진다. 한 번의 행동 탐색에서는 시작 시점의 패와 덱을 기준으로 새로 얻는 보정만 평가한다. 영원한 불의 권능을 쓴 뒤 같은 턴에 화로 개방을 사용해도 가점은 유지된다.
 
-효과 피해, 상태 중첩, 하수인 공격력과 생명력에 대한 양의 지속 보정을 평가한다. 자신에게도 적용되는 양측 보정은 내 카드만 집계한다. 생성 카드의 생성 효과는 다시 추적하지 않는다. [연관 카드 판정](../src/game/ai/synergy.ts) · [프리셋 예시](../src/data/ai/profiles/deck-krapadila.json)
+효과 피해, 상태 중첩, 하수인 공격력과 생명력에 대한 양의 지속 보정을 평가한다. 자신에게도 적용되는 양측 보정은 내 카드만 집계한다. 생성 카드의 생성 효과는 다시 추적하지 않는다. [연관 카드 판정](../../src/game/ai/synergy.ts) · [프리셋 예시](../../src/data/ai/profiles/deck-krapadila.json)
 
 ### 전장에 남은 공격력의 가치
 
 `tempo`가 반영되는 예로, 두 전장 모두 아군 공격력 합이 8이라고 가정한다. 적이 한 번에 없앨 수 있는 아군의 최대 공격력이 첫 전장에서는 6, 두 번째 전장에서는 2라면 잔존 공격력은 각각 2와 6이다. `tempo`를 0에서 0.5로 높이면 두 번째 전장이 이 항목에서 2점 더 앞선다.
 
-[성향 적용식](../src/game/ai/evaluate.ts) · [다음 공격을 고려한 전장 평가](../src/game/ai/tempo.ts)
+[성향 적용식](../../src/game/ai/evaluate.ts) · [다음 공격을 고려한 전장 평가](../../src/game/ai/tempo.ts)
 
 ## 멀리건 설정
 
-`mulligan`은 시작 손패 교체의 덱별 보정이다. AI는 카드 비용과 카드 유형으로 기본 점수를 계산한 뒤 아래 규칙과 태그, 손패 구성에 따른 가감을 적용한다. 최종 점수가 기준값 1 미만인 카드를 교체한다. [멀리건 구현](../src/game/ai/mulligan.ts) · [멀리건 점수표](../src/constants/battle/ai.ts) · [지옥불 한나 프리셋 예시](../src/data/ai/profiles/hellfire-hanna.json)
+`mulligan`은 시작 손패 교체의 덱별 보정이다. AI는 카드 비용과 카드 유형으로 기본 점수를 계산한 뒤 아래 규칙과 태그, 손패 구성에 따른 가감을 적용한다. 최종 점수가 기준값 1 미만인 카드를 교체한다. [멀리건 구현](../../src/game/ai/mulligan.ts) · [멀리건 점수표](../../src/constants/battle/ai.ts) · [지옥불 한나 프리셋 예시](../../src/data/ai/profiles/hellfire-hanna.json)
 
 | 항목 | 기본 프리셋 | 설정에 따른 행동 변화 |
 |---|---|---|
@@ -92,8 +92,8 @@
 | `equipmentNeedsHost` | 생략 | 켜면 비용 3 이하 하수인이 손패에 있을 때 장비를 함께 보유하기 쉬워지고(+2.5점), 장착할 하수인이 없을 때는 장비를 교체하기 쉬워진다(−9.5점). |
 | `comboGroups` | 생략 | `enablers`에 선행 카드 ID, `payoffs`에 연계로 이득을 얻는 카드 ID를 지정한다. 양쪽이 함께 잡히면 같이 남기기 쉬워지고(+2.4점), 선행 카드 없이 잡힌 `payoffs`는 교체하기 쉬워진다(−1.8점). |
 
-[단일 행동 정책의 핵심 카드 보정](../src/game/ai/strategies/standard.ts)
+[단일 행동 정책의 핵심 카드 보정](../../src/game/ai/strategies/standard.ts)
 
 ## 패턴 탐색의 조정 범위
 
-`ai:simulate pattern`의 `weights`에는 공용 평가 가중치 이름을 지정한다. 후보를 측정할 때는 대상 덱의 공용 기본값 위에 실험값을 적용하고, 덱별 전략 성향과 멀리건은 그대로 사용한다. 실전 기본값은 상수 파일에서 관리하며, 탐색 결과는 실험 보고 파일에 기록한다. 탐색 폭 6, 깊이 3, 난이도별 프리뷰 상한은 별도 탐색 설정으로 관리한다. [패턴 탐색 설정과 보고](../scripts/ai-simulation/pattern/run.ts) · [대전 실험의 가중치 적용](../scripts/ai-simulation/matches/match.ts) · [실전 탐색 설정](../src/constants/battle/ai.ts)
+`ai:simulate pattern`의 `weights`에는 공용 평가 가중치 이름을 지정한다. 후보를 측정할 때는 대상 덱의 공용 기본값 위에 실험값을 적용하고, 덱별 전략 성향과 멀리건은 그대로 사용한다. 실전 기본값은 상수 파일에서 관리하며, 탐색 결과는 실험 보고 파일에 기록한다. 탐색 폭 6, 깊이 3, 난이도별 프리뷰 상한은 별도 탐색 설정으로 관리한다. [패턴 탐색 설정과 보고](../../scripts/ai-simulation/pattern/run.ts) · [대전 실험의 가중치 적용](../../scripts/ai-simulation/matches/match.ts) · [실전 탐색 설정](../../src/constants/battle/ai.ts)

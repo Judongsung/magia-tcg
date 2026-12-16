@@ -69,7 +69,7 @@ npm run check
 - [전투 규칙](docs/battle-rules.md)
 - [효과 개발 가이드](docs/effect-development-guide.md)
 - [게임 문구 작성 지침](docs/text-style-guide.md)
-- [AI 평가 가중치](docs/ai-weights.md)
+- [AI 평가 가중치](docs/ai/ai-weights.md)
 
 ## 라이선스
 

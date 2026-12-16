@@ -28,6 +28,8 @@ magia-tcg.zip
 temp
 /docs/balance/
 /docs/refactoring/
+/docs/ai/*
+!/docs/ai/ai-weights.md
 kilo.jsonc
 
 # Keep image assets local for builds.
