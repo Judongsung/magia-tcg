@@ -68,6 +68,23 @@ test('공방에서 한나의 임시 유폐와 복귀 취소를 독립적으로 �
   assert.equal(edited.customCards[0].effects[0].temporaryExile, true)
 })
 
+test('자동 복귀 시 등장 생략은 하수인 특성으로 저장하고 임시 유폐 효과와 독립적으로 편집한다', () => {
+  const draft = copy('hanna-doomed-standin')
+  delete draft.description
+  const restored = parseWorkshopCard(JSON.parse(JSON.stringify(draft)))
+  const card = draftCardDefinition(restored)
+
+  assert.equal(card.skipEnterOnExileReturn, true)
+  assert.match(draftPreview(restored, text).copy.text, /자동으로 복귀할 때는 등장 효과가 발동하지 않는다/)
+
+  restored.traits.skipEnterOnExileReturn = 'true'
+  assert.throws(() => parseWorkshopCard(restored))
+  delete restored.traits.skipEnterOnExileReturn
+  assert.equal(draftCardDefinition(restored).skipEnterOnExileReturn, undefined)
+  assert.deepEqual(draftCardDefinition(restored).effects, card.effects)
+  assert.doesNotMatch(draftPreview(restored, text).copy.text, /자동으로 복귀/)
+})
+
 test('모신의 대망 직조는 공방에서 연결 상대와 태그를 함께 보존하고 두 조건을 표시한다', () => {
   const draft = copy('seria-grand-web-project')
   delete draft.description

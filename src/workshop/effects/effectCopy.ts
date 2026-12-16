@@ -277,22 +277,23 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     parts.push(...description)
   }
 
+  const appendRuleText = (source: string) => append(render(source, draft.id, ids), false, source)
+
   if (draft.type === CARD_TYPES.EQUIPMENT && rules && 'equip' in rules && rules.equip) {
     const { attack, health, filter } = rules.equip
     const signed = (amount: number | undefined, field: string) => amount ? (amount > 0 ? '+' : '') + field : '0'
-    const equipmentText = (source: string) => append(render(source, draft.id, ids), false, source)
 
     if (filter?.tag) {
       const tag = text.cardFrame.tags[filter.tag] ?? text.keywords[filter.tag]?.name ?? filter.tag
 
-      equipmentText(labels.equipmentRestriction.replace(EQUIPMENT_TAG, () => tag))
+      appendRuleText(labels.equipmentRestriction.replace(EQUIPMENT_TAG, () => tag))
     }
     if (attack || health) {
       const bonus = signed(attack, '{equip.attack}') + '/' + signed(health, '{equip.health}')
 
-      equipmentText(labels.equipmentBonus.replace(EQUIPMENT_BONUS, bonus))
+      appendRuleText(labels.equipmentBonus.replace(EQUIPMENT_BONUS, bonus))
     }
-    if (rules.preventLethalOnce) equipmentText(labels.equipmentProtection)
+    if (rules.preventLethalOnce) appendRuleText(labels.equipmentProtection)
   }
 
   if (draft.type === CARD_TYPES.UNIT && rules && 'admissionConditions' in rules && rules.admissionConditions?.length) {
@@ -466,10 +467,9 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     return { ...preview, conditions: effectConditions.map(item => item.preview) }
   })
 
-  if (draft.type === CARD_TYPES.UNIT && rules && 'blocksEnemyExileReturn' in rules && rules.blocksEnemyExileReturn) {
-    const source = labels.params.blocksEnemyExileReturnText
-
-    append(render(source, draft.id, ids), false, source)
+  if (draft.type === CARD_TYPES.UNIT && rules) {
+    if ('blocksEnemyExileReturn' in rules && rules.blocksEnemyExileReturn) appendRuleText(labels.params.blocksEnemyExileReturnText)
+    if ('skipEnterOnExileReturn' in rules && rules.skipEnterOnExileReturn) appendRuleText(labels.params.skipEnterOnExileReturnText)
   }
 
   if (rules && 'selfCostModifier' in rules && rules.selfCostModifier) {
@@ -477,7 +477,7 @@ export function abilityPreview(draft: Pick<CardDraft, 'id' | 'name' | 'condition
     const template = multiplier < 0 ? labels.params.selfCostDecrease : labels.params.selfCostIncrease
     const source = template.replace('{stat}', statLabel(text, stat))
 
-    append(render(source, draft.id, ids), false, source)
+    appendRuleText(source)
   }
 
   const projectStat = draft.projectStat ?? STAT.SPELLS

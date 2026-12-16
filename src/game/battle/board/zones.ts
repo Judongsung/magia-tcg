@@ -154,7 +154,8 @@ export function returnExiles(state: BattleState, owner: PlayerIndex) {
     delete entry.returnTurn
     if (exileReturnBlocked(state, owner)) continue
 
-    const slots = unitPlacementSlots(state, player, battleCards(state).get(entry.cardId)!)
+    const card = battleCards(state).get(entry.cardId)!
+    const slots = unitPlacementSlots(state, player, card)
     const original = entry.lastSlot ?? 0
     const slot = slots.sort((a, b) => Math.abs(a - original) - Math.abs(b - original) || a - b)[0]
 
@@ -162,7 +163,11 @@ export function returnExiles(state: BattleState, owner: PlayerIndex) {
 
     player.exile.splice(player.exile.indexOf(entry), 1)
     placeUnit(state, owner, slot, entry, undefined, false)
-    player.board[slot]!.summonedTurn = state.turn - 1
+
+    const unit = player.board[slot]!
+
+    unit.summonedTurn = state.turn - 1
+    if (!card.skipEnterOnExileReturn) queueTrigger(state, owner, unit, TRIGGER.ENTER)
     returned = true
   }
   refreshAuras(state)

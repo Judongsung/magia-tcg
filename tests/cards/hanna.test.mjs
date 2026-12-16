@@ -169,6 +169,101 @@ for (const [spell, destroyed] of [['neutral-rift', false], ['hanna-grand-disappe
   })
 }
 
+function choose(position, target) {
+  const owner = position.pendingChoice.owner
+  const action = legalBattleActions(position, owner).find(candidate => candidate.type === BATTLE_ACTION.SELECT_EFFECT
+    && Object.values(candidate.choices).includes(target.instanceId))
+
+  assert.ok(action)
+
+  return applyBattleAction(position, owner, action)
+}
+
+test('대역은 자신과 상대 대역 중 어느 쪽이 임시 유폐해도 자동 복귀할 때 등장을 생략한다', () => {
+  const state = scenario('hanna-doomed-standin')
+  const mine = state.players[0].hand[0]
+  const theirs = addUnit(state, 1, mine.cardId)
+  addUnit(state, 1, 'emp-recruit')
+  state.deferOpponentChoices = true
+
+  const exiled = choose(play(state), theirs)
+  const allyTurn = pass(pass(exiled))
+  assert.equal(allyTurn.pendingChoice, null)
+  assert.equal(allyTurn.players[0].board[0].instanceId, mine.instanceId)
+
+  const enemyTurn = pass(allyTurn)
+  assert.equal(enemyTurn.pendingChoice, null)
+  assert.equal(enemyTurn.players[1].board[0].instanceId, theirs.instanceId)
+  assert.ok(enemyTurn.players.every(player => !player.exile.length))
+})
+
+test('대역이 자신을 임시 유폐한 뒤 다른 카드로 일찍 돌아오면 등장 효과가 발동한다', () => {
+  const state = scenario('hanna-doomed-standin')
+  const standin = state.players[0].hand[0]
+  const first = addUnit(state, 1, 'emp-recruit')
+  const second = addUnit(state, 1, 'emp-guard')
+  state.players[0].hand.push({ cardId: 'hanna-stage-door', instanceId: state.nextInstanceId++ })
+
+  const exiled = choose(play(state), first)
+  const early = place(choose(play(exiled), standin), 1)
+  const done = choose(early, second)
+
+  assert.deepEqual(done.players[1].exile.map(entry => entry.instanceId), [first.instanceId, second.instanceId])
+  assert.equal(done.players[0].exile[0].lastSlot, 1)
+})
+
+test('임시 유폐에서 돌아온 2인조 나그네는 등장만 한 번 발동하고 배치 후 턴 시작을 마친다', () => {
+  const state = scenario('hanna-vanishing-trick')
+  const duo = addUnit(state, 1, 'emp-nagne-duo')
+  state.deferOpponentChoices = true
+
+  const before = pass(pass(play(state)))
+  const pending = pass(before)
+  const enemy = pending.players[1]
+
+  assert.equal(enemy.board[0].instanceId, duo.instanceId)
+  assert.ok(enemy.board[0].summonedTurn < pending.turn)
+  assert.equal(pending.pendingSummon.cardId, 'emp-nagne')
+  assert.equal(enemy.hand.length, before.players[1].hand.length)
+
+  const done = place(pending, 2)
+  assert.equal(done.pendingSummon, null)
+  assert.equal(done.players[1].board[2].cardId, 'emp-nagne')
+  assert.equal(done.players[1].hand.length, enemy.hand.length + 1)
+  assert.equal(done.players[1].stats[STAT.SUMMONS], 1)
+})
+
+test('동시에 돌아오는 나그네는 모두 복귀한 뒤 각자 한 번씩 등장한다', () => {
+  const state = scenario('emp-recruit')
+  const [player] = state.players
+  for (const lastSlot of [0, 1]) {
+    player.exile.push({ cardId: 'emp-nagne-duo', instanceId: state.nextInstanceId++, returnTurn: state.turn + 2, lastSlot })
+  }
+
+  const first = pass(pass(state))
+  assert.deepEqual(first.players[0].board.slice(0, 2).map(unit => unit.cardId), ['emp-nagne-duo', 'emp-nagne-duo'])
+  const done = place(place(first, 2), 3)
+  assert.deepEqual(done.players[0].board.slice(2, 4).map(unit => unit.cardId), ['emp-nagne', 'emp-nagne'])
+  assert.equal(done.pendingSummon, null)
+  assert.equal(done.players[0].stats[STAT.SUMMONS], 2)
+})
+
+test('동시 복귀로 전장이 차면 추가 소환이 없고 자리를 못 잡은 하수인은 복귀 예약을 잃는다', () => {
+  const state = scenario('emp-recruit')
+  const [player] = state.players
+  const entries = Array.from({ length: 3 }, () => ({
+    cardId: 'emp-nagne-duo', instanceId: state.nextInstanceId++, returnTurn: state.turn + 2,
+  }))
+  player.exile.push(...entries)
+  while (player.board.filter(slot => !slot).length > 2) addUnit(state, 0, 'emp-recruit')
+
+  const returned = pass(pass(state))
+  assert.equal(returned.pendingSummon, null)
+  assert.deepEqual(returned.players[0].board.slice(-2).map(unit => unit.instanceId), entries.slice(0, 2).map(card => card.instanceId))
+  assert.equal(returned.players[0].exile[0].instanceId, entries[2].instanceId)
+  assert.equal(returned.players[0].exile[0].returnTurn, undefined)
+})
+
 test('복귀한 문지기는 다른 문지기를 부를 수 없고, 불러온 대역과 적은 각자 턴에 복귀한다', () => {
   const state = scenario('hanna-stage-door')
   const [first, second, standin] = ['hanna-empty-cell-warden', 'hanna-empty-cell-warden', 'hanna-doomed-standin']
@@ -176,15 +271,6 @@ test('복귀한 문지기는 다른 문지기를 부를 수 없고, 불러온 �
   const enemy = addUnit(state, 1, 'bloodline-coffin-keeper')
   const other = addUnit(state, 1, 'emp-recruit')
   state.players[0].exile.push(first, second, standin)
-
-  function choose(position, target) {
-    const action = legalBattleActions(position, 0).find(candidate => candidate.type === BATTLE_ACTION.SELECT_EFFECT
-      && Object.values(candidate.choices).includes(target.instanceId))
-
-    assert.ok(action)
-
-    return applyBattleAction(position, 0, action)
-  }
 
   const entered = place(choose(play(state), first), 0)
   assert.ok(!legalBattleActions(entered, 0).some(action => Object.values(action.choices ?? {}).includes(second.instanceId)))

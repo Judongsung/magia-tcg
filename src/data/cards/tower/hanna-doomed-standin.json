@@ -35,5 +35,6 @@
     }
   ],
   "deathReplacement": "exile",
+  "skipEnterOnExileReturn": true,
   "artUrl": "assets/cards/hanna-doomed-standin.webp"
 }

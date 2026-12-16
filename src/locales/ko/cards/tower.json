@@ -143,7 +143,7 @@
   },
   "hanna-doomed-standin": {
     "name": "원한 맺힌 대역",
-    "text": "{exileOnDeath}.\n{onEnter}: 선택한 적 하수인을 {temporary-exile}한다. 유폐에 성공하면 자신도 {temporary-exile}된다."
+    "text": "{exileOnDeath}.\n{onEnter}: 선택한 적 하수인을 {temporary-exile}한다. 유폐에 성공하면 자신도 {temporary-exile}된다.\n이 카드가 {temporary-exile}에서 복귀할 때는 {onEnter} 효과가 발동하지 않는다."
   },
   "hanna-empty-cell-warden": {
     "name": "환락의 문지기",

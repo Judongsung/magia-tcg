@@ -410,6 +410,8 @@
     "ignoresTaunt": "도발 무시",
     "ignoresStealth": "은신 무시",
     "blocksEnemyExileReturn": "적 하수인의 임시 유폐 복귀 취소",
+    "skipEnterOnExileReturn": "임시 유폐에서 자동 복귀 시 등장 효과 생략",
+    "skipEnterOnExileReturnText": "{temporary-exile}에서 자동으로 복귀할 때는 {onEnter} 효과가 발동하지 않는다.",
     "chosenEnemyUnitMaxCost": "선택한 비용 {cost} 이하 적 하수인",
     "blocksEnemyExileReturnText": "{temporary-exile}된 적 하수인이 돌아올 때 이 하수인이 전장에 있으면 복귀를 취소한다.",
     "evolvesOnDeathTo": "죽으면 패로 돌아올 카드",
