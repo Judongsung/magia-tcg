@@ -79,24 +79,36 @@ def pool(hidden, counts, starts, groups, method):
     return context, distribute
 
 
-def predict(params, x, counts, starts, groups, method):
+def predict(params, x, counts, starts, groups, method, offsets=None):
     if method == INDEPENDENT:
+        if offsets is not None:
+            raise ValueError("Card projections require context pooling")
         return forward(params, x)
     w1, b1, w2, b2, w3, b3, u = params
-    h = np.maximum(x @ w1 + b1, 0)
+    h = x @ w1 + b1
+    if offsets is not None:
+        h += offsets
+    h = np.maximum(h, 0)
     context, distribute = pool(h, counts, starts, groups, method)
     z = np.maximum(h @ w2 + b2 + np.repeat(context @ u, counts, axis=0), 0)
     return (x, h, z, context, distribute, starts), (z @ w3 + b3)[:, 0]
 
 
-def gradients(params, cache, delta, method, decay=L2):
+def gradients(params, cache, delta, method, decay=L2, hidden_delta=None, offset_gradient=None):
     if method == INDEPENDENT:
+        if hidden_delta is not None or offset_gradient is not None:
+            raise ValueError("Hidden gradients require a context policy")
         return backward(params, cache, delta)
     x, h, z, context, distribute, starts = cache
     w1, _, w2, _, w3, _, u = params
-    dz = (delta @ w3.T) * (z > 0)
+    dz = delta @ w3.T
+    if hidden_delta is not None:
+        dz += hidden_delta
+    dz *= z > 0
     dc = np.add.reduceat(dz, starts)
     dh = (dz @ w2.T + distribute(dc @ u.T)) * (h > 0)
+    if offset_gradient is not None:
+        offset_gradient[:] = dh
     return [x.T @ dh + decay * w1, dh.sum(axis=0), h.T @ dz + decay * w2, dz.sum(axis=0),
             z.T @ delta + decay * w3, delta.sum(axis=0), context.T @ dc + decay * u]
 

@@ -10,6 +10,8 @@ from pathlib import Path
 
 # train configures single-threaded BLAS before importing NumPy.
 from train import OUTPUT_ROOT, REPORT, export_model, save_json
+import auxiliary
+import card_encoder
 
 import numpy as np
 
@@ -34,8 +36,10 @@ POLICY = ModelSpec("policy", (32, 16), 0.002)
 WIDTHS = (32, 64, 128)
 EPOCHS = 10
 BATCH_DECISIONS = 512
+HUMAN_SHARE = 0.10
 FIRST = "first"
 BEST = "best"
+TRAINING_HEAD = "transition-head.npy"
 
 
 @dataclass
@@ -132,15 +136,17 @@ def first_maximum(x, logits, counts, starts):
     return np.minimum.reduceat(np.where(equal_input, indices, len(logits)), starts)
 
 
-def evaluate(params, data, scaler, method=INDEPENDENT):
+def evaluate(params, data, scaler, method=INDEPENDENT, cards=None):
     indices = np.arange(len(data.counts))
     losses, hits = [], []
     for pos in range(0, len(indices), BATCH_DECISIONS):
         batch = indices[pos:pos + BATCH_DECISIONS]
         x, counts, starts, correct, groups = batch_data(data, batch, scaler, True)
-        _, logits = predict(params, x, counts, starts, groups, method)
+        offsets = cards.project(data, batch, evaluating=True)[0] if cards else None
+        _, logits = predict(params, x, counts, starts, groups, method, offsets)
         loss, _ = grouped_loss(logits, counts, starts, correct)
-        hits.append(first_maximum(x, logits, counts, starts) == correct)
+        features = x if offsets is None else np.column_stack((x, offsets))
+        hits.append(first_maximum(features, logits, counts, starts) == correct)
         losses.append(loss)
     matches = np.concatenate(hits)
     return {
@@ -151,7 +157,43 @@ def evaluate(params, data, scaler, method=INDEPENDENT):
     }
 
 
-def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0], method=INDEPENDENT, seed=SEED):
+def human_batches(folder, base, share, seen, games, report, seed, steps):
+    """Keep the teacher's shuffle, step count and normalization unchanged."""
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    if not 0 < share < 1 or not manifest["splits"][TRAIN]["games"]:
+        raise ValueError("Human mixing requires training games and a share strictly between zero and one")
+    if any(manifest[k] != base[k] for k in ("version", "columns", "limit")):
+        raise ValueError("Incompatible human policy dataset")
+    info = {"dataset": str(folder), "share": share, "train": manifest["splits"][TRAIN], "dataHashes": {}}
+    data = load(folder, manifest, TRAIN, seen, games, info)
+    if data.groups is None:
+        raise ValueError("Missing human source groups")
+    report["human"] = info
+    rng = np.random.default_rng(seed + 3)
+    while True:
+        order = rng.permutation(len(data.counts))
+        if len(order) < steps:
+            order = np.resize(order, steps)
+        for indices in np.array_split(order, steps):
+            yield data, indices, share
+
+
+def imitation_batch(training, batch, scaler, human=None):
+    x, counts, starts, correct, groups = batch_data(training, batch, scaler, True)
+    weights = training.weights[batch] / len(batch)
+    if human is not None:
+        data, indices, share = human
+        hx, hc, hs, targets, hg = batch_data(data, indices, scaler, True)
+        starts = np.r_[starts, hs + len(x)]
+        correct = np.r_[correct, targets + len(x)]
+        x, counts, groups = np.vstack((x, hx)), np.r_[counts, hc], np.r_[groups, hg]
+        weights = np.r_[weights * (1 - share), data.weights[indices] * (share / len(indices))]
+
+    return x, counts, starts, correct, groups, weights
+
+
+def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0], method=INDEPENDENT, seed=SEED,
+                 auxiliary_mode=None, card_method=None, human_folder=None, human_share=HUMAN_SHARE, save_head=False):
     started = time.perf_counter()
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if manifest["version"] not in (ORIGINAL_VERSION, STATIC_VERSION, *CONTEXT_VERSIONS) or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
@@ -176,39 +218,110 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     params = initialize(training.x.shape[1], spec, rng)
     add_context(params, method, seed + 1)
     optimizer = Adam(params, spec.rate)
+    human = None
+    if human_folder is not None:
+        if card_method is not None or training.groups is None:
+            raise ValueError("Human recordings require grouped candidates without card side tables")
+        steps = (len(training.counts) + BATCH_DECISIONS - 1) // BATCH_DECISIONS
+        human = human_batches(human_folder, manifest, human_share, seen, games, report, seed, steps)
+    cards = None
+    card_snapshots = {}
+    if card_method is not None:
+        if method == INDEPENDENT or card_method not in card_encoder.METHODS:
+            raise ValueError("Selected cards require a context policy")
+        if not manifest.get("roles"):
+            raise ValueError("Collect selected card inputs before training a card model")
+        cards = card_encoder.Encoder(folder, manifest["roles"], training, spec.hidden[0], seed, card_method)
+        cards.load(VALIDATION, validation)
+        card_optimizer = Adam(cards.params, spec.rate)
+        report["cardMethod"] = card_method
+    if auxiliary_mode is not None:
+        if auxiliary_mode not in auxiliary.MODES or method == INDEPENDENT or "transitions" not in manifest:
+            raise ValueError("Auxiliary training requires a context policy and transition labels")
+        schema = manifest["transitions"]
+        changes = auxiliary.load_transitions(folder, TRAIN, schema, training, auxiliary_mode, seed)
+        head = np.zeros((spec.hidden[-1], changes.targets.shape[-1]), dtype=np.float32)
+        head_optimizer = Adam([head], spec.rate)
+        report["auxiliary"] = dict(mode=auxiliary_mode, weight=auxiliary.WEIGHT, schema=schema,
+                                   decisions=int(np.count_nonzero(changes.counts)), labels=int(changes.counts.sum()))
     best_loss = float("inf")
     snapshots = {}
     for epoch in range(1, epochs + 1):
         order = rng.permutation(len(training.counts))
         for pos in range(0, len(order), BATCH_DECISIONS):
             batch = order[pos:pos + BATCH_DECISIONS]
-            x, counts, starts, correct, groups = batch_data(training, batch, scaler, True)
-            activations, logits = predict(params, x, counts, starts, groups, method)
+            extra = next(human) if human is not None else None
+            x, counts, starts, correct, groups, weights = imitation_batch(training, batch, scaler, extra)
+            offsets, backward = cards.project(training, batch) if cards else (None, None)
+            activations, logits = predict(params, x, counts, starts, groups, method, offsets)
             _, delta = grouped_loss(logits, counts, starts, correct)
-            delta *= np.repeat(training.weights[batch] / len(batch), counts)
-            optimizer.update(params, gradients(params, activations, delta[:, None], method))
-        scores = evaluate(params, validation, scaler, method)
+            delta *= np.repeat(weights, counts)
+            hidden_delta = None
+            if auxiliary_mode is not None:
+                # Only teacher positions have simulated transition labels.
+                sample = changes.batch(batch, starts[:len(batch)])
+                _, upstream, dw = auxiliary.auxiliary_loss(activations[2], head, sample, training.weights[batch])
+                hidden_delta = auxiliary.WEIGHT * upstream
+                head_optimizer.update([head], [auxiliary.WEIGHT * dw])
+            dh = np.empty_like(offsets) if cards else None
+            optimizer.update(params, gradients(params, activations, delta[:, None], method,
+                                               hidden_delta=hidden_delta, offset_gradient=dh))
+            if cards:
+                card_optimizer.update(cards.params, backward(dh))
+        scores = evaluate(params, validation, scaler, method, cards)
         if not np.isfinite(scores["loss"]):
             raise FloatingPointError("Non-finite validation loss")
         print(f"Epoch {epoch} validation {scores['loss']:.5f} agreement {scores['agreement']:.2%}", flush=True)
         report["validation"].append(scores)
         if epoch == 1:
             snapshots[FIRST] = [v.copy() for v in params]
+            if cards:
+                card_snapshots[FIRST] = [v.copy() for v in cards.params]
         if scores["loss"] < best_loss:
             best_loss = scores["loss"]
             report["bestEpoch"] = epoch
             snapshots[BEST] = [v.copy() for v in params]
+            if cards:
+                card_snapshots[BEST] = [v.copy() for v in cards.params]
+            if auxiliary_mode is not None:
+                best_head = head.copy()
         if epoch - report["bestEpoch"] >= PATIENCE:
             break
 
+    if cards:
+        cards.release()
     del training, validation
     test = load(folder, manifest, TEST, seen, games, report)
+    if cards:
+        cards.load(TEST, test)
+        cards.params = card_snapshots[BEST]
+    if auxiliary_mode is not None:
+        # Compare all auxiliary models to true, unshuffled labels. Export only the policy.
+        if save_head:
+            np.save(out / TRAINING_HEAD, best_head, allow_pickle=False)
+        eval_mode = auxiliary.TURN if auxiliary_mode == auxiliary.TURN else auxiliary.IMMEDIATE
+        targets = auxiliary.load_transitions(folder, TEST, manifest["transitions"], test, eval_mode, seed)
+        batch = np.arange(len(test.counts))
+        x, counts, starts, _, groups = batch_data(test, batch, scaler, True)
+        offsets = cards.project(test, batch, evaluating=True)[0] if cards else None
+        cache, _ = predict(snapshots[BEST], x, counts, starts, groups, method, offsets)
+        sample = targets.batch(batch, starts)
+        error = auxiliary.auxiliary_loss(cache[2], best_head, sample, test.weights)[0]
+        reference = auxiliary.auxiliary_loss(cache[2], np.zeros_like(best_head), sample, test.weights)[0]
+        report["auxiliary"].update(testError=error, zeroPredictionError=reference)
     report["models"] = {}
+    if cards:
+        for split, hashes in report["dataHashes"].items():
+            hashes["cards"] = hashlib.sha256((folder / (split + ".cards.jsonl")).read_bytes()).hexdigest()
     schema = {"featureVersion": manifest["version"], "columns": manifest["columns"]}
     for name, values in snapshots.items():
-        scores = evaluate(values, test, scaler, method)
+        if cards:
+            cards.params = card_snapshots[name]
+        scores = evaluate(values, test, scaler, method, cards)
         scores["includingMisses"] = scores["correct"] / (scores["decisions"] + manifest["splits"][TEST]["missing"])
         dense, context = context_export(values, method)
+        if cards:
+            context["cards"] = cards.export()
         digest = export_model(out / (name + ".json"), schema, scaler, dense, None, output_activation="linear", context=context)
         report["models"][name] = {"test": scores, "sha256": digest}
         print(name, scores, flush=True)
@@ -224,5 +337,16 @@ if __name__ == "__main__":
     parser.add_argument("--width", type=int, choices=WIDTHS, default=POLICY.hidden[0])
     parser.add_argument("--pool", choices=POOLING, default=INDEPENDENT)
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--auxiliary", choices=auxiliary.MODES)
+    parser.add_argument("--save-head", action="store_true", help="Save a separate training-only transition head for continuation")
+    parser.add_argument("--cards", choices=card_encoder.METHODS)
+    parser.add_argument("--human", type=Path, help="Extracted human policy directory (training split only)")
+    parser.add_argument("--human-share", type=float, default=HUMAN_SHARE, help="Share of the imitation loss")
     args = parser.parse_args()
-    train_policy(args.dataset, epochs=args.epochs, width=args.width, method=args.pool, seed=args.seed)
+    if args.save_head and args.auxiliary is None:
+        parser.error("--save-head requires --auxiliary")
+    if args.human is None and args.human_share != HUMAN_SHARE:
+        parser.error("--human-share requires --human")
+    train_policy(args.dataset, epochs=args.epochs, width=args.width, method=args.pool, seed=args.seed,
+                 auxiliary_mode=args.auxiliary, card_method=args.cards, human_folder=args.human,
+                 human_share=args.human_share, save_head=args.save_head)

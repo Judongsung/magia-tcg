@@ -10,6 +10,7 @@ import type { Model } from '../model.ts'
 import { selectionCount } from '../policy/selectionCounts.ts'
 import { groupIndices, policyActions, type Candidate } from '../policy/actions.ts'
 import { encodeView } from '../policy/features.ts'
+import { cardSelections } from '../policy/selectedCards.ts'
 import { contextEncoder } from '../policy/pool.ts'
 import { sampleWorld } from '../policy/rollout.ts'
 import type { policyStrategy } from '../policy/strategy.ts'
@@ -47,8 +48,9 @@ export function valueEncoder(model: Model) {
     const profile = strategyFor(player.strategyId ?? player.deckId)
     const { view } = planningPosition(state, owner)
     const { candidates } = policyActions(state, owner, undefined, false, model.featureVersion)
-    const inputs = encodeView(view, owner, candidates, model.featureVersion)
-    const { context } = encode(inputs, groupIndices(candidates))
+    const selected = model.context?.cards && cardSelections()
+    const inputs = encodeView(view, owner, candidates, model.featureVersion, selected)
+    const { context } = encode(inputs, groupIndices(candidates), selected)
 
     return [...turnFeaturesFromView(view, owner, profile), ...context]
   }

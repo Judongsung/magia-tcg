@@ -61,6 +61,8 @@ export function decisionBatch(stats: ReturnType<typeof decisionStats>, version =
     stats.sampled += Number(sampled)
     stats.candidates += candidates.length
     if (!isDeepStrictEqual(target, action)) stats.disagreed++
+
+    return candidates
   }
 
   // Candidates are contiguous in the byte stream. Labels index into this decision only.

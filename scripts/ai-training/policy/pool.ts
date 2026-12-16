@@ -1,5 +1,7 @@
 import { ACTIVATION, dense, prepare, vector, type Model } from '../model.ts'
 import { CONTEXT_VERSIONS, policyColumns } from './features.ts'
+import { compileCards } from './cardEncoder.ts'
+import type { CardSelections } from './selectedCards.ts'
 
 export const POOL = { MEAN: 'mean', SOURCE_MEAN: 'source-mean', SOURCE_MAX: 'source-max' } as const
 
@@ -46,11 +48,14 @@ export function contextEncoder(model: Model) {
     bias: new Float32Array(second.buffer.length), buffer: new Float32Array(second.buffer.length), last: true,
   }
 
-  function encode(inputs: Int8Array, groups: number[]) {
+  const cards = spec.cards && compileCards(spec.cards, first.buffer.length)
+
+  function encode(inputs: Int8Array, groups: number[], selections?: CardSelections) {
     const size = columns.length
     if (inputs.length !== groups.length * size) throw new Error('Incomplete policy decision')
     if (!groups.length) throw new Error('Empty policy context')
-    const rows = groups.map((_, i) => dense(first, normalize(inputs.subarray(i * size, (i + 1) * size))).slice())
+    const offsets = cards?.(selections, groups.length)
+    const rows = groups.map((_, i) => dense(first, normalize(inputs.subarray(i * size, (i + 1) * size)), offsets?.[i]).slice())
 
     return { rows, context: pool(rows, groups, method) }
   }
@@ -62,9 +67,9 @@ export function contextEncoder(model: Model) {
 export function compileContext(model: Model) {
   const { encode, second, last, projection } = contextEncoder(model)
 
-  return (inputs: Int8Array, groups: number[]) => {
+  return (inputs: Int8Array, groups: number[], selections?: CardSelections) => {
     if (!groups.length && !inputs.length) return []
-    const { rows, context } = encode(inputs, groups)
+    const { rows, context } = encode(inputs, groups, selections)
     const offset = dense(projection, context)
 
     return rows.map(row => {

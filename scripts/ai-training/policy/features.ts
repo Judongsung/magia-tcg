@@ -15,6 +15,7 @@ import type { BattleState, BattleUnit, PlayerIndex } from '../../../src/game/bat
 import type { CardDefinition } from '../../../src/game/cards/definition.ts'
 import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { Candidate } from './actions.ts'
+import { ROLE, type SelectionWriter } from './selectedCards.ts'
 import { EFFECT_COLUMNS, effectSignals } from './effects.ts'
 import { ENTRY_COLUMNS, entryOptions, NO_ENTRY } from './entryOptions.ts'
 import { MANA_COLUMNS } from './manaOptions.ts'
@@ -81,11 +82,13 @@ function boardValues(view: BattleState, side: PlayerIndex) {
 }
 
 // All identifiers are lookup keys only. Neither card IDs nor future simulation results enter the vector.
-export function encodeCandidates(state: BattleState, owner: PlayerIndex, candidates: Candidate[], version = POLICY_VERSION) {
-  return encodeView(planningPosition(state, owner).view, owner, candidates, version)
+export function encodeCandidates(state: BattleState, owner: PlayerIndex, candidates: Candidate[], version = POLICY_VERSION,
+  selections?: SelectionWriter) {
+  return encodeView(planningPosition(state, owner).view, owner, candidates, version, selections)
 }
 
-export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Candidate[], version = POLICY_VERSION) {
+export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Candidate[], version = POLICY_VERSION,
+  selections?: SelectionWriter) {
   const width = policyColumns(version).length
   const other = opponent(owner)
   const own = view.players[owner]
@@ -124,7 +127,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
   const rows = new Int8Array(width * candidates.length)
   let offset = 0
 
-  for (const { action, displays } of candidates) {
+  for (const [i, { action, displays }] of candidates.entries()) {
     const held = BATTLE_FIELD.INSTANCE_ID in action ? hand.get(action.instanceId) : undefined
     const strike = action.type === BATTLE_ACTION.ATTACK ? action : undefined
     const attacker = strike && own.board.find(u => u?.instanceId === strike.attackerId)
@@ -145,6 +148,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
     const effects = power?.effects ?? card?.effects ?? []
     const face = strike?.target === HERO_TARGET
     let target = strike ? resolveAttackDefender(enemy.board, strike.attackerId, strike.target) : undefined
+    if (target) selections?.add(i, ROLE.ENEMY, cards.get(target.cardId), target)
     let friendly = 0, hostile = 0, count = 0, chosenCost = 0, chosenAttack = 0, chosenHealth = 0
     let reward = 0, temporary = 0, tokens = 0, engines = 0, options = 0, fromHand = 0, fromGrave = 0
 
@@ -165,6 +169,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
         const display = displays?.get(key)
         if (display?.cardId) {
           const offered = cards.get(display.cardId)
+          selections?.add(i, ROLE.OFFER, offered)
           if (offered) selected(offered)
           continue
         }
@@ -176,6 +181,8 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
         const ally = own.board.find(u => u?.instanceId === value)
         const foe = enemy.board.find(u => u?.instanceId === value)
         if (ally || foe) {
+          const unit = ally ?? foe!
+          selections?.add(i, ally ? ROLE.ALLY : ROLE.ENEMY, cards.get(unit.cardId), unit)
           target ??= ally ?? foe
           friendly += Number(!!ally)
           hostile += Number(!!foe)
@@ -186,6 +193,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
         }
         const h = hand.get(value)
         if (h) {
+          selections?.add(i, ROLE.HAND, h.card, h.entry, h.cost)
           fromHand++
           selected(h.card, h.cost)
           temporary += Number(!!h.entry.discardAtTurnEnd)
@@ -194,6 +202,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
         const grave = own.graveyard.find(e => e.instanceId === value)
         const entry = grave ?? own.exile.find(e => e.instanceId === value)
         if (entry) {
+          selections?.add(i, grave ? ROLE.GRAVE : ROLE.EXILE, cards.get(entry.cardId), entry)
           fromGrave += Number(!!grave)
           selected(cards.get(entry.cardId)!)
         }

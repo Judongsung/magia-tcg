@@ -9,6 +9,15 @@ interface Layer {
   activation: string
 }
 
+export interface CardSpec {
+  method: string
+  roles: string[]
+  columns: string[]
+  weights: number[]
+  bias: number[]
+  projection: number[]
+}
+
 export interface Model {
   modelVersion: number
   featureVersion: number
@@ -17,7 +26,7 @@ export interface Model {
   inverseStd: number[]
   clip: number
   layers: Layer[]
-  context?: { method: string; weights: number[] }
+  context?: { method: string; weights: number[]; cards?: CardSpec }
   calibration?: { scale: number; bias: number }
 }
 

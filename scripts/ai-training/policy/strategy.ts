@@ -5,6 +5,7 @@ import { battleCards } from '../../../src/game/battle/cards/cardCatalog.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../src/game/battle/types.ts'
 import { ACTIVATION, compile, type Model } from '../model.ts'
 import { compileContext } from './pool.ts'
+import { cardSelections } from './selectedCards.ts'
 import { groupIndices, policyActions, type Candidate } from './actions.ts'
 import { encodeCandidates, policyColumns } from './features.ts'
 
@@ -32,8 +33,9 @@ export function policyScorer(model: Model, encode = encodeCandidates) {
   const predict = compileDecision(model)
 
   return (state: BattleState, owner: PlayerIndex, candidates: Candidate[]) => {
-    const rows = encode(state, owner, candidates, model.featureVersion)
-    const scores = predict(rows, groupIndices(candidates))
+    const selected = model.context?.cards && cardSelections()
+    const rows = encode(state, owner, candidates, model.featureVersion, selected)
+    const scores = predict(rows, groupIndices(candidates), selected)
 
     return { rows, scores }
   }
