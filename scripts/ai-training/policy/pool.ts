@@ -32,26 +32,40 @@ export function pool(rows: Float32Array[], groups: number[], method: string) {
   return Float32Array.from(result)
 }
 
-// One call covers exactly one decision. The shared projection is added before ReLU.
-export function compileContext(model: Model) {
+export function contextEncoder(model: Model) {
   if (!CONTEXT_VERSIONS.includes(model.featureVersion)) throw new Error('Invalid policy context version')
   const columns = policyColumns(model.featureVersion)
   const { layers, normalize } = prepare(model, model.featureVersion, columns, ACTIVATION.POLICY)
   const spec = model.context
   if (!spec || !Object.values<string>(POOL).includes(spec.method) || layers.length !== 3) throw new Error('Invalid policy context')
   const [first, second, last] = layers
+  const method = spec.method
   const width = first.buffer.length * (spec.method === POOL.SOURCE_MAX ? 2 : 1)
   const projection = {
     weights: vector(spec.weights, width * second.buffer.length),
     bias: new Float32Array(second.buffer.length), buffer: new Float32Array(second.buffer.length), last: true,
   }
 
-  return (inputs: Int8Array, groups: number[]) => {
+  function encode(inputs: Int8Array, groups: number[]) {
     const size = columns.length
     if (inputs.length !== groups.length * size) throw new Error('Incomplete policy decision')
-    if (!groups.length) return []
+    if (!groups.length) throw new Error('Empty policy context')
     const rows = groups.map((_, i) => dense(first, normalize(inputs.subarray(i * size, (i + 1) * size))).slice())
-    const offset = dense(projection, pool(rows, groups, spec.method))
+
+    return { rows, context: pool(rows, groups, method) }
+  }
+
+  return { encode, width, second, last, projection }
+}
+
+// One call covers exactly one decision. The shared projection is added before ReLU.
+export function compileContext(model: Model) {
+  const { encode, second, last, projection } = contextEncoder(model)
+
+  return (inputs: Int8Array, groups: number[]) => {
+    if (!groups.length && !inputs.length) return []
+    const { rows, context } = encode(inputs, groups)
+    const offset = dense(projection, context)
 
     return rows.map(row => {
       const value = dense(last, dense(second, row, offset))[0]

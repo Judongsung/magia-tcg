@@ -15,10 +15,10 @@ import { splitForSeed } from '../extract.ts'
 import { policyScorer, policyStrategy } from './strategy.ts'
 import { MANIFEST, POLICY_ROOT } from './decisions.ts'
 import { pairedOutcomes, PAIRED_SEEDS } from './rollout.ts'
+import { ROLLOUT_SEED_SCHEME, rolloutSeeds } from './seeds.ts'
 import { competitive, confirmedPairs, promising, selectBranch } from './selection.ts'
 
 const BRANCH_SEED = 188704431
-const SEED_RANGE = 2 ** 32
 const WORKERS = 2
 const TARGET = { train: 1000, validation: 100 }
 const RANDOM_POSITION_INTERVAL = 4
@@ -50,6 +50,7 @@ if (previous) {
   assert.equal(resolve(prior.dataset), resolve(dataset), 'Cannot resume on another dataset')
   assert.equal(prior.sha256, sha256)
   assert.equal(prior.pairedSeeds, PAIRED_SEEDS)
+  assert.equal(prior.seedScheme, ROLLOUT_SEED_SCHEME, 'Cannot combine different rollout seed schemes')
   for (const line of old.trim().split('\n')) {
     const row = JSON.parse(line)
     const split = splitForSeed(row.seed)
@@ -103,8 +104,7 @@ async function collect(log: number, worker: number) {
       if (!competitive(state)) continue
       const branch = selectBranch(state, action, score)
       if (!branch) continue
-      const seeds = Array.from({ length: PAIRED_SEEDS * 2 }, () => randomIndex(rng, SEED_RANGE))
-      assert.equal(new Set(seeds).size, seeds.length, 'Rollout seeds must be unique')
+      const seeds = rolloutSeeds(rng, PAIRED_SEEDS * 2)
       const first = pairedOutcomes(state, branch.actions, seeds.slice(0, PAIRED_SEEDS), policy)
       const fresh = promising(first) ? pairedOutcomes(state, branch.actions, seeds.slice(PAIRED_SEEDS), policy) : []
       const pairs = fresh.length ? confirmedPairs(first, fresh) : []
@@ -138,7 +138,7 @@ if (isMainThread) {
   writeFileSync(join(output, LOG), logs)
   writeFileSync(join(output, MANIFEST), JSON.stringify({ dataset, model: path, sha256,
     count: logs.trim().split('\n').length, pairedSeeds: PAIRED_SEEDS, seed, workers: WORKERS,
-    positionTarget: TARGET, previous, retained }, null, 2))
+    positionTarget: TARGET, previous, retained, seedScheme: ROLLOUT_SEED_SCHEME }, null, 2))
 } else {
   // Keep a single writer open so a progress reader cannot block a later reopen on Windows.
   const log = openSync(file(workerData.output, workerData.worker), 'wx')

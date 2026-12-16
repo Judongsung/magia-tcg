@@ -6,6 +6,7 @@ import { groupIndices, policyActions } from '../../scripts/ai-training/policy/ac
 import { DYNAMIC_VERSION, encodeCandidates, MANA_VERSION, POLICY_COLUMNS, POLICY_VERSION, STATIC_VERSION } from '../../scripts/ai-training/policy/features.ts'
 import { compileDecision, compilePolicy } from '../../scripts/ai-training/policy/strategy.ts'
 import { pool, POOL } from '../../scripts/ai-training/policy/pool.ts'
+import { valueEncoder } from '../../scripts/ai-training/selfplay/turn.ts'
 import { LEAGUE, leagueOptions, pairingSeeds } from '../../scripts/ai-training/policy/league.ts'
 import { selfAura } from '../../scripts/ai-training/policy/selfAura.ts'
 import { battleCards } from '../../src/game/battle/cards/cardCatalog.ts'
@@ -214,9 +215,10 @@ test('출처별 요약은 배치 수를 분리하고 순서를 바꿔도 같은 
   assert.deepEqual(pool(rows.toReversed(), groups.toReversed(), POOL.SOURCE_MAX), pool(rows, groups, POOL.SOURCE_MAX))
 })
 
-test('전체 후보 문맥이 순위를 바꾸며 다른 결정의 입력을 섞지 않는다', () => {
+function contextFixture() {
   const n = POLICY_COLUMNS.length
-  const model = {
+
+  return {
     columns: POLICY_COLUMNS, featureVersion: POLICY_VERSION, modelVersion: 1, clip: 8,
     mean: Array(n).fill(0), inverseStd: Array(n).fill(1),
     context: { method: POOL.MEAN, weights: [1, 0] },
@@ -226,6 +228,25 @@ test('전체 후보 문맥이 순위를 바꾸며 다른 결정의 입력을 섞
       { inputs: 2, outputs: 1, weights: [3, -1], bias: [0], activation: 'linear' },
     ],
   }
+}
+
+test('가치망은 상대 비공개 손패와 양쪽의 실제 덱 순서에 접근하지 않는다', () => {
+  const state = scenario('emp-recruit')
+  const encoder = valueEncoder(contextFixture())
+  const original = encoder.features(state)
+  assert.equal(original.length, encoder.columns.length)
+  assert.ok(state.players[1].hand.length)
+
+  for (const player of state.players) player.deck.reverse()
+  for (const card of state.players[1].hand) card.cardId = 'emp-guard'
+  assert.deepEqual(encoder.features(state), original)
+  state.players[0].health--
+  assert.notDeepEqual(encoder.features(state), original)
+})
+
+test('전체 후보 문맥이 순위를 바꾸며 다른 결정의 입력을 섞지 않는다', () => {
+  const n = POLICY_COLUMNS.length
+  const model = contextFixture()
   const score = compileDecision(model)
   const decide = values => {
     const rows = new Int8Array(n * values.length)
