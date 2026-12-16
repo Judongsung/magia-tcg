@@ -44,7 +44,7 @@ export function decisionBatch(stats: ReturnType<typeof decisionStats>, version =
 
   function add(state: BattleState, entry: Omit<ActionRecord, 'matchId'>, target = entry.action) {
     const { owner, action, turn, step } = entry
-    const { candidates, selected, sampled, restored } = policyActions(state, owner, target, retainRecorded)
+    const { candidates, selected, sampled, restored } = policyActions(state, owner, target, retainRecorded, version)
     if (selected < 0) {
       if (!sampled) throw new Error('Unmatched legal action: ' + JSON.stringify({ entry, target }))
       stats.missing++

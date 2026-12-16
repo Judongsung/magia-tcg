@@ -18,6 +18,7 @@ import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { BattleAction, BattleCard, BattleState, EffectResults, PlayerIndex, TriggerStep } from '../../../src/game/battle/types.ts'
 import { manaOptions, NO_MANA_OPTIONS } from './manaOptions.ts'
 import { turnDamage, type ReadyAttacks } from './turnDamage.ts'
+import type { choiceOutcomes } from './choiceOutcomes.ts'
 
 const TARGET_KIND = { UNIT: 'unit', HERO: 'hero' } as const
 const TYPES = [EFFECT.SEARCH_CARD, EFFECT.SUMMON, EFFECT.DRAW, EFFECT.CREATE_CARD, EFFECT.BUFF, EFFECT.DAMAGE,
@@ -49,8 +50,9 @@ function actionTrigger(state: BattleState, owner: PlayerIndex, action: BattleAct
 
 // Read the selected branch of the engine's plan. Never execute effects, roll RNG or inspect a successor.
 export function effectSignals(state: BattleState, owner: PlayerIndex, action: BattleAction, source: BattleCard | undefined,
-  cost: number, { dynamic, extended, ready, resources, branches }: {
+  cost: number, { dynamic, extended, ready, resources, branches, outcomes }: {
     dynamic: boolean; extended: boolean; ready?: ReadyAttacks; resources: boolean; branches: boolean
+    outcomes?: ReturnType<typeof choiceOutcomes>
   }) {
   const trigger = actionTrigger(state, owner, action, source)
   if (!trigger) return resources ? EMPTY_WITH_MANA : EMPTY
@@ -128,8 +130,8 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
           (!effect.cardId || c.cardId === effect.cardId)).length
         results[resultIndex] = { type, path, handCardCount }
       }
-      if (manaKnown && type === EFFECT.SPEND_ALL_MANA) {
-        results[resultIndex] = { type, path, manaSpent: Math.max(0, own.mana - cost) }
+      if ((manaKnown || outcomes) && type === EFFECT.SPEND_ALL_MANA) {
+        results[resultIndex] = { type, path, manaSpent: outcomes?.mana ?? Math.max(0, own.mana - cost) }
       }
       if (handKnown && type === EFFECT.MOVE_CARD && effect.target === EFFECT_TARGET.CHOSEN_HAND_CARD &&
         effect.to === CARD_ZONE.GRAVEYARD && effect.selection) {
@@ -142,6 +144,7 @@ export function effectSignals(state: BattleState, owner: PlayerIndex, action: Ba
     }
     active.add(effect.type)
     const selected: (number | string)[] = effect.selection ? selectedTargets(path, choices) : target === undefined ? [] : [target]
+    if (known) outcomes?.observe(effect, selected)
     if (known && (effect.type === EFFECT.SUMMON || effect.to === CARD_ZONE.BOARD)) {
       projection?.summon(effect, selected)
     }

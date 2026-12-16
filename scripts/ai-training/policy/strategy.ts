@@ -51,7 +51,7 @@ export function policyStrategy(model: Model) {
       return player.mulliganDone ? undefined : chooseMulligan(player, battleCards(state))
     }
     if (decisionOwner(state) !== owner) return
-    const { candidates } = policyActions(state, owner)
+    const { candidates } = policyActions(state, owner, undefined, false, model.featureVersion)
     if (candidates.length <= 1) return candidates[0]?.action
 
     const { scores } = score(state, owner, candidates)

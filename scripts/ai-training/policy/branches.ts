@@ -102,7 +102,7 @@ async function collect(log: number, worker: number) {
     else shuffle(rng, choices)
     for (const { state, step, action } of choices) {
       if (!competitive(state)) continue
-      const branch = selectBranch(state, action, score)
+      const branch = selectBranch(state, action, score, model.featureVersion)
       if (!branch) continue
       const seeds = rolloutSeeds(rng, PAIRED_SEEDS * 2)
       const first = pairedOutcomes(state, branch.actions, seeds.slice(0, PAIRED_SEEDS), policy)

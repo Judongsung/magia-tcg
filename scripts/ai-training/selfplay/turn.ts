@@ -1,3 +1,4 @@
+import { BATTLE_FIELD } from '../../../src/constants/battle/rules.ts'
 import { decisionOwner } from '../../../src/game/ai/search.ts'
 import { planningPosition } from '../../../src/game/ai/planning.ts'
 import { strategyFor } from '../../../src/game/ai/strategy.ts'
@@ -6,7 +7,8 @@ import { applyBattleAction, type BattleAction, type BattleState, type PlayerInde
 import { randomIndex } from '../../../src/game/battle/random.ts'
 import { MAX_ACTIONS } from '../../ai-simulation/matches/match.ts'
 import type { Model } from '../model.ts'
-import { groupIndices, policyActions } from '../policy/actions.ts'
+import { selectionCount } from '../policy/selectionCounts.ts'
+import { groupIndices, policyActions, type Candidate } from '../policy/actions.ts'
 import { encodeView } from '../policy/features.ts'
 import { contextEncoder } from '../policy/pool.ts'
 import { sampleWorld } from '../policy/rollout.ts'
@@ -44,7 +46,7 @@ export function valueEncoder(model: Model) {
     const player = state.players[owner]
     const profile = strategyFor(player.strategyId ?? player.deckId)
     const { view } = planningPosition(state, owner)
-    const { candidates } = policyActions(state, owner)
+    const { candidates } = policyActions(state, owner, undefined, false, model.featureVersion)
     const inputs = encodeView(view, owner, candidates, model.featureVersion)
     const { context } = encode(inputs, groupIndices(candidates))
 
@@ -72,12 +74,44 @@ export function nextOwnTurn(start: BattleState, action: BattleAction, follow: re
   throw new Error('Next-turn rollout exceeded action limit')
 }
 
-export function alternatives(scores: number[], groups: number[], count: number, rng: Random, prefix?: number[]) {
+// For training only, vary the number selected without changing the card or its slot.
+// Use the best-ranked representative of each count, so large buckets do not dominate.
+function countPair(candidates: Candidate[], groups: number[], ranked: number[], rng: Random) {
+  const byPlacement = new Map<string, Map<number, number>>()
+
+  for (const i of ranked) {
+    const count = selectionCount(candidates[i])
+    if (count === undefined) continue
+    const { action } = candidates[i]
+    const key = [groups[i], BATTLE_FIELD.SLOT in action ? action.slot : undefined].join('/')
+    const picks = byPlacement.get(key) ?? new Map<number, number>()
+    if (!picks.has(count)) picks.set(count, i)
+    byPlacement.set(key, picks)
+  }
+
+  for (const picks of byPlacement.values()) {
+    if (picks.size < 2) continue
+    const [first, ...others] = picks.values()
+
+    return [first, others[randomIndex(rng, others.length)]]
+  }
+}
+
+export function alternatives(scores: number[], groups: number[], count: number, rng: Random, prefix?: number[],
+  candidates?: Candidate[]) {
   const ranked = scores.map((_, i) => i).sort((a, b) => scores[b] - scores[a])
   const selected = prefix ? [...prefix] : [ranked[0]]
   for (const index of ranked) {
     if (selected.length >= count - 1) break
     if (!selected.some(i => groups[i] === groups[index])) selected.push(index)
+  }
+  if (candidates && !prefix && count >= 3) {
+    const pair = countPair(candidates, groups, ranked, rng)
+    if (pair) {
+      const keep = selected.includes(pair[0]) ? selected : selected.slice(0, count - pair.length)
+
+      return [...new Set([...keep, ...pair, ...ranked])].slice(0, count)
+    }
   }
   // Leave one exploration slot for a low-ranked move or another target.
   const others = ranked.filter(i => !selected.includes(i))

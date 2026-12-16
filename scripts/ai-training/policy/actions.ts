@@ -3,6 +3,8 @@ import { distinctChoices } from '../../../src/game/ai/choiceCopies.ts'
 import { actionAt, actionGroupSize, actionIndex, battleActionGroups, type BattleActionGroup } from '../../../src/game/battle/actions.ts'
 import { selectionAt, type ChoiceDisplay } from '../../../src/game/battle/resolution/choicePlan.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../src/game/battle/types.ts'
+import { COUNT_VERSION, POLICY_VERSION } from './features.ts'
+import { countSample } from './selectionCounts.ts'
 
 // Limit combinatorial selections per source without dropping an entire playable card.
 export const MAX_PER_SOURCE = 48
@@ -21,15 +23,15 @@ function candidate(group: BattleActionGroup, index: bigint): Candidate {
   return { action, displays }
 }
 
-export function policyActions(state: BattleState, owner: PlayerIndex, recorded?: BattleAction, retainRecorded = false) {
+export function policyActions(state: BattleState, owner: PlayerIndex, recorded?: BattleAction, retainRecorded = false, version = POLICY_VERSION) {
   const groups = state.phase === BATTLE_PHASE.PLAYING && !state.result
     ? battleActionGroups(state, owner, action => action.type !== BATTLE_ACTION.SURRENDER) : []
 
-  return collectActions(state, owner, groups, recorded, retainRecorded)
+  return collectActions(state, owner, groups, recorded, retainRecorded, version)
 }
 
 export function collectActions(state: BattleState, owner: PlayerIndex, groups: Iterable<BattleActionGroup>,
-  recorded?: BattleAction, retainRecorded = false) {
+  recorded?: BattleAction, retainRecorded = false, version = POLICY_VERSION) {
   const candidates: Candidate[] = []
   let selected = -1
   let sampled = false
@@ -47,11 +49,13 @@ export function collectActions(state: BattleState, owner: PlayerIndex, groups: I
 
     // Inference and teacher comparisons never depend on which action was recorded.
     if (size > BigInt(count)) sampled = true
+    const stratified = version >= COUNT_VERSION && size > BigInt(count)
+      ? countSample(group.choices, placements, count) : undefined
     for (let i = 0; i < count; i++) {
       const slot = i % placements
       const rounds = Math.ceil((count - slot) / placements)
       const choice = BigInt(Math.floor(i / placements)) * (size / BigInt(placements) - 1n) / BigInt(Math.max(1, rounds - 1))
-      const index = choice * BigInt(placements) + BigInt(slot)
+      const index = stratified?.[i] ?? choice * BigInt(placements) + BigInt(slot)
 
       if (index === label) selected = candidates.length
       if (retainRecorded && label !== undefined && index % BigInt(placements) === label % BigInt(placements)) {

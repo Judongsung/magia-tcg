@@ -19,6 +19,7 @@ import { EFFECT_COLUMNS, effectSignals } from './effects.ts'
 import { ENTRY_COLUMNS, entryOptions, NO_ENTRY } from './entryOptions.ts'
 import { MANA_COLUMNS } from './manaOptions.ts'
 import { selfAura } from './selfAura.ts'
+import { choiceOutcomes, OUTCOME_COLUMNS } from './choiceOutcomes.ts'
 
 export const ORIGINAL_VERSION = 1
 export const STATIC_VERSION = 2
@@ -28,8 +29,11 @@ export const TURN_DAMAGE_VERSION = 5
 export const MANA_VERSION = 6
 export const TARGET_BRANCH_VERSION = 7
 export const ENTRY_VERSION = 8
-export const POLICY_VERSION = ENTRY_VERSION
-export const CONTEXT_VERSIONS = [DYNAMIC_VERSION, AURA_VERSION, TURN_DAMAGE_VERSION, MANA_VERSION, TARGET_BRANCH_VERSION, POLICY_VERSION]
+export const OUTCOME_VERSION = 9
+export const COUNT_VERSION = 10
+export const POLICY_VERSION = COUNT_VERSION
+export const CONTEXT_VERSIONS = [DYNAMIC_VERSION, AURA_VERSION, TURN_DAMAGE_VERSION, MANA_VERSION, TARGET_BRANCH_VERSION,
+  ENTRY_VERSION, OUTCOME_VERSION, COUNT_VERSION]
 const ACTIONS = Object.values(BATTLE_ACTION).filter(type => type !== BATTLE_ACTION.MULLIGAN && type !== BATTLE_ACTION.SURRENDER)
 const TAGS = [TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.LIFESTEAL, TAG.RUSH, TAG.CHARGE, TAG.CLEAVE, TAG.OVERWHELM, TAG.IMMUNE]
 const EFFECTS = [EFFECT.DAMAGE, EFFECT.HEAL, EFFECT.BUFF, EFFECT.DRAW, EFFECT.SUMMON, EFFECT.CREATE_CARD,
@@ -53,11 +57,13 @@ export const ORIGINAL_COLUMNS = [
 
 const EFFECT_POLICY_COLUMNS = [...ORIGINAL_COLUMNS, ...EFFECT_COLUMNS]
 const RESOURCE_COLUMNS = [...EFFECT_POLICY_COLUMNS, ...MANA_COLUMNS]
-export const POLICY_COLUMNS = [...RESOURCE_COLUMNS, ...ENTRY_COLUMNS]
+const ENTRY_POLICY_COLUMNS = [...RESOURCE_COLUMNS, ...ENTRY_COLUMNS]
+export const POLICY_COLUMNS = [...ENTRY_POLICY_COLUMNS, ...OUTCOME_COLUMNS]
 
 export function policyColumns(version: number) {
   if (version === ORIGINAL_VERSION) return ORIGINAL_COLUMNS
-  if (version === ENTRY_VERSION) return POLICY_COLUMNS
+  if (version === OUTCOME_VERSION || version === COUNT_VERSION) return POLICY_COLUMNS
+  if (version === ENTRY_VERSION) return ENTRY_POLICY_COLUMNS
   if (version === MANA_VERSION || version === TARGET_BRANCH_VERSION) return RESOURCE_COLUMNS
   if (version === STATIC_VERSION || CONTEXT_VERSIONS.includes(version)) return EFFECT_POLICY_COLUMNS
 
@@ -220,15 +226,17 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
       kill, survive, kill && survive, kill && !survive, strike ? Math.max(0, attack - targetHealth) : 0,
       friendly, hostile, count, chosenCost, chosenAttack, chosenHealth, reward, temporary, tokens, engines, options, fromHand, fromGrave,
     ]
+    const outcomes = version >= OUTCOME_VERSION ? choiceOutcomes(view, owner, action, cost, !!held) : undefined
     if (version !== ORIGINAL_VERSION) values.push(...effectSignals(view, owner, action, held?.entry, cost, {
       dynamic: version >= DYNAMIC_VERSION, extended: version >= AURA_VERSION,
       ready: version >= TURN_DAMAGE_VERSION ? ready : undefined, resources: version >= MANA_VERSION,
-      branches: version >= TARGET_BRANCH_VERSION,
+      branches: version >= TARGET_BRANCH_VERSION, outcomes,
     }))
     if (version >= ENTRY_VERSION) {
       values.push(...(action.type === BATTLE_ACTION.SUMMON && held
         ? entryOptions(view, owner, held.entry, held.card, action.slot, cost) : NO_ENTRY))
     }
+    if (outcomes) values.push(...outcomes.signals())
     if (values.length !== width) throw new Error('Policy feature width mismatch')
     for (const value of values) {
       const n = Number(value ?? 0)

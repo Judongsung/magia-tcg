@@ -25,9 +25,9 @@ export function competitive(state: BattleState) {
   return Math.abs(strength(a) - strength(b)) <= MAX_GAP
 }
 
-export function selectBranch(state: BattleState, recorded: BattleAction, score: ReturnType<typeof policyScorer>) {
+export function selectBranch(state: BattleState, recorded: BattleAction, score: ReturnType<typeof policyScorer>, version?: number) {
   const owner = state.active
-  const { candidates, selected } = policyActions(state, owner, recorded)
+  const { candidates, selected } = policyActions(state, owner, recorded, false, version)
   if (selected < 0 || candidates.length < MIN_ACTIONS) return
   const { rows, scores } = score(state, owner, candidates)
   const width = rows.length / candidates.length

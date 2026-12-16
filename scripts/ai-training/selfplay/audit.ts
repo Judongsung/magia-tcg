@@ -77,7 +77,7 @@ function replay(game: Game) {
   for (let i = 0; i < game.steps; i++) {
     const mulligan = state.phase === BATTLE_PHASE.MULLIGAN
     const owner = mulligan ? (state.players[0].mulliganDone ? 1 : 0) : decisionOwner(state)
-    if (!mulligan && turnBoundary(state) && policyActions(state, owner).candidates.length > 1) positions.push(state)
+    if (!mulligan && turnBoundary(state) && policyActions(state, owner, undefined, false, actor.featureVersion).candidates.length > 1) positions.push(state)
     const move = choose(state, owner)
     assert.ok(move)
     state = applyBattleAction(state, owner, move)
@@ -95,7 +95,7 @@ function probability(value: Outcome) {
 
 function compare(position: BattleState, branch: Branch) {
   const { actions, indices, outcomes, seeds, turn, owner } = branch
-  const { candidates } = policyActions(position, owner)
+  const { candidates } = policyActions(position, owner, undefined, false, actor.featureVersion)
   const { rows, scores } = score(position, owner, candidates)
   assert.equal(position.turn, turn)
   assert.equal(position.active, owner)

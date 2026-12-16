@@ -9,6 +9,7 @@ import { decisionOwner } from '../../../src/game/ai/search.ts'
 import { randomIndex, shuffle } from '../../../src/game/battle/random.ts'
 import { MAX_ACTIONS } from '../../ai-simulation/matches/match.ts'
 import { groupIndices, policyActions } from '../policy/actions.ts'
+import { COUNT_VERSION } from '../policy/features.ts'
 import { PAIRED_SEEDS } from '../policy/rollout.ts'
 import { deriveSeed, rolloutSeeds } from '../policy/seeds.ts'
 import { policyScorer, policyStrategy } from '../policy/strategy.ts'
@@ -68,7 +69,7 @@ export function createCollector(pool: Member[], current: Checkpoint, prior?: Che
 
       let action
       if (ordinary && owner !== frozenSide) {
-        const { candidates } = policyActions(state, owner)
+        const { candidates } = policyActions(state, owner, undefined, false, current.model.featureVersion)
         if (candidates.length > 1) {
           positions.push(state)
           const { scores } = score(state, owner, candidates)
@@ -87,7 +88,7 @@ export function createCollector(pool: Member[], current: Checkpoint, prior?: Che
 
     shuffle(random, positions)
     const branches = positions.slice(0, SETTINGS.positionsPerGame).map((position, n) => {
-      const { candidates } = policyActions(position, position.active)
+      const { candidates } = policyActions(position, position.active, undefined, false, current.model.featureVersion)
       const { rows, scores } = score(position, position.active, candidates)
       const groups = groupIndices(candidates)
       const saved = recorded?.[n]
@@ -103,7 +104,8 @@ export function createCollector(pool: Member[], current: Checkpoint, prior?: Che
       }
       const indices = saved
         ? expandedOrder(scores, groups, EXPANDED_WIDTH, decisionRandom(deriveSeed(seed, n), startingPlayer), saved.indices)
-        : alternatives(scores, groups, SETTINGS.candidates, random)
+        : alternatives(scores, groups, SETTINGS.candidates, random, undefined,
+          current.model.featureVersion >= COUNT_VERSION ? candidates : undefined)
       const actions = indices.map(i => candidates[i].action)
       const seeds = saved?.seeds ?? rolloutSeeds(random, SETTINGS.worlds, consumed)
       const extra = actions.slice(saved?.indices.length ?? 0)
