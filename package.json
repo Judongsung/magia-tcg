@@ -48,6 +48,7 @@
     "ai:train": "python -B scripts/ai-training/train.py",
     "ai:capacity": "python -B scripts/ai-training/train.py --capacity",
     "ai:policy:extract": "node scripts/ai-training/policy/extract.ts",
+    "ai:human:extract": "node scripts/ai-training/human.ts",
     "ai:policy:collect": "node scripts/ai-training/policy/trajectories.ts",
     "ai:policy:aggregate": "python -B scripts/ai-training/aggregate_policy.py",
     "ai:policy:train": "python -B scripts/ai-training/train_policy.py",

@@ -21,7 +21,7 @@ export function guidedPolicy(model: Model): typeof chooseDefaultAction {
       share: (available, width) => Math.min(TOP_MOVES + 1, Math.max(2, Math.floor(available / width))),
       select(state, owner, groups, count) {
         if (count <= 0 || !groups.length) return []
-        const { candidates } = collectActions(groups)
+        const { candidates } = collectActions(state, owner, groups)
         if (candidates.length <= 1) return candidates.map(c => c.action)
         const { scores } = score(state, owner, candidates)
 

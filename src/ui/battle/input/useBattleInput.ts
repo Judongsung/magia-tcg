@@ -6,7 +6,7 @@ import { actionAt, actionGroupSize, battleActionGroups, nextBattleChoices } from
 import type { BattleAction, BattleState, EffectSelections, PlayerIndex } from '../../../game/battle/types.ts'
 import { trainingActionGroups } from '../../../game/tutorial/training.ts'
 import type { TutorialStep } from '../../../game/tutorial/chapters.ts'
-import { resolveBattleAction, type BattleResolution } from '../playback/battleResolution.ts'
+import { combineResolutions, resolveBattleAction, type BattleResolution } from '../playback/battleResolution.ts'
 import { nextEffectChoices, type EffectOption } from './effectChoices.ts'
 import { useBattleDrag } from './useBattleDrag.ts'
 import { useMultiSelection } from './useMultiSelection.ts'
@@ -121,7 +121,7 @@ export function useBattleInput({ state, busy, step, onTrainingTurnEnd, onCommit,
     const prep = action.type === BATTLE_ACTION.PLACE_SUMMON ? powerPlacement : undefined
     const resolution = resolveBattleAction(prep?.next ?? state, owner, action)
 
-    commit({ ...resolution, checkpoints: [...prep?.checkpoints ?? [], ...resolution.checkpoints] })
+    commit(prep ? combineResolutions(prep, resolution) : resolution)
   }
 
   function selectHand(id: number) {

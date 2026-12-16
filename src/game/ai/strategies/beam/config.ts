@@ -3,6 +3,7 @@ import type { BattleActionGroup } from '../../../battle/actions.ts'
 import type { BattleState, PlayerIndex } from '../../../battle/types.ts'
 import type { createPositionScorer } from '../../evaluate.ts'
 import { shortlist, type PreviewBudget } from '../../search.ts'
+import { distinctChoices } from '../../choiceCopies.ts'
 import type { Strategy } from '../../strategy.ts'
 import { followupRules } from './followups.ts'
 import { sampleCandidates } from './sampleCandidates.ts'
@@ -16,7 +17,8 @@ interface Sampler {
 const DEFAULT_SAMPLER: Sampler = {
   diverse: false,
   share: (layerBudget, width) => layerBudget / width,
-  select: (_state, _owner, groups, count, allowance) => shortlist(groups, allowance).slice(0, count),
+  select: (state, owner, groups, count, allowance) =>
+    shortlist(groups.map(group => distinctChoices(state, owner, group).group), allowance).slice(0, count),
 }
 const DIVERSE_SAMPLER: Sampler = {
   diverse: true,

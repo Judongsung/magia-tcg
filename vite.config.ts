@@ -4,6 +4,7 @@ import { developOpponentDecks } from './scripts/development/opponentDecks.node.t
 import { developCatalog } from './scripts/development/catalog.node.ts'
 import { developAiSimulation } from './scripts/development/aiSimulation.node.ts'
 import { developStartingDecks } from './scripts/development/startingDecks.node.ts'
+import { developHumanBattles } from './scripts/development/humanBattles.node.ts'
 
 const BUILD_TIME_ZONE = 'Asia/Seoul'
 const OFFLINE_AI_PATHS = [
@@ -36,5 +37,6 @@ export default defineConfig({
   base: './',
   build: { sourcemap: true },
   define: { 'import.meta.env.VITE_BUILD_DATE': JSON.stringify(BUILD_DATE) },
-  plugins: [react(), EXCLUDE_AI_TRAINING, developOpponentDecks(), developStartingDecks(), developCatalog(), developAiSimulation()],
+  plugins: [react(), EXCLUDE_AI_TRAINING, developOpponentDecks(), developStartingDecks(), developCatalog(), developAiSimulation(),
+    developHumanBattles()],
 })

@@ -3,6 +3,8 @@ import { FACTION } from './factions.ts'
 export const OPPONENT_DECK_ENDPOINT = '/__dev/opponent-decks'
 export const ADVENTURE_STARTING_DECK_ENDPOINT = '/__dev/adventure-starting-decks'
 export const DEVELOPMENT_CATALOG_ENDPOINT = '/__dev/catalog'
+export const HUMAN_BATTLE_ENDPOINT = '/__dev/human-battles'
+export const HUMAN_BATTLE_VERSION = 1
 export const DEVELOPMENT_HTTP = { READ: 'GET', UPDATE: 'PUT', CONTENT_TYPE: 'application/json' } as const
 
 export const OPPONENT_UPDATE = {

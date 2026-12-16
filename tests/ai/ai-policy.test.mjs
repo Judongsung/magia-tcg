@@ -68,7 +68,8 @@ test('작은 선택은 엔진과 일치하며 큰 복수 선택은 교사 수를
 
   assert.deepEqual(small.candidates.map(c => c.action), legal)
   for (const [index, action] of legal.entries()) assert.equal(policyActions(state, 0, action).selected, index)
-  while (hand.length < 10) hand.push({ cardId: 'emp-guard', instanceId: state.nextInstanceId++ })
+  // Distinguish each copy so this still exercises the per-source sampling limit.
+  while (hand.length < 10) hand.push({ cardId: 'emp-guard', instanceId: state.nextInstanceId++, statModifiers: [{ attack: hand.length, health: 0 }] })
   const all = policyActions(state, 0)
   const selected = all.candidates.filter(c => c.action.type === 'cast')
   assert.equal(all.sampled, true)
@@ -79,6 +80,12 @@ test('작은 선택은 엔진과 일치하며 큰 복수 선택은 교사 수를
   const result = policyActions(state, 0, omitted)
   assert.equal(result.selected, -1)
   assert.deepEqual(all.candidates, result.candidates)
+  const human = policyActions(state, 0, omitted, true)
+  assert.equal(human.restored, true)
+  assert.equal(result.restored, false)
+  assert.deepEqual(human.candidates[human.selected].action, omitted)
+  assert.equal(human.candidates.length, all.candidates.length)
+  assert.equal(human.candidates.filter((c, i) => JSON.stringify(c) !== JSON.stringify(all.candidates[i])).length, 1)
   const action = policyStrategy(prefer('chosenDiscardReward'))(state, 0)
   assert.ok(matchingActionGroup(state, 0, action))
   assert.equal(action.type, 'cast')

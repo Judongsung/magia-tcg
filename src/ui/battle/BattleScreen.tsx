@@ -5,6 +5,7 @@ import { BATTLE_MOTION_MS, BATTLE_SELECTION } from '../../constants/battle/input
 import { BATTLE_DRAW_MOTION_MS } from '../../constants/battle/presentation.ts'
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useBattleResult, type BattleResultOptions } from './useBattleResult.ts'
+import { humanRecorder, saveHumanBattle } from '../../storage/battle/human.ts'
 import { battleCards } from '../../game/battle/cards/cardCatalog.ts'
 import { createBattle } from '../../game/battle/index.ts'
 import type { BattleState, PlayerIndex } from '../../game/battle/types.ts'
@@ -54,12 +55,19 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
   const [zone, setZone] = useState<ZoneSelection | null>(null)
   const [confirmingLeave, setConfirmingLeave] = useState(false)
   const historyDialog = useRef<HTMLDialogElement>(null)
+  const recording = useRef<ReturnType<typeof humanRecorder> | null>(null)
   const { recordResult, resetResult, resultTitle, resultAction, continueFromResult, saveError, notice, showNavigation } =
     useBattleResult(state, text, resultOptions, training?.onResolved)
   const { hover, dismissHover, onHover, onHoverUnidentified } = useBattleHover(state)
   const input = useBattleInput({
     state, busy, step: training?.step, onTrainingTurnEnd: training?.onResolved, selectCard, dismissHover,
     onCommit(resolution) {
+      if (import.meta.env.DEV && resultOptions.historyContext && resolution.inputs) {
+        recording.current ??= humanRecorder(state, resultOptions.historyContext, decks[1].difficulty)
+        void recording.current(resolution.inputs, resolution.next)
+          .then(record => record && saveHumanBattle(record))
+          .catch(error => console.error('Could not save human battle for training', error))
+      }
       recordResult(resolution.next)
       present(resolution)
     },
@@ -75,6 +83,7 @@ export function BattleScreen({ decks, createInitial, customCards, text, onBack, 
   const viewCard = useCallback((card: CardDefinition, owner: PlayerIndex) => battleCardView(state, owner, card, text), [state, text])
 
   function reset() {
+    recording.current = null
     resetResult()
     resetBattle()
     training?.onRestart()
