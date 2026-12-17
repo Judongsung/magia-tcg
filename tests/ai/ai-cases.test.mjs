@@ -70,6 +70,24 @@ test('국면 풀이의 선택 도중 재개와 제출, 건너뛰기를 분리하
   assert.equal((await exportWins(root)).stats.games, 0)
 })
 
+test('턴 종료 처리 중 상대가 중독으로 패배한 수순은 포함하고 이후 턴의 행동은 거절한다', async t => {
+  const state = scenario('emp-recruit')
+  state.players[1].health = 1
+  state.players[1].statuses.poison = { applier: 0, sourceId: 99, stacks: 1, duration: null }
+  const root = await prepare(t, [state])
+  const run = await caseSession(root)
+  run('end')
+  run('submit')
+  const { progress } = await loadCases(root)
+  const { inputs } = progress.answers[0]
+  const end = replayAnswer(state, inputs)
+  assert.equal(end.turn, state.turn + 1)
+  assert.deepEqual((await exportWins(root)).accepted, [1])
+  const ordinary = scenario('emp-recruit')
+  const extra = { turn: ordinary.turn + 1, owner: 1, action: { type: 'end-turn' } }
+  assert.throws(() => replayAnswer(ordinary, [...inputs, extra]), /decision turn/)
+})
+
 test('검증·시험 시드와 제출 파일이 다른 국면집은 거부한다', async t => {
   for (const seed of [8, 9]) {
     const state = scenario('emp-recruit')

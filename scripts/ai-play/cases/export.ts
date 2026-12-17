@@ -25,7 +25,8 @@ export async function exportWins(folder: string) {
     if (answer.skipped) continue
     const start = cases[i].state
     const end = replayAnswer(start, answer.inputs)
-    if (end.turn !== start.turn || end.result?.winner !== start.active) continue
+    // replayAnswer rejects any input on a later turn. End-turn itself can win during automatic upkeep.
+    if (end.result?.winner !== start.active) continue
 
     const batch = decisionBatch(stats, POLICY_VERSION, { retainRecorded: true })
     const tokens: string[] = []
