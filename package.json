@@ -42,6 +42,9 @@
     }
   },
   "scripts": {
+    "ai:play": "node scripts/ai-play/cli.ts",
+    "ai:cases": "node scripts/ai-play/cases/extract.ts",
+    "ai:cases:export": "node scripts/ai-play/cases/export.ts",
     "ai:simulate": "node scripts/ai-simulation/cli.ts",
     "ai:generate": "node scripts/ai-training/generate.ts",
     "ai:extract": "node scripts/ai-training/cli.ts",

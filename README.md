@@ -48,6 +48,39 @@ npm run check
 
 두 폴더는 Git 추적 대상에서 제외되며 브라우저 전적과 별도로 보관된다. 브라우저의 데이터 삭제나 전적 20판 제한으로는 지워지지 않는다.
 
+### LLM 대전 CLI
+
+`npm run ai:play`로 대화형 CLI를 열면 한쪽은 입력한 명령으로, 상대는 지옥불 난이도 빔 AI로 플레이한다. 별도 서버나 모델 API 호출은 없다. CLI에서 플레이한 모든 경기는 LLM 자료로 분류된다.
+
+```text
+decks
+start deck-empire hellfire-abraham
+mulligan
+state
+```
+
+- `help`로 명령을 확인한다. 매 턴 처음에는 전체 전장을, 같은 턴에는 변경된 줄과 다음 명령을 표시한다. `state`로 전체 전장을 다시 본다.
+- `H1`은 패의 첫 카드, `A1`과 `E1`은 아군과 적군의 첫 칸이다. `inspect H1`은 영어 규칙 데이터를, `inspect H1 ko`는 한국어 효과를 보여준다. `inspect A`와 `inspect E`로 영웅 능력을 확인한다. `deck`, `grave`, `exile`로 남은 덱 구성과 무덤, 유폐 공간을 본다.
+- `mulligan H1 H3`은 두 장을 교체한다. `mulligan`은 전부 유지한다. `play H1 3`은 하수인을 3번 칸에 낸다. 효과 대상을 고를 때는 `choose E2`, `choose H2 H4`처럼 입력한다. 숫자만 쓰면 화면의 선택지 번호다. 선택이 선택 사항이면 `choose done`으로 건너뛴다. `cancel`은 확정 전 입력을 취소한다.
+- `attack 3 hero`는 3번 칸에서 적 영웅을 공격한다. `end`로 턴을 넘긴다. 상대가 행동하는 도중에도 내 선택이 필요하면 입력을 기다린다.
+- `quit` 후 `resume`으로 이어서 플레이한다. 한 번에 한 세션만 실행한다. `archive`는 현재 저장본을 별도 파일로 옮겨 새 대전을 시작할 수 있게 한다. 미완료 기록은 학습에 포함되지 않는다.
+- 완료한 경기는 자동 재생 검증 후 `temp/ai-llm-battles/records/`에 저장된다. `extract`로 `temp/ai-llm-battles/datasets/`에 학습 자료를 생성한다. 원본과 자동 저장 파일은 비공개 정보가 포함된 재생용 자료이므로 플레이 중에는 CLI로만 전장을 조회한다.
+
+### 판단 국면 추출 및 풀이
+
+공식 덱으로 진행한 빔 대전 로그와 현재 버전의 정책망을 사용한다. 아래 경로는 예시다.
+
+```sh
+npm run ai:cases -- temp/run temp/model.json mixed 100
+npm run ai:cases -- temp/run temp/model.json lethal 20
+npm run ai:play -- case temp/ai-cases/CASE_DIRECTORY
+```
+
+- `mixed`는 훈련 시드의 대전에서 행동 불일치 25%, 다른 행동과의 점수 차이가 작은 판단 20%, 드문 효과 25%, 연계 가능성 20%, 무작위 10%를 목표로 추출한다. 부족한 수는 무작위로 보충한다. 한 경기당 최대 한 문제를 추출하고 덱별로 나누어 고른다.
+- `lethal`은 빔이 승리한 턴의 처음부터 지정한 정책망을 실행해 그 턴에 이기지 못한 국면을 추출한다. 무작위 효과를 포함한 원래 전투 상태에서의 결과이므로 다른 난수에서도 승리가 보장되지는 않는다.
+- 출력된 국면집 경로로 CLI를 열고 `next`로 시작한다. 일반 대전 명령을 사용해 한 행동이나 한 턴을 풀고 `submit`으로 제출한다. `skip`은 건너뛰고 `progress`는 진행률을 표시한다. 선택 중에 종료해도 같은 경로에서 재개한다. 원본 파일은 비공개 정보를 포함하므로 풀이 중에는 CLI 출력만 사용한다.
+- `npm run ai:cases:export -- temp/ai-cases/CASE_DIRECTORY`는 제출한 수순을 재생해 같은 턴에 이긴 경우만 해당 국면집의 `datasets/`에 저장한다. 학습 라벨에는 풀이자 선택만 포함하고 Attention 입력은 `entities/`에 따로 저장한다. 학습과 실전 모델 교체는 자동 실행하지 않는다.
+
 ## 기술 스택
 
 | 영역 | 기술 |
