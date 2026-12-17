@@ -98,7 +98,7 @@ def gradients(params, cache, delta, method, decay=L2, hidden_delta=None, offset_
     if method == INDEPENDENT:
         if hidden_delta is not None or offset_gradient is not None:
             raise ValueError("Hidden gradients require a context policy")
-        return backward(params, cache, delta)
+        return backward(params, cache, delta, decay)
     x, h, z, context, distribute, starts = cache
     w1, _, w2, _, w3, _, u = params
     dz = delta @ w3.T

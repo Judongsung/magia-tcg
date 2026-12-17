@@ -18,6 +18,15 @@ export interface CardSpec {
   projection: number[]
 }
 
+export interface EntitySpec {
+  method: string
+  columns: string[]
+  width: number
+  heads: number
+  epsilon: number
+  matrices: number[][]
+}
+
 export interface Model {
   modelVersion: number
   featureVersion: number
@@ -26,7 +35,7 @@ export interface Model {
   inverseStd: number[]
   clip: number
   layers: Layer[]
-  context?: { method: string; weights: number[]; cards?: CardSpec }
+  context?: { method: string; weights: number[]; cards?: CardSpec; entities?: EntitySpec }
   calibration?: { scale: number; bias: number }
 }
 

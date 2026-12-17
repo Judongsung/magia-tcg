@@ -7,7 +7,8 @@ import { ACTIVATION, compile, type Model } from '../model.ts'
 import { compileContext } from './pool.ts'
 import { cardSelections } from './selectedCards.ts'
 import { groupIndices, policyActions, type Candidate } from './actions.ts'
-import { encodeCandidates, policyColumns } from './features.ts'
+import { encodeCandidates, policyColumns, POLICY_VERSION } from './features.ts'
+import { entityInputs } from './entities.ts'
 
 export function isPolicy(model: Model) {
   return model.layers.at(-1)?.activation === ACTIVATION.POLICY
@@ -30,12 +31,16 @@ export function compileDecision(model: Model) {
 }
 
 export function policyScorer(model: Model, encode = encodeCandidates) {
+  if (model.context?.entities && (model.featureVersion !== POLICY_VERSION || encode !== encodeCandidates)) {
+    throw new Error('Entity scoring requires the current policy encoding')
+  }
   const predict = compileDecision(model)
 
   return (state: BattleState, owner: PlayerIndex, candidates: Candidate[]) => {
     const selected = model.context?.cards && cardSelections()
-    const rows = encode(state, owner, candidates, model.featureVersion, selected)
-    const scores = predict(rows, groupIndices(candidates), selected)
+    const input = model.context?.entities && entityInputs(state, owner, candidates)
+    const rows = input?.rows ?? encode(state, owner, candidates, model.featureVersion, selected)
+    const scores = predict(rows, groupIndices(candidates), selected, input?.entities)
 
     return { rows, scores }
   }

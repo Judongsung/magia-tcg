@@ -1,6 +1,7 @@
 """Small dense value models for CPU experiments. Output is expected game score."""
 
 from dataclasses import dataclass
+from math import cos, pi
 
 import numpy as np
 
@@ -85,11 +86,11 @@ def gradients(params, x, y, weights, offset=None):
     return backward(params, activations, delta)
 
 
-def backward(params, activations, delta):
+def backward(params, activations, delta, decay=L2):
     grads = [None] * len(params)
     for i in range(len(params) - 2, -1, -2):
         inputs = activations[i // 2]
-        grads[i] = inputs.T @ delta + L2 * params[i]
+        grads[i] = inputs.T @ delta + decay * params[i]
         grads[i + 1] = delta.sum(axis=0)
         if i:
             delta = (delta @ params[i].T) * (inputs > 0)
@@ -132,20 +133,36 @@ def metrics(logits, y, weights):
 
 
 class Adam:
-    def __init__(self, params, rate):
+    def __init__(self, params, rate, *, weight_decay=0., cosine_steps=None):
+        if not np.isfinite(rate) or rate <= 0 or not np.isfinite(weight_decay) or weight_decay < 0:
+            raise ValueError("Invalid learning rate or weight decay")
+        if cosine_steps is not None and cosine_steps < 1:
+            raise ValueError("Cosine schedule requires a positive number of updates")
         self.rate = rate
+        self.weight_decay = weight_decay
+        self.cosine_steps = cosine_steps
         self.first = [np.zeros_like(p) for p in params]
         self.second = [np.zeros_like(p) for p in params]
         self.step = 0
 
+    def current_rate(self):
+        if self.cosine_steps is None or self.cosine_steps == 1:
+            return self.rate
+        progress = min(1., self.step / (self.cosine_steps - 1))
+        return self.rate * (1 + cos(pi * progress)) / 2
+
     def update(self, params, grads):
+        rate = self.current_rate()
         self.step += 1
         for p, grad, m, v in zip(params, grads, self.first, self.second):
+            # AdamW decays matrices independently of the moments. Biases are vectors.
+            if self.weight_decay and p.ndim > 1:
+                p *= 1 - rate * self.weight_decay
             m *= BETA1
             m += (1 - BETA1) * grad
             v *= BETA2
             v += (1 - BETA2) * grad * grad
-            p -= self.rate * (m / (1 - BETA1 ** self.step)) / (np.sqrt(v / (1 - BETA2 ** self.step)) + ADAM_EPSILON)
+            p -= rate * (m / (1 - BETA1 ** self.step)) / (np.sqrt(v / (1 - BETA2 ** self.step)) + ADAM_EPSILON)
 
 
 def fit(train: Samples, validation: Samples, spec: ModelSpec, epochs: int, initial_seed=None):

@@ -12,10 +12,11 @@ from pathlib import Path
 from train import OUTPUT_ROOT, REPORT, export_model, save_json
 import auxiliary
 import card_encoder
+import entity_encoder
 
 import numpy as np
 
-from network import Adam, ModelSpec, PATIENCE, SEED, initialize
+from network import Adam, L2, ModelSpec, PATIENCE, SEED, initialize
 from pooling import INDEPENDENT, POOLING, add_context, context_export, gradients, predict
 from samples import CLIP, TEST, TRAIN, VALIDATION, column_scaler
 
@@ -37,6 +38,7 @@ WIDTHS = (32, 64, 128)
 EPOCHS = 10
 BATCH_DECISIONS = 512
 HUMAN_SHARE = 0.10
+ADAMW_DECAY = 0.01
 FIRST = "first"
 BEST = "best"
 TRAINING_HEAD = "transition-head.npy"
@@ -193,20 +195,27 @@ def imitation_batch(training, batch, scaler, human=None):
 
 
 def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0], method=INDEPENDENT, seed=SEED,
-                 auxiliary_mode=None, card_method=None, human_folder=None, human_share=HUMAN_SHARE, save_head=False):
+                 auxiliary_mode=None, card_method=None, human_folder=None, human_share=HUMAN_SHARE, save_head=False,
+                 entity_folder=None, entity_method=None, checkpoints=(), rate=POLICY.rate, adamw=None, cosine=False,
+                 batch_size=BATCH_DECISIONS):
     started = time.perf_counter()
+    if type(batch_size) is not int or batch_size < 1:
+        raise ValueError("Batch size must be a positive number of decisions")
+    if any(type(n) is not int or not 1 <= n <= epochs for n in checkpoints):
+        raise ValueError("Checkpoint epochs must be between 1 and the epoch limit")
+    last_requested = max(checkpoints, default=0)
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if manifest["version"] not in (ORIGINAL_VERSION, STATIC_VERSION, *CONTEXT_VERSIONS) or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
         raise ValueError("Invalid policy schema or epoch count")
     if width not in WIDTHS:
         raise ValueError("Invalid policy width")
-    spec = ModelSpec(POLICY.name, (width, width // 2), POLICY.rate)
+    spec = ModelSpec(POLICY.name, (width, width // 2), rate)
 
     parent.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(prefix="policy-", dir=parent))
     print("Policy directory:", out, flush=True)
     report = {"dataset": str(folder), "splits": manifest["splits"], "dataHashes": {}, "seed": seed,
-              "rate": spec.rate, "batch": BATCH_DECISIONS, "hidden": spec.hidden, "validation": [],
+              "rate": spec.rate, "batch": batch_size, "hidden": spec.hidden, "validation": [],
               "maxEpochs": epochs, "featureVersion": manifest["version"], "pooling": method}
     seen, games = set(), set()
     training = load(folder, manifest, TRAIN, seen, games, report)
@@ -217,15 +226,33 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     rng = np.random.default_rng(seed)
     params = initialize(training.x.shape[1], spec, rng)
     add_context(params, method, seed + 1)
-    optimizer = Adam(params, spec.rate)
+    steps = (len(training.counts) + batch_size - 1) // batch_size
+    cosine_steps = steps * epochs if cosine else None
+    decay = L2 if adamw is None else 0.
+    report["optimizer"] = dict(name="Adam" if adamw is None else "AdamW", weightDecay=adamw,
+                               policyL2=decay, cosineSteps=cosine_steps)
+
+    def make_optimizer(weights):
+        return Adam(weights, spec.rate, weight_decay=adamw if adamw is not None else 0., cosine_steps=cosine_steps)
+
+    optimizer = make_optimizer(params)
     human = None
     if human_folder is not None:
         if card_method is not None or training.groups is None:
             raise ValueError("Human recordings require grouped candidates without card side tables")
-        steps = (len(training.counts) + BATCH_DECISIONS - 1) // BATCH_DECISIONS
         human = human_batches(human_folder, manifest, human_share, seen, games, report, seed, steps)
     cards = None
     card_snapshots = {}
+    if entity_folder is not None or entity_method is not None:
+        if not entity_folder or not entity_method or card_method or method == INDEPENDENT:
+            raise ValueError("Specify an entity table and method with a context policy, without --cards")
+        meta = json.loads((entity_folder / "manifest.json").read_text(encoding="utf-8"))
+        if Path(meta["dataset"]).resolve() != folder.resolve() or (
+                human_folder and Path(meta["human"]).resolve() != human_folder.resolve()):
+            raise ValueError("Entity dataset mismatch")
+        cards = entity_encoder.Encoder(entity_folder, training, spec.hidden[0], seed, entity_method, human_folder)
+        cards.load(VALIDATION, validation)
+        report["entities"] = dict(folder=str(entity_folder), method=entity_method)
     if card_method is not None:
         if method == INDEPENDENT or card_method not in card_encoder.METHODS:
             raise ValueError("Selected cards require a context policy")
@@ -233,26 +260,30 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
             raise ValueError("Collect selected card inputs before training a card model")
         cards = card_encoder.Encoder(folder, manifest["roles"], training, spec.hidden[0], seed, card_method)
         cards.load(VALIDATION, validation)
-        card_optimizer = Adam(cards.params, spec.rate)
         report["cardMethod"] = card_method
+    if cards:
+        card_optimizer = make_optimizer(cards.params)
     if auxiliary_mode is not None:
         if auxiliary_mode not in auxiliary.MODES or method == INDEPENDENT or "transitions" not in manifest:
             raise ValueError("Auxiliary training requires a context policy and transition labels")
         schema = manifest["transitions"]
         changes = auxiliary.load_transitions(folder, TRAIN, schema, training, auxiliary_mode, seed)
         head = np.zeros((spec.hidden[-1], changes.targets.shape[-1]), dtype=np.float32)
-        head_optimizer = Adam([head], spec.rate)
+        head_optimizer = make_optimizer([head])
         report["auxiliary"] = dict(mode=auxiliary_mode, weight=auxiliary.WEIGHT, schema=schema,
                                    decisions=int(np.count_nonzero(changes.counts)), labels=int(changes.counts.sum()))
     best_loss = float("inf")
     snapshots = {}
     for epoch in range(1, epochs + 1):
         order = rng.permutation(len(training.counts))
-        for pos in range(0, len(order), BATCH_DECISIONS):
-            batch = order[pos:pos + BATCH_DECISIONS]
+        for pos in range(0, len(order), batch_size):
+            batch = order[pos:pos + batch_size]
             extra = next(human) if human is not None else None
             x, counts, starts, correct, groups, weights = imitation_batch(training, batch, scaler, extra)
-            offsets, backward = cards.project(training, batch) if cards else (None, None)
+            if entity_method:
+                offsets, backward = cards.project(training, batch, extra=extra)
+            else:
+                offsets, backward = cards.project(training, batch) if cards else (None, None)
             activations, logits = predict(params, x, counts, starts, groups, method, offsets)
             _, delta = grouped_loss(logits, counts, starts, correct)
             delta *= np.repeat(weights, counts)
@@ -264,7 +295,7 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
                 hidden_delta = auxiliary.WEIGHT * upstream
                 head_optimizer.update([head], [auxiliary.WEIGHT * dw])
             dh = np.empty_like(offsets) if cards else None
-            optimizer.update(params, gradients(params, activations, delta[:, None], method,
+            optimizer.update(params, gradients(params, activations, delta[:, None], method, decay=decay,
                                                hidden_delta=hidden_delta, offset_gradient=dh))
             if cards:
                 card_optimizer.update(cards.params, backward(dh))
@@ -273,10 +304,11 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
             raise FloatingPointError("Non-finite validation loss")
         print(f"Epoch {epoch} validation {scores['loss']:.5f} agreement {scores['agreement']:.2%}", flush=True)
         report["validation"].append(scores)
-        if epoch == 1:
-            snapshots[FIRST] = [v.copy() for v in params]
+        if epoch == 1 or epoch in checkpoints:
+            key = FIRST if epoch == 1 else f"epoch-{epoch}"
+            snapshots[key] = [v.copy() for v in params]
             if cards:
-                card_snapshots[FIRST] = [v.copy() for v in cards.params]
+                card_snapshots[key] = [v.copy() for v in cards.params]
         if scores["loss"] < best_loss:
             best_loss = scores["loss"]
             report["bestEpoch"] = epoch
@@ -285,7 +317,7 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
                 card_snapshots[BEST] = [v.copy() for v in cards.params]
             if auxiliary_mode is not None:
                 best_head = head.copy()
-        if epoch - report["bestEpoch"] >= PATIENCE:
+        if epoch >= last_requested and epoch - report["bestEpoch"] >= PATIENCE:
             break
 
     if cards:
@@ -310,9 +342,14 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
         reference = auxiliary.auxiliary_loss(cache[2], np.zeros_like(best_head), sample, test.weights)[0]
         report["auxiliary"].update(testError=error, zeroPredictionError=reference)
     report["models"] = {}
-    if cards:
+    if card_method:
         for split, hashes in report["dataHashes"].items():
             hashes["cards"] = hashlib.sha256((folder / (split + ".cards.jsonl")).read_bytes()).hexdigest()
+    if entity_method:
+        tables = [*report["dataHashes"], *([entity_encoder.HUMAN] if human_folder else [])]
+        report["entities"]["hashes"] = {
+            key: hashlib.sha256((entity_folder / (key + ".jsonl")).read_bytes()).hexdigest() for key in tables
+        }
     schema = {"featureVersion": manifest["version"], "columns": manifest["columns"]}
     for name, values in snapshots.items():
         if cards:
@@ -321,7 +358,7 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
         scores["includingMisses"] = scores["correct"] / (scores["decisions"] + manifest["splits"][TEST]["missing"])
         dense, context = context_export(values, method)
         if cards:
-            context["cards"] = cards.export()
+            context["entities" if entity_method else "cards"] = cards.export()
         digest = export_model(out / (name + ".json"), schema, scaler, dense, None, output_activation="linear", context=context)
         report["models"][name] = {"test": scores, "sha256": digest}
         print(name, scores, flush=True)
@@ -334,12 +371,22 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dataset", type=Path)
     parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument("--batch-size", type=int, default=BATCH_DECISIONS,
+                        help="Teacher decisions per update, before mixing in human decisions")
+    parser.add_argument("--rate", type=float, default=POLICY.rate)
+    parser.add_argument("--adamw", type=float, nargs="?", const=ADAMW_DECAY, metavar="DECAY",
+                        help="Replace policy L2 with decoupled weight decay on all matrices")
+    parser.add_argument("--cosine", action="store_true", help="Anneal rate to zero across the requested updates")
+    parser.add_argument("--checkpoints", type=int, nargs="+", default=(),
+                        help="Save selected epochs and defer early stopping through the last one")
     parser.add_argument("--width", type=int, choices=WIDTHS, default=POLICY.hidden[0])
     parser.add_argument("--pool", choices=POOLING, default=INDEPENDENT)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--auxiliary", choices=auxiliary.MODES)
     parser.add_argument("--save-head", action="store_true", help="Save a separate training-only transition head for continuation")
     parser.add_argument("--cards", choices=card_encoder.METHODS)
+    parser.add_argument("--entities", type=Path)
+    parser.add_argument("--entity-method", choices=entity_encoder.METHODS)
     parser.add_argument("--human", type=Path, help="Extracted human policy directory (training split only)")
     parser.add_argument("--human-share", type=float, default=HUMAN_SHARE, help="Share of the imitation loss")
     args = parser.parse_args()
@@ -349,4 +396,6 @@ if __name__ == "__main__":
         parser.error("--human-share requires --human")
     train_policy(args.dataset, epochs=args.epochs, width=args.width, method=args.pool, seed=args.seed,
                  auxiliary_mode=args.auxiliary, card_method=args.cards, human_folder=args.human,
-                 human_share=args.human_share, save_head=args.save_head)
+                 human_share=args.human_share, save_head=args.save_head,
+                 entity_folder=args.entities, entity_method=args.entity_method, checkpoints=args.checkpoints,
+                 rate=args.rate, adamw=args.adamw, cosine=args.cosine, batch_size=args.batch_size)

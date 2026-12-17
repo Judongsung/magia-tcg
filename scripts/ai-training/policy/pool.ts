@@ -1,6 +1,8 @@
 import { ACTIVATION, dense, prepare, vector, type Model } from '../model.ts'
 import { CONTEXT_VERSIONS, policyColumns } from './features.ts'
 import { compileCards } from './cardEncoder.ts'
+import { compileEntities } from './attention.ts'
+import type { Entities } from './entities.ts'
 import type { CardSelections } from './selectedCards.ts'
 
 export const POOL = { MEAN: 'mean', SOURCE_MEAN: 'source-mean', SOURCE_MAX: 'source-max' } as const
@@ -49,12 +51,14 @@ export function contextEncoder(model: Model) {
   }
 
   const cards = spec.cards && compileCards(spec.cards, first.buffer.length)
+  if (cards && spec.entities) throw new Error('Multiple policy encoders')
+  const objects = spec.entities && compileEntities(spec.entities, first.buffer.length)
 
-  function encode(inputs: Int8Array, groups: number[], selections?: CardSelections) {
+  function encode(inputs: Int8Array, groups: number[], selections?: CardSelections, entities?: Entities) {
     const size = columns.length
     if (inputs.length !== groups.length * size) throw new Error('Incomplete policy decision')
     if (!groups.length) throw new Error('Empty policy context')
-    const offsets = cards?.(selections, groups.length)
+    const offsets = objects?.(entities, groups.length) ?? cards?.(selections, groups.length)
     const rows = groups.map((_, i) => dense(first, normalize(inputs.subarray(i * size, (i + 1) * size)), offsets?.[i]).slice())
 
     return { rows, context: pool(rows, groups, method) }
@@ -67,9 +71,9 @@ export function contextEncoder(model: Model) {
 export function compileContext(model: Model) {
   const { encode, second, last, projection } = contextEncoder(model)
 
-  return (inputs: Int8Array, groups: number[], selections?: CardSelections) => {
+  return (inputs: Int8Array, groups: number[], selections?: CardSelections, entities?: Entities) => {
     if (!groups.length && !inputs.length) return []
-    const { rows, context } = encode(inputs, groups, selections)
+    const { rows, context } = encode(inputs, groups, selections, entities)
     const offset = dense(projection, context)
 
     return rows.map(row => {

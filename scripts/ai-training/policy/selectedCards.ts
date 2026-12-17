@@ -66,13 +66,9 @@ export function cardSelections() {
   const roles = new Map<Role, number[]>()
   let last = -1
 
-  function add(i: number, role: Role, card?: CardDefinition, entry?: BattleCard | BattleUnit, price?: number) {
+  function register(card?: CardDefinition, entry?: BattleCard | BattleUnit, price?: number) {
     const key = entry ?? card
     if (!key) return
-    if (i !== last) {
-      roles.clear()
-      last = i
-    }
     let index = indices.get(key)
     if (index === undefined) {
       const unit = entry && 'summonedTurn' in entry ? entry : undefined
@@ -91,6 +87,17 @@ export function cardSelections() {
       indices.set(key, index)
       cards.push(attrs)
     }
+
+    return index
+  }
+
+  function add(i: number, role: Role, card?: CardDefinition, entry?: BattleCard | BattleUnit, price?: number) {
+    const index = register(card, entry, price)
+    if (index === undefined) return
+    if (i !== last) {
+      roles.clear()
+      last = i
+    }
     let refs = roles.get(role)
     if (!refs) {
       refs = []
@@ -100,7 +107,7 @@ export function cardSelections() {
     refs.push(index)
   }
 
-  return { cards, groups, add }
+  return { cards, groups, add, register }
 }
 
 export type SelectionWriter = ReturnType<typeof cardSelections>

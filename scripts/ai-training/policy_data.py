@@ -29,6 +29,8 @@ def parameters(model):
         params.extend((matrix.T.copy(), np.asarray(layer["bias"], dtype=np.float32)))
     if "context" in model:
         context = model["context"]
+        if "entities" in context:
+            raise ValueError("Fine-tuning requires the entity encoder and its input tables")
         if "cards" in context:
             raise ValueError("Fine-tuning requires the selected card encoder and its input tables")
         width = context_width(context["method"], params[0].shape[1])
