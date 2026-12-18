@@ -50,7 +50,7 @@ export function valueEncoder(model: Model) {
     const { view } = planningPosition(state, owner)
     const { candidates } = policyActions(state, owner, undefined, false, model.featureVersion)
     const selected = model.context?.cards && cardSelections()
-    const objects = model.context?.entities && entitiesFromView(view, owner, candidates)
+    const objects = model.context?.entities && entitiesFromView(view, owner, candidates, model.context.entities.columns)
     const inputs = objects?.rows ?? encodeView(view, owner, candidates, model.featureVersion, selected)
     const { context } = encode(inputs, groupIndices(candidates), selected, objects?.entities)
 

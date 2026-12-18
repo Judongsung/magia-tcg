@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { policyActions } from '../../scripts/ai-training/policy/actions.ts'
-import { entityInputs, ENTITY_COLUMNS } from '../../scripts/ai-training/policy/entities.ts'
+import { BOARD_COLUMNS, entityInputs, ENTITY_COLUMNS, zoneCount } from '../../scripts/ai-training/policy/entities.ts'
 import { encodeCandidates } from '../../scripts/ai-training/policy/features.ts'
 import { compileEntities } from '../../scripts/ai-training/policy/attention.ts'
 
@@ -48,9 +48,11 @@ test('같은 하수인의 배치 후보는 출처를 공유하고 빈칸과 강�
 test('결사 항쟁의 두 부활 대상은 각자 등장 효과를 유지한 채 참조된다', () => {
   const state = scenario('emp-desperate-resistance')
   state.players[0].graveyard = ['emp-nagne', 'emp-nagne-duo'].map(cardId => ({ instanceId: state.nextInstanceId++, cardId }))
-  const { tokens, refs } = inputs(state)
+  const { tokens, refs, zones } = inputs(state)
   const pair = refs.find(ids => ids.length === 4)
   assert.ok(pair)
+  assert.deepEqual(new Set(pair.slice(2)), new Set(zones[3]))
+  assert.equal(tokens.filter(t => t[ENTITY_COLUMNS.indexOf('grave')]).length, 2)
   assert.deepEqual(pair.slice(2).map(id => tokens[id][ENTITY_COLUMNS.indexOf('trigger.onEnter')]).sort(), [0, 1])
 })
 
@@ -66,9 +68,48 @@ test('버리기 대상으로도 참조하는 패의 하수인은 할인된 현�
   assert.ok(inputs(state).tokens[target][cost] < tokens[target][cost])
 })
 
+test('양쪽 무덤과 유폐는 선택할 카드가 없을 때도 각 소유자 시점으로 구분한다', () => {
+  const state = scenario('emp-nagne')
+  const card = cardId => ({ instanceId: state.nextInstanceId++, cardId })
+  state.players[0].graveyard = [card('emp-nagne'), card('emp-nagne')]
+  state.players[1].graveyard = [card('emp-desperate-resistance')]
+  state.players[1].exile = [card('emp-nagne'), { ...card('emp-nagne'), returnTurn: state.turn + 2 }]
+  const column = key => ENTITY_COLUMNS.indexOf(key)
+  for (const owner of [0, 1]) {
+    const { tokens, zones } = entityInputs(state, owner, []).entities
+    assert.deepEqual(zones.slice(3).map(ids => ids.length), owner ? [1, 2, 2, 0] : [2, 0, 1, 2])
+    const [grave, exile, other] = owner ? [zones[5], zones[4], zones[3]] : [zones[3], zones[6], zones[5]]
+    assert.equal(tokens[grave[0]][column('enemyPile')], owner)
+    assert.equal(tokens[other[0]][column('enemyPile')], 1 - owner)
+    assert.equal(tokens[grave[0]][column('pileSize')], 2 * tokens[other[0]][column('pileSize')])
+    assert.equal(tokens[other[0]][column('type.spell')], 1)
+    assert.equal(tokens[exile[0]][column('type.unit')], 1)
+    assert.deepEqual(exile.map(i => tokens[i][column('scheduledReturn')]), [0, 1])
+    assert.ok(tokens[exile[1]][column('returnIn')] > 0)
+  }
+  state.turn += 2
+  const { zones, tokens } = inputs(state)
+  assert.equal(tokens[zones[6][1]][column('returnIn')], 0)
+  assert.equal(tokens[zones[6][1]][column('scheduledReturn')], 1)
+})
+
+test('기존 모델은 영역을 추가하기 전과 같은 입력을 사용한다', () => {
+  const state = scenario('emp-nagne')
+  const oldInput = () => entityInputs(state, 0, [], BOARD_COLUMNS).entities
+  const before = oldInput()
+  state.players[1].graveyard.push({ instanceId: state.nextInstanceId++, cardId: 'emp-recruit' })
+  assert.deepEqual(oldInput(), before)
+  assert.equal(before.zones.length, 3)
+  assert.equal(before.tokens[0].length, BOARD_COLUMNS.length)
+})
+
 test('정책망은 스키마 불일치와 객체 입력 누락을 거부한다', () => {
   const spec = { method: 'mean', columns: ENTITY_COLUMNS, width: 2, heads: 1, epsilon: 1e-5,
-    matrices: [Array(2 * ENTITY_COLUMNS.length).fill(0), Array(12).fill(0)] }
+    matrices: [Array(2 * ENTITY_COLUMNS.length).fill(0), Array(2 * (zoneCount(ENTITY_COLUMNS) + 3)).fill(0)] }
   assert.throws(() => compileEntities({ ...spec, columns: [] }, 1))
-  assert.throws(() => compileEntities(spec, 1)(undefined, 1))
+  const predict = compileEntities(spec, 1)
+  assert.throws(() => predict(undefined, 1))
+  const data = inputs(scenario('emp-nagne'))
+  assert.equal(predict(data, data.refs.length).length, data.refs.length)
+  assert.throws(() => predict({ ...data, zones: data.zones.slice(0, 3) }, data.refs.length))
 })

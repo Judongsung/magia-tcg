@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from entity_encoder import WIDTH, attention, readout, token_mlp
+from entity_encoder import WIDTH, attention, readout, token_mlp, zone_count
 
 
 class AttentionTest(unittest.TestCase):
@@ -53,6 +53,19 @@ class AttentionTest(unittest.TestCase):
             minus = value()
             parameter += step * direction
             self.assertAlmostEqual((plus - minus) / (2 * step), (grad * direction).sum(), places=6)
+
+    def test_piles_and_selected_target_share_gradients(self):
+        shared = zone_count(["enemyPile"])
+        self.assertEqual(shared, 7)
+        edges = np.array([[3, 0, .5], [3, 1, .5], [6, 2, 1], [shared + 2, 0, 1]], np.float32)
+        _, gather, scatter = readout([(self.x, edges, 2)], shared)
+        values = gather(self.x).reshape(2, shared + 3, WIDTH)
+        np.testing.assert_array_equal(values[1, 3], self.x[:2].mean(axis=0))
+        np.testing.assert_array_equal(values[:, 4:6], 0)
+        np.testing.assert_array_equal(values[0, 6], self.x[2])
+        np.testing.assert_array_equal(values[0, -1], self.x[0])
+        delta = self.rng.normal(size=values.shape).reshape(2, -1)
+        self.assertAlmostEqual((delta * gather(self.x)).sum(), (scatter(delta) * self.x).sum())
 
     def test_shared_tokens_and_empty_roles(self):
         edges = np.array([[0, 0, 1], [1, 1, 1], [3, 0, 1], [5, 0, .5], [5, 1, .5]], np.float32)

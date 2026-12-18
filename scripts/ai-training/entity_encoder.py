@@ -14,7 +14,9 @@ WIDTH = 32
 HEADS = 2
 EXPANSION = 2
 EPSILON = 1e-5
-ZONES = 3
+BOARD_ZONES = 3
+PILE_ZONES = 4
+PILE_OWNER = "enemyPile"
 ROLES = 3  # source, placement, selected targets
 HUMAN = "human"
 
@@ -91,7 +93,12 @@ def token_mlp(x, lengths, params):
     return result, backward
 
 
+def zone_count(columns):
+    return BOARD_ZONES + (PILE_ZONES if PILE_OWNER in columns else 0)
+
+
 def read_table(path, columns):
+    shared = zone_count(columns)
     table = []
     with path.open(encoding="utf-8") as file:
         for line in file:
@@ -100,7 +107,7 @@ def read_table(path, columns):
             refs = row["refs"]
             if tokens.shape != (len(tokens), len(columns)) or not len(tokens) or not np.isfinite(tokens).all():
                 raise ValueError("Invalid entity features")
-            if len(row["zones"]) != ZONES:
+            if len(row["zones"]) != shared:
                 raise ValueError("Invalid zone count")
             edges = []
 
@@ -113,7 +120,7 @@ def read_table(path, columns):
             for zone, indices in enumerate(row["zones"]):
                 add(zone, indices)
             for i, (source, slot, *targets) in enumerate(refs):
-                base = ZONES + i * ROLES
+                base = shared + i * ROLES
                 for j, index in enumerate((source, slot)):
                     if index != -1:
                         add(base + j, [index])
@@ -123,16 +130,16 @@ def read_table(path, columns):
     return table
 
 
-def readout(items):
+def readout(items, shared=BOARD_ZONES):
     lengths = np.array([len(t) for t, _, _ in items])
     counts = np.array([n for _, _, n in items])
-    sizes = counts * ROLES + ZONES
+    sizes = counts * ROLES + shared
     starts = np.cumsum(sizes) - sizes
     offsets = np.repeat(np.column_stack((starts, np.cumsum(lengths) - lengths)), [len(e) for _, e, _ in items], axis=0)
     edges = np.concatenate([e for _, e, _ in items])
     groups, ids = (edges[:, :2].astype(int) + offsets).T
     scales = edges[:, 2:]
-    zones = (starts[:, None] + np.arange(ZONES)).ravel()
+    zones = (starts[:, None] + np.arange(shared)).ravel()
     moves = np.ones(sizes.sum(), dtype=bool)
     moves[zones] = False
     indices = np.cumsum(counts) - counts
@@ -145,8 +152,8 @@ def readout(items):
 
     def scatter(delta):
         dv = np.zeros((len(moves), WIDTH), dtype=delta.dtype)
-        dv[zones] = np.add.reduceat(delta[:, :ZONES * WIDTH], indices).reshape(-1, WIDTH)
-        dv[moves] = delta[:, ZONES * WIDTH:].reshape(-1, WIDTH)
+        dv[zones] = np.add.reduceat(delta[:, :shared * WIDTH], indices).reshape(-1, WIDTH)
+        dv[moves] = delta[:, shared * WIDTH:].reshape(-1, WIDTH)
         dx = np.zeros((lengths.sum(), WIDTH), dtype=delta.dtype)
         np.add.at(dx, ids, dv[groups] * scales)
         return dx
@@ -170,7 +177,8 @@ class Encoder:
         def matrix(n, m):
             return rng.normal(0, n ** -0.5, (n, m)).astype(np.float32)
 
-        self.params = [matrix(len(self.columns), WIDTH), matrix(WIDTH * (ZONES + ROLES), hidden)]
+        self.shared = zone_count(self.columns)
+        self.params = [matrix(len(self.columns), WIDTH), matrix(WIDTH * (self.shared + ROLES), hidden)]
         if method in (ATTENTION, TOKEN_MLP):
             if method == ATTENTION:
                 self.params.extend([matrix(WIDTH, 3 * WIDTH), matrix(WIDTH, WIDTH)])
@@ -202,7 +210,7 @@ class Encoder:
         # first_maximum compares the rounded offsets when breaking action ties.
         if evaluating:
             x = x.astype(np.float64)
-        lengths, gather, scatter = readout(items)
+        lengths, gather, scatter = readout(items, self.shared)
         embed, projection, *block = self.params
         hidden = np.maximum(x @ embed, 0)
         if block:

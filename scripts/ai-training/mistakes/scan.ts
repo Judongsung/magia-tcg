@@ -57,7 +57,7 @@ function scan(turn: Decision[], match: MatchRecord, current: number, previous: n
     const margin = confidence - Math.max(...probs.filter((_, i) => i !== chosen)) / total
     const alt = source.prior[previous].policy(before, ANALYZED)
     const disagrees = alt !== undefined && policyActions(before, ANALYZED, alt).selected !== chosen
-    const input = entityInputs(before, ANALYZED, actions)
+    const input = entityInputs(before, ANALYZED, actions, source.current[current].model.context?.entities?.columns)
     const key = decisionKey(input, chosen)
     for (const issue of issues) {
       counts[issue.category].signals++

@@ -1,8 +1,8 @@
 import { dense, vector, type EntitySpec } from '../model.ts'
-import { ENTITY_COLUMNS, type Entities } from './entities.ts'
+import { BOARD_COLUMNS, ENTITY_COLUMNS, zoneCount, type Entities } from './entities.ts'
 
 const METHOD = { MEAN: 'mean', ATTENTION: 'attention', TOKEN_MLP: 'token-mlp' } as const
-const ROLES = 6
+const ACTION_ROLES = 3
 const EXPANSION = 2
 
 function linear(weights: number[], inputs: number, outputs: number, relu = false) {
@@ -81,24 +81,28 @@ function transformer({ matrices, width, heads, epsilon, method }: EntitySpec) {
 
 export function compileEntities(spec: EntitySpec, hidden: number) {
   const { width, heads, epsilon, matrices, method } = spec
+  const schema = JSON.stringify(spec.columns)
   if (!Number.isSafeInteger(width) || width <= 0 || !Number.isSafeInteger(heads) || heads <= 0 || width % heads ||
     !Number.isFinite(epsilon) || epsilon <= 0 || !Object.values<string>(METHOD).includes(method) ||
-    matrices.length !== (method === METHOD.MEAN ? 2 : 6) || JSON.stringify(spec.columns) !== JSON.stringify(ENTITY_COLUMNS)) {
+    matrices.length !== (method === METHOD.MEAN ? 2 : 6) ||
+    ![BOARD_COLUMNS, ENTITY_COLUMNS].some(columns => JSON.stringify(columns) === schema)) {
     throw new Error('Invalid entity model')
   }
-  const embed = linear(matrices[0], ENTITY_COLUMNS.length, width, true)
-  const project = linear(matrices[1], ROLES * width, hidden)
+  const shared = zoneCount(spec.columns)
+  const inputs = (shared + ACTION_ROLES) * width
+  const embed = linear(matrices[0], spec.columns.length, width, true)
+  const project = linear(matrices[1], inputs, hidden)
   const transform = method === METHOD.MEAN ? undefined : transformer(spec)
 
   return (data: Entities | undefined, count: number) => {
-    if (!data || data.refs.length !== count || data.zones.length !== 3) throw new Error('Missing policy entities')
+    if (!data || data.refs.length !== count || data.zones.length !== shared) throw new Error('Missing policy entities')
     const tokens = data.tokens.map(values => {
-      if (values.length !== ENTITY_COLUMNS.length) throw new Error('Entity schema mismatch')
+      if (values.length !== spec.columns.length) throw new Error('Entity schema mismatch')
 
       return embed(Float32Array.from(values)).slice()
     })
     transform?.(tokens)
-    const input = new Float32Array(ROLES * width)
+    const input = new Float32Array(inputs)
 
     function average(indices: number[], offset: number) {
       for (const id of indices) {
@@ -110,10 +114,10 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
     data.zones.forEach((zone, i) => average(zone, i * width))
 
     return data.refs.map(([source, slot, ...targets]) => {
-      input.fill(0, 3 * width)
-      if (source >= 0) input.set(tokens[source], 3 * width)
-      if (slot >= 0) input.set(tokens[slot], 4 * width)
-      average(targets, 5 * width)
+      input.fill(0, shared * width)
+      if (source >= 0) input.set(tokens[source], shared * width)
+      if (slot >= 0) input.set(tokens[slot], (shared + 1) * width)
+      average(targets, (shared + 2) * width)
 
       return project(input).slice()
     })

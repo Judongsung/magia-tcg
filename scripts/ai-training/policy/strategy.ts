@@ -38,7 +38,7 @@ export function policyScorer(model: Model, encode = encodeCandidates) {
 
   return (state: BattleState, owner: PlayerIndex, candidates: Candidate[]) => {
     const selected = model.context?.cards && cardSelections()
-    const input = model.context?.entities && entityInputs(state, owner, candidates)
+    const input = model.context?.entities && entityInputs(state, owner, candidates, model.context.entities.columns)
     const rows = input?.rows ?? encode(state, owner, candidates, model.featureVersion, selected)
     const scores = predict(rows, groupIndices(candidates), selected, input?.entities)
 
