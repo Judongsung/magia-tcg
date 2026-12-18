@@ -4,9 +4,11 @@ import { policyActions, sourceKey } from '../../ai-training/policy/actions.ts'
 import { POLICY_COLUMNS } from '../../ai-training/policy/features.ts'
 import type { policyScorer } from '../../ai-training/policy/strategy.ts'
 
-export const MODE = { MIXED: 'mixed', LETHAL: 'lethal' } as const
+export const MODE = { MIXED: 'mixed', LETHAL: 'lethal', NEAR_LETHAL: 'near-lethal' } as const
+type Mode = typeof MODE[keyof typeof MODE]
 export const GROUP = {
-  DISAGREE: 'disagree', UNCERTAIN: 'uncertain', RARE: 'rare', COMBO: 'combo', RANDOM: 'random', LETHAL: 'lethal',
+  DISAGREE: 'disagree', UNCERTAIN: 'uncertain', RARE: 'rare', COMBO: 'combo', RANDOM: 'random',
+  LETHAL: MODE.LETHAL, NEAR_LETHAL: MODE.NEAR_LETHAL,
 } as const
 type Group = typeof GROUP[keyof typeof GROUP]
 const QUOTAS = [
@@ -31,7 +33,7 @@ export interface Candidate extends Position {
 }
 
 // A round takes at most one example per deck. A game may compete for several quotas but can only win one.
-export function balanced(candidates: Candidate[], count: number, lethal: boolean) {
+export function balanced(candidates: Candidate[], count: number, mode: Mode) {
   const chosen = new Map<string, Candidate>()
   const usage = new Map<string, number>()
   const take = (group: Group, target: number) => {
@@ -48,7 +50,7 @@ export function balanced(candidates: Candidate[], count: number, lethal: boolean
     }
   }
 
-  if (lethal) take(GROUP.LETHAL, count)
+  if (mode !== MODE.MIXED) take(mode, count)
   else {
     for (const [group, share] of QUOTAS) take(group, Math.floor(count * share / 100))
     take(GROUP.RANDOM, count - chosen.size)
@@ -109,7 +111,7 @@ export function mixedSelector(score: ReturnType<typeof policyScorer>, random: ()
       pool.push({ ...position, group: GROUP.RARE, priority: tie - frequency.get(column)! })
     }
 
-    return balanced(pool, count, false)
+    return balanced(pool, count, MODE.MIXED)
   }
 
   return { observe, finishGame, select }

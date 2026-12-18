@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { CASE_FILE } from '../../scripts/ai-play/cases/extract.ts'
 import { exportWins } from '../../scripts/ai-play/cases/export.ts'
-import { balanced, GROUP, mixedSelector } from '../../scripts/ai-play/cases/select.ts'
+import { balanced, GROUP, mixedSelector, MODE } from '../../scripts/ai-play/cases/select.ts'
+import { verifiedNearLethal } from '../../scripts/ai-play/cases/nearLethal.ts'
 import { caseSession, loadCases, replayAnswer } from '../../scripts/ai-play/cases/session.ts'
 import { POLICY_COLUMNS } from '../../scripts/ai-training/policy/features.ts'
 import { catalogHash } from '../../src/storage/battle/human.ts'
@@ -105,7 +106,7 @@ test('복수 선별 기준을 만족해도 경기 중복 없이 덱 사용량을
   const rows = ['a', 'a', 'a', 'b', 'c'].map((deck, i) => ({
     deck, game: String(i), step: 1, group: GROUP.LETHAL, priority: 5 - i,
   }))
-  assert.deepEqual(balanced([...rows, rows[0]], 3, true).map(p => p.deck), ['a', 'b', 'c'])
+  assert.deepEqual(balanced([...rows, rows[0]], 3, MODE.LETHAL).map(p => p.deck), ['a', 'b', 'c'])
   const state = scenario('emp-recruit')
   const score = (_, __, candidates) => {
     const rows = new Int8Array(candidates.length * POLICY_COLUMNS.length)
@@ -121,5 +122,28 @@ test('복수 선별 기준을 만족해도 경기 중복 없이 덱 사용량을
   }
   const selection = selector.select(100)
   assert.equal(new Set(selection.map(x => x.game)).size, 100)
-  assert.deepEqual(Object.values(GROUP).map(group => selection.filter(p => p.group === group).length), [25, 20, 25, 20, 10, 0])
+  assert.deepEqual(Object.values(GROUP).map(group => selection.filter(p => p.group === group).length), [25, 20, 25, 20, 10, 0, 0])
+})
+
+test('유사 킬각은 영웅 공격과 교환이 모두 가능하고 승리 경로 없이 검사를 마친 경우만 인정한다', () => {
+  const state = scenario('emp-recruit')
+  state.players[0].mana = 0
+  state.players[1].health = 4
+  addUnit(state, 0, 'emp-nagne')
+  assert.equal(verifiedNearLethal(state), false)
+  addUnit(state, 1, 'emp-recruit')
+  assert.equal(verifiedNearLethal(state, 1), false)
+  assert.equal(verifiedNearLethal(state), true)
+  addUnit(state, 0, 'emp-nagne')
+  assert.equal(verifiedNearLethal(state), false)
+})
+
+test('공격 직후 턴 종료 시 중독으로 이길 수 있어도 유사 킬각에서 제외한다', () => {
+  const state = scenario('emp-recruit')
+  state.players[0].mana = 0
+  state.players[1].health = 3
+  state.players[1].statuses.poison = { applier: 0, sourceId: 99, stacks: 1, duration: null }
+  addUnit(state, 0, 'emp-nagne')
+  addUnit(state, 1, 'emp-recruit')
+  assert.equal(verifiedNearLethal(state), false)
 })

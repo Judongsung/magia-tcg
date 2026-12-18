@@ -16,6 +16,7 @@ import type { Model } from '../../ai-training/model.ts'
 import { POLICY_COLUMNS, POLICY_VERSION } from '../../ai-training/policy/features.ts'
 import { policyScorer, policyStrategy } from '../../ai-training/policy/strategy.ts'
 import { balanced, GROUP, mixedSelector, MODE, type Candidate } from './select.ts'
+import { verifiedNearLethal } from './nearLethal.ts'
 
 const OUTPUT = 'temp/ai-cases'
 const DEFAULT_COUNT = 100
@@ -24,8 +25,9 @@ const RESOLUTION = 1_000_000
 export const CASE_FILE = 'cases.json'
 export type Puzzle = Omit<Candidate, 'priority'> & { state: BattleState }
 
-export async function extractCases(source: string, modelFile: string, mode: string, count = DEFAULT_COUNT, output = OUTPUT) {
-  if (mode !== MODE.LETHAL && mode !== MODE.MIXED) throw new Error('Expected lethal or mixed')
+export async function extractCases(source: string, modelFile: string, requestedMode: string, count = DEFAULT_COUNT, output = OUTPUT) {
+  const mode = Object.values(MODE).find(value => value === requestedMode)
+  if (!mode) throw new Error('Expected lethal, near-lethal or mixed')
   if (!Number.isSafeInteger(count) || count < 1) throw new Error('Invalid case count')
   const raw = readFileSync(modelFile)
   const model: Model = JSON.parse(raw.toString())
@@ -35,7 +37,7 @@ export async function extractCases(source: string, modelFile: string, mode: stri
   const rng = { randomState: SELECTION_SEED }
   const random = () => randomIndex(rng, RESOLUTION) / RESOLUTION
   const selector = mixedSelector(policyScorer(model), random)
-  const lethal: Candidate[] = []
+  const tactical: Candidate[] = []
   const seen = new Set<string>()
   const { decks, catalog } = readRun(source)
   if (catalog) throw new Error('Cases require official decks')
@@ -56,12 +58,21 @@ export async function extractCases(source: string, modelFile: string, mode: stri
   await scan(game => {
     if (seen.has(game)) return
     seen.add(game)
+    if (mode === MODE.NEAR_LETHAL) {
+      let found = false
+
+      return (state, entry) => {
+        if (found || state.active !== entry.owner || !verifiedNearLethal(state)) return
+        found = true
+        tactical.push({ game, deck: state.players[entry.owner].deckId, step: entry.step, group: GROUP.NEAR_LETHAL, priority: random() })
+      }
+    }
     if (mode === MODE.LETHAL) {
       const watchers = PLAYER_INDICES.map(owner => observeWinningTurn(owner, example => {
         verifyWitness(example)
         const { state, firstStep } = example
         if (!finishTurn(state, choose).won) {
-          lethal.push({ game, deck: state.players[owner].deckId, step: firstStep, group: GROUP.LETHAL, priority: random() })
+          tactical.push({ game, deck: state.players[owner].deckId, step: firstStep, group: GROUP.LETHAL, priority: random() })
         }
       }))
 
@@ -76,7 +87,7 @@ export async function extractCases(source: string, modelFile: string, mode: stri
     }
   })
 
-  const selected = mode === MODE.LETHAL ? balanced(lethal, count, true) : selector.select(count)
+  const selected = mode === MODE.MIXED ? selector.select(count) : balanced(tactical, count, mode)
   if (!selected.length) throw new Error('No eligible training positions')
   shuffle(rng, selected)
   const wanted = new Map(selected.map(row => [row.game, row]))
@@ -107,7 +118,7 @@ export async function extractCases(source: string, modelFile: string, mode: stri
 
 if (import.meta.main) {
   const [source, model, mode = MODE.MIXED, size] = process.argv.slice(2)
-  if (!source || !model) throw new Error('Expected <run> <model.json> [mixed|lethal] [count]')
+  if (!source || !model) throw new Error('Expected <run> <model.json> [mixed|lethal|near-lethal] [count]')
   const { directory, batch } = await extractCases(source, model, mode, size === undefined ? DEFAULT_COUNT : Number(size))
   console.log(directory, batch.games, 'training games', batch.cases.length, 'cases')
 }
