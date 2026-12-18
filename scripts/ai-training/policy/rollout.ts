@@ -20,6 +20,20 @@ export function sampleWorld(position: BattleState, seed: number) {
   return start
 }
 
+export function continueRollout(start: BattleState, choose: Policy, stopTurn = Infinity) {
+  let state = start
+  let steps = 1
+  while (!state.result && state.turn < stopTurn) {
+    if (++steps > MAX_ACTIONS) throw new Error('Rollout action limit exceeded')
+    const side = decisionOwner(state)
+    const next = choose(state, side)
+    if (!next) throw new Error('Missing rollout action on turn ' + state.turn)
+    state = applyBattleAction({ ...state, history: [] }, side, next)
+  }
+
+  return state
+}
+
 export function pairedOutcomes(position: BattleState, actions: BattleAction[], seeds: number[], choose: Policy) {
   const owner = decisionOwner(position)
 
@@ -27,17 +41,8 @@ export function pairedOutcomes(position: BattleState, actions: BattleAction[], s
     const start = sampleWorld(position, seed)
 
     return actions.map(action => {
-      let state = applyBattleAction(start, owner, action)
-      let steps = 1
-
-      while (!state.result) {
-        if (++steps > MAX_ACTIONS) throw new Error('Rollout action limit exceeded')
-        const side = decisionOwner(state)
-        const next = choose(state, side)
-        if (!next) throw new Error('Missing rollout action on turn ' + state.turn)
-        state.history.length = 0
-        state = applyBattleAction(state, side, next)
-      }
+      const state = continueRollout(applyBattleAction(start, owner, action), choose)
+      if (!state.result) throw new Error('Incomplete rollout')
 
       if (state.result.winner === null) return OUTCOME_VALUE.DRAW
 

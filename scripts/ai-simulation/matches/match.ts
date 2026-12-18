@@ -43,6 +43,7 @@ export interface MatchSetup {
     tempoPart?: TempoPart
     opponentSearch?: SearchPolicy
     directPolicy?: boolean
+    directOpponent?: boolean
     profile?: Partial<Pick<Strategy, 'tempo' | 'swarm' | 'resource'>>
     previewLimit?: number
   }
@@ -94,7 +95,7 @@ function trialDecision(state: BattleState, owner: PlayerIndex, difficulty: DeckD
   if (overrides && search !== SEARCH_POLICY.STANDARD) throw new Error('Profile trials require standard search')
 
   budget.limit = trial.previewLimit ?? budget.limit
-  if (isTarget && trial.directPolicy) {
+  if (isTarget ? trial.directPolicy : trial.directOpponent) {
     if (!targetAction) throw new Error('Direct policy replay requires the original model')
     const started = sample ? performance.now() : 0
     const action = targetAction(state, owner, activeWeights, budget)
@@ -108,7 +109,7 @@ function trialDecision(state: BattleState, owner: PlayerIndex, difficulty: DeckD
   const measure = isTarget ? sample : undefined
   const start = measure ? performance.now() : 0
   const player = state.players[owner]
-  const choose = isTarget && targetAction ? targetAction : ACTION_STRATEGIES[search]
+  const choose = isTarget && targetAction && !trial.directOpponent ? targetAction : ACTION_STRATEGIES[search]
   const action = overrides
     ? chooseStandardAction(state, owner, activeWeights, budget, trialEvaluator(trial.tempoPart), { ...strategyFor(player.strategyId ?? player.deckId), ...overrides })
     : choose(state, owner, activeWeights, budget)

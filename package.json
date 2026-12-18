@@ -43,6 +43,11 @@
   },
   "scripts": {
     "ai:play": "node scripts/ai-play/cli.ts",
+    "ai:mistakes:play": "node scripts/ai-training/mistakes/play.ts",
+    "ai:mistakes:scan": "node scripts/ai-training/mistakes/scan.ts",
+    "ai:mistakes:screen": "node scripts/ai-training/mistakes/screen-cli.ts",
+    "ai:mistakes:verify": "node scripts/ai-training/mistakes/verify.ts",
+    "ai:mistakes:report": "node scripts/ai-training/mistakes/report.ts",
     "ai:cases": "node scripts/ai-play/cases/extract.ts",
     "ai:cases:export": "node scripts/ai-play/cases/export.ts",
     "ai:simulate": "node scripts/ai-simulation/cli.ts",
