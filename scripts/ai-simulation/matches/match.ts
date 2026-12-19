@@ -85,7 +85,13 @@ function trialDecision(state: BattleState, owner: PlayerIndex, difficulty: DeckD
   weights?: EvaluationWeights, sample?: SearchSample, targetAction?: typeof chooseDefaultAction) {
   const budget = decisionBudget(difficulty)
 
-  if (!trial) return chooseDefaultAction(state, owner, undefined, budget)
+  if (!trial) {
+    const start = sample ? performance.now() : 0
+    const action = chooseDefaultAction(state, owner, undefined, budget)
+    sample?.(performance.now() - start, budget.used)
+
+    return action
+  }
 
   const isTarget = owner === trial.owner
   const search = isTarget ? trial.search : trial.opponentSearch

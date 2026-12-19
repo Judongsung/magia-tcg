@@ -29,7 +29,7 @@ export function composition(deck: DeckDefinition) {
   return deck.cards.flatMap(entry => Array<string>(entry.count).fill(entry.cardId)).sort().join('/')
 }
 
-function links(card: CardDefinition, other: CardDefinition) {
+export function links(card: CardDefinition, other: CardDefinition) {
   const matches = (filter?: CardFilter) => filter?.cardId === other.id || (filter?.tag && other.tags.includes(filter.tag))
   const requires = (condition: CardCondition) => !condition.not && (condition.cardId === other.id || matches(condition.filter))
 
@@ -91,13 +91,25 @@ export function trainingPool(arm: Arm): Member[] {
   }
   if (arm === ARM.BASE || arm === ARM.EXPANDED) return pool
 
+  const add = variantBuilder(pool, rng)
+  while (pool.length < VARIED_SIZE) add(GROUP.VARIANT)
+  if (arm === ARM.MIXED) {
+    while (pool.length < MIXED_SIZE) add(pool.length % 3 ? GROUP.LINKED : GROUP.RANDOM)
+  }
+
+  return pool
+}
+
+function variantBuilder(pool: Member[], rng: Random) {
   const parents = pool.map(member => member.deck)
+  const used = new Set(parents.map(composition))
   const known = new Set(parents.flatMap(deck => deck.cards.map(entry => entry.cardId)))
   const reserved = new Set(decks.filter(deck => EXCLUDED.has(deck.id)).flatMap(deck => deck.cards.map(entry => entry.cardId)))
   const candidates = officialCards.filter(card => known.has(card.id) || !reserved.has(card.id))
-  const add = (group: Group) => {
+
+  return (group: Group, source?: DeckDefinition) => {
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-      const parent = parents[randomIndex(rng, parents.length)]
+      const parent = source ?? parents[randomIndex(rng, parents.length)]
       const cards = vary(rng, parent, group, candidates.filter(card => canBuildWith(card, parent.faction)))
       if (!cards) continue
 
@@ -110,12 +122,16 @@ export function trainingPool(arm: Arm): Member[] {
 
       return
     }
-    throw new Error('Could not generate a distinct training deck for ' + group)
+    throw new Error('Could not generate a distinct training deck for ' + (source?.id ?? group))
   }
+}
 
-  while (pool.length < VARIED_SIZE) add(GROUP.VARIANT)
-  if (arm === ARM.MIXED) {
-    while (pool.length < MIXED_SIZE) add(pool.length % 3 ? GROUP.LINKED : GROUP.RANDOM)
+export function pairedPool() {
+  const pool = trainingPool(ARM.BASE)
+  const add = variantBuilder(pool, { randomState: SEED })
+  for (const { deck } of pool.slice()) {
+    add(GROUP.VARIANT, deck)
+    add(GROUP.VARIANT, deck)
   }
 
   return pool
