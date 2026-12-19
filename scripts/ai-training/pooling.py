@@ -79,9 +79,9 @@ def pool(hidden, counts, starts, groups, method):
     return context, distribute
 
 
-def predict(params, x, counts, starts, groups, method, offsets=None):
+def predict(params, x, counts, starts, groups, method, offsets=None, mixer=None):
     if method == INDEPENDENT:
-        if offsets is not None:
+        if offsets is not None or mixer is not None:
             raise ValueError("Card projections require context pooling")
         return forward(params, x)
     w1, b1, w2, b2, w3, b3, u = params
@@ -90,8 +90,10 @@ def predict(params, x, counts, starts, groups, method, offsets=None):
         h += offsets
     h = np.maximum(h, 0)
     context, distribute = pool(h, counts, starts, groups, method)
-    z = np.maximum(h @ w2 + b2 + np.repeat(context @ u, counts, axis=0), 0)
-    return (x, h, z, context, distribute, starts), (z @ w3 + b3)[:, 0]
+    raw = h @ w2 + b2 + np.repeat(context @ u, counts, axis=0)
+    raw, back = mixer.forward(raw, counts) if mixer else (raw, None)
+    z = np.maximum(raw, 0)
+    return (x, h, z, context, distribute, starts, back), (z @ w3 + b3)[:, 0]
 
 
 def gradients(params, cache, delta, method, decay=L2, hidden_delta=None, offset_gradient=None):
@@ -99,12 +101,14 @@ def gradients(params, cache, delta, method, decay=L2, hidden_delta=None, offset_
         if hidden_delta is not None or offset_gradient is not None:
             raise ValueError("Hidden gradients require a context policy")
         return backward(params, cache, delta, decay)
-    x, h, z, context, distribute, starts = cache
+    x, h, z, context, distribute, starts, back = cache
     w1, _, w2, _, w3, _, u = params
     dz = delta @ w3.T
     if hidden_delta is not None:
         dz += hidden_delta
     dz *= z > 0
+    if back:
+        dz = back(dz)
     dc = np.add.reduceat(dz, starts)
     dh = (dz @ w2.T + distribute(dc @ u.T)) * (h > 0)
     if offset_gradient is not None:

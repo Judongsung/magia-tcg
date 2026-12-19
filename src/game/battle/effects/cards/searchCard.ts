@@ -27,7 +27,7 @@ function* candidates(state: BattleState, player: BattlePlayer, effect: CardEffec
   }
 }
 
-function* searchGroups(state: BattleState, player: BattlePlayer, effect: CardEffect) {
+export function* searchGroups(state: BattleState, player: BattlePlayer, effect: CardEffect) {
   if (!effect.combineSearchZones) {
     yield* candidates(state, player, effect)
 

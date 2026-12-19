@@ -7,7 +7,7 @@ import { readRun, recordedGames } from '../../ai-simulation/results/logs.ts'
 import { policyActions } from '../policy/actions.ts'
 import { policyScorer } from '../policy/strategy.ts'
 import { ANALYZED, fixtures, loadSource, SUSPECTS, SCAN } from './source.ts'
-import { entityInputs } from '../policy/entities.ts'
+import { entityInputs, entityOptions } from '../policy/entities.ts'
 import { decisionKey } from './inputs.ts'
 import { CATEGORY, signals, type Category, type Decision, type Signal } from './signals.ts'
 
@@ -57,7 +57,7 @@ function scan(turn: Decision[], match: MatchRecord, current: number, previous: n
     const margin = confidence - Math.max(...probs.filter((_, i) => i !== chosen)) / total
     const alt = source.prior[previous].policy(before, ANALYZED)
     const disagrees = alt !== undefined && policyActions(before, ANALYZED, alt).selected !== chosen
-    const input = entityInputs(before, ANALYZED, actions, source.current[current].model.context?.entities?.columns)
+    const input = entityInputs(before, ANALYZED, actions, ...entityOptions(source.current[current].model.context?.entities))
     const key = decisionKey(input, chosen)
     for (const issue of issues) {
       counts[issue.category].signals++

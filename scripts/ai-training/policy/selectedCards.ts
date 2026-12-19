@@ -61,6 +61,7 @@ function staticAttributes(card: CardDefinition) {
 
 export function cardSelections() {
   const cards: Attributes[] = []
+  const definitions: (CardDefinition | undefined)[] = []
   const groups: CardSelections['groups'] = []
   const indices = new Map<BattleCard | CardDefinition, number>()
   const roles = new Map<Role, number[]>()
@@ -86,6 +87,7 @@ export function cardSelections() {
       index = cards.length
       indices.set(key, index)
       cards.push(attrs)
+      definitions.push(card)
     }
 
     return index
@@ -107,7 +109,7 @@ export function cardSelections() {
     refs.push(index)
   }
 
-  return { cards, groups, add, register }
+  return { cards, groups, definitions, add, register }
 }
 
 export type SelectionWriter = ReturnType<typeof cardSelections>

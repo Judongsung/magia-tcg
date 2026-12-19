@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { readRun, recordedGames } from '../../ai-simulation/results/logs.ts'
 import { replayMatch } from '../../ai-simulation/matches/match.ts'
 import { policyActions } from '../policy/actions.ts'
-import { entityInputs } from '../policy/entities.ts'
+import { entityInputs, entityOptions } from '../policy/entities.ts'
 import { actionKey, decisionKey } from './inputs.ts'
 import { ANALYZED, CALLS, loadSource, SCAN, SUSPECTS, VERIFIED } from './source.ts'
 import { CATEGORY } from './signals.ts'
@@ -78,7 +78,7 @@ for (const dir of directories) {
         const { candidates: choices, selected } = policyActions(state, ANALYZED, entry.action)
         assert.equal(row.chosenIndex, selected)
         assert.equal(row.alternativeIndex, policyActions(state, ANALYZED, row.alternative).selected)
-        const input = entityInputs(state, ANALYZED, choices, source.current[row.current].model.context?.entities?.columns)
+        const input = entityInputs(state, ANALYZED, choices, ...entityOptions(source.current[row.current].model.context?.entities))
         assert.equal(decisionKey(input, selected), row.key)
         if (actionKey(input, selected) === actionKey(input, row.alternativeIndex)) collisions.add(row)
         audited++

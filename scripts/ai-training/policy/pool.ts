@@ -1,7 +1,7 @@
 import { ACTIVATION, dense, prepare, vector, type Model } from '../model.ts'
 import { CONTEXT_VERSIONS, policyColumns } from './features.ts'
 import { compileCards } from './cardEncoder.ts'
-import { compileEntities } from './attention.ts'
+import { compileActionAttention, compileEntities } from './attention.ts'
 import type { Entities } from './entities.ts'
 import type { CardSelections } from './selectedCards.ts'
 
@@ -58,10 +58,11 @@ export function contextEncoder(model: Model) {
     const size = columns.length
     if (inputs.length !== groups.length * size) throw new Error('Incomplete policy decision')
     if (!groups.length) throw new Error('Empty policy context')
-    const offsets = objects?.(entities, groups.length) ?? cards?.(selections, groups.length)
+    const encoded = objects?.(entities, groups.length)
+    const offsets = encoded?.offsets ?? cards?.(selections, groups.length)
     const rows = groups.map((_, i) => dense(first, normalize(inputs.subarray(i * size, (i + 1) * size)), offsets?.[i]).slice())
 
-    return { rows, context: pool(rows, groups, method) }
+    return { rows, context: pool(rows, groups, method), tokens: encoded?.tokens }
   }
 
   return { encode, width, second, last, projection }
@@ -70,17 +71,32 @@ export function contextEncoder(model: Model) {
 // One call covers exactly one decision. The shared projection is added before ReLU.
 export function compileContext(model: Model) {
   const { encode, second, last, projection } = contextEncoder(model)
+  const spec = model.context?.entities
+  const mix = spec && compileActionAttention(spec, second.buffer.length)
+  const raw = { ...second, last: true }
 
   return (inputs: Int8Array, groups: number[], selections?: CardSelections, entities?: Entities) => {
     if (!groups.length && !inputs.length) return []
-    const { rows, context } = encode(inputs, groups, selections, entities)
+    const { rows, context, tokens } = encode(inputs, groups, selections, entities)
     const offset = dense(projection, context)
+    if (mix && tokens) {
+      const actions = rows.map(row => dense(raw, row, offset).slice())
+      mix(actions, tokens)
 
-    return rows.map(row => {
-      const value = dense(last, dense(second, row, offset))[0]
-      if (!Number.isFinite(value)) throw new Error('Non-finite policy prediction')
+      return actions.map(action => {
+        for (let i = 0; i < action.length; i++) action[i] = Math.max(0, action[i])
 
-      return value
-    })
+        return score(action)
+      })
+    }
+
+    return rows.map(row => score(dense(second, row, offset)))
+  }
+
+  function score(row: Float32Array) {
+    const value = dense(last, row)[0]
+    if (!Number.isFinite(value)) throw new Error('Non-finite policy prediction')
+
+    return value
   }
 }

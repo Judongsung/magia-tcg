@@ -2,7 +2,8 @@ import unittest
 
 import numpy as np
 
-from entity_encoder import WIDTH, attention, readout, token_mlp, zone_count
+from entity_encoder import WIDTH, attention, read_edges, readout, token_mlp, zone_count
+from policy_attention import attend, bucketed
 
 
 class AttentionTest(unittest.TestCase):
@@ -34,6 +35,35 @@ class AttentionTest(unittest.TestCase):
 
     def test_all_attention_gradients(self):
         self.check_gradients(attention)
+
+    def test_relation_bias_gradient_with_overlapping_edges(self):
+        edges = [np.array([[0, 1, 0], [0, 1, 1], [1, 0, 0]]), np.empty((0, 3), int)]
+        baseline = attention(self.x, self.lengths, self.params)[0]
+        self.params.append(np.zeros((2, 2)))
+        mixed = attention(self.x, self.lengths, self.params, edges)[0]
+        np.testing.assert_array_equal(mixed, baseline)
+        self.params[-1][:] = self.rng.normal(size=(2, 2))
+        mixed = attention(self.x, self.lengths, self.params, edges)[0]
+        np.testing.assert_array_equal(mixed[2:], baseline[2:])
+        self.assertFalse(np.allclose(mixed[:2], baseline[:2]))
+        self.check_gradients(lambda x, n, p: attention(x, n, p, edges))
+
+    def test_relation_indices_survive_sort_and_padding(self):
+        lengths = np.array([5, 1, 3, 4, 1])
+        x = self.rng.normal(size=(lengths.sum(), 64))
+        edges = [np.array([[0, size - 1, i % 2]]) for i, size in enumerate(lengths)]
+        args = (x, x, x, lengths, lengths, 4, (edges, self.rng.normal(size=(2, 4))))
+        y, full = attend(*args)
+        actual, backward = bucketed(*args, bucket_size=2)
+        np.testing.assert_allclose(actual, y)
+        upstream = self.rng.normal(size=x.shape)
+        for a, b in zip(full(upstream), backward(upstream), strict=True):
+            np.testing.assert_allclose(a, b, atol=1e-12)
+
+    def test_edges_must_reference_local_entities_and_known_types(self):
+        for edges in (None, [[-1, 0, 0]], [[0, 2, 0]], [[0, 1, 1]], [[0, 1.5, 0]]):
+            with self.assertRaises(ValueError):
+                read_edges({"edges": edges}, 2, ["aura"])
 
     def check_gradients(self, transform):
         y, back = transform(self.x, self.lengths, self.params)

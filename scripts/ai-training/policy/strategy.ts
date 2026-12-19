@@ -8,7 +8,7 @@ import { compileContext } from './pool.ts'
 import { cardSelections } from './selectedCards.ts'
 import { groupIndices, policyActions, type Candidate } from './actions.ts'
 import { encodeCandidates, policyColumns, POLICY_VERSION } from './features.ts'
-import { entityInputs } from './entities.ts'
+import { entityInputs, entityOptions } from './entities.ts'
 
 export function isPolicy(model: Model) {
   return model.layers.at(-1)?.activation === ACTIVATION.POLICY
@@ -38,7 +38,8 @@ export function policyScorer(model: Model, encode = encodeCandidates) {
 
   return (state: BattleState, owner: PlayerIndex, candidates: Candidate[]) => {
     const selected = model.context?.cards && cardSelections()
-    const input = model.context?.entities && entityInputs(state, owner, candidates, model.context.entities.columns)
+    const spec = model.context?.entities
+    const input = spec && entityInputs(state, owner, candidates, ...entityOptions(spec))
     const rows = input?.rows ?? encode(state, owner, candidates, model.featureVersion, selected)
     const scores = predict(rows, groupIndices(candidates), selected, input?.entities)
 

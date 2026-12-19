@@ -3,7 +3,10 @@
 import json
 
 import numpy as np
+from definition_encoder import Definitions
+import observation
 
+from policy_attention import ActionAttention, CROSS, HEADS, EPSILON, bucketed, normalize
 from samples import TRAIN
 
 MEAN = "mean"
@@ -11,25 +14,15 @@ ATTENTION = "attention"
 TOKEN_MLP = "token-mlp"
 METHODS = (MEAN, ATTENTION, TOKEN_MLP)
 WIDTH = 32
-HEADS = 2
+WIDTHS = (WIDTH, 64)
+HEAD_SIZE = WIDTH // HEADS
+ENTITY_BUCKET_SIZE = 96
 EXPANSION = 2
-EPSILON = 1e-5
 BOARD_ZONES = 3
 PILE_ZONES = 4
 PILE_OWNER = "enemyPile"
 ROLES = 3  # source, placement, selected targets
 HUMAN = "human"
-
-
-def normalize(x):
-    centered = x - x.mean(axis=-1, keepdims=True)
-    inv = 1 / np.sqrt(np.mean(centered ** 2, axis=-1, keepdims=True) + EPSILON)
-    y = centered * inv
-
-    def backward(d):
-        return (d - d.mean(axis=-1, keepdims=True) - y * (d * y).mean(axis=-1, keepdims=True)) * inv
-
-    return y, backward
 
 
 def residual_mlp(x, expand, shrink):
@@ -43,39 +36,20 @@ def residual_mlp(x, expand, shrink):
     return x + hidden @ shrink, backward
 
 
-def attention(x, lengths, params):
-    qkv, out, expand, shrink = params
-    width = x.shape[-1] // HEADS
-    limit = int(max(lengths))
-    valid = np.arange(limit) < lengths[:, None]
-    shape = (len(lengths), limit, HEADS, width)
-    scale = width ** -0.5
-
-    def pack(raw):
-        padded = np.zeros(shape, dtype=x.dtype)
-        padded[valid] = raw.reshape(-1, HEADS, width)
-        return padded.transpose(0, 2, 1, 3)
-
-    def unpack(tensor):
-        return tensor.transpose(0, 2, 1, 3)[valid].reshape(len(x), -1)
-
+def attention(x, lengths, params, edges=None):
+    qkv, out, expand, shrink = params[:4]
+    heads = x.shape[1] // HEAD_SIZE
+    relations = None if edges is None else (edges, params[4])
     norm, norm_back = normalize(x)
-    q, k, v = map(pack, np.split(norm @ qkv, 3, axis=-1))
-    scores = (q @ k.swapaxes(-1, -2)) * scale
-    scores = np.where(valid[:, None, None, :], scores, -np.inf)
-    weights = np.exp(scores - scores.max(axis=-1, keepdims=True))
-    weights /= weights.sum(axis=-1, keepdims=True)
-    mixed = unpack(weights @ v)
+    q, k, v = np.split(norm @ qkv, 3, axis=-1)
+    mixed, back_attention = bucketed(q, k, v, lengths, lengths, heads, relations, ENTITY_BUCKET_SIZE)
     result, back = residual_mlp(x + mixed @ out, expand, shrink)
 
     def backward(d):
         dy, grads = back(d)
-        dm = pack(dy @ out.T)
-        dw = dm @ v.swapaxes(-1, -2)
-        ds = scale * weights * (dw - (dw * weights).sum(axis=-1, keepdims=True))
-        dqkv = np.column_stack([unpack(ds @ k), unpack(ds.swapaxes(-1, -2) @ q),
-                                unpack(weights.swapaxes(-1, -2) @ dm)])
-        return dy + norm_back(dqkv @ qkv.T), [norm.T @ dqkv, mixed.T @ dy, *grads]
+        gradients = back_attention(dy @ out.T)
+        dqkv = np.column_stack(gradients[:3])
+        return dy + norm_back(dqkv @ qkv.T), [norm.T @ dqkv, mixed.T @ dy, *grads, *gradients[3:]]
 
     return result, backward
 
@@ -97,7 +71,21 @@ def zone_count(columns):
     return BOARD_ZONES + (PILE_ZONES if PILE_OWNER in columns else 0)
 
 
-def read_table(path, columns):
+def read_edges(row, size, types):
+    if not types:
+        return None
+    if not isinstance(row.get("edges"), list):
+        raise ValueError("Missing relation edges")
+    if not row["edges"]:
+        return np.empty((0, 3), dtype=np.int32)
+    edges = np.asarray(row["edges"])
+    if (edges.shape != (len(edges), 3) or edges.dtype.kind not in "iu" or
+            np.any(edges < 0) or np.any(edges[:, :2] >= size) or np.any(edges[:, 2] >= len(types))):
+        raise ValueError("Invalid relation edges")
+    return edges.astype(np.int32)
+
+
+def read_table(path, columns, types=(), definitions=None, state_width=0):
     shared = zone_count(columns)
     table = []
     with path.open(encoding="utf-8") as file:
@@ -125,12 +113,23 @@ def read_table(path, columns):
                     if index != -1:
                         add(base + j, [index])
                 add(base + ROLES - 1, targets)
-            table.append((tokens, np.array(edges, np.float32), len(refs)))
+            item = (tokens, np.array(edges, np.float32), len(refs), read_edges(row, len(tokens), types))
+            if ("definitions" in row) != (definitions is not None):
+                raise ValueError("Definition manifest and object table disagree")
+            if definitions:
+                item += (definitions.indices(row, len(tokens)),)
+            if ("state" in row) != bool(state_width):
+                raise ValueError("State manifest and rows disagree")
+            if state_width:
+                if not definitions or not row["state"]:
+                    raise ValueError("State inputs require definitions and nonempty rows")
+                item += (observation.unpack(row["state"], len(tokens), state_width),)
+            table.append(item)
 
     return table
 
 
-def readout(items, shared=BOARD_ZONES):
+def readout(items, shared=BOARD_ZONES, width=WIDTH):
     lengths = np.array([len(t) for t, _, _ in items])
     counts = np.array([n for _, _, n in items])
     sizes = counts * ROLES + shared
@@ -145,16 +144,16 @@ def readout(items, shared=BOARD_ZONES):
     indices = np.cumsum(counts) - counts
 
     def gather(hidden):
-        values = np.zeros((len(moves), WIDTH), dtype=hidden.dtype)
+        values = np.zeros((len(moves), width), dtype=hidden.dtype)
         np.add.at(values, groups, hidden[ids] * scales)
         context = values[zones].reshape(len(items), -1)
         return np.column_stack((np.repeat(context, counts, axis=0), values[moves].reshape(counts.sum(), -1)))
 
     def scatter(delta):
-        dv = np.zeros((len(moves), WIDTH), dtype=delta.dtype)
-        dv[zones] = np.add.reduceat(delta[:, :shared * WIDTH], indices).reshape(-1, WIDTH)
-        dv[moves] = delta[:, shared * WIDTH:].reshape(-1, WIDTH)
-        dx = np.zeros((lengths.sum(), WIDTH), dtype=delta.dtype)
+        dv = np.zeros((len(moves), width), dtype=delta.dtype)
+        dv[zones] = np.add.reduceat(delta[:, :shared * width], indices).reshape(-1, width)
+        dv[moves] = delta[:, shared * width:].reshape(-1, width)
+        dx = np.zeros((lengths.sum(), width), dtype=delta.dtype)
         np.add.at(dx, ids, dv[groups] * scales)
         return dx
 
@@ -162,13 +161,25 @@ def readout(items, shared=BOARD_ZONES):
 
 
 class Encoder:
-    def __init__(self, folder, training, hidden, seed, method, human):
+    def __init__(self, folder, training, hidden, seed, method, human, action_method=None, width=WIDTH):
         self.folder, self.method = folder, method
-        self.columns = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))["columns"]
+        meta = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        self.columns = meta["columns"]
+        self.types = meta.get("edgeTypes", [])
+        if (width not in WIDTHS or not isinstance(self.types, list) or
+                any(not isinstance(t, str) or not t for t in self.types) or len(set(self.types)) != len(self.types) or
+                (self.types and method != ATTENTION)):
+            raise ValueError("Invalid entity width or relation schema")
+        self.width, self.heads = width, width // HEAD_SIZE
+        self.definitions = Definitions(folder / meta["definitions"], width) if "definitions" in meta else None
+        self.observation = meta.get("observation")
+        self.state_width = observation.columns(self.observation) if self.observation is not None else 0
+        if self.definitions and self.definitions.digest != meta.get("definitionHash"):
+            raise ValueError("Definition catalog changed since collection")
         self.tables = {}
         self.load(TRAIN, training)
         if human:
-            self.tables[HUMAN] = read_table(folder / "human.jsonl", self.columns)
+            self.tables[HUMAN] = read_table(folder / "human.jsonl", self.columns, self.types, self.definitions, self.state_width)
             expected = json.loads((human / "manifest.json").read_text(encoding="utf-8"))["splits"][TRAIN]["decisions"]
             if len(self.tables[HUMAN]) != expected:
                 raise ValueError("Unexpected number of human decisions")
@@ -178,19 +189,36 @@ class Encoder:
             return rng.normal(0, n ** -0.5, (n, m)).astype(np.float32)
 
         self.shared = zone_count(self.columns)
-        self.params = [matrix(len(self.columns), WIDTH), matrix(WIDTH * (self.shared + ROLES), hidden)]
+        self.params = [matrix(len(self.columns), width), matrix(width * (self.shared + ROLES), hidden)]
         if method in (ATTENTION, TOKEN_MLP):
             if method == ATTENTION:
-                self.params.extend([matrix(WIDTH, 3 * WIDTH), matrix(WIDTH, WIDTH)])
+                self.params.extend([matrix(width, 3 * width), matrix(width, width)])
             else:
-                self.params.extend([matrix(WIDTH, WIDTH * EXPANSION), matrix(WIDTH * EXPANSION, WIDTH)])
-            self.params.extend([matrix(WIDTH, WIDTH * EXPANSION), matrix(WIDTH * EXPANSION, WIDTH)])
+                self.params.extend([matrix(width, width * EXPANSION), matrix(width * EXPANSION, width)])
+            self.params.extend([matrix(width, width * EXPANSION), matrix(width * EXPANSION, width)])
         elif method != MEAN:
             raise ValueError("Invalid object encoder")
 
+        self.action_method = action_method
+        if self.types:
+            self.params.append(np.zeros((len(self.types), self.heads), np.float32))
+        self.base_count = len(self.params)
+        if action_method:
+            # Both variants start with an identity residual on the score path.
+            size = hidden // 2
+            self.params.extend([matrix(size, width), matrix(size if action_method != CROSS else width, 2 * width),
+                                np.zeros((width, size), dtype=np.float32)])
+
+        self.action_end = len(self.params)
+        if self.state_width:
+            self.params.append(np.zeros((self.state_width, width), dtype=np.float32))
+        if self.definitions:
+            # Preserve the baseline's initialization until the first gradient update.
+            self.params.append(np.zeros(self.definitions.shape, np.float32))
+
     def load(self, split, data):
-        table = read_table(self.folder / (split + ".jsonl"), self.columns)
-        if not np.array_equal([n for _, _, n in table], data.counts):
+        table = read_table(self.folder / (split + ".jsonl"), self.columns, self.types, self.definitions, self.state_width)
+        if not np.array_equal([item[2] for item in table], data.counts):
             raise ValueError("Decision sizes do not match entity table")
         self.tables[id(data)] = table
 
@@ -198,33 +226,79 @@ class Encoder:
         self.tables.clear()
 
     def project(self, data, batch, *, evaluating=False, extra=None):
+        if self.action_method:
+            raise ValueError("Action attention requires the full policy projection")
+        offsets, backward, _ = self.project_policy(data, batch, evaluating=evaluating, extra=extra)
+        return offsets, backward
+
+    def batch_items(self, data, batch, extra=None):
         items = [self.tables[id(data)][i] for i in batch]
         if extra is not None:
             human, indices, _ = extra
             added = [self.tables[HUMAN][i] for i in indices]
-            if not np.array_equal([n for _, _, n in added], human.counts[indices]):
+            if not np.array_equal([item[2] for item in added], human.counts[indices]):
                 raise ValueError("Human labels do not match entity table")
             items.extend(added)
-        x = np.concatenate([t for t, _, _ in items])
+        return items
+
+    def project_policy(self, data, batch, *, evaluating=False, extra=None):
+        items = self.batch_items(data, batch, extra)
+        x = np.concatenate([item[0] for item in items])
         # Keep equal ability/target rows identical across BLAS tail blocks.
         # first_maximum compares the rounded offsets when breaking action ties.
         if evaluating:
             x = x.astype(np.float64)
-        lengths, gather, scatter = readout(items, self.shared)
-        embed, projection, *block = self.params
-        hidden = np.maximum(x @ embed, 0)
-        if block:
-            transform = token_mlp if self.method == TOKEN_MLP else attention
-            encoded, back = transform(hidden, lengths, block)
-        values = gather(encoded if block else hidden)
+        lengths, gather, scatter = readout([item[:3] for item in items], self.shared, self.width)
+        embed, projection, *block = self.params[:self.base_count]
+        projected = x @ embed
+        if self.definitions:
+            rules, rule_backward = self.definitions.project(self.params[-1], items)
+            projected += rules
+        if self.state_width:
+            local, state_backward = observation.project(self.params[-2], items)
+            projected += local
+        hidden = np.maximum(projected, 0)
+        tokens = hidden
+        if self.method == ATTENTION:
+            edges = [item[3] for item in items] if self.types else None
+            tokens, back = attention(hidden, lengths, block, edges)
+        elif self.method == TOKEN_MLP:
+            tokens, back = token_mlp(hidden, lengths, block)
+        values = gather(tokens)
+        mixer = None
+        if self.action_method:
+            memory = (tokens, lengths) if self.action_method == CROSS else None
+            mixer = ActionAttention(self.params[self.base_count:self.action_end], memory, self.heads)
 
         def backward(delta):
             dh = scatter(delta @ projection.T)
+            if mixer and mixer.memory_grad is not None:
+                dh += mixer.memory_grad
             dh, grads = back(dh) if block else (dh, [])
-            return [x.T @ (dh * (hidden > 0)), values.T @ delta, *grads]
+            if mixer:
+                if mixer.grads is None:
+                    raise ValueError("Missing action attention gradients")
+                grads.extend(mixer.grads)
+            upstream = dh * (hidden > 0)
+            if self.state_width:
+                grads.append(state_backward(upstream))
+            if self.definitions:
+                grads.append(rule_backward(upstream))
+            return [x.T @ upstream, values.T @ delta, *grads]
 
-        return (values @ projection).astype(np.float32, copy=False), backward
+        return (values @ projection).astype(np.float32, copy=False), backward, mixer
 
     def export(self):
-        return dict(method=self.method, columns=self.columns, width=WIDTH, heads=HEADS, epsilon=EPSILON,
-                    matrices=[p.T.ravel().tolist() for p in self.params])
+        matrix_count = self.base_count - int(bool(self.types))
+        spec = dict(method=self.method, columns=self.columns, width=self.width, heads=self.heads, epsilon=EPSILON,
+                    matrices=[p.T.ravel().tolist() for p in self.params[:matrix_count]])
+        if self.types:
+            spec["relations"] = dict(types=self.types, weights=self.params[matrix_count].ravel().tolist())
+        if self.action_method:
+            spec["actions"] = dict(method=self.action_method,
+                                   matrices=[p.T.ravel().tolist() for p in self.params[self.base_count:self.action_end]])
+        if self.definitions:
+            spec["definitions"] = self.definitions.export(self.params[-1])
+        if self.state_width:
+            spec["observation"] = dict(self.observation, weights=self.params[-2].ravel().tolist())
+        return spec

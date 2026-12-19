@@ -13,8 +13,21 @@ export function decisionKey(input: Input, chosen: number) {
 export function actionKey({ rows, entities }: Input, index: number) {
   const start = index * POLICY_COLUMNS.length
   const [source, slot, ...targets] = entities.refs[index]
-  const targetTokens = targets.map(id => JSON.stringify(entities.tokens[id])).sort()
+  function token(id: number) {
+    if (!entities.edges || id < 0) return entities.tokens[id]
+    const neighbors = new Map<number, number[]>()
+    for (const [from, to, type] of entities.edges) {
+      if (from !== id) continue
+      const types = neighbors.get(to) ?? []
+      types.push(type)
+      neighbors.set(to, types)
+    }
+    const links = Array.from(neighbors, ([to, types]) => JSON.stringify([entities.tokens[to], types.sort()]))
+
+    return [entities.tokens[id], links.sort()]
+  }
+  const targetTokens = targets.map(id => JSON.stringify(token(id))).sort()
 
   return JSON.stringify([Array.from(rows.subarray(start, start + POLICY_COLUMNS.length)),
-    entities.tokens[source], entities.tokens[slot], targetTokens])
+    token(source), token(slot), targetTokens])
 }

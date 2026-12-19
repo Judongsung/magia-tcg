@@ -4,7 +4,7 @@ import { scenario, addUnit } from '../helpers/scenario.mjs'
 import { policyActions } from '../../scripts/ai-training/policy/actions.ts'
 import { BOARD_COLUMNS, entityInputs, ENTITY_COLUMNS, zoneCount } from '../../scripts/ai-training/policy/entities.ts'
 import { encodeCandidates } from '../../scripts/ai-training/policy/features.ts'
-import { compileEntities } from '../../scripts/ai-training/policy/attention.ts'
+import { compileActionAttention, compileEntities } from '../../scripts/ai-training/policy/attention.ts'
 
 function inputs(state) {
   const { candidates } = policyActions(state, 0)
@@ -14,6 +14,29 @@ function inputs(state) {
 
   return entities
 }
+
+test('행동 Attention은 선택한 참조 집합만 읽고 후보 순서를 보존한다', () => {
+  const spec = { method: 'attention', width: 2, heads: 1, epsilon: 1e-5 }
+  const identity = [1, 0, 0, 1]
+  const matrices = [identity, [...identity, ...identity], identity]
+  const compile = method => compileActionAttention({ ...spec, actions: { method, matrices } }, 2)
+  const a = [1, 0]
+  const b = [0, 1]
+  const run = (mix, actions, token) => {
+    const rows = actions.map(row => Float32Array.from(row))
+    mix(rows, [Float32Array.from(token)])
+
+    return rows
+  }
+  const self = compile('self')
+  const cross = compile('cross')
+  assert.deepEqual(run(self, [a, b], a), run(self, [b, a], b).reverse())
+  assert.notDeepEqual(run(self, [a, b], a)[0], run(self, [a, a], a)[0])
+  assert.deepEqual(run(cross, [a, b], a)[0], run(cross, [a, a], a)[0])
+  assert.notDeepEqual(run(cross, [a, b], a)[0], run(cross, [a, b], b)[0])
+  assert.throws(() => compile('unknown'))
+  assert.throws(() => compileActionAttention({ ...spec, actions: { method: 'self', matrices: [] } }, 2))
+})
 
 test('상대의 비공개 카드, 덱 순서, 난수를 바꿔도 객체 입력은 같다', () => {
   const state = scenario('emp-recruit')
@@ -110,6 +133,6 @@ test('정책망은 스키마 불일치와 객체 입력 누락을 거부한다',
   const predict = compileEntities(spec, 1)
   assert.throws(() => predict(undefined, 1))
   const data = inputs(scenario('emp-nagne'))
-  assert.equal(predict(data, data.refs.length).length, data.refs.length)
+  assert.equal(predict(data, data.refs.length).offsets.length, data.refs.length)
   assert.throws(() => predict({ ...data, zones: data.zones.slice(0, 3) }, data.refs.length))
 })

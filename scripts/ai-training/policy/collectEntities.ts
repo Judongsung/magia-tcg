@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { TRAINING_SPLIT } from '../../../src/constants/ai/learning.ts'
+import { officialCards, officialHeroes } from '../../../src/catalog/index.ts'
 import { applyBattleAction } from '../../../src/game/battle/index.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../src/game/battle/types.ts'
 import { setWorkshopHeroes, workshopHeroes } from '../../../src/game/heroes/registry.ts'
@@ -12,14 +14,61 @@ import type { Member } from '../diversity/pool.ts'
 import { SCHEDULE_FILE } from '../diversity/schedule.ts'
 import { groupIndices, MAX_PER_SOURCE, policyActions } from './actions.ts'
 import { MANIFEST } from './decisions.ts'
-import { ENTITY_COLUMNS, entityInputs } from './entities.ts'
+import { ATTACK_COLUMNS, ENTITY_COLUMNS, RELATION_COLUMNS, entityInputs } from './entities.ts'
+import { ATTACK_EDGE_TYPES, STATE_EDGE_TYPES, EDGE_TYPES, EDGES_OPTION, RELATION_OPTION } from './relations.ts'
+import { DEFINITION_FILE, definitionIndex, definitionTable } from './definitions.ts'
 import { POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
+import { consequences, OBJECT_COLUMNS, RESOURCE_COLUMNS } from './consequences.ts'
+import { sampleWorld } from './rollout.ts'
+import { deriveSeed } from './seeds.ts'
+import { planningPosition } from '../../../src/game/ai/planning.ts'
+import { observe, STATE_VERSION, stateDictionary, stateRows } from './observation.ts'
 
-const [directory, dataset, human] = process.argv.slice(2)
+const ATTACK_OPTION = '--attack-relations'
+const CONSEQUENCE_OPTION = '--consequences'
+const DEFINITION_OPTION = '--definitions'
+const options = [RELATION_OPTION, EDGES_OPTION, ATTACK_OPTION, CONSEQUENCE_OPTION, DEFINITION_OPTION]
+const [directory, dataset, human] = process.argv.slice(2).filter(arg => !options.includes(arg))
+const withDefinitions = process.argv.includes(DEFINITION_OPTION)
+const attacks = withDefinitions || process.argv.includes(ATTACK_OPTION)
+const withEdges = attacks || process.argv.includes(EDGES_OPTION)
+const columns = attacks ? ATTACK_COLUMNS : withEdges || process.argv.includes(RELATION_OPTION) ? RELATION_COLUMNS : ENTITY_COLUMNS
 if (!directory || !dataset) throw new Error('Expected output folder, policy dataset and optional human dataset')
+const outcomes = process.argv.includes(CONSEQUENCE_OPTION) ? join(directory, 'outcomes') : undefined
 const read = (folder: string, file: string) => JSON.parse(readFileSync(join(folder, file), 'utf8'))
 type Label = [number, number, number, number, PlayerIndex, number[]]
 type Visit = (state: BattleState, step: number, owner: PlayerIndex, action: BattleAction) => void
+type TransitionGame = { hash: string; steps: Record<number, { indices: number[] }> }
+
+const recordings = new Map<string, HumanBattle>()
+if (human) {
+  const { source } = read(human, MANIFEST)
+  for (const file of readdirSync(source).filter(f => f.endsWith('.json'))) {
+    const record: HumanBattle = read(source, file)
+    recordings.set(record.finalHash, record)
+  }
+}
+
+function collectDefinitions() {
+  const cards = new Map(officialCards.map(card => [card.id, card]))
+  const heroes = new Map(officialHeroes.map(hero => [hero.id, hero]))
+  if (human) {
+    for (const split of Object.values(TRAINING_SPLIT)) {
+      if (!read(human, MANIFEST).splits[split].games) continue
+      for (const line of readFileSync(join(human, split + '.jsonl'), 'utf8').trim().split('\n')) {
+        const record = recordings.get(JSON.parse(line).hash)!
+        for (const card of record.initial.customCards ?? []) cards.set(card.id, card)
+        for (const hero of record.customHeroes) heroes.set(hero.id, hero)
+      }
+    }
+  }
+
+  return definitionTable(cards.values(), heroes.values())
+}
+
+const definitions = withDefinitions ? collectDefinitions() : undefined
+const catalog = definitions && definitionIndex(definitions)
+const dictionary = catalog && stateDictionary()
 
 // Replay the exact frozen decision list. A feature mismatch aborts before any model is trained.
 function writer(folder: string, retain: boolean) {
@@ -27,43 +76,70 @@ function writer(folder: string, retain: boolean) {
   assert.equal(manifest.version, POLICY_VERSION)
   assert.deepEqual(manifest.columns, POLICY_COLUMNS)
   assert.equal(manifest.limit, MAX_PER_SOURCE)
-  const pending = new Map<string, (run: (visit: Visit) => void) => void>()
+  const pending = new Map<string, (run: (visit: Visit) => void, startingPlayer?: PlayerIndex) => void>()
   for (const split of Object.keys(manifest.splits)) {
-    if (retain && split !== TRAINING_SPLIT.TRAIN) continue
+    if (retain && !catalog && split !== TRAINING_SPLIT.TRAIN) continue
     if (!manifest.splits[split].games) continue
-    const name = retain ? 'human' : split
+    const name = retain ? split === TRAINING_SPLIT.TRAIN ? 'human' : 'human.' + split : split
     const binary = readFileSync(join(folder, split + '.bin'))
+    const transitions: TransitionGame[] | undefined = outcomes && !retain && split === TRAINING_SPLIT.TRAIN
+      ? readFileSync(join(folder, split + '.transitions.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line))
+      : undefined
     let offset = 0, game = 0, next = 0
     for (const line of readFileSync(join(folder, split + '.jsonl'), 'utf8').trim().split('\n')) {
-      const { hash, labels }: { hash: string; labels: Label[] } = JSON.parse(line)
+      const { hash, labels, seed }: { hash: string; labels: Label[]; seed: number } = JSON.parse(line)
       const order = game++
       assert.ok(!pending.has(hash))
-      pending.set(hash, run => {
+      pending.set(hash, (run, startingPlayer) => {
         assert.equal(order, next++)
+        const original = transitions?.[order]
+        if (transitions) assert.equal(original?.hash, hash)
+        const steps: Record<number, { indices: number[]; results: ReturnType<typeof consequences> }> = {}
         let index = 0
         const records: string[] = []
+        const observed: string[] = []
         run((state, step, owner, action) => {
           if (step !== labels[index]?.[3]) return
           const { candidates, selected } = policyActions(state, owner, action, retain)
           assert.deepEqual([candidates.length, selected, state.turn, step, owner, groupIndices(candidates)], labels[index++])
-          const { rows, entities } = entityInputs(state, owner, candidates)
+          const { rows, entities, snapshot } = entityInputs(state, owner, candidates, columns, withEdges, catalog, dictionary)
           assert.ok(binary.subarray(offset, offset + rows.length).equals(new Uint8Array(rows.buffer)))
           offset += rows.length
           records.push(JSON.stringify(entities))
+          if (dictionary && snapshot) {
+            const next = applyBattleAction(state, owner, action)
+            const after = observe(planningPosition(next, owner).view, owner, entities.zones, dictionary)
+            observed.push(JSON.stringify({ step, selected, state: stateRows(after, snapshot) }))
+          }
+          const alternative = original?.steps[step]
+          if (alternative) {
+            assert.ok(startingPlayer !== undefined)
+            const { indices } = alternative
+            const world = sampleWorld(state, deriveSeed(seed, startingPlayer, step))
+            const results = consequences(world, owner, indices.map(i => candidates[i].action), entities.zones, dictionary, snapshot)
+            steps[step] = { indices, results }
+          }
         })
         assert.equal(labels.length, index)
         if (next === game) assert.equal(offset, binary.length)
         appendFileSync(join(directory, name + '.jsonl'), records.join('\n') + '\n')
+        if (dictionary) appendFileSync(join(directory, name + '.observed.jsonl'), observed.join('\n') + '\n')
+        if (original && outcomes) {
+          assert.deepEqual(Object.keys(steps), Object.keys(original.steps))
+          appendFileSync(join(outcomes, name + '.jsonl'), JSON.stringify({ hash, steps }) + '\n')
+        }
         pending.delete(hash)
       })
     }
     assert.equal(game, manifest.splits[split].games)
+    if (transitions) assert.equal(transitions.length, game)
   }
 
   return { manifest, pending }
 }
 
 mkdirSync(directory)
+if (outcomes) mkdirSync(outcomes)
 const { manifest, pending } = writer(dataset, false)
 for (const part of manifest.datasets ?? [dataset]) {
   const { source } = read(part, MANIFEST)
@@ -74,7 +150,7 @@ for (const part of manifest.datasets ?? [dataset]) {
     assert.ok(a && b && match.stateHash)
     const write = pending.get(match.stateHash)
     assert.ok(write)
-    write(visit => replayMatch([a, b], match, actions, false, (s, e) => visit(s, e.step, e.owner, e.action)))
+    write(visit => replayMatch([a, b], match, actions, false, (s, e) => visit(s, e.step, e.owner, e.action)), match.startingPlayer)
   }
   console.log(part, 'remaining', pending.size)
 }
@@ -82,16 +158,10 @@ assert.equal(pending.size, 0)
 
 if (human) {
   const table = writer(human, true)
-  const { source } = table.manifest
-  const records = new Map<string, HumanBattle>()
-  for (const file of readdirSync(source).filter(f => f.endsWith('.json'))) {
-    const record: HumanBattle = read(source, file)
-    records.set(record.finalHash, record)
-  }
   const previous = workshopHeroes()
   try {
     for (const [hash, write] of table.pending) {
-      const record = records.get(hash)!
+      const record = recordings.get(hash)!
       setWorkshopHeroes(record.customHeroes)
       write(visit => {
         let state = record.initial
@@ -106,4 +176,12 @@ if (human) {
   }
   assert.equal(table.pending.size, 0)
 }
-writeFileSync(join(directory, MANIFEST), JSON.stringify({ dataset, human, columns: ENTITY_COLUMNS }))
+const edgeTypes = definitions ? STATE_EDGE_TYPES : attacks ? ATTACK_EDGE_TYPES : withEdges ? EDGE_TYPES : undefined
+const serialized = definitions && JSON.stringify(definitions)
+const observation = dictionary && { version: STATE_VERSION, columns: dictionary.columns }
+if (serialized) writeFileSync(join(directory, DEFINITION_FILE), serialized)
+writeFileSync(join(directory, MANIFEST), JSON.stringify({ dataset, human, columns, edgeTypes, observation,
+  definitions: definitions && DEFINITION_FILE, definitionHash: serialized && createHash('sha256').update(serialized).digest('hex') }))
+if (outcomes) writeFileSync(join(outcomes, MANIFEST), JSON.stringify({
+  dataset, entityFolder: directory, resourceColumns: RESOURCE_COLUMNS, objectColumns: OBJECT_COLUMNS, observation,
+}))

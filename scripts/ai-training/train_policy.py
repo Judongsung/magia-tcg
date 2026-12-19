@@ -1,4 +1,4 @@
-"""Imitate a logged decision by scoring its legal candidates together on CPU."""
+"""Imitate a logged decision by scoring its legal candidates together."""
 
 import argparse
 import hashlib
@@ -11,13 +11,15 @@ from pathlib import Path
 # train configures single-threaded BLAS before importing NumPy.
 from train import OUTPUT_ROOT, REPORT, export_model, save_json
 import auxiliary
+import consequence_training
 import card_encoder
 import entity_encoder
+import policy_attention
 
 import numpy as np
 
 from network import Adam, L2, ModelSpec, PATIENCE, SEED, initialize
-from pooling import INDEPENDENT, POOLING, add_context, context_export, gradients, predict
+from pooling import INDEPENDENT, MEAN, POOLING, add_context, context_export, gradients, predict
 from samples import CLIP, TEST, TRAIN, VALIDATION, column_scaler
 
 ORIGINAL_VERSION = 1
@@ -138,14 +140,23 @@ def first_maximum(x, logits, counts, starts):
     return np.minimum.reduceat(np.where(equal_input, indices, len(logits)), starts)
 
 
+def project_batch(cards, data, batch, *, evaluating=False, extra=None):
+    if isinstance(cards, entity_encoder.Encoder):
+        return cards.project_policy(data, batch, evaluating=evaluating, extra=extra)
+    if not cards:
+        return None, None, None
+    offsets, back = cards.project(data, batch, evaluating=evaluating)
+    return offsets, back, None
+
+
 def evaluate(params, data, scaler, method=INDEPENDENT, cards=None):
     indices = np.arange(len(data.counts))
     losses, hits = [], []
     for pos in range(0, len(indices), BATCH_DECISIONS):
         batch = indices[pos:pos + BATCH_DECISIONS]
         x, counts, starts, correct, groups = batch_data(data, batch, scaler, True)
-        offsets = cards.project(data, batch, evaluating=True)[0] if cards else None
-        _, logits = predict(params, x, counts, starts, groups, method, offsets)
+        offsets, _, mixer = project_batch(cards, data, batch, evaluating=True)
+        _, logits = predict(params, x, counts, starts, groups, method, offsets, mixer)
         loss, _ = grouped_loss(logits, counts, starts, correct)
         features = x if offsets is None else np.column_stack((x, offsets))
         hits.append(first_maximum(features, logits, counts, starts) == correct)
@@ -197,7 +208,22 @@ def imitation_batch(training, batch, scaler, human=None):
 def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[0], method=INDEPENDENT, seed=SEED,
                  auxiliary_mode=None, card_method=None, human_folder=None, human_share=HUMAN_SHARE, save_head=False,
                  entity_folder=None, entity_method=None, checkpoints=(), rate=POLICY.rate, adamw=None, cosine=False,
-                 batch_size=BATCH_DECISIONS):
+                 batch_size=BATCH_DECISIONS, action_attention=None, entity_width=entity_encoder.WIDTH, directml=False,
+                 consequence_folder=None, consequence_mode=None):
+    if consequence_mode is not None or consequence_folder is not None:
+        if (not directml or auxiliary_mode != auxiliary.TURN or human_folder is not None
+                or not consequence_folder or consequence_mode not in consequence_training.MODES):
+            raise ValueError("Consequences require a mode, labels, DirectML and teacher-only turn supervision")
+    if directml:
+        if entity_method != entity_encoder.ATTENTION or method != MEAN or action_attention is not None:
+            raise ValueError("DirectML requires entity attention with mean pooling and no action attention")
+        import directml_policy
+        device, adapter = directml_policy.open_device()
+        print("DirectML training:", adapter, flush=True)
+    if entity_width != entity_encoder.WIDTH and entity_method is None:
+        raise ValueError("Entity width requires an entity encoder")
+    if action_attention is not None and (action_attention not in policy_attention.METHODS or entity_method != entity_encoder.ATTENTION):
+        raise ValueError("Action attention needs an attention entity encoder")
     started = time.perf_counter()
     if type(batch_size) is not int or batch_size < 1:
         raise ValueError("Batch size must be a positive number of decisions")
@@ -217,6 +243,8 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     report = {"dataset": str(folder), "splits": manifest["splits"], "dataHashes": {}, "seed": seed,
               "rate": spec.rate, "batch": batch_size, "hidden": spec.hidden, "validation": [],
               "maxEpochs": epochs, "featureVersion": manifest["version"], "pooling": method}
+    if directml:
+        report["directml"] = {"adapter": adapter, "microBatch": directml_policy.MICRO_BATCH}
     seen, games = set(), set()
     training = load(folder, manifest, TRAIN, seen, games, report)
     validation = load(folder, manifest, VALIDATION, seen, games, report)
@@ -250,9 +278,16 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
         if Path(meta["dataset"]).resolve() != folder.resolve() or (
                 human_folder and Path(meta["human"]).resolve() != human_folder.resolve()):
             raise ValueError("Entity dataset mismatch")
-        cards = entity_encoder.Encoder(entity_folder, training, spec.hidden[0], seed, entity_method, human_folder)
+        cards = entity_encoder.Encoder(entity_folder, training, spec.hidden[0], seed, entity_method, human_folder,
+                                       action_attention, entity_width)
         cards.load(VALIDATION, validation)
-        report["entities"] = dict(folder=str(entity_folder), method=entity_method)
+        report["entities"] = dict(folder=str(entity_folder), method=entity_method, width=cards.width, heads=cards.heads,
+                                  edgeTypes=cards.types)
+        if cards.definitions:
+            report["entities"]["definitions"] = dict(sha256=cards.definitions.digest, columns=cards.definitions.shape[0],
+                                                      records=len(cards.definitions.table["records"]))
+        if action_attention:
+            report["entities"]["actionAttention"] = action_attention
     if card_method is not None:
         if method == INDEPENDENT or card_method not in card_encoder.METHODS:
             raise ValueError("Selected cards require a context policy")
@@ -272,6 +307,12 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
         head_optimizer = make_optimizer([head])
         report["auxiliary"] = dict(mode=auxiliary_mode, weight=auxiliary.WEIGHT, schema=schema,
                                    decisions=int(np.count_nonzero(changes.counts)), labels=int(changes.counts.sum()))
+    forecast = None
+    if consequence_mode:
+        forecast = consequence_training.Forecast(consequence_folder, folder, entity_folder, consequence_mode,
+                                                 changes, cards.tables[id(training)], spec.hidden[-1], cards.width, seed)
+        forecast_optimizer = make_optimizer(forecast.params)
+        report["consequences"] = forecast.info
     best_loss = float("inf")
     snapshots = {}
     for epoch in range(1, epochs + 1):
@@ -279,12 +320,27 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
         for pos in range(0, len(order), batch_size):
             batch = order[pos:pos + batch_size]
             extra = next(human) if human is not None else None
-            x, counts, starts, correct, groups, weights = imitation_batch(training, batch, scaler, extra)
-            if entity_method:
-                offsets, backward = cards.project(training, batch, extra=extra)
-            else:
-                offsets, backward = cards.project(training, batch) if cards else (None, None)
-            activations, logits = predict(params, x, counts, starts, groups, method, offsets)
+            inputs = imitation_batch(training, batch, scaler, extra)
+            x, counts, starts, correct, groups, weights = inputs
+            if directml:
+                sample = changes.batch(batch, starts[:len(batch)]) if auxiliary_mode is not None else None
+                grads = directml_policy.gradients(device, params, cards, cards.batch_items(training, batch, extra),
+                                                  inputs, sample, head if auxiliary_mode is not None else None,
+                                                  training.weights[batch], forecast, batch)
+                if forecast is not None:
+                    n = len(forecast.params)
+                    forecast_optimizer.update(forecast.params, grads[-n:])
+                    del grads[-n:]
+                if auxiliary_mode is not None:
+                    head_optimizer.update([head], [grads.pop()])
+                if decay:
+                    for index in (0, 2, 4):
+                        grads[index] += decay * params[index]
+                optimizer.update(params, grads[:len(params)])
+                card_optimizer.update(cards.params, grads[len(params):])
+                continue
+            offsets, backward, mixer = project_batch(cards, training, batch, extra=extra)
+            activations, logits = predict(params, x, counts, starts, groups, method, offsets, mixer)
             _, delta = grouped_loss(logits, counts, starts, correct)
             delta *= np.repeat(weights, counts)
             hidden_delta = None
@@ -335,8 +391,8 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
         targets = auxiliary.load_transitions(folder, TEST, manifest["transitions"], test, eval_mode, seed)
         batch = np.arange(len(test.counts))
         x, counts, starts, _, groups = batch_data(test, batch, scaler, True)
-        offsets = cards.project(test, batch, evaluating=True)[0] if cards else None
-        cache, _ = predict(snapshots[BEST], x, counts, starts, groups, method, offsets)
+        offsets, _, mixer = project_batch(cards, test, batch, evaluating=True)
+        cache, _ = predict(snapshots[BEST], x, counts, starts, groups, method, offsets, mixer)
         sample = targets.batch(batch, starts)
         error = auxiliary.auxiliary_loss(cache[2], best_head, sample, test.weights)[0]
         reference = auxiliary.auxiliary_loss(cache[2], np.zeros_like(best_head), sample, test.weights)[0]
@@ -383,10 +439,15 @@ if __name__ == "__main__":
     parser.add_argument("--pool", choices=POOLING, default=INDEPENDENT)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--auxiliary", choices=auxiliary.MODES)
+    parser.add_argument("--consequences", type=Path, help="First-decision training labels")
+    parser.add_argument("--consequence-mode", choices=consequence_training.MODES)
     parser.add_argument("--save-head", action="store_true", help="Save a separate training-only transition head for continuation")
     parser.add_argument("--cards", choices=card_encoder.METHODS)
     parser.add_argument("--entities", type=Path)
     parser.add_argument("--entity-method", choices=entity_encoder.METHODS)
+    parser.add_argument("--entity-width", type=int, choices=entity_encoder.WIDTHS, default=entity_encoder.WIDTH)
+    parser.add_argument("--directml", action="store_true", help="Train the entity policy with a DirectML GPU")
+    parser.add_argument("--action-attention", choices=policy_attention.METHODS)
     parser.add_argument("--human", type=Path, help="Extracted human policy directory (training split only)")
     parser.add_argument("--human-share", type=float, default=HUMAN_SHARE, help="Share of the imitation loss")
     args = parser.parse_args()
@@ -398,4 +459,6 @@ if __name__ == "__main__":
                  auxiliary_mode=args.auxiliary, card_method=args.cards, human_folder=args.human,
                  human_share=args.human_share, save_head=args.save_head,
                  entity_folder=args.entities, entity_method=args.entity_method, checkpoints=args.checkpoints,
-                 rate=args.rate, adamw=args.adamw, cosine=args.cosine, batch_size=args.batch_size)
+                 rate=args.rate, adamw=args.adamw, cosine=args.cosine, batch_size=args.batch_size,
+                 action_attention=args.action_attention, entity_width=args.entity_width, directml=args.directml,
+                 consequence_folder=args.consequences, consequence_mode=args.consequence_mode)

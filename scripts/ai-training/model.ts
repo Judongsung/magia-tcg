@@ -1,3 +1,5 @@
+import type { DefinitionTable } from './policy/definitions.ts'
+
 const MODEL_VERSION = 1
 export const ACTIVATION = { OUTPUT: 'sigmoid', POLICY: 'linear', HIDDEN: 'relu' } as const
 
@@ -25,6 +27,10 @@ export interface EntitySpec {
   heads: number
   epsilon: number
   matrices: number[][]
+  actions?: { method: string; matrices: number[][] }
+  relations?: { types: string[]; weights: number[] }
+  definitions?: DefinitionTable & { weights: number[] }
+  observation?: { version: number; columns: string[]; weights: number[] }
 }
 
 export interface Model {

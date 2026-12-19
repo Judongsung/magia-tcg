@@ -6,10 +6,15 @@ import { planningPosition } from '../../../src/game/ai/planning.ts'
 import { battleCards } from '../../../src/game/battle/cards/cardCatalog.ts'
 import { effectiveCardCost } from '../../../src/game/battle/cards/cardCost.ts'
 import { opponent } from '../../../src/game/battle/players.ts'
+import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { BattleState, PlayerIndex } from '../../../src/game/battle/types.ts'
 import type { Candidate } from './actions.ts'
+import type { EntitySpec } from '../model.ts'
 import { encodeView, POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
 import { cardSelections, ROLE } from './selectedCards.ts'
+import { appendRelations, ATTACK_EDGE, connectPair, DEFINITION_EDGE, RELATION_FIELDS, STATE_EDGE, type RelationEdge } from './relations.ts'
+import { definitionIndex, NO_DEFINITION, type DefinitionIndex } from './definitions.ts'
+import { observe, stateDictionary, stateRows, type StateDictionary, type StateRows } from './observation.ts'
 
 const FLAGS = [
   ...[TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.RUSH, TAG.CHARGE, TAG.LIFESTEAL, TAG.IMMUNE, CARD_TAG.UNIDENTIFIED].map(t => 'tag.' + t),
@@ -23,6 +28,12 @@ export const BOARD_COLUMNS = [...ZONES, 'hero', 'empty', 'position', 'attacked',
 const PILE_TYPES = Object.values(CARD_TYPES).map(type => 'type.' + type)
 const PILE_OWNER = 'enemyPile'
 export const ENTITY_COLUMNS = [...BOARD_COLUMNS, PILE_OWNER, 'pileSize', 'scheduledReturn', 'returnIn', ...PILE_TYPES]
+export const RELATION_COLUMNS = [...ENTITY_COLUMNS, ...RELATION_FIELDS]
+const ATTACK_FIELD = { FRESH: 'summonedThisTurn', HERO: 'canAttackHero', UNIT: 'canAttackUnit' } as const
+export const ATTACK_COLUMNS = [...RELATION_COLUMNS, ...Object.values(ATTACK_FIELD)]
+const FRESH = ATTACK_COLUMNS.indexOf(ATTACK_FIELD.FRESH)
+const CAN_ATTACK_HERO = ATTACK_COLUMNS.indexOf(ATTACK_FIELD.HERO)
+const CAN_ATTACK_UNIT = ATTACK_COLUMNS.indexOf(ATTACK_FIELD.UNIT)
 const BOARD_ZONE_COUNT = 3
 const PILES = [ROLE.GRAVE, ROLE.EXILE] as const
 const SIDE_COUNT = 2
@@ -51,19 +62,41 @@ export interface Entities {
   // Both boards, hand, then own grave/exile and opposing grave/exile.
   zones: number[][]
   refs: number[][]
+  edges?: RelationEdge[]
+  definitions?: number[]
+  state?: StateRows
+  untrainedColumns?: string[]
 }
 
-export function entityInputs(state: BattleState, owner: PlayerIndex, candidates: Candidate[], columns = ENTITY_COLUMNS) {
-  return entitiesFromView(planningPosition(state, owner).view, owner, candidates, columns)
+const indices = new WeakMap<EntitySpec, DefinitionIndex>()
+const dictionaries = new WeakMap<EntitySpec, StateDictionary>()
+
+export function entityOptions(spec?: EntitySpec): [string[], boolean, DefinitionIndex?, StateDictionary?] {
+  if (spec?.definitions && !indices.has(spec)) indices.set(spec, definitionIndex(spec.definitions))
+  if (spec?.observation && !dictionaries.has(spec)) dictionaries.set(spec, stateDictionary(spec.observation.columns))
+
+  return [spec?.columns ?? ENTITY_COLUMNS, !!spec?.relations, spec && indices.get(spec), spec && dictionaries.get(spec)]
 }
 
-export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidates: Candidate[], columns = ENTITY_COLUMNS) {
+export function entityInputs(state: BattleState, owner: PlayerIndex, candidates: Candidate[], columns = ENTITY_COLUMNS,
+  withEdges = false, catalog?: DefinitionIndex, dictionary?: StateDictionary) {
+  return entitiesFromView(planningPosition(state, owner).view, owner, candidates, columns, withEdges, catalog, dictionary)
+}
+
+export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidates: Candidate[], columns = ENTITY_COLUMNS,
+  withEdges = false, catalog?: DefinitionIndex, dictionary?: StateDictionary) {
   const cards = battleCards(view)
+  catalog?.checkCards(cards)
   const selections = cardSelections()
   const rows = encodeView(view, owner, candidates, POLICY_VERSION, selections)
   const tokens: number[][] = []
+  const definitions: number[] = []
   const zones: number[][] = Array.from({ length: BOARD_ZONE_COUNT }, () => [])
   const includePiles = zoneCount(columns) > BOARD_ZONE_COUNT
+  const attacks = columns.includes(ATTACK_FIELD.FRESH)
+  const relations = attacks || columns.length === RELATION_COLUMNS.length
+  if (withEdges && !relations) throw new Error('Relation edges require relation columns')
+  if (catalog && !(withEdges && attacks)) throw new Error('Definitions require attack relations')
   const byId = new Map<number, number>()
   const bySelection = new Map<number, number>()
   const other = opponent(owner)
@@ -72,6 +105,7 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
     const { hero = 0, slot = 0, attacked = false, missing = 0, pile } = context
     const attrs = index === undefined ? undefined : selections.cards[index]
     const id = tokens.length
+    if (catalog) definitions.push(index === undefined ? NO_DEFINITION : catalog.card(selections.definitions[index]))
     tokens.push([...ZONES.map(z => Number(zone === z)), Number(hero > 0), Number(!attrs && slot > 0), slot,
       Number(attacked), missing / STAT_SCALE, (attrs?.currentCost ?? 0) / STAT_SCALE,
       (attrs?.currentAttack ?? 0) / STAT_SCALE, hero || (attrs?.currentHealth ?? 0) / STAT_SCALE,
@@ -92,10 +126,12 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
     const player = view.players[side]
     const zone = side === owner ? ROLE.ALLY : ROLE.ENEMY
     const hero = token(zone, undefined, { hero: player.health / HERO_SCALE })
+    if (catalog) definitions[hero] = catalog.hero(findHero(player.heroId))
     const board = player.board.map((unit, j) => {
       const index = unit ? selections.register(cards.get(unit.cardId), unit) : undefined
       const position = (side === 0 ? j + 1 : player.board.length - j) / player.board.length
       const id = token(zone, index, { slot: position, attacked: unit?.attacked, missing: unit ? unit.maxHealth - unit.health : 0 })
+      if (catalog && side !== owner && unit?.concealedCost !== undefined) definitions[id] = NO_DEFINITION
       if (unit) byId.set(unit.instanceId, id)
 
       return id
@@ -121,8 +157,10 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
         zones.push(pile.map(entry => {
           const index = selections.register(cards.get(entry.cardId), entry)
           const returnTurn = role === ROLE.EXILE ? entry.returnTurn : undefined
+          const id = token(role, index, { pile: { enemy: side !== owner, size: pile.length, returnTurn } })
+          if (relations) byId.set(entry.instanceId, id)
 
-          return token(role, index, { pile: { enemy: side !== owner, size: pile.length, returnTurn } })
+          return id
         }))
       }
     }
@@ -143,6 +181,82 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
   for (const [i, zone, indices] of selections.groups) {
     for (const index of indices) refs[i].push(bySelection.get(index) ?? token(zone, index))
   }
+  const entities: Entities = { tokens, zones, refs }
+  if (relations) {
+    if (withEdges) entities.edges = []
+    appendRelations(view, owner, tokens, byId, heroes, entities.edges && { edges: entities.edges, slots })
+  }
+  if (attacks) {
+    for (const token of tokens) token.push(0, 0, 0)
+    for (const side of [owner, other]) {
+      for (const unit of view.players[side].board) {
+        if (unit?.summonedTurn === view.turn) tokens[byId.get(unit.instanceId)!][FRESH] = 1
+      }
+    }
+    // The engine already listed every legal attack. Use the selected target, before interception.
+    for (const { action } of candidates) {
+      if (action.type !== BATTLE_ACTION.ATTACK) continue
+      const source = byId.get(action.attackerId)
+      const target = action.target === HERO_TARGET ? heroes[1] : byId.get(action.target)
+      if (source === undefined || target === undefined) throw new Error('Missing legal attack endpoint')
+      const hero = action.target === HERO_TARGET
+      tokens[source][hero ? CAN_ATTACK_HERO : CAN_ATTACK_UNIT] = 1
+      if (entities.edges) connectPair(entities.edges, source, target, hero ? ATTACK_EDGE.HERO : ATTACK_EDGE.UNIT)
+    }
+  }
 
-  return { rows, entities: { tokens, zones, refs } }
+  if (catalog) {
+    const lookup = catalog
+    entities.definitions = definitions
+    // Append attachments after the original slots, piles and offers. E7 result indices stay valid.
+    function attach(host: number, cardId: string, kind: typeof DEFINITION_EDGE[keyof typeof DEFINITION_EDGE]) {
+      const id = tokens.length
+      tokens.push(Array(columns.length).fill(0))
+      definitions.push(lookup.card(cards.get(cardId)))
+      connectPair(entities.edges!, host, id, kind)
+    }
+    for (const [i, side] of [owner, other].entries()) {
+      const player = view.players[side]
+      if (player.project) attach(heroes[i], player.project.cardId, DEFINITION_EDGE.PROJECT)
+      if (side === other && view.players[owner].opponentHandRevealed) {
+        for (const card of player.hand) attach(heroes[i], card.cardId, DEFINITION_EDGE.REVEALED_HAND)
+      }
+      for (const unit of player.board) {
+        if (!unit || !definitions[byId.get(unit.instanceId)!]) continue
+        for (const gear of unit.equipment ?? []) attach(byId.get(unit.instanceId)!, gear.cardId, DEFINITION_EDGE.EQUIPMENT)
+      }
+    }
+    const pending = view.pendingSummon
+    if (pending?.controller === owner) attach(heroes[0], pending.cardId, DEFINITION_EDGE.PENDING)
+    const step = view.pendingChoice?.step
+    if (step && view.pendingChoice?.owner === owner && 'source' in step && step.source.instanceId > 0) {
+      const source = byId.get(step.source.instanceId)
+      if (source === undefined || definitions[source]) attach(heroes[0], step.source.cardId, DEFINITION_EDGE.PENDING)
+    }
+  }
+
+  if (dictionary) {
+    if (!catalog || !entities.edges) throw new Error('State observations require definitions and relations')
+    for (const player of view.players) {
+      for (const unit of player.board) {
+        if (!unit) continue
+        const source = byId.get(unit.instanceId)!
+        for (const id of unit.links ?? []) {
+          const target = byId.get(id)
+          if (target !== undefined && source < target) connectPair(entities.edges, source, target, STATE_EDGE.LINK)
+        }
+        const protector = unit.attackProtectorId !== undefined ? byId.get(unit.attackProtectorId) : undefined
+        if (protector !== undefined) connectPair(entities.edges, source, protector, STATE_EDGE.PROTECTOR)
+      }
+    }
+  }
+  const snapshot = dictionary && observe(view, owner, zones, dictionary)
+  if (snapshot && dictionary) {
+    entities.state = stateRows(snapshot)
+    if (dictionary.trainedWidth !== undefined && dictionary.columns.length > dictionary.trainedWidth) {
+      entities.untrainedColumns = dictionary.columns.slice(dictionary.trainedWidth)
+    }
+  }
+
+  return { rows, entities, snapshot }
 }

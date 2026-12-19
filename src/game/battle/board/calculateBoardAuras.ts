@@ -12,7 +12,7 @@ import { equipmentBonus, type CardDefinition } from '../../cards/definition.ts'
 import { conditionsMet, matchesUnit } from '../resolution/conditions.ts'
 import type { BattleState, BattleUnit, EffectSource, PlayerIndex, StatModifier } from '../types.ts'
 
-function auraTargets(state: BattleState, owner: PlayerIndex, aura: NonNullable<CardDefinition['auras']>[number],
+export function auraTargets(state: BattleState, owner: PlayerIndex, aura: NonNullable<CardDefinition['auras']>[number],
   friendly: BattleUnit[], source?: BattleUnit) {
   if (!conditionsMet(state, owner, aura.conditions)) return []
   if (aura.sourceInFormation && (!source || !inFormation(state, owner, source))) return []
