@@ -125,14 +125,32 @@ function trialDecision(state: BattleState, owner: PlayerIndex, difficulty: DeckD
   return action
 }
 
-export function simulateMatch(decks: BattleDecks, { customCards, ...setup }: MatchSetup & { customCards?: readonly CardDefinition[] },
-  limit = MAX_ACTIONS, sample?: SearchSample, observe?: ReplayObserver, targetAction?: typeof chooseDefaultAction) {
+type SimulationSetup = MatchSetup & { customCards?: readonly CardDefinition[] }
+
+export function simulateMatch(decks: BattleDecks, setup: SimulationSetup, limit = MAX_ACTIONS,
+  sample?: SearchSample, observe?: ReplayObserver, targetAction?: typeof chooseDefaultAction) {
+  const steps = matchSteps(decks, setup, limit, observe)
+  const weights = setup.trial && { ...AI_SETTINGS, ...setup.trial.weights }
+  let next = steps.next()
+  while (!next.done) {
+    const { state, owner } = next.value
+    try {
+      next = steps.next(trialDecision(state, owner, decks[owner].difficulty, setup.trial, weights, sample, targetAction))
+    } catch (cause) {
+      next = steps.throw(cause)
+    }
+  }
+
+  return next.value
+}
+
+// Suspend only at the decision boundary so a batch of games can share inference.
+export function* matchSteps(decks: BattleDecks, { customCards, ...setup }: SimulationSetup,
+  limit = MAX_ACTIONS, observe?: ReplayObserver) {
   const actions: ActionRecord[] = []
   let state: BattleState | undefined
   let attemptedAction: ActionRecord | undefined
   let error: string | undefined
-
-  const weights = setup.trial && { ...AI_SETTINGS, ...setup.trial.weights }
 
   try {
     state = createSimulationBattle(decks, setup.seed, setup.startingPlayer, customCards)
@@ -140,7 +158,7 @@ export function simulateMatch(decks: BattleDecks, { customCards, ...setup }: Mat
       if (actions.length >= limit) throw new Error(`Action limit exceeded: ${limit}`)
 
       const owner = nextOwner(state)
-      const action = trialDecision(state, owner, decks[owner].difficulty, setup.trial, weights, sample, targetAction)
+      const action: BattleAction | undefined = yield { state, owner, step: actions.length + 1 }
 
       if (!action) throw new Error(`No AI action for player ${owner} in ${state.phase}, turn ${state.turn}`)
 

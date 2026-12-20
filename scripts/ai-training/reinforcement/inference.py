@@ -1,0 +1,68 @@
+"""One local DirectML process for a complete generation. Only framed replies go to stdout."""
+
+import argparse
+from contextlib import redirect_stdout
+import json
+import sys
+from pathlib import Path
+
+from parity import FrozenPolicy, gpu
+from optimizer import checksum
+from rollout_memory import RolloutMemory
+
+CURRENT = "policy"
+FILES = {CURRENT: "policy.json", "prior": "prior.json", "reference": "reference.json"}
+
+
+def serve(folder, train, previous, **options):
+    plan = json.loads((folder / "schedule.json").read_bytes())
+    device, adapter = gpu.open_device()
+    models = {}
+    memory = None
+    if bool(train) != bool(plan.get("compact")):
+        raise ValueError("Inconsistent training mode")
+    for name, filename in FILES.items():
+        path = folder / filename
+        if checksum(path) != plan[name]:
+            raise ValueError(f"Checkpoint mismatch for {name}")
+        policy = json.loads(path.read_bytes())
+        models[name] = FrozenPolicy(policy, device)
+        if train and name == CURRENT:
+            memory = RolloutMemory(models[name], adapter, plan, policy)
+    print(json.dumps(dict(adapter=adapter)), flush=True)
+    for line in sys.stdin.buffer:
+        request = json.loads(line)
+        if memory is not None and "match" in request:
+            memory.finish_match(line, request)
+            continue
+        batch = request["batch"]
+        if not 0 < len(batch) <= plan["directmlBatch"]:
+            raise ValueError("Invalid inference batch size")
+        encoded = models[request["model"]].encode(batch)
+        if memory is not None and request["model"] == CURRENT:
+            memory.remember(batch, encoded)
+        logits = encoded[0].cpu().numpy()
+        scores = [row[:len(item["entities"]["refs"])].tolist() for item, row in zip(batch, logits, strict=True)]
+        print(json.dumps(dict(id=request["id"], scores=scores), allow_nan=False), flush=True)
+
+    if memory is not None:
+        from ppo import run
+        from optimizer import REPORT
+        settings = json.loads((previous / REPORT).read_bytes())["settings"]
+        options.setdefault("epochs", settings["epochs"])
+        options.setdefault("gae_lambda", settings["gaeLambda"])
+        options.setdefault("learning_rate", settings["learningRate"])
+        with redirect_stdout(sys.stderr):
+            run(folder, train, folder / "update", previous=previous, memory=memory, **options)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--train", type=Path)
+    parser.add_argument("--previous", type=Path)
+    parser.add_argument("--epochs", type=int, default=argparse.SUPPRESS)
+    parser.add_argument("--learning-rate", type=float, default=argparse.SUPPRESS)
+    parser.add_argument("--gae-lambda", type=float, default=argparse.SUPPRESS)
+    parser.add_argument("--refit", action="store_true")
+    serve(**vars(parser.parse_args()))
