@@ -86,45 +86,48 @@ def read_edges(row, size, types):
 
 
 def read_table(path, columns, types=(), definitions=None, state_width=0):
+    with path.open(encoding="utf-8") as file:
+        return decode_rows(map(json.loads, file), columns, types, definitions, state_width)
+
+
+def decode_rows(rows, columns, types=(), definitions=None, state_width=0):
     shared = zone_count(columns)
     table = []
-    with path.open(encoding="utf-8") as file:
-        for line in file:
-            row = json.loads(line)
-            tokens = np.array(row["tokens"], np.float32)
-            refs = row["refs"]
-            if tokens.shape != (len(tokens), len(columns)) or not len(tokens) or not np.isfinite(tokens).all():
-                raise ValueError("Invalid entity features")
-            if len(row["zones"]) != shared:
-                raise ValueError("Invalid zone count")
-            edges = []
+    for row in rows:
+        tokens = np.array(row["tokens"], np.float32)
+        refs = row["refs"]
+        if tokens.shape != (len(tokens), len(columns)) or not len(tokens) or not np.isfinite(tokens).all():
+            raise ValueError("Invalid entity features")
+        if len(row["zones"]) != shared:
+            raise ValueError("Invalid zone count")
+        edges = []
 
-            def add(group, ids):
-                for index in ids:
-                    if not 0 <= index < len(tokens):
-                        raise ValueError("Invalid entity reference")
-                    edges.append((group, index, 1 / len(ids)))
+        def add(group, ids):
+            for index in ids:
+                if not 0 <= index < len(tokens):
+                    raise ValueError("Invalid entity reference")
+                edges.append((group, index, 1 / len(ids)))
 
-            for zone, indices in enumerate(row["zones"]):
-                add(zone, indices)
-            for i, (source, slot, *targets) in enumerate(refs):
-                base = shared + i * ROLES
-                for j, index in enumerate((source, slot)):
-                    if index != -1:
-                        add(base + j, [index])
-                add(base + ROLES - 1, targets)
-            item = (tokens, np.array(edges, np.float32), len(refs), read_edges(row, len(tokens), types))
-            if ("definitions" in row) != (definitions is not None):
-                raise ValueError("Definition manifest and object table disagree")
-            if definitions:
-                item += (definitions.indices(row, len(tokens)),)
-            if ("state" in row) != bool(state_width):
-                raise ValueError("State manifest and rows disagree")
-            if state_width:
-                if not definitions or not row["state"]:
-                    raise ValueError("State inputs require definitions and nonempty rows")
-                item += (observation.unpack(row["state"], len(tokens), state_width),)
-            table.append(item)
+        for zone, indices in enumerate(row["zones"]):
+            add(zone, indices)
+        for i, (source, slot, *targets) in enumerate(refs):
+            base = shared + i * ROLES
+            for j, index in enumerate((source, slot)):
+                if index != -1:
+                    add(base + j, [index])
+            add(base + ROLES - 1, targets)
+        item = (tokens, np.array(edges, np.float32), len(refs), read_edges(row, len(tokens), types))
+        if ("definitions" in row) != (definitions is not None):
+            raise ValueError("Definition manifest and object table disagree")
+        if definitions:
+            item += (definitions.indices(row, len(tokens)),)
+        if ("state" in row) != bool(state_width):
+            raise ValueError("State manifest and rows disagree")
+        if state_width:
+            if not definitions or not row["state"]:
+                raise ValueError("State inputs require definitions and nonempty rows")
+            item += (observation.unpack(row["state"], len(tokens), state_width),)
+        table.append(item)
 
     return table
 

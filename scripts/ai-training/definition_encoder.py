@@ -10,7 +10,7 @@ VERSION = 1
 
 class Definitions:
     def __init__(self, path, width):
-        raw = path.read_bytes()
+        raw = path if isinstance(path, bytes) else path.read_bytes()
         self.digest = hashlib.sha256(raw).hexdigest()
         self.table = json.loads(raw)
         records, columns = self.table["records"], self.table["columns"]

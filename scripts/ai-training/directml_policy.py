@@ -57,11 +57,10 @@ def normalize(x):
     return centered * torch.rsqrt((centered * centered).mean(dim=-1, keepdim=True) + EPSILON)
 
 
-def forward(tensors, policy, encoder, heads, shared, definition_offsets=None):
+def encode_objects(tensors, encoder, heads, shared, definition_offsets=None):
     import torch
-    tokens, invalid, refs, links, inputs, mean, illegal, targets = tensors
+    tokens, invalid, refs, links = tensors[:4]
     embed, project, qkv, out, expand, shrink = encoder[:6]
-    w1, b1, w2, b2, w3, b3, context = policy
     projected = tokens @ embed
     if definition_offsets is not None:
         projected = projected + definition_offsets
@@ -79,9 +78,29 @@ def forward(tensors, policy, encoder, heads, shared, definition_offsets=None):
     zones = pooled[:, :shared].reshape(batch, 1, shared * width)
     roles = pooled[:, shared:].reshape(batch, -1, ROLES * width)
     offsets = zones @ project[:shared * width] + roles @ project[shared * width:]
+    return offsets, h, zones[:, 0]
+
+
+def action_scores(policy, inputs, mean, offsets):
+    import torch
+    w1, b1, w2, b2, w3, b3, context = policy
     hidden = torch.relu(inputs @ w1 + b1 + offsets)
-    z = torch.relu(hidden @ w2 + b2 + (hidden * mean).sum(dim=1, keepdim=True) @ context)
+    pooled_hidden = (hidden * mean).sum(dim=1, keepdim=True)
+    z = torch.relu(hidden @ w2 + b2 + pooled_hidden @ context)
     logits = (z @ w3 + b3).squeeze(-1)
+    return logits, z, pooled_hidden[:, 0]
+
+
+def policy_outputs(tensors, policy, encoder, heads, shared, definition_offsets=None):
+    offsets, h, zones = encode_objects(tensors, encoder, heads, shared, definition_offsets)
+    logits, z, pooled_hidden = action_scores(policy, tensors[4], tensors[5], offsets)
+    return logits, z, h, pooled_hidden, zones
+
+
+def forward(tensors, policy, encoder, heads, shared, definition_offsets=None):
+    import torch
+    illegal, targets = tensors[-2:]
+    logits, z, h, _, _ = policy_outputs(tensors, policy, encoder, heads, shared, definition_offsets)
     loss = -(torch.log_softmax(logits + illegal, dim=-1) * targets).sum()
     return loss, z, h
 
