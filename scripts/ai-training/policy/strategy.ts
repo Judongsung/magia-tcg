@@ -43,7 +43,7 @@ export function policyScorer(model: Model, encode = encodeCandidates) {
     const rows = input?.rows ?? encode(state, owner, candidates, model.featureVersion, selected)
     const scores = predict(rows, groupIndices(candidates), selected, input?.entities)
 
-    return { rows, scores }
+    return { rows, scores, entities: input?.entities }
   }
 }
 
