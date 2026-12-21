@@ -16,6 +16,10 @@ export interface CardSelections {
 
 const cache = new WeakMap<CardDefinition, Attributes>()
 
+export function invalidateCardAttributes(card: CardDefinition) {
+  cache.delete(card)
+}
+
 // Only mechanical attributes enter the model. IDs are used solely for resolving
 // definitions and sharing the same instance between alternatives.
 function staticAttributes(card: CardDefinition) {

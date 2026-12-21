@@ -5,6 +5,7 @@ export const DEFINITION_FILE = 'definitions.json'
 export const DEFINITION_VERSION = 1
 export const NO_DEFINITION = 0
 const KIND = { CARD: 'card', HERO: 'hero' } as const
+export { KIND as DEFINITION_KIND }
 const FIELD = { NUMBER: 'number', VALUE: 'value', ARRAY: 'array', EMPTY: 'empty', REFERENCE: 'reference' } as const
 const PRESENTATION = new Set(['artUrl', 'artCrop', 'portraitUrl', 'portraitCrop'])
 const ID = 'id'
@@ -21,14 +22,20 @@ export interface DefinitionTable {
   records: { kind: Kind; id: string; rules: Record<string, unknown>; features: SparseRow }[]
 }
 
+interface LiveCatalogChecks {
+  reference(kind: Kind, id: string, target: string): void
+  invalid(kind: Kind, id: string, reason: string): void
+}
+
 // The root ID is a join key. Nested IDs, option order and references are part of the rules.
-function rulesOf(definition: Definition) {
+export function rulesOf(definition: Definition) {
   return Object.fromEntries(Object.entries(definition).filter(([k]) => k !== ID && !PRESENTATION.has(k)))
 }
 
 // A path is an array, so literal dots, slashes and numeric object keys cannot collide with array indices.
 // Keep zero distinct from a missing number. Type and structure are not inferred from the training split.
-export function definitionTable(cards: Iterable<CardDefinition>, heroes: Iterable<HeroDefinition>): DefinitionTable {
+export function definitionTable(cards: Iterable<CardDefinition>, heroes: Iterable<HeroDefinition>,
+  checks?: LiveCatalogChecks): DefinitionTable {
   const columns = new Map<string, number>()
   const records: DefinitionTable['records'] = []
   const byId = new Map<string, Record<string, unknown>>()
@@ -46,6 +53,11 @@ export function definitionTable(cards: Iterable<CardDefinition>, heroes: Iterabl
   }
   for (const { kind, id, rules, features } of records) {
     const ancestors = new Set(kind === KIND.CARD ? [id] : [])
+    function invalid(reason: string) {
+      if (!checks) throw new Error(reason)
+      checks.invalid(kind, id, reason)
+    }
+
     function add(key: unknown[], amount = 1) {
       const name = JSON.stringify(key)
       if (!columns.has(name)) columns.set(name, columns.size)
@@ -66,13 +78,17 @@ export function definitionTable(cards: Iterable<CardDefinition>, heroes: Iterabl
         add([FIELD.VALUE, path, value])
         if (typeof value !== 'string') return
         const target = byId.get(value)
-        if (!target && CARD_REFERENCE.test(key)) throw new Error('Unresolved card in ' + id + ': ' + value)
+        if (!target && CARD_REFERENCE.test(key)) {
+          checks?.reference(kind, id, value)
+          invalid('Unresolved card in ' + id + ': ' + value)
+        }
         if (!target || ancestors.has(value) || key === ID || key === 'choiceId') return
+        checks?.reference(kind, id, value)
         ancestors.add(value)
         visit(target, [...path, FIELD.REFERENCE], '')
         ancestors.delete(value)
       } else {
-        throw new Error('Unsupported definition value in ' + id + ' at ' + JSON.stringify(path))
+        invalid('Unsupported definition value in ' + id + ' at ' + JSON.stringify(path))
       }
     }
     visit(rules, [kind], '')
@@ -114,4 +130,8 @@ export function definitionIndex(table: DefinitionTable) {
   }
 }
 
-export type DefinitionIndex = ReturnType<typeof definitionIndex>
+export interface DefinitionIndex {
+  checkCards(cards: ReadonlyMap<string, CardDefinition>, deck: readonly { cardId: string }[]): void
+  card(card?: CardDefinition): number
+  hero(hero?: HeroDefinition): number
+}

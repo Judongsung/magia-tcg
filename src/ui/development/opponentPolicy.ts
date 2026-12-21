@@ -23,12 +23,12 @@ export async function loadOpponentPolicy(): Promise<typeof chooseDefaultAction> 
   const loadModel = selection === LOCAL_POLICY ? local : loadBaseline
   if (!loadModel) return chooseDefaultAction
 
-  const [{ policyStrategy }, model] = await Promise.all([
-    import('../../../scripts/ai-training/policy/strategy.ts'),
+  const [{ livePolicyStrategy }, model] = await Promise.all([
+    import('../../../scripts/ai-training/policy/livePolicy.ts'),
     loadModel(),
   ])
 
-  const choose = policyStrategy(model)
+  const choose = livePolicyStrategy(model)
   const warned = new Set<string>()
 
   return (state, owner, weights, budget) => {
@@ -38,7 +38,7 @@ export async function loadOpponentPolicy(): Promise<typeof chooseDefaultAction> 
       if (!(error instanceof PolicyDefinitionMismatch)) throw error
       if (!warned.has(error.message)) {
         warned.add(error.message)
-        console.warn('Using beam AI for a battle outside the model catalog.', error)
+        console.warn('Using beam AI for this decision because a visible rule is unsupported.', error)
       }
 
       return chooseDefaultAction(state, owner, weights, budget)

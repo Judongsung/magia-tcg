@@ -28,6 +28,10 @@ function inspect(card: CardDefinition) {
 // Definitions are shared within a catalog. Workshop decks can reuse an ID with a different definition.
 const cache = new WeakMap<CardDefinition, ReturnType<typeof inspect>>()
 
+export function invalidateCardFeatures(card: CardDefinition) {
+  cache.delete(card)
+}
+
 export function cardFeatures(card: CardDefinition) {
   const existing = cache.get(card)
   if (existing) return existing

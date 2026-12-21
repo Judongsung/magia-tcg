@@ -9,6 +9,7 @@ import { cardSelections } from './selectedCards.ts'
 import { groupIndices, policyActions, type Candidate } from './actions.ts'
 import { encodeCandidates, policyColumns, POLICY_VERSION } from './features.ts'
 import { entityInputs, entityOptions } from './entities.ts'
+import type { DefinitionIndex } from './definitions.ts'
 
 export function isPolicy(model: Model) {
   return model.layers.at(-1)?.activation === ACTIVATION.POLICY
@@ -30,7 +31,7 @@ export function compileDecision(model: Model) {
   }
 }
 
-export function policyScorer(model: Model, encode = encodeCandidates) {
+export function policyScorer(model: Model, encode = encodeCandidates, catalog?: DefinitionIndex) {
   if (model.context?.entities && (model.featureVersion !== POLICY_VERSION || encode !== encodeCandidates)) {
     throw new Error('Entity scoring requires the current policy encoding')
   }
@@ -39,7 +40,7 @@ export function policyScorer(model: Model, encode = encodeCandidates) {
   return (state: BattleState, owner: PlayerIndex, candidates: Candidate[]) => {
     const selected = model.context?.cards && cardSelections()
     const spec = model.context?.entities
-    const input = spec && entityInputs(state, owner, candidates, ...entityOptions(spec))
+    const input = spec && entityInputs(state, owner, candidates, ...entityOptions(spec, catalog))
     const rows = input?.rows ?? encode(state, owner, candidates, model.featureVersion, selected)
     const scores = predict(rows, groupIndices(candidates), selected, input?.entities)
 
@@ -48,9 +49,7 @@ export function policyScorer(model: Model, encode = encodeCandidates) {
 }
 
 // Scores are logits within a decision. Argmax needs neither a softmax nor a successor position.
-export function policyStrategy(model: Model) {
-  const score = policyScorer(model)
-
+export function policyStrategy(model: Model, score = policyScorer(model)) {
   return (state: BattleState, owner: PlayerIndex): BattleAction | undefined => {
     if (state.result) return
     if (state.phase === BATTLE_PHASE.MULLIGAN) {

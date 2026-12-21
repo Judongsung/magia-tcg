@@ -49,6 +49,7 @@ const NONE = -1
 const POSITION = POLICY_COLUMNS.indexOf('position')
 
 interface TokenContext {
+  concealed?: boolean
   hero?: number
   slot?: number
   empty?: boolean
@@ -76,13 +77,13 @@ export interface Entities {
 const indices = new WeakMap<EntitySpec, DefinitionIndex>()
 const dictionaries = new WeakMap<EntitySpec, StateDictionary>()
 
-export function entityOptions(spec?: EntitySpec): [string[], boolean, DefinitionIndex?, StateDictionary?] {
-  if (spec?.definitions && !indices.has(spec)) indices.set(spec, definitionIndex(spec.definitions))
+export function entityOptions(spec?: EntitySpec, catalog?: DefinitionIndex): [string[], boolean, DefinitionIndex?, StateDictionary?] {
+  if (spec?.definitions && !catalog && !indices.has(spec)) indices.set(spec, definitionIndex(spec.definitions))
   if (spec?.observation && !dictionaries.has(spec)) {
     dictionaries.set(spec, stateDictionary(spec.observation.columns, isSpatial(spec.relations?.types)))
   }
 
-  return [spec?.columns ?? ENTITY_COLUMNS, !!spec?.relations, spec && indices.get(spec), spec && dictionaries.get(spec)]
+  return [spec?.columns ?? ENTITY_COLUMNS, !!spec?.relations, catalog ?? (spec && indices.get(spec)), spec && dictionaries.get(spec)]
 }
 
 export function entityInputs(state: BattleState, owner: PlayerIndex, candidates: Candidate[], columns = ENTITY_COLUMNS,
@@ -93,7 +94,7 @@ export function entityInputs(state: BattleState, owner: PlayerIndex, candidates:
 export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidates: Candidate[], columns = ENTITY_COLUMNS,
   withEdges = false, catalog?: DefinitionIndex, dictionary?: StateDictionary) {
   const cards = battleCards(view)
-  catalog?.checkCards(cards)
+  catalog?.checkCards(cards, view.players[owner].deck)
   const selections = cardSelections()
   const rows = encodeView(view, owner, candidates, POLICY_VERSION, selections)
   const spatial = dictionary?.spatial
@@ -118,7 +119,7 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
     const { hero = 0, slot = 0, attacked = false, missing = 0, pile } = context
     const attrs = index === undefined ? undefined : selections.cards[index]
     const id = tokens.length
-    if (catalog) definitions.push(index === undefined ? NO_DEFINITION : catalog.card(selections.definitions[index]))
+    if (catalog) definitions.push(index === undefined || context.concealed ? NO_DEFINITION : catalog.card(selections.definitions[index]))
     tokens.push([...ZONES.map(z => Number(zone === z)), Number(hero > 0), Number(!!context.empty), slot,
       Number(attacked), missing / STAT_SCALE, (attrs?.currentCost ?? 0) / STAT_SCALE,
       (attrs?.currentAttack ?? 0) / STAT_SCALE, hero || (attrs?.currentHealth ?? 0) / STAT_SCALE,
@@ -144,8 +145,8 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
       const index = unit ? selections.register(cards.get(unit.cardId), unit) : undefined
       const position = spatial ? 0 : (side === 0 ? j + 1 : player.board.length - j) / player.board.length
       const empty = spatial ? !unitAtSlot(player.board, j) : !unit
-      const id = token(zone, index, { slot: position, empty, attacked: unit?.attacked, missing: unit ? unit.maxHealth - unit.health : 0 })
-      if (catalog && side !== owner && unit?.concealedCost !== undefined) definitions[id] = NO_DEFINITION
+      const concealed = side !== owner && unit?.concealedCost !== undefined
+      const id = token(zone, index, { slot: position, empty, concealed, attacked: unit?.attacked, missing: unit ? unit.maxHealth - unit.health : 0 })
       if (unit) byId.set(unit.instanceId, id)
 
       return id
