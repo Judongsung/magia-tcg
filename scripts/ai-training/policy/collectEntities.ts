@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { TRAINING_SPLIT } from '../../../src/constants/ai/learning.ts'
 import { officialCards, officialHeroes } from '../../../src/catalog/index.ts'
@@ -23,18 +23,31 @@ import { sampleWorld } from './rollout.ts'
 import { deriveSeed } from './seeds.ts'
 import { planningPosition } from '../../../src/game/ai/planning.ts'
 import { observe, STATE_VERSION, stateDictionary, stateRows } from './observation.ts'
+import { SPATIAL_EDGE_TYPES } from './spatial.ts'
+import { immediateLosses } from './immediateLoss.ts'
 
 const ATTACK_OPTION = '--attack-relations'
 const CONSEQUENCE_OPTION = '--consequences'
 const DEFINITION_OPTION = '--definitions'
-const options = [RELATION_OPTION, EDGES_OPTION, ATTACK_OPTION, CONSEQUENCE_OPTION, DEFINITION_OPTION]
+const SPATIAL_OPTION = '--relative-position'
+const LOSS_OPTION = '--immediate-losses'
+const POLICY_DIRECTORY = 'policy'
+const options = [RELATION_OPTION, EDGES_OPTION, ATTACK_OPTION, CONSEQUENCE_OPTION, DEFINITION_OPTION, SPATIAL_OPTION, LOSS_OPTION]
 const [directory, dataset, human] = process.argv.slice(2).filter(arg => !options.includes(arg))
 const withDefinitions = process.argv.includes(DEFINITION_OPTION)
+const spatial = process.argv.includes(SPATIAL_OPTION)
+const labelLosses = process.argv.includes(LOSS_OPTION)
+const POSITION = POLICY_COLUMNS.indexOf('position')
 const attacks = withDefinitions || process.argv.includes(ATTACK_OPTION)
 const withEdges = attacks || process.argv.includes(EDGES_OPTION)
 const columns = attacks ? ATTACK_COLUMNS : withEdges || process.argv.includes(RELATION_OPTION) ? RELATION_COLUMNS : ENTITY_COLUMNS
 if (!directory || !dataset) throw new Error('Expected output folder, policy dataset and optional human dataset')
 const outcomes = process.argv.includes(CONSEQUENCE_OPTION) ? join(directory, 'outcomes') : undefined
+if ((spatial || labelLosses) && (!withDefinitions || human)) {
+  throw new Error('Relative positions and defeat labels require an AI-only dataset with --definitions')
+}
+// Export a separate policy dataset so the original E9 features and labels remain reproducible.
+const derived = spatial || labelLosses ? join(directory, POLICY_DIRECTORY) : undefined
 const read = (folder: string, file: string) => JSON.parse(readFileSync(join(folder, file), 'utf8'))
 type Label = [number, number, number, number, PlayerIndex, number[]]
 type Visit = (state: BattleState, step: number, owner: PlayerIndex, action: BattleAction) => void
@@ -68,7 +81,7 @@ function collectDefinitions() {
 
 const definitions = withDefinitions ? collectDefinitions() : undefined
 const catalog = definitions && definitionIndex(definitions)
-const dictionary = catalog && stateDictionary()
+const dictionary = catalog && stateDictionary(undefined, spatial)
 
 // Replay the exact frozen decision list. A feature mismatch aborts before any model is trained.
 function writer(folder: string, retain: boolean) {
@@ -82,6 +95,10 @@ function writer(folder: string, retain: boolean) {
     if (!manifest.splits[split].games) continue
     const name = retain ? split === TRAINING_SPLIT.TRAIN ? 'human' : 'human.' + split : split
     const binary = readFileSync(join(folder, split + '.bin'))
+    if (derived && manifest.transitions) {
+      const file = split + '.transitions.jsonl'
+      copyFileSync(join(folder, file), join(derived, file))
+    }
     const transitions: TransitionGame[] | undefined = outcomes && !retain && split === TRAINING_SPLIT.TRAIN
       ? readFileSync(join(folder, split + '.transitions.jsonl'), 'utf8').trim().split('\n').map(line => JSON.parse(line))
       : undefined
@@ -95,6 +112,8 @@ function writer(folder: string, retain: boolean) {
         const original = transitions?.[order]
         if (transitions) assert.equal(original?.hash, hash)
         const steps: Record<number, { indices: number[]; results: ReturnType<typeof consequences> }> = {}
+        const losses: Record<number, ReturnType<typeof immediateLosses>> = {}
+        const start = offset
         let index = 0
         const records: string[] = []
         const observed: string[] = []
@@ -103,6 +122,13 @@ function writer(folder: string, retain: boolean) {
           const { candidates, selected } = policyActions(state, owner, action, retain)
           assert.deepEqual([candidates.length, selected, state.turn, step, owner, groupIndices(candidates)], labels[index++])
           const { rows, entities, snapshot } = entityInputs(state, owner, candidates, columns, withEdges, catalog, dictionary)
+          if (spatial) {
+            for (let i = offset + POSITION; i < offset + rows.length; i += POLICY_COLUMNS.length) binary[i] = 0
+          }
+          if (labelLosses && split === TRAINING_SPLIT.TRAIN) {
+            const mask = immediateLosses(state, owner, candidates)
+            if (mask.defeated.length && mask.alternatives.length) losses[step] = mask
+          }
           assert.ok(binary.subarray(offset, offset + rows.length).equals(new Uint8Array(rows.buffer)))
           offset += rows.length
           records.push(JSON.stringify(entities))
@@ -122,6 +148,12 @@ function writer(folder: string, retain: boolean) {
         })
         assert.equal(labels.length, index)
         if (next === game) assert.equal(offset, binary.length)
+        if (derived) {
+          const record = labelLosses && split === TRAINING_SPLIT.TRAIN
+            ? JSON.stringify({ ...JSON.parse(line), immediateLosses: losses }) : line
+          appendFileSync(join(derived, split + '.bin'), binary.subarray(start, offset))
+          appendFileSync(join(derived, split + '.jsonl'), record + '\n')
+        }
         appendFileSync(join(directory, name + '.jsonl'), records.join('\n') + '\n')
         if (dictionary) appendFileSync(join(directory, name + '.observed.jsonl'), observed.join('\n') + '\n')
         if (original && outcomes) {
@@ -139,6 +171,7 @@ function writer(folder: string, retain: boolean) {
 }
 
 mkdirSync(directory)
+if (derived) mkdirSync(derived)
 if (outcomes) mkdirSync(outcomes)
 const { manifest, pending } = writer(dataset, false)
 for (const part of manifest.datasets ?? [dataset]) {
@@ -176,12 +209,13 @@ if (human) {
   }
   assert.equal(table.pending.size, 0)
 }
-const edgeTypes = definitions ? STATE_EDGE_TYPES : attacks ? ATTACK_EDGE_TYPES : withEdges ? EDGE_TYPES : undefined
+const edgeTypes = spatial ? SPATIAL_EDGE_TYPES : definitions ? STATE_EDGE_TYPES : attacks ? ATTACK_EDGE_TYPES : withEdges ? EDGE_TYPES : undefined
 const serialized = definitions && JSON.stringify(definitions)
 const observation = dictionary && { version: STATE_VERSION, columns: dictionary.columns }
 if (serialized) writeFileSync(join(directory, DEFINITION_FILE), serialized)
-writeFileSync(join(directory, MANIFEST), JSON.stringify({ dataset, human, columns, edgeTypes, observation,
+if (derived) writeFileSync(join(derived, MANIFEST), JSON.stringify({ ...manifest, immediateLosses: labelLosses }))
+writeFileSync(join(directory, MANIFEST), JSON.stringify({ dataset: derived ?? dataset, human, columns, edgeTypes, observation,
   definitions: definitions && DEFINITION_FILE, definitionHash: serialized && createHash('sha256').update(serialized).digest('hex') }))
 if (outcomes) writeFileSync(join(outcomes, MANIFEST), JSON.stringify({
-  dataset, entityFolder: directory, resourceColumns: RESOURCE_COLUMNS, objectColumns: OBJECT_COLUMNS, observation,
+  dataset: derived ?? dataset, entityFolder: directory, resourceColumns: RESOURCE_COLUMNS, objectColumns: OBJECT_COLUMNS, observation,
 }))

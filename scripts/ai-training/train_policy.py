@@ -11,6 +11,7 @@ from pathlib import Path
 # train configures single-threaded BLAS before importing NumPy.
 from train import OUTPUT_ROOT, REPORT, export_model, save_json
 import auxiliary
+import immediate_loss
 import consequence_training
 import card_encoder
 import entity_encoder
@@ -54,6 +55,7 @@ class Decisions:
     starts: np.ndarray
     weights: np.ndarray
     groups: np.ndarray | None = None
+    defeats: dict | None = None
 
 
 def load(folder, manifest, split, seen, games, report):
@@ -66,6 +68,7 @@ def load(folder, manifest, split, seen, games, report):
     x = np.fromfile(binary, dtype=np.int8).reshape(-1, width)
     seeds = set()
     counts, selected, weights, groups = [], [], [], []
+    defeats = {} if manifest.get("immediateLosses") and split == TRAIN else None
     with index.open(encoding="utf-8") as stream:
         for line in stream:
             row = json.loads(line)
@@ -73,6 +76,8 @@ def load(folder, manifest, split, seen, games, report):
                 raise ValueError(f"{index}: shared seed, duplicate or empty game")
             seeds.add(row["seed"])
             games.add(row["hash"])
+            if defeats is not None:
+                immediate_loss.collect_labels(row, len(counts), defeats)
             for size, target, *metadata in row["labels"]:
                 if not isinstance(size, int) or not isinstance(target, int) or size < 2 or not 0 <= target < size:
                     raise ValueError(f"{index}: invalid action group")
@@ -96,7 +101,7 @@ def load(folder, manifest, split, seen, games, report):
     if groups and len(groups) != len(x):
         raise ValueError("Incomplete source groups")
     return Decisions(x, counts, np.asarray(selected), np.cumsum(counts) - counts, weights,
-                     np.array(groups, dtype=np.int32) if groups else None)
+                     np.array(groups, dtype=np.int32) if groups else None, defeats)
 
 
 def ranges(counts):
@@ -247,6 +252,11 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
         report["directml"] = {"adapter": adapter, "microBatch": directml_policy.MICRO_BATCH}
     seen, games = set(), set()
     training = load(folder, manifest, TRAIN, seen, games, report)
+    if training.defeats is not None:
+        if not training.defeats or not directml or human_folder:
+            raise ValueError("Immediate defeat training requires labeled DirectML batches without human mixing")
+        report["immediateLosses"] = dict(decisions=len(training.defeats), weight=immediate_loss.WEIGHT,
+                                         conflicts=sum(r[2] for r in training.defeats.values()))
     validation = load(folder, manifest, VALIDATION, seen, games, report)
     if method != INDEPENDENT and (manifest["version"] not in CONTEXT_VERSIONS or training.groups is None or validation.groups is None):
         raise ValueError("Context models require a dataset with source groups")
@@ -326,7 +336,7 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
                 sample = changes.batch(batch, starts[:len(batch)]) if auxiliary_mode is not None else None
                 grads = directml_policy.gradients(device, params, cards, cards.batch_items(training, batch, extra),
                                                   inputs, sample, head if auxiliary_mode is not None else None,
-                                                  training.weights[batch], forecast, batch)
+                                                  training.weights[batch], forecast, batch, training.defeats)
                 if forecast is not None:
                     n = len(forecast.params)
                     forecast_optimizer.update(forecast.params, grads[-n:])
@@ -403,9 +413,10 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
             hashes["cards"] = hashlib.sha256((folder / (split + ".cards.jsonl")).read_bytes()).hexdigest()
     if entity_method:
         tables = [*report["dataHashes"], *([entity_encoder.HUMAN] if human_folder else [])]
-        report["entities"]["hashes"] = {
-            key: hashlib.sha256((entity_folder / (key + ".jsonl")).read_bytes()).hexdigest() for key in tables
-        }
+        report["entities"]["hashes"] = {}
+        for key in tables:
+            with (entity_folder / (key + ".jsonl")).open("rb") as stream:
+                report["entities"]["hashes"][key] = hashlib.file_digest(stream, "sha256").hexdigest()
     schema = {"featureVersion": manifest["version"], "columns": manifest["columns"]}
     for name, values in snapshots.items():
         if cards:

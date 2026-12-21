@@ -5,6 +5,7 @@ group of decisions at a time, accumulating gradients for one optimizer step.
 """
 
 import numpy as np
+import immediate_loss
 
 import auxiliary
 import observation
@@ -97,16 +98,18 @@ def policy_outputs(tensors, policy, encoder, heads, shared, definition_offsets=N
     return logits, z, h, pooled_hidden, zones
 
 
-def forward(tensors, policy, encoder, heads, shared, definition_offsets=None):
+def forward(tensors, policy, encoder, heads, shared, definition_offsets=None, comparison=None):
     import torch
     illegal, targets = tensors[-2:]
     logits, z, h, _, _ = policy_outputs(tensors, policy, encoder, heads, shared, definition_offsets)
     loss = -(torch.log_softmax(logits + illegal, dim=-1) * targets).sum()
+    if comparison is not None:
+        loss = loss + immediate_loss.penalty(logits, comparison)
     return loss, z, h
 
 
 def gradients(device, params, encoder, items, batch_data, sample=None, head=None, teacher_weights=None,
-              forecast=None, batch=None):
+              forecast=None, batch=None, defeat_labels=None):
     import torch
     x, counts, starts, correct, _, weights = batch_data
     if not np.array_equal([item[2] for item in items], counts):
@@ -168,7 +171,12 @@ def gradients(device, params, encoder, items, batch_data, sample=None, head=None
             matrix, fields = observation.pack([items[i] for i in ids], packed[0].shape[1])
             local = tensor(matrix) @ select(objects[-2], fields)
             offsets = offsets + local.reshape(offsets.shape)
-        loss, z, h = forward([tensor(t) for t in packed], policy, objects, encoder.heads, encoder.shared, offsets)
+        comparison = None
+        if defeat_labels:
+            masks = immediate_loss.pack(defeat_labels, batch[ids], packed[-1], MASK)
+            if masks is not None:
+                comparison = tuple(tensor(t) for t in masks)
+        loss, z, h = forward([tensor(t) for t in packed], policy, objects, encoder.heads, encoder.shared, offsets, comparison)
         if head is not None:
             slots = np.arange(z.shape[1])
             active = slots < counts[ids, None]

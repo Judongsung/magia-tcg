@@ -15,6 +15,8 @@ import { cardSelections, ROLE } from './selectedCards.ts'
 import { appendRelations, ATTACK_EDGE, connectPair, DEFINITION_EDGE, RELATION_FIELDS, STATE_EDGE, type RelationEdge } from './relations.ts'
 import { definitionIndex, NO_DEFINITION, type DefinitionIndex } from './definitions.ts'
 import { observe, stateDictionary, stateRows, type StateDictionary, type StateRows } from './observation.ts'
+import { BOARD_REFERENCE, isSpatial, referenceEdge } from './spatial.ts'
+import { unitAtSlot } from '../../../src/game/battle/board/positions.ts'
 
 const FLAGS = [
   ...[TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.RUSH, TAG.CHARGE, TAG.LIFESTEAL, TAG.IMMUNE, CARD_TAG.UNIDENTIFIED].map(t => 'tag.' + t),
@@ -44,10 +46,12 @@ const HERO_SCALE = 30
 const ENEMY_HERO = POLICY_COLUMNS.indexOf('targetsEnemyHero')
 const OWN_HERO = POLICY_COLUMNS.indexOf('targetsOwnHero')
 const NONE = -1
+const POSITION = POLICY_COLUMNS.indexOf('position')
 
 interface TokenContext {
   hero?: number
   slot?: number
+  empty?: boolean
   attacked?: boolean
   missing?: number
   pile?: { enemy: boolean; size: number; returnTurn?: number }
@@ -63,6 +67,7 @@ export interface Entities {
   zones: number[][]
   refs: number[][]
   edges?: RelationEdge[]
+  lanes?: number[]
   definitions?: number[]
   state?: StateRows
   untrainedColumns?: string[]
@@ -73,7 +78,9 @@ const dictionaries = new WeakMap<EntitySpec, StateDictionary>()
 
 export function entityOptions(spec?: EntitySpec): [string[], boolean, DefinitionIndex?, StateDictionary?] {
   if (spec?.definitions && !indices.has(spec)) indices.set(spec, definitionIndex(spec.definitions))
-  if (spec?.observation && !dictionaries.has(spec)) dictionaries.set(spec, stateDictionary(spec.observation.columns))
+  if (spec?.observation && !dictionaries.has(spec)) {
+    dictionaries.set(spec, stateDictionary(spec.observation.columns, isSpatial(spec.relations?.types)))
+  }
 
   return [spec?.columns ?? ENTITY_COLUMNS, !!spec?.relations, spec && indices.get(spec), spec && dictionaries.get(spec)]
 }
@@ -89,6 +96,12 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
   catalog?.checkCards(cards)
   const selections = cardSelections()
   const rows = encodeView(view, owner, candidates, POLICY_VERSION, selections)
+  const spatial = dictionary?.spatial
+  if (spatial) {
+    if (!catalog || !withEdges) throw new Error('Spatial inputs require definition and relation features')
+    // Keep the established column layout so the shared weights can start from the E9 seed.
+    for (let i = POSITION; i < rows.length; i += POLICY_COLUMNS.length) rows[i] = 0
+  }
   const tokens: number[][] = []
   const definitions: number[] = []
   const zones: number[][] = Array.from({ length: BOARD_ZONE_COUNT }, () => [])
@@ -106,7 +119,7 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
     const attrs = index === undefined ? undefined : selections.cards[index]
     const id = tokens.length
     if (catalog) definitions.push(index === undefined ? NO_DEFINITION : catalog.card(selections.definitions[index]))
-    tokens.push([...ZONES.map(z => Number(zone === z)), Number(hero > 0), Number(!attrs && slot > 0), slot,
+    tokens.push([...ZONES.map(z => Number(zone === z)), Number(hero > 0), Number(!!context.empty), slot,
       Number(attacked), missing / STAT_SCALE, (attrs?.currentCost ?? 0) / STAT_SCALE,
       (attrs?.currentAttack ?? 0) / STAT_SCALE, hero || (attrs?.currentHealth ?? 0) / STAT_SCALE,
       ...FLAGS.map(k => Number(!!attrs?.[k]))])
@@ -129,8 +142,9 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
     if (catalog) definitions[hero] = catalog.hero(findHero(player.heroId))
     const board = player.board.map((unit, j) => {
       const index = unit ? selections.register(cards.get(unit.cardId), unit) : undefined
-      const position = (side === 0 ? j + 1 : player.board.length - j) / player.board.length
-      const id = token(zone, index, { slot: position, attacked: unit?.attacked, missing: unit ? unit.maxHealth - unit.health : 0 })
+      const position = spatial ? 0 : (side === 0 ? j + 1 : player.board.length - j) / player.board.length
+      const empty = spatial ? !unitAtSlot(player.board, j) : !unit
+      const id = token(zone, index, { slot: position, empty, attacked: unit?.attacked, missing: unit ? unit.maxHealth - unit.health : 0 })
       if (catalog && side !== owner && unit?.concealedCost !== undefined) definitions[id] = NO_DEFINITION
       if (unit) byId.set(unit.instanceId, id)
 
@@ -250,7 +264,19 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
       }
     }
   }
-  const snapshot = dictionary && observe(view, owner, zones, dictionary)
+  if (spatial) {
+    entities.lanes = [owner, other].flatMap(side => {
+      const ids = slots.get(side)!
+      const board = view.players[side].board
+      for (const [j, id] of ids.entries()) {
+        const unit = unitAtSlot(board, j)
+        if (unit && !board[j]) referenceEdge(entities.edges!, id, byId.get(unit.instanceId)!, BOARD_REFERENCE.OCCUPANT)
+      }
+
+      return owner === 0 ? ids : ids.slice().reverse()
+    })
+  }
+  const snapshot = dictionary && observe(view, owner, zones, dictionary, spatial ? entities.edges : undefined)
   if (snapshot && dictionary) {
     entities.state = stateRows(snapshot)
     if (dictionary.trainedWidth !== undefined && dictionary.columns.length > dictionary.trainedWidth) {

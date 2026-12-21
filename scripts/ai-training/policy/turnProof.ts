@@ -16,7 +16,7 @@ export const PROOF = {
 type Incomplete = Exclude<(typeof PROOF)[keyof typeof PROOF], typeof PROOF.WIN | typeof PROOF.LOSS>
 type Result = { status: typeof PROOF.WIN; line: BattleAction[] } | { status: typeof PROOF.LOSS | Incomplete }
 
-function visible(state: BattleState, owner: PlayerIndex) {
+export function visible(state: BattleState, owner: PlayerIndex) {
   return state.players[1 - owner].board.every(unit => unit?.concealedCost === undefined)
 }
 
@@ -25,7 +25,7 @@ function sameCards(left: BattleCard[], right: BattleCard[]) {
 }
 
 // Exclude branches whose result can depend on a hidden identity, draw order or a random roll.
-function stable(before: BattleState, after: BattleState, owner: PlayerIndex) {
+export function stable(before: BattleState, after: BattleState, owner: PlayerIndex) {
   if (before.randomState !== after.randomState || !visible(after, owner)) return false
   if (!sameCards(before.players[owner].deck, after.players[owner].deck)) return false
 

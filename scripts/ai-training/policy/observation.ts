@@ -3,11 +3,14 @@ import { opponent, heroPowerInstanceId } from '../../../src/game/battle/players.
 import { getStatModifiers } from '../../../src/game/battle/board/statBreakdown.ts'
 import type { BattleCard, BattleState, PlayerIndex, TriggerStep } from '../../../src/game/battle/types.ts'
 import type { Entities } from './entities.ts'
+import type { RelationEdge } from './relations.ts'
+import { BOARD_REFERENCE, referenceEdge } from './spatial.ts'
 
 // A zero sparse entry means absent. Offset non-negative numbers so that even an
 // explicit zero survives, including in the difference between two observations.
 export type StateRows = [token: number, fields: number[]][]
 export interface StateDictionary {
+  spatial?: boolean
   columns: string[]
   trainedWidth?: number
   index: (path: string) => number
@@ -24,14 +27,16 @@ const MASKED = 'masked'
 const SELF = 'self'
 const OTHER = 'other'
 const REFERENCE = 'reference'
+const LAST_SLOT = 'lastSlot'
+const PLACED_SLOTS = 'placedSlots'
 
-export function stateDictionary(frozen?: string[]): StateDictionary {
+export function stateDictionary(frozen?: string[], spatial = false): StateDictionary {
   // A new combination of fields in a match must not change a checkpoint's schema.
   const columns = frozen?.slice() ?? []
   const ids = new Map(columns.map((name, i) => [name, i]))
   if (ids.size !== columns.length) throw new Error('Duplicate observation column')
 
-  return { columns, trainedWidth: frozen?.length, index(path) {
+  return { columns, spatial, trainedWidth: frozen?.length, index(path) {
     const id = ids.get(path)
     if (id !== undefined) return id
     ids.set(path, columns.length)
@@ -45,10 +50,12 @@ const escapeKey = (s: string) => s.replaceAll('~', '~0').replaceAll('/', '~1').r
 
 // Input is always the acting side's planning view. Only local addresses cross
 // this boundary. Never serialize a BattleState, a raw instance ID or a queue.
-export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['zones'], dictionary: StateDictionary) {
+export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['zones'], dictionary: StateDictionary,
+  edges?: RelationEdge[]) {
   const sides = [owner, opponent(owner)]
   const snapshot: Snapshot = new Map()
   const addresses = new Map<number, string>()
+  const boardTokens = new Map<number, number>()
   const concealed = new Set<number>()
   const sideName = (id: number) => id === owner ? SELF : OTHER
   const handVisible = (side: number) => side === owner || view.players[owner].opponentHandRevealed
@@ -59,7 +66,12 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
     if (player.project) addresses.set(player.project.instanceId, prefix + 'project')
     player.board.forEach((unit, slot) => {
       if (!unit) return
-      const place = prefix + 'board.' + boardPosition(side, slot, player.board.length)
+      const place = dictionary.spatial ? prefix + 'board' : prefix + 'board.' + boardPosition(side, slot, player.board.length)
+      if (dictionary.spatial) {
+        const token = zones[side === owner ? 0 : 1][slot + 1]
+        boardTokens.set(unit.instanceId, token)
+        for (const gear of unit.equipment ?? []) boardTokens.set(gear.instanceId, token)
+      }
       addresses.set(unit.instanceId, place)
       if (side !== owner && unit.concealedCost !== undefined) concealed.add(unit.instanceId)
       unit.equipment?.forEach((gear, i) => addresses.set(gear.instanceId, place + '.gear.' + i))
@@ -69,7 +81,7 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
     player.exile.forEach((entry, i) => addresses.set(entry.instanceId, prefix + 'exile.' + i))
   }
 
-  function write(token: number, prefix: string, fields: object) {
+  function write(token: number, prefix: string, fields: object, side = owner) {
     const values = snapshot.get(token) ?? new Map<number, number>()
     snapshot.set(token, values)
     function put(name: string, value = 1) {
@@ -77,10 +89,29 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
       if (values.has(index)) throw new Error('Duplicate observation ' + name)
       values.set(index, value)
     }
+    function address(id: number) {
+      const target = boardTokens.get(id)
+      if (edges && target !== undefined) referenceEdge(edges, token, target, BOARD_REFERENCE.SOURCE)
+
+      return addresses.get(id)
+    }
     function visit(value: unknown, path: string, key: string) {
       if (value === undefined) return
+      if (dictionary.spatial && (key === LAST_SLOT || key === PLACED_SLOTS)) {
+        const last = key === LAST_SLOT
+        const board = last ? side : view.pendingSummon!.boardOwner
+        const slots = last ? [value] : value
+        if (!Array.isArray(slots)) throw new Error('Invalid slot reference')
+        put(path + '/#', slots.length + 1)
+        for (const slot of slots) {
+          const target = zones[board === owner ? 0 : 1][slot + 1]
+          if (!Number.isInteger(slot) || slot < 0 || target === undefined) throw new Error('Invalid board reference')
+          if (edges) referenceEdge(edges, token, target, last ? BOARD_REFERENCE.LAST : BOARD_REFERENCE.PLACED)
+        }
+        return
+      }
       if (typeof value === 'number' && SIDE_KEYS.has(key)) value = sideName(value)
-      if (typeof value === 'number' && SOURCE_KEYS.has(key)) value = addresses.get(value) ?? MASKED
+      if (typeof value === 'number' && SOURCE_KEYS.has(key)) value = address(value) ?? MASKED
       if (typeof value === 'number') {
         if (!Number.isFinite(value)) throw new Error('Invalid observation ' + path)
         put(path, value >= 0 ? value + 1 : value)
@@ -89,7 +120,7 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
       } else if (Array.isArray(value)) {
         put(path + '/#', value.length + 1)
         if (SETS.has(key)) {
-          const entries = value.map(item => key === LINKS ? addresses.get(item) ?? MASKED : item)
+          const entries = value.map(item => key === LINKS ? address(item) ?? MASKED : item)
           const counts = new Map<string, number>()
           for (const item of entries) counts.set(item, (counts.get(item) ?? 0) + 1)
           for (const [item, count] of counts) put(path + '=' + JSON.stringify(item), count)
@@ -101,7 +132,7 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
             put(path + '/' + MASKED)
             return
           }
-          visit(addresses.get(source.instanceId), path + '/' + REFERENCE, REFERENCE)
+          visit(address(source.instanceId), path + '/' + REFERENCE, REFERENCE)
         }
         for (const [name, child] of Object.entries(value)) {
           if (name !== INSTANCE) visit(child, path + '/' + escapeKey(name), name)
@@ -150,14 +181,14 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
       entries.forEach((card, j) => {
         const token = zones[group][j]
         // After a move the pile may be longer than the pre-action token list.
-        if (token === undefined) write(hero, 'arrival/' + name + '/' + j, card)
-        else write(token, name, card)
+        if (token === undefined) write(hero, 'arrival/' + name + '/' + j, card, side)
+        else write(token, name, card, side)
       })
     }
     if (side === owner) {
       pile(hand, HAND, 'hand')
       write(hero, 'deck', deckComposition(deck))
-    } else if (handVisible(side)) write(hero, 'revealed', hand)
+    } else if (handVisible(side)) write(hero, 'revealed', hand, side)
     pile(graveyard, PILES + i * 2, 'grave')
     pile(exile, PILES + i * 2 + 1, 'exile')
   }
@@ -176,7 +207,7 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
     const { controller, boardOwner, remaining, placedSlots, replace, transform, source, cardId, statSource, entry } = view.pendingSummon
     const details = controller === owner ? { cardId, transform, statSource, entry,
       source: source?.concealedCost === undefined || source.owner === owner ? source : undefined } : {}
-    write(hero, 'summon', { controller, boardOwner, remaining, placedSlots, replace, ...details })
+    write(hero, 'summon', { controller, boardOwner, remaining, placedSlots, replace, ...details }, boardOwner)
   }
   if (view.pendingChoice) {
     const { owner: actor, step } = view.pendingChoice

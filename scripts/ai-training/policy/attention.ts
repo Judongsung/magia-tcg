@@ -2,6 +2,7 @@ import { dense, vector, type EntitySpec } from '../model.ts'
 import { ATTACK_COLUMNS, BOARD_COLUMNS, ENTITY_COLUMNS, RELATION_COLUMNS, zoneCount, type Entities } from './entities.ts'
 import { ATTACK_EDGE_TYPES, DEFINITION_EDGE_TYPES, EDGE_TYPES, STATE_EDGE_TYPES, type RelationEdge } from './relations.ts'
 import { STATE_VERSION } from './observation.ts'
+import { isSpatial, SPATIAL_EDGE_TYPES, spatialEdges } from './spatial.ts'
 import { DEFINITION_VERSION } from './definitions.ts'
 
 const METHOD = { MEAN: 'mean', ATTENTION: 'attention', TOKEN_MLP: 'token-mlp' } as const
@@ -163,7 +164,8 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
     !spec.observation.columns.length || new Set(spec.observation.columns).size !== spec.observation.columns.length)) {
     throw new Error('Invalid public state schema')
   }
-  const edgeTypes = spec.observation ? STATE_EDGE_TYPES : spec.definitions ? DEFINITION_EDGE_TYPES
+  const spatial = !!spec.observation && isSpatial(spec.relations?.types)
+  const edgeTypes = spatial ? SPATIAL_EDGE_TYPES : spec.observation ? STATE_EDGE_TYPES : spec.definitions ? DEFINITION_EDGE_TYPES
     : schema === JSON.stringify(ATTACK_COLUMNS) ? ATTACK_EDGE_TYPES
     : schema === JSON.stringify(RELATION_COLUMNS) ? EDGE_TYPES : undefined
   if (spec.relations && (method !== METHOD.ATTENTION || !edgeTypes ||
@@ -221,7 +223,8 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
     if (definitions) {
       for (const row of tokens) for (let i = 0; i < width; i++) row[i] = Math.max(0, row[i])
     }
-    transform?.(tokens, data.edges)
+    if (spatial !== !!data.lanes) throw new Error('Board lanes and policy schema disagree')
+    transform?.(tokens, data.lanes ? spatialEdges(data.edges!, data.lanes) : data.edges)
     const input = new Float32Array(inputs)
 
     function average(indices: number[], offset: number) {

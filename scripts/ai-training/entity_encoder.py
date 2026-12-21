@@ -1,6 +1,7 @@
 """Object encoder shared by all actions in one decision. Only the attention matrix uses padding."""
 
 import json
+from functools import lru_cache
 
 import numpy as np
 from definition_encoder import Definitions
@@ -23,6 +24,19 @@ PILE_ZONES = 4
 PILE_OWNER = "enemyPile"
 ROLES = 3  # source, placement, selected targets
 HUMAN = "human"
+SPATIAL_PREFIX = "relative."
+
+
+@lru_cache(maxsize=16)
+def lane_pairs(lanes, first):
+    width = len(lanes) // 2
+    distances = 2 * width - 1
+    ids = np.arange(len(lanes))
+    rows, columns = np.divmod(ids, width)
+    pairs = rows[:, None] * 2 + rows
+    types = first + pairs * distances + columns - columns[:, None] + width - 1
+
+    return np.column_stack((np.repeat(lanes, len(lanes)), np.tile(lanes, len(lanes)), types.ravel())).astype(np.int32)
 
 
 def residual_mlp(x, expand, shrink):
@@ -76,13 +90,23 @@ def read_edges(row, size, types):
         return None
     if not isinstance(row.get("edges"), list):
         raise ValueError("Missing relation edges")
-    if not row["edges"]:
-        return np.empty((0, 3), dtype=np.int32)
-    edges = np.asarray(row["edges"])
+    spatial = types[-1].startswith(SPATIAL_PREFIX)
+    if spatial != ("lanes" in row):
+        raise ValueError("Board lanes and policy schema disagree")
+    edges = np.asarray(row["edges"]) if row["edges"] else np.empty((0, 3), dtype=np.int32)
     if (edges.shape != (len(edges), 3) or edges.dtype.kind not in "iu" or
             np.any(edges < 0) or np.any(edges[:, :2] >= size) or np.any(edges[:, 2] >= len(types))):
         raise ValueError("Invalid relation edges")
-    return edges.astype(np.int32)
+    if spatial:
+        lanes = tuple(row["lanes"])
+        first = len(types) - 4 * (len(lanes) - 1)
+        if (not lanes or len(lanes) % 2 or len(set(lanes)) != len(lanes)
+                or any(type(i) is not int or not 0 <= i < size for i in lanes)
+                or first < 0 or types[first] != SPATIAL_PREFIX + "0" or np.any(edges[:, 2] >= first)):
+            raise ValueError("Invalid spatial relation table")
+        return np.concatenate((edges.astype(np.int32), lane_pairs(lanes, first)))
+
+    return edges.astype(np.int32, copy=False)
 
 
 def read_table(path, columns, types=(), definitions=None, state_width=0):
