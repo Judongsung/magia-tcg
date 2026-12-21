@@ -1,5 +1,6 @@
 import { BATTLE_ACTION, BATTLE_FIELD, COMBAT_TAGS as TAG, HERO_TARGET } from '../../../src/constants/battle/rules.ts'
 import { CHOICE_KIND } from '../../../src/constants/battle/input.ts'
+import type { ChoiceDisplay } from '../../../src/game/battle/resolution/choicePlan.ts'
 import { EFFECT, TRIGGER } from '../../../src/constants/cards/effects.ts'
 import { cardFeatures } from '../../../src/game/ai/learning/cardFeatures.ts'
 import { planningPosition } from '../../../src/game/ai/planning.ts'
@@ -167,7 +168,7 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
     if (BATTLE_FIELD.CHOICES in action && action.choices) {
       for (const [key, value] of Object.entries(action.choices)) {
         const display = displays?.get(key)
-        const offerId = display?.cardId ?? (display?.kind === CHOICE_KIND.CARD && typeof value === 'string' ? value : undefined)
+        const offerId = offeredId(display, value)
         if (offerId) {
           const offered = cards.get(offerId)
           selections?.add(i, ROLE.OFFER, offered)
@@ -256,4 +257,10 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
   }
 
   return rows
+}
+
+export function offeredId(display: ChoiceDisplay | undefined, value: number | string) {
+  if (display?.multiple) return
+
+  return display?.cardId ?? (display?.kind === CHOICE_KIND.CARD && typeof value === 'string' ? value : undefined)
 }

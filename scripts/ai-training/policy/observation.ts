@@ -11,6 +11,7 @@ import { BOARD_REFERENCE, referenceEdge } from './spatial.ts'
 export type StateRows = [token: number, fields: number[]][]
 export interface StateDictionary {
   spatial?: boolean
+  objects?: boolean
   columns: string[]
   trainedWidth?: number
   index: (path: string) => number
@@ -29,14 +30,16 @@ const OTHER = 'other'
 const REFERENCE = 'reference'
 const LAST_SLOT = 'lastSlot'
 const PLACED_SLOTS = 'placedSlots'
+const OBJECT_KEYS = /^(?:id|choiceId|members|cardIds?|.*CardIds?|evolvesOnDeathTo|nextProjectId|oncePerGameKey)$/
+const PATH_KEYS = new Set(['path', 'effectPath'])
 
-export function stateDictionary(frozen?: string[], spatial = false): StateDictionary {
+export function stateDictionary(frozen?: string[], spatial = false, objects = false): StateDictionary {
   // A new combination of fields in a match must not change a checkpoint's schema.
   const columns = frozen?.slice() ?? []
   const ids = new Map(columns.map((name, i) => [name, i]))
   if (ids.size !== columns.length) throw new Error('Duplicate observation column')
 
-  return { columns, spatial, trainedWidth: frozen?.length, index(path) {
+  return { columns, spatial, objects, trainedWidth: frozen?.length, index(path) {
     const id = ids.get(path)
     if (id !== undefined) return id
     ids.set(path, columns.length)
@@ -50,10 +53,12 @@ const escapeKey = (s: string) => s.replaceAll('~', '~0').replaceAll('/', '~1').r
 
 // Input is always the acting side's planning view. Only local addresses cross
 // this boundary. Never serialize a BattleState, a raw instance ID or a queue.
+export type ObjectWriter = (token: number, prefix: string, fields: object, side?: PlayerIndex) => void
 export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['zones'], dictionary: StateDictionary,
-  edges?: RelationEdge[]) {
+  edges?: RelationEdge[], extend?: (write: ObjectWriter, before: Snapshot) => void) {
   const sides = [owner, opponent(owner)]
   const snapshot: Snapshot = new Map()
+  let baseline: Snapshot | undefined
   const addresses = new Map<number, string>()
   const boardTokens = new Map<number, number>()
   const concealed = new Set<number>()
@@ -82,7 +87,8 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
   }
 
   function write(token: number, prefix: string, fields: object, side = owner) {
-    const values = snapshot.get(token) ?? new Map<number, number>()
+    const previous = snapshot.get(token)
+    const values = previous && previous !== baseline?.get(token) ? previous : new Map<number, number>(previous)
     snapshot.set(token, values)
     function put(name: string, value = 1) {
       const index = dictionary.index(name)
@@ -97,6 +103,10 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
     }
     function visit(value: unknown, path: string, key: string) {
       if (value === undefined) return
+      if (dictionary.objects && OBJECT_KEYS.test(key)) return
+      if (dictionary.objects && PATH_KEYS.has(key) && typeof value === 'string') {
+        value = value.split('/').map(part => /^\d+$/.test(part) ? part : '*').join('/')
+      }
       if (dictionary.spatial && (key === LAST_SLOT || key === PLACED_SLOTS)) {
         const last = key === LAST_SLOT
         const board = last ? side : view.pendingSummon!.boardOwner
@@ -157,7 +167,7 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
     const player = view.players[side]
     const { board, hand, deck, exile, graveyard, heroId: _hero, strategyId: _strategy, deckId: _deck,
       mulliganDone: _mulligan, turnReactions, nextTurnStartEffects, summonedByCard, usedSummonKeys, ...playerState } = player
-    const hideHistory = i > 0 && concealed.size > 0
+    const hideHistory = dictionary.objects || (i > 0 && concealed.size > 0)
     write(hero, 'player', {
       ...playerState, active: view.active === side, starting: view.startingPlayer === side,
       turnReactions: reactions(turnReactions), nextTurnStartEffects: reactions(nextTurnStartEffects),
@@ -187,7 +197,7 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
     }
     if (side === owner) {
       pile(hand, HAND, 'hand')
-      write(hero, 'deck', deckComposition(deck))
+      if (!dictionary.objects) write(hero, 'deck', deckComposition(deck))
     } else if (handVisible(side)) write(hero, 'revealed', hand, side)
     pile(graveyard, PILES + i * 2, 'grave')
     pile(exile, PILES + i * 2 + 1, 'exile')
@@ -214,6 +224,13 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
     const details = actor === owner && 'trigger' in step ? { trigger: step.trigger, path: step.path,
       sourceId: step.source.instanceId, repeat: step.context?.repeatProgress, nextMoveIndex: step.context?.nextMoveIndex } : {}
     write(hero, 'choice', { owner: actor, kind: step.kind, ...details })
+  }
+
+  // Choice-only fields have no counterpart after a move. Keep the original
+  // snapshot for outcome deltas and copy only tokens extended by the graph.
+  if (extend) {
+    baseline = new Map(snapshot)
+    extend(write, baseline)
   }
 
   return snapshot

@@ -57,7 +57,7 @@ class FrozenPolicy:
         table = dict(spec["definitions"])
         weights = np.asarray(table.pop("weights"), np.float32).reshape(-1, width)
         self.definitions = Definitions(json.dumps(table).encode(), width)
-        self.lookup = self.definitions.matrix @ weights
+        self.lookup, _ = self.definitions.lookup(weights)
 
     @torch.no_grad()
     def encode(self, records):

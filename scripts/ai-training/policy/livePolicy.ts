@@ -5,7 +5,7 @@ import type { CardDefinition } from '../../../src/game/cards/definition.ts'
 import type { HeroDefinition } from '../../../src/game/heroes/definition.ts'
 import { findHero } from '../../../src/game/heroes/registry.ts'
 import type { Model } from '../model.ts'
-import { DEFINITION_KIND, definitionTable, PolicyDefinitionMismatch, rulesOf, type DefinitionIndex } from './definitions.ts'
+import { DEFINITION_KIND, DEFINITION_VERSION, definitionTable, PolicyDefinitionMismatch, rulesOf, type DefinitionIndex } from './definitions.ts'
 import { invalidateCardAttributes } from './selectedCards.ts'
 import { policyScorer, policyStrategy } from './strategy.ts'
 
@@ -27,6 +27,7 @@ export function bindLiveDefinitions(model: Model, cards: ReadonlyMap<string, Car
   const spec = context?.entities
   const frozen = spec?.definitions
   if (!context || !spec || !frozen) throw new Error('Live policy requires definition weights')
+  if (frozen.version !== DEFINITION_VERSION) throw new Error('Live catalog binding only supports E10 definitions')
 
   const columns = new Map(frozen.columns.map((name, i) => [name, i]))
   const previous = new Map(frozen.records.map(row => [row.kind + '/' + row.id, row]))

@@ -151,8 +151,11 @@ def gradients(device, params, encoder, items, batch_data, sample=None, head=None
     if rules:
         if rules.gpu_matrix is None or rules.gpu_matrix.device != device:
             rules.gpu_matrix = tensor(rules.matrix)
+            if rules.parts is not None:
+                rules.gpu_parts = tensor(rules.parts)
         # The same projected catalog is shared by every microbatch of one update.
-        projected = rules.gpu_matrix @ objects[-1]
+        hidden = torch.tanh(rules.gpu_parts @ objects[-1]) if rules.gpu_parts is not None else objects[-1]
+        projected = rules.gpu_matrix @ hidden
         lookup = projected.detach().requires_grad_()
 
     order = np.argsort(counts, kind="stable")

@@ -126,11 +126,12 @@ def decode_rows(rows, columns, types=(), definitions=None, state_width=0):
             raise ValueError("Invalid zone count")
         edges = []
 
-        def add(group, ids):
-            for index in ids:
+        def add(group, ids, ordered=False):
+            for position, index in enumerate(ids):
                 if not 0 <= index < len(tokens):
                     raise ValueError("Invalid entity reference")
-                edges.append((group, index, 1 / len(ids)))
+                weight = 2 * (len(ids) - position) / (len(ids) * (len(ids) + 1)) if ordered else 1 / len(ids)
+                edges.append((group, index, weight))
 
         for zone, indices in enumerate(row["zones"]):
             add(zone, indices)
@@ -139,7 +140,7 @@ def decode_rows(rows, columns, types=(), definitions=None, state_width=0):
             for j, index in enumerate((source, slot)):
                 if index != -1:
                     add(base + j, [index])
-            add(base + ROLES - 1, targets)
+            add(base + ROLES - 1, targets, definitions is not None and definitions.parts is not None)
         item = (tokens, np.array(edges, np.float32), len(refs), read_edges(row, len(tokens), types))
         if ("definitions" in row) != (definitions is not None):
             raise ValueError("Definition manifest and object table disagree")
@@ -237,11 +238,13 @@ class Encoder:
                                 np.zeros((width, size), dtype=np.float32)])
 
         self.action_end = len(self.params)
+        # E11 has state-only nodes. Two zero projections before ReLU would
+        # permanently block their gradients. Keep E10 initialization intact.
+        objects = self.definitions is not None and self.definitions.parts is not None
         if self.state_width:
-            self.params.append(np.zeros((self.state_width, width), dtype=np.float32))
+            self.params.append(matrix(self.state_width, width) if objects else np.zeros((self.state_width, width), np.float32))
         if self.definitions:
-            # Preserve the baseline's initialization until the first gradient update.
-            self.params.append(np.zeros(self.definitions.shape, np.float32))
+            self.params.append(matrix(*self.definitions.shape) if objects else np.zeros(self.definitions.shape, np.float32))
 
     def load(self, split, data):
         table = read_table(self.folder / (split + ".jsonl"), self.columns, self.types, self.definitions, self.state_width)

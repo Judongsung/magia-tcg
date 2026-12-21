@@ -9,20 +9,20 @@ import { effectDecision } from '../decision.ts'
 import { createCard } from '../creation/createCard.ts'
 import type { EffectHandler } from '../types.ts'
 
-function eligible(card: CardDefinition, effect: CardEffect) {
+export function eligibleDiscovery(card: CardDefinition, effect: CardEffect) {
   return card.collectible !== false && (!effect.cardIds || effect.cardIds.includes(card.id)) && matchesCard(card, effect.filter)
 }
 
 export const discoverCard: EffectHandler = {
   canPlay(_state, _owner, effect) {
-    return (effect.offerCount ?? MECHANICS.DISCOVER_COUNT) > 0 && officialCards.some(card => eligible(card, effect))
+    return (effect.offerCount ?? MECHANICS.DISCOVER_COUNT) > 0 && officialCards.some(card => eligibleDiscovery(card, effect))
   },
   apply(context) {
     const { choices, effect, path, state } = context
     let picked: string | number | undefined = choices[path]
 
     if (picked === undefined) {
-      const pool = officialCards.filter(card => eligible(card, effect))
+      const pool = officialCards.filter(card => eligibleDiscovery(card, effect))
         .sort((a, b) => (a.discoveryOrder ?? Infinity) - (b.discoveryOrder ?? Infinity))
       const offers: string[] = []
 

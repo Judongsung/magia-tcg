@@ -3,6 +3,7 @@ import type { HeroDefinition } from '../../../src/game/heroes/definition.ts'
 
 export const DEFINITION_FILE = 'definitions.json'
 export const DEFINITION_VERSION = 1
+export const OBJECT_VERSION = 2
 export const NO_DEFINITION = 0
 const KIND = { CARD: 'card', HERO: 'hero' } as const
 export { KIND as DEFINITION_KIND }
@@ -15,11 +16,14 @@ type Definition = CardDefinition | HeroDefinition
 type Kind = typeof KIND[keyof typeof KIND]
 type Path = (string | number)[]
 type SparseRow = [column: number, value: number][]
+export type TemplateReference = { id: string; effect?: string; side?: string; exclude: boolean }
 
 export interface DefinitionTable {
   version: number
   columns: string[]
-  records: { kind: Kind; id: string; rules: Record<string, unknown>; features: SparseRow }[]
+  literalIds?: boolean
+  parts?: SparseRow[]
+  records: { kind: Kind; id: string; rules: Record<string, unknown>; features: SparseRow; references?: TemplateReference[] }[]
 }
 
 interface LiveCatalogChecks {
@@ -100,7 +104,7 @@ export function definitionTable(cards: Iterable<CardDefinition>, heroes: Iterabl
 export class PolicyDefinitionMismatch extends Error {}
 
 export function definitionIndex(table: DefinitionTable) {
-  if (table.version !== DEFINITION_VERSION) throw new Error('Unknown definition format')
+  if (table.version !== DEFINITION_VERSION && table.version !== OBJECT_VERSION) throw new Error('Unknown definition format')
   const ids = { [KIND.CARD]: new Map<string, number>(), [KIND.HERO]: new Map<string, number>() }
   const cached = new WeakMap<Definition, number>()
   const verified = new WeakSet<ReadonlyMap<string, CardDefinition>>()
@@ -119,6 +123,7 @@ export function definitionIndex(table: DefinitionTable) {
   }
 
   return {
+    objects: table.version === OBJECT_VERSION ? table : undefined,
     // Check related cards too. A summon target can change without editing its source.
     checkCards(cards: ReadonlyMap<string, CardDefinition>) {
       if (verified.has(cards)) return
@@ -131,6 +136,7 @@ export function definitionIndex(table: DefinitionTable) {
 }
 
 export interface DefinitionIndex {
+  objects?: DefinitionTable
   checkCards(cards: ReadonlyMap<string, CardDefinition>, deck: readonly { cardId: string }[]): void
   card(card?: CardDefinition): number
   hero(hero?: HeroDefinition): number

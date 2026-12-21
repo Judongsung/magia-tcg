@@ -2,8 +2,8 @@ import { dense, vector, type EntitySpec } from '../model.ts'
 import { ATTACK_COLUMNS, BOARD_COLUMNS, ENTITY_COLUMNS, RELATION_COLUMNS, zoneCount, type Entities } from './entities.ts'
 import { ATTACK_EDGE_TYPES, DEFINITION_EDGE_TYPES, EDGE_TYPES, STATE_EDGE_TYPES, type RelationEdge } from './relations.ts'
 import { STATE_VERSION } from './observation.ts'
-import { isSpatial, SPATIAL_EDGE_TYPES, spatialEdges } from './spatial.ts'
-import { DEFINITION_VERSION } from './definitions.ts'
+import { isSpatial, OBJECT_EDGE_TYPES, SPATIAL_EDGE_TYPES, spatialEdges } from './spatial.ts'
+import { DEFINITION_VERSION, OBJECT_VERSION } from './definitions.ts'
 
 const METHOD = { MEAN: 'mean', ATTENTION: 'attention', TOKEN_MLP: 'token-mlp' } as const
 const ACTION_ROLES = 3
@@ -132,26 +132,31 @@ function transformer({ matrices, width, heads, epsilon, method, relations }: Ent
   }
 }
 
-function compileDefinitions(spec: NonNullable<EntitySpec['definitions']>, width: number) {
-  if (spec.version !== DEFINITION_VERSION || !spec.columns.length || !spec.records.length
+export function compileDefinitions(spec: NonNullable<EntitySpec['definitions']>, width: number) {
+  if ((spec.version !== DEFINITION_VERSION && spec.version !== OBJECT_VERSION) ||
+    (spec.version === OBJECT_VERSION) !== !!spec.parts?.length || !spec.columns.length || !spec.records.length
     || new Set(spec.columns).size !== spec.columns.length) throw new Error('Invalid definition schema')
-  const weights = vector(spec.weights, spec.columns.length * width)
-  const lookup = [new Float32Array(width)]
-  for (const { features } of spec.records) {
+  let weights = vector(spec.weights, spec.columns.length * width)
+  function project(features: [number, number][]) {
     const row = new Float32Array(width)
     const used = new Set<number>()
     for (const [i, value] of features) {
-      if (!Number.isInteger(i) || i < 0 || i >= spec.columns.length || !Number.isFinite(value) || used.has(i)) {
+      if (!Number.isInteger(i) || i < 0 || i >= weights.length / width || !Number.isFinite(value) || used.has(i)) {
         throw new Error('Invalid definition feature')
       }
       used.add(i)
       for (let j = 0; j < width; j++) row[j] += Math.fround(value) * weights[i * width + j]
     }
     if (!used.size) throw new Error('Missing definition features')
-    lookup.push(row)
+    return row
+  }
+  if (spec.parts) {
+    const embedded = new Float32Array(spec.parts.length * width)
+    spec.parts.forEach((part, i) => embedded.set(project(part).map(Math.tanh), i * width))
+    weights = embedded
   }
 
-  return lookup
+  return [new Float32Array(width), ...spec.records.map(record => project(record.features))]
 }
 
 export function compileEntities(spec: EntitySpec, hidden: number) {
@@ -165,7 +170,9 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
     throw new Error('Invalid public state schema')
   }
   const spatial = !!spec.observation && isSpatial(spec.relations?.types)
-  const edgeTypes = spatial ? SPATIAL_EDGE_TYPES : spec.observation ? STATE_EDGE_TYPES : spec.definitions ? DEFINITION_EDGE_TYPES
+  const objects = spec.definitions?.version === OBJECT_VERSION
+  if (objects && !spatial) throw new Error('Object models require spatial observations')
+  const edgeTypes = objects ? OBJECT_EDGE_TYPES : spatial ? SPATIAL_EDGE_TYPES : spec.observation ? STATE_EDGE_TYPES : spec.definitions ? DEFINITION_EDGE_TYPES
     : schema === JSON.stringify(ATTACK_COLUMNS) ? ATTACK_EDGE_TYPES
     : schema === JSON.stringify(RELATION_COLUMNS) ? EDGE_TYPES : undefined
   if (spec.relations && (method !== METHOD.ATTENTION || !edgeTypes ||
@@ -224,13 +231,14 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
       for (const row of tokens) for (let i = 0; i < width; i++) row[i] = Math.max(0, row[i])
     }
     if (spatial !== !!data.lanes) throw new Error('Board lanes and policy schema disagree')
-    transform?.(tokens, data.lanes ? spatialEdges(data.edges!, data.lanes) : data.edges)
+    transform?.(tokens, data.lanes ? spatialEdges(data.edges!, data.lanes, objects) : data.edges)
     const input = new Float32Array(inputs)
 
-    function average(indices: number[], offset: number) {
-      for (const id of indices) {
+    function average(indices: number[], offset: number, ordered = false) {
+      for (const [i, id] of indices.entries()) {
         const token = tokens[id]
-        for (let k = 0; k < width; k++) input[offset + k] += token[k] / indices.length
+        const weight = ordered ? 2 * (indices.length - i) / (indices.length * (indices.length + 1)) : 1 / indices.length
+        for (let k = 0; k < width; k++) input[offset + k] += token[k] * weight
       }
     }
 
@@ -240,7 +248,7 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
       input.fill(0, shared * width)
       if (source >= 0) input.set(tokens[source], shared * width)
       if (slot >= 0) input.set(tokens[slot], (shared + 1) * width)
-      average(targets, (shared + 2) * width)
+      average(targets, (shared + 2) * width, objects)
 
       return project(input).slice()
     })

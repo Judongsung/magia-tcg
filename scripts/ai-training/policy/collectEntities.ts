@@ -3,12 +3,13 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { TRAINING_SPLIT } from '../../../src/constants/ai/learning.ts'
+import { CHOICE_KIND } from '../../../src/constants/battle/input.ts'
 import { officialCards, officialHeroes } from '../../../src/catalog/index.ts'
 import { applyBattleAction } from '../../../src/game/battle/index.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../src/game/battle/types.ts'
 import { setWorkshopHeroes, workshopHeroes } from '../../../src/game/heroes/registry.ts'
 import type { HumanBattle } from '../../../src/storage/battle/human.ts'
-import { replayMatch } from '../../ai-simulation/matches/match.ts'
+import { replayMatch, type ActionRecord, type MatchRecord } from '../../ai-simulation/matches/match.ts'
 import { recordedGames } from '../../ai-simulation/results/logs.ts'
 import type { Member } from '../diversity/pool.ts'
 import { SCHEDULE_FILE } from '../diversity/schedule.ts'
@@ -17,13 +18,14 @@ import { MANIFEST } from './decisions.ts'
 import { ATTACK_COLUMNS, ENTITY_COLUMNS, RELATION_COLUMNS, entityInputs } from './entities.ts'
 import { ATTACK_EDGE_TYPES, STATE_EDGE_TYPES, EDGE_TYPES, EDGES_OPTION, RELATION_OPTION } from './relations.ts'
 import { DEFINITION_FILE, definitionIndex, definitionTable } from './definitions.ts'
-import { POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
+import { encodeCandidates, POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
 import { consequences, OBJECT_COLUMNS, RESOURCE_COLUMNS } from './consequences.ts'
 import { sampleWorld } from './rollout.ts'
 import { deriveSeed } from './seeds.ts'
 import { planningPosition } from '../../../src/game/ai/planning.ts'
 import { observe, STATE_VERSION, stateDictionary, stateRows } from './observation.ts'
-import { SPATIAL_EDGE_TYPES } from './spatial.ts'
+import { OBJECT_EDGE_TYPES, SPATIAL_EDGE_TYPES } from './spatial.ts'
+import { objectTable } from './objects/templates.ts'
 import { immediateLosses } from './immediateLoss.ts'
 
 const ATTACK_OPTION = '--attack-relations'
@@ -31,11 +33,17 @@ const CONSEQUENCE_OPTION = '--consequences'
 const DEFINITION_OPTION = '--definitions'
 const SPATIAL_OPTION = '--relative-position'
 const LOSS_OPTION = '--immediate-losses'
+const OBJECT_OPTION = '--objects'
+const ID_OPTION = '--literal-ids'
 const POLICY_DIRECTORY = 'policy'
-const options = [RELATION_OPTION, EDGES_OPTION, ATTACK_OPTION, CONSEQUENCE_OPTION, DEFINITION_OPTION, SPATIAL_OPTION, LOSS_OPTION]
+const options = [RELATION_OPTION, EDGES_OPTION, ATTACK_OPTION, CONSEQUENCE_OPTION, DEFINITION_OPTION, SPATIAL_OPTION, LOSS_OPTION,
+  OBJECT_OPTION, ID_OPTION]
 const [directory, dataset, human] = process.argv.slice(2).filter(arg => !options.includes(arg))
-const withDefinitions = process.argv.includes(DEFINITION_OPTION)
-const spatial = process.argv.includes(SPATIAL_OPTION)
+const objects = process.argv.includes(OBJECT_OPTION)
+const literalIds = process.argv.includes(ID_OPTION)
+if (literalIds && !objects) throw new Error('--literal-ids requires --objects')
+const withDefinitions = objects || process.argv.includes(DEFINITION_OPTION)
+const spatial = objects || process.argv.includes(SPATIAL_OPTION)
 const labelLosses = process.argv.includes(LOSS_OPTION)
 const POSITION = POLICY_COLUMNS.indexOf('position')
 const attacks = withDefinitions || process.argv.includes(ATTACK_OPTION)
@@ -76,12 +84,12 @@ function collectDefinitions() {
     }
   }
 
-  return definitionTable(cards.values(), heroes.values())
+  return objects ? objectTable(cards.values(), heroes.values(), literalIds) : definitionTable(cards.values(), heroes.values())
 }
 
 const definitions = withDefinitions ? collectDefinitions() : undefined
 const catalog = definitions && definitionIndex(definitions)
-const dictionary = catalog && stateDictionary(undefined, spatial)
+const dictionary = catalog && stateDictionary(undefined, spatial, objects)
 
 // Replay the exact frozen decision list. A feature mismatch aborts before any model is trained.
 function writer(folder: string, retain: boolean) {
@@ -129,7 +137,23 @@ function writer(folder: string, retain: boolean) {
             const mask = immediateLosses(state, owner, candidates)
             if (mask.defeated.length && mask.alternatives.length) losses[step] = mask
           }
-          assert.ok(binary.subarray(offset, offset + rows.length).equals(new Uint8Array(rows.buffer)))
+          const previous = binary.subarray(offset, offset + rows.length)
+          if (objects && !previous.equals(new Uint8Array(rows.buffer))) {
+            // Old recordings omitted string-valued discovery choices. Verify the exact old
+            // representation before migrating those rows; all other mismatches still abort.
+            const legacy = candidates.map(candidate => {
+              const displays = new Map(candidate.displays)
+              for (const [key, display] of displays) {
+                if (display?.kind === CHOICE_KIND.CARD && !display.multiple && !display.cardId) displays.delete(key)
+              }
+              return { ...candidate, displays }
+            })
+            const old = encodeCandidates(state, owner, legacy)
+            for (let i = POSITION; i < old.length; i += POLICY_COLUMNS.length) old[i] = 0
+            assert.ok(previous.equals(new Uint8Array(old.buffer)), 'Unexpected change to recorded inputs')
+            previous.set(rows)
+          }
+          assert.ok(previous.equals(new Uint8Array(rows.buffer)))
           offset += rows.length
           records.push(JSON.stringify(entities))
           if (dictionary && snapshot) {
@@ -175,10 +199,19 @@ if (derived) mkdirSync(derived)
 if (outcomes) mkdirSync(outcomes)
 const { manifest, pending } = writer(dataset, false)
 for (const part of manifest.datasets ?? [dataset]) {
-  const { source } = read(part, MANIFEST)
+  const sources = read(part, MANIFEST).source
+  const [source, ...batches] = Array.isArray(sources) ? sources : [sources]
   const { pool }: { pool: Member[] } = read(source, SCHEDULE_FILE)
   const decks = new Map(pool.map(({ deck }) => [deck.id, deck]))
-  for await (const { match, actions } of recordedGames(source)) {
+  async function* games() {
+    yield* recordedGames(source)
+    for (const pairs of batches) {
+      const files = readdirSync(pairs).filter(file => /^\d+\.json$/.test(file))
+      files.sort((a, b) => Number.parseInt(a) - Number.parseInt(b))
+      for (const file of files) yield* read(pairs, file) as { match: MatchRecord; actions: ActionRecord[] }[]
+    }
+  }
+  for await (const { match, actions } of games()) {
     const [a, b] = match.deckIds.map(id => decks.get(id))
     assert.ok(a && b && match.stateHash)
     const write = pending.get(match.stateHash)
@@ -209,7 +242,7 @@ if (human) {
   }
   assert.equal(table.pending.size, 0)
 }
-const edgeTypes = spatial ? SPATIAL_EDGE_TYPES : definitions ? STATE_EDGE_TYPES : attacks ? ATTACK_EDGE_TYPES : withEdges ? EDGE_TYPES : undefined
+const edgeTypes = objects ? OBJECT_EDGE_TYPES : spatial ? SPATIAL_EDGE_TYPES : definitions ? STATE_EDGE_TYPES : attacks ? ATTACK_EDGE_TYPES : withEdges ? EDGE_TYPES : undefined
 const serialized = definitions && JSON.stringify(definitions)
 const observation = dictionary && { version: STATE_VERSION, columns: dictionary.columns }
 if (serialized) writeFileSync(join(directory, DEFINITION_FILE), serialized)

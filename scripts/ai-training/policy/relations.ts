@@ -59,7 +59,7 @@ const SUPPORTED_TARGETS = new Set<string>([
 // One pass over the masked decision, before considering any moves. Counts describe
 // compatible pairs, not guaranteed outcomes of playing a card or resolving a chain.
 export function appendRelations(view: BattleState, owner: PlayerIndex, tokens: number[][],
-  byId: Map<number, number>, heroes: number[], graph?: RelationGraph) {
+  byId: Map<number, number>, heroes: number[], graph?: RelationGraph, offers?: Map<string, number>) {
   const offset = tokens[0].length
   const cards = battleCards(view)
   const player = view.players[owner]
@@ -125,8 +125,7 @@ export function appendRelations(view: BattleState, owner: PlayerIndex, tokens: n
     }
   }
 
-  for (const entry of player.hand) {
-    const source = byId.get(entry.instanceId)!
+  function playable(source: number, entry: { instanceId: number; cardId: string }) {
     const card = cards.get(entry.cardId)!
     if (graph) {
       const slot = designatedSlot(view, owner, entry.cardId)
@@ -151,7 +150,7 @@ export function appendRelations(view: BattleState, owner: PlayerIndex, tokens: n
           else if (byId.has(id)) connect(source, byId.get(id)!, sacrifice ? EDGE.SACRIFICE : EDGE.CHOSEN)
         }
       }
-      if (effect.type !== EFFECT.SEARCH_CARD) continue
+      if (offers || effect.type !== EFFECT.SEARCH_CARD) continue
       // Test each public zone independently. Never infer availability from deck order.
       for (const zone of effect.fromZones ?? []) {
         if (zone !== CARD_ZONE.GRAVEYARD && zone !== CARD_ZONE.EXILE) continue
@@ -163,4 +162,7 @@ export function appendRelations(view: BattleState, owner: PlayerIndex, tokens: n
       }
     }
   }
+  for (const entry of player.hand) playable(byId.get(entry.instanceId)!, entry)
+  // Offered definitions have no instance in any pile yet.
+  for (const [cardId, token] of offers ?? []) playable(token, { cardId, instanceId: 0 })
 }

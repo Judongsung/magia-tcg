@@ -13,10 +13,11 @@ import type { EntitySpec } from '../model.ts'
 import { encodeView, POLICY_COLUMNS, POLICY_VERSION } from './features.ts'
 import { cardSelections, ROLE } from './selectedCards.ts'
 import { appendRelations, ATTACK_EDGE, connectPair, DEFINITION_EDGE, RELATION_FIELDS, STATE_EDGE, type RelationEdge } from './relations.ts'
-import { definitionIndex, NO_DEFINITION, type DefinitionIndex } from './definitions.ts'
-import { observe, stateDictionary, stateRows, type StateDictionary, type StateRows } from './observation.ts'
+import { definitionIndex, NO_DEFINITION, OBJECT_VERSION, type DefinitionIndex } from './definitions.ts'
+import { observe, stateDictionary, stateRows, type Snapshot, type StateDictionary, type StateRows } from './observation.ts'
 import { BOARD_REFERENCE, isSpatial, referenceEdge } from './spatial.ts'
 import { unitAtSlot } from '../../../src/game/battle/board/positions.ts'
+import { appendObjects } from './objects/graph.ts'
 
 const FLAGS = [
   ...[TAG.TAUNT, TAG.SHIELD, TAG.STEALTH, TAG.RUSH, TAG.CHARGE, TAG.LIFESTEAL, TAG.IMMUNE, CARD_TAG.UNIDENTIFIED].map(t => 'tag.' + t),
@@ -80,7 +81,8 @@ const dictionaries = new WeakMap<EntitySpec, StateDictionary>()
 export function entityOptions(spec?: EntitySpec, catalog?: DefinitionIndex): [string[], boolean, DefinitionIndex?, StateDictionary?] {
   if (spec?.definitions && !catalog && !indices.has(spec)) indices.set(spec, definitionIndex(spec.definitions))
   if (spec?.observation && !dictionaries.has(spec)) {
-    dictionaries.set(spec, stateDictionary(spec.observation.columns, isSpatial(spec.relations?.types)))
+    dictionaries.set(spec, stateDictionary(spec.observation.columns, isSpatial(spec.relations?.types),
+      spec.definitions?.version === OBJECT_VERSION))
   }
 
   return [spec?.columns ?? ENTITY_COLUMNS, !!spec?.relations, catalog ?? (spec && indices.get(spec)), spec && dictionaries.get(spec)]
@@ -98,6 +100,9 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
   const selections = cardSelections()
   const rows = encodeView(view, owner, candidates, POLICY_VERSION, selections)
   const spatial = dictionary?.spatial
+  const objects = catalog?.objects
+  if (!!objects !== !!dictionary?.objects || (objects && !spatial)) throw new Error('Object observation schema mismatch')
+  const offers = objects ? new Map<string, number>() : undefined
   if (spatial) {
     if (!catalog || !withEdges) throw new Error('Spatial inputs require definition and relation features')
     // Keep the established column layout so the shared weights can start from the E9 seed.
@@ -131,6 +136,7 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
         ...PILE_TYPES.map(k => Number(!!pile && !!attrs?.[k])))
     }
     if (index !== undefined) bySelection.set(index, id)
+    if (zone === ROLE.OFFER && index !== undefined) offers?.set(selections.definitions[index]!.id, id)
 
     return id
   }
@@ -199,7 +205,7 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
   const entities: Entities = { tokens, zones, refs }
   if (relations) {
     if (withEdges) entities.edges = []
-    appendRelations(view, owner, tokens, byId, heroes, entities.edges && { edges: entities.edges, slots })
+    appendRelations(view, owner, tokens, byId, heroes, entities.edges && { edges: entities.edges, slots }, offers)
   }
   if (attacks) {
     for (const token of tokens) token.push(0, 0, 0)
@@ -224,27 +230,28 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
     const lookup = catalog
     entities.definitions = definitions
     // Append attachments after the original slots, piles and offers. E7 result indices stay valid.
-    function attach(host: number, cardId: string, kind: typeof DEFINITION_EDGE[keyof typeof DEFINITION_EDGE]) {
+    function attach(host: number, cardId: string, kind: typeof DEFINITION_EDGE[keyof typeof DEFINITION_EDGE], instanceId?: number) {
       const id = tokens.length
       tokens.push(Array(columns.length).fill(0))
       definitions.push(lookup.card(cards.get(cardId)))
       connectPair(entities.edges!, host, id, kind)
+      if (objects && instanceId !== undefined) byId.set(instanceId, id)
     }
     for (const [i, side] of [owner, other].entries()) {
       const player = view.players[side]
-      if (player.project) attach(heroes[i], player.project.cardId, DEFINITION_EDGE.PROJECT)
+      if (player.project) attach(heroes[i], player.project.cardId, DEFINITION_EDGE.PROJECT, player.project.instanceId)
       if (side === other && view.players[owner].opponentHandRevealed) {
-        for (const card of player.hand) attach(heroes[i], card.cardId, DEFINITION_EDGE.REVEALED_HAND)
+        for (const card of player.hand) attach(heroes[i], card.cardId, DEFINITION_EDGE.REVEALED_HAND, card.instanceId)
       }
       for (const unit of player.board) {
         if (!unit || !definitions[byId.get(unit.instanceId)!]) continue
-        for (const gear of unit.equipment ?? []) attach(byId.get(unit.instanceId)!, gear.cardId, DEFINITION_EDGE.EQUIPMENT)
+        for (const gear of unit.equipment ?? []) attach(byId.get(unit.instanceId)!, gear.cardId, DEFINITION_EDGE.EQUIPMENT, gear.instanceId)
       }
     }
     const pending = view.pendingSummon
-    if (pending?.controller === owner) attach(heroes[0], pending.cardId, DEFINITION_EDGE.PENDING)
+    if (!objects && pending?.controller === owner) attach(heroes[0], pending.cardId, DEFINITION_EDGE.PENDING)
     const step = view.pendingChoice?.step
-    if (step && view.pendingChoice?.owner === owner && 'source' in step && step.source.instanceId > 0) {
+    if (!objects && step && view.pendingChoice?.owner === owner && 'source' in step && step.source.instanceId > 0) {
       const source = byId.get(step.source.instanceId)
       if (source === undefined || definitions[source]) attach(heroes[0], step.source.cardId, DEFINITION_EDGE.PENDING)
     }
@@ -277,9 +284,15 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
       return owner === 0 ? ids : ids.slice().reverse()
     })
   }
-  const snapshot = dictionary && observe(view, owner, zones, dictionary, spatial ? entities.edges : undefined)
-  if (snapshot && dictionary) {
-    entities.state = stateRows(snapshot)
+  let snapshot: Snapshot | undefined
+  if (dictionary) {
+    const inputs = observe(view, owner, zones, dictionary, spatial ? entities.edges : undefined,
+      offers && catalog ? (write, before) => {
+        snapshot = before
+        appendObjects(view, owner, candidates, entities, byId, offers, heroes, catalog, write)
+      } : undefined)
+    snapshot ??= inputs
+    entities.state = stateRows(inputs)
     if (dictionary.trainedWidth !== undefined && dictionary.columns.length > dictionary.trainedWidth) {
       entities.untrainedColumns = dictionary.columns.slice(dictionary.trainedWidth)
     }

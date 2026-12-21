@@ -36,8 +36,10 @@ class DirectMLPolicyTest(unittest.TestCase):
         for rules, state in ((False, False), (True, False), (True, True)):
             with self.subTest(definitions=rules, state=state):
                 self.compare_gradients(rules, state)
+        with self.subTest(objects=True):
+            self.compare_gradients(True, True, objects=True)
 
-    def compare_gradients(self, rules, state):
+    def compare_gradients(self, rules, state, objects=False):
         device, _ = directml_policy.open_device()
         rng = np.random.default_rng(77)
         counts = rng.integers(2, 5, size=directml_policy.MICRO_BATCH + 1)
@@ -54,7 +56,11 @@ class DirectMLPolicyTest(unittest.TestCase):
             if rules:
                 records = [dict(kind="hero", id="a", features=[[0, 1]]),
                            dict(kind="card", id="b", features=[[1, .75]])]
-                raw = json.dumps(dict(version=1, columns=["a", "b"], records=records)).encode()
+                table = dict(version=1, columns=["a", "b"], records=records)
+                if objects:
+                    table.update(version=2, parts=[[[0, 1], [1, .5]], [[1, 2]], [[0, .2]]])
+                    records[1]["features"].append([2, .5])
+                raw = json.dumps(table).encode()
                 (root / "definitions.json").write_bytes(raw)
                 meta.update(definitions="definitions.json", definitionHash=hashlib.sha256(raw).hexdigest())
             if state:
@@ -66,6 +72,8 @@ class DirectMLPolicyTest(unittest.TestCase):
                                refs=[[i, -1, i + 1] for i in range(count)], edges=[[1, 0, 1], [0, 1, 0]])
                     if rules:
                         row["definitions"] = [1, 1, 2] + [0] * (count - 2)
+                    if objects:
+                        row["refs"][0].append(0)
                     if state:
                         row["state"] = [[0, [0, 1, 2, 2]], [1, [0, -3]]]
                     print(json.dumps(row), file=output)
