@@ -81,6 +81,8 @@ export function definitionTable(cards: Iterable<CardDefinition>, heroes: Iterabl
   return { version: DEFINITION_VERSION, columns: [...columns.keys()], records }
 }
 
+export class PolicyDefinitionMismatch extends Error {}
+
 export function definitionIndex(table: DefinitionTable) {
   if (table.version !== DEFINITION_VERSION) throw new Error('Unknown definition format')
   const ids = { [KIND.CARD]: new Map<string, number>(), [KIND.HERO]: new Map<string, number>() }
@@ -93,7 +95,7 @@ export function definitionIndex(table: DefinitionTable) {
     if (known && !recheck) return known
     const index = ids[kind].get(definition.id)
     if (!index || JSON.stringify(rulesOf(definition)) !== JSON.stringify(table.records[index - 1].rules)) {
-      throw new Error('Rebuild the definition dataset for ' + kind + ' ' + definition.id)
+      throw new PolicyDefinitionMismatch('Rebuild the definition dataset for ' + kind + ' ' + definition.id)
     }
     cached.set(definition, index)
 

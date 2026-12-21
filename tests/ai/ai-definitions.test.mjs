@@ -3,7 +3,7 @@ import test from 'node:test'
 import { officialCards, officialHeroes } from '../../src/catalog/index.ts'
 import { addUnit, scenario } from '../helpers/scenario.mjs'
 import { policyActions } from '../../scripts/ai-training/policy/actions.ts'
-import { definitionIndex, definitionTable } from '../../scripts/ai-training/policy/definitions.ts'
+import { definitionIndex, definitionTable, PolicyDefinitionMismatch } from '../../scripts/ai-training/policy/definitions.ts'
 import { ATTACK_COLUMNS, entityInputs } from '../../scripts/ai-training/policy/entities.ts'
 import { DEFINITION_EDGE_TYPES } from '../../scripts/ai-training/policy/relations.ts'
 import { compileEntities } from '../../scripts/ai-training/policy/attention.ts'
@@ -55,7 +55,10 @@ test('new nested mechanics, ordered options, cycles and linked templates need no
   const frozen = definitionIndex(definitionTable([a, b], [hero]))
   b.effects[0].amount = 5
   assert.notDeepEqual(first, run())
-  assert.throws(() => frozen.checkCards(new Map([['a', a], ['b', b]])), /Rebuild/)
+  assert.throws(() => frozen.checkCards(new Map([['a', a], ['b', b]])),
+    error => error instanceof PolicyDefinitionMismatch && /Rebuild/.test(error.message))
+  assert.throws(() => frozen.hero({ ...hero, id: 'local-hero' }), PolicyDefinitionMismatch)
+  assert.throws(() => frozen.card({ ...a, id: 'local-card' }), PolicyDefinitionMismatch)
   const second = run()
   a.nextRule.branch.reverse()
   assert.notDeepEqual(second, run())
