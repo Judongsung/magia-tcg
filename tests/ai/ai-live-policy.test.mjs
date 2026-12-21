@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import { policyActions } from '../../scripts/ai-training/policy/actions.ts'
+import { applyBattleAction } from '../../src/game/battle/index.ts'
 import { PolicyDefinitionMismatch } from '../../scripts/ai-training/policy/definitions.ts'
 import { bindLiveDefinitions, livePolicyScorer } from '../../scripts/ai-training/policy/livePolicy.ts'
 import { policyScorer } from '../../scripts/ai-training/policy/strategy.ts'
@@ -15,6 +16,30 @@ const model = JSON.parse(gunzipSync(readFileSync(path)))
 const frozen = model.context.entities.definitions
 const noteId = 'tower-research-note'
 const virgilId = 'hero-virgil'
+
+test('발견에서 표시 정보에 카드 ID가 없어도 실제 후보별 정의를 읽고 선택 후 후보를 제거한다', () => {
+  const score = livePolicyScorer(model)
+  for (const cardId of ['neutral-clue-record', 'cult-enchanted-charm', 'neutral-open-catalogue']) {
+    const state = scenario(cardId)
+    state.active = 1
+    state.deferOpponentChoices = true
+    state.randomState = 3700111
+    const instanceId = state.nextInstanceId++
+    state.players[1].hand = [{ cardId, instanceId }]
+    state.players[1].mana = 5
+    const choice = applyBattleAction(state, 1, { type: 'cast', instanceId })
+    const { candidates } = policyActions(choice, 1)
+    const { entities } = score(choice, 1, candidates)
+    const ids = candidates.map(c => Object.values(c.action.choices)[0])
+    assert.equal(new Set(ids).size, 3)
+    assert.deepEqual(entities.refs.map(([, , offer]) => frozen.records[entities.definitions[offer] - 1].id), ids)
+    const next = applyBattleAction(choice, 1, candidates[2].action)
+    assert.equal(next.players[1].hand[0].cardId, ids[2])
+    const after = score(next, 1, policyActions(next, 1).candidates)
+    const index = model.context.entities.columns.indexOf('offer')
+    assert.ok(after.entities.tokens.every(row => !row[index]))
+  }
+})
 
 function recorded(kind) {
   return frozen.records.filter(row => row.kind === kind).map(row => ({ id: row.id, ...structuredClone(row.rules) }))

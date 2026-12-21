@@ -167,8 +167,9 @@ export function encodeView(view: BattleState, owner: PlayerIndex, candidates: Ca
     if (BATTLE_FIELD.CHOICES in action && action.choices) {
       for (const [key, value] of Object.entries(action.choices)) {
         const display = displays?.get(key)
-        if (display?.cardId) {
-          const offered = cards.get(display.cardId)
+        const offerId = display?.cardId ?? (display?.kind === CHOICE_KIND.CARD && typeof value === 'string' ? value : undefined)
+        if (offerId) {
+          const offered = cards.get(offerId)
           selections?.add(i, ROLE.OFFER, offered)
           if (offered) selected(offered)
           continue
