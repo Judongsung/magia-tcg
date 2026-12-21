@@ -7,9 +7,9 @@ import { chooseStandardAction } from '../../src/game/ai/strategies/standard.ts'
 import { applyBattleAction, createBattle } from '../../src/game/battle/index.ts'
 import { decks } from '../../src/catalog/decks/index.ts'
 import { cardsById } from '../../src/game/cards/registry.ts'
-import { addUnit } from '../helpers/scenario.mjs'
+import { addUnit, scenario } from '../helpers/scenario.mjs'
 import { AI_SETTINGS, DEFAULT_AI_STRATEGY } from '../../src/constants/battle/ai.ts'
-import { MANA_TOKEN_ID } from '../../src/constants/battle/rules.ts'
+import { BATTLE_RULES, MANA_TOKEN_ID } from '../../src/constants/battle/rules.ts'
 import { evaluatePosition } from '../../src/game/ai/evaluate.ts'
 import { chooseDefaultAction } from '../../src/game/ai/gameplay.ts'
 
@@ -21,6 +21,77 @@ function projectOpening() {
 
   return applyBattleAction(state, 0, { type: 'end-turn' })
 }
+
+function drawOpening(cardId = 'association-recommendation') {
+  const state = projectOpening()
+  const player = state.players[1]
+
+  player.hand = [{ cardId, instanceId: state.nextInstanceId++ }]
+  player.powerUsed = true
+  player.maxMana = cardsById.get(cardId).cost
+  player.mana = player.maxMana
+  player.deck = Array.from({ length: 5 }, () => ({ cardId: 'neutral-deep-study', instanceId: state.nextInstanceId++ }))
+
+  return state
+}
+
+test('사용 가능한 마나만 평가하고 턴을 넘긴 뒤에는 동점인 드로우를 우선한다', () => {
+  const state = drawOpening()
+  const noMana = { ...AI_SETTINGS, MANA_VALUE: 0 }
+  const manaValue = position => evaluatePosition(position, 1, DEFAULT_AI_STRATEGY) -
+    evaluatePosition(position, 1, DEFAULT_AI_STRATEGY, noMana)
+  const pass = applyBattleAction(state, 1, { type: 'end-turn' })
+
+  assert.ok(Math.abs(manaValue(state) - AI_SETTINGS.MANA_VALUE) < 1e-9)
+  assert.equal(pass.players[1].mana, 1)
+  assert.equal(manaValue(pass), 0)
+  for (const choose of [chooseDefaultAction, chooseBeamAction]) {
+    const budget = { limit: 128, used: 0 }
+    const action = choose(state, 1, undefined, budget)
+
+    assert.equal(action.type, 'cast')
+    assert.equal(action.instanceId, state.players[1].hand[0].instanceId)
+    assert.equal(budget.used, 3)
+  }
+})
+
+test('다음 턴 드로우를 위한 덱이나 패 공간이 부족하면 동점에서 카드를 아낀다', () => {
+  const state = drawOpening()
+  const player = state.players[1]
+
+  player.deck.length = 1
+  assert.equal(chooseDefaultAction(state, 1).type, 'end-turn')
+  player.deck.length = 0
+  assert.equal(chooseDefaultAction(state, 1).type, 'end-turn')
+
+  const full = drawOpening('neutral-insight')
+  const hand = full.players[1].hand
+
+  while (hand.length < BATTLE_RULES.HAND_LIMIT) {
+    hand.push({ cardId: 'neutral-deep-study', instanceId: full.nextInstanceId++ })
+  }
+  assert.equal(chooseDefaultAction(full, 1).type, 'end-turn')
+})
+
+test('할인된 카드와 드로우 카드의 패 순서가 바뀌어도 동점 판정을 유지한다', () => {
+  const state = scenario('association-recommendation')
+  const player = state.players[0]
+
+  state.active = 0
+  player.health = 15
+  player.maxMana = 3
+  player.mana = 1
+  player.powerUsed = true
+  player.hand.push({ instanceId: state.nextInstanceId++, cardId: 'neutral-deep-study', costAdjustment: -1 })
+  player.deck = []
+
+  for (const expected of ['end-turn', 'cast']) {
+    player.deck.push({ instanceId: state.nextInstanceId++, cardId: 'tower-research-note' })
+    assert.equal(chooseDefaultAction(state, 0).type, expected)
+    player.hand.reverse()
+    assert.equal(chooseDefaultAction(state, 0).type, expected)
+  }
+})
 
 test('마나 결정의 손패 보유 가점은 최대 마나에 따라 줄어들고 다른 카드에는 적용되지 않는다', () => {
   const state = projectOpening()

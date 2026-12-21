@@ -1,5 +1,6 @@
 import { AI_SETTINGS, BEAM_SETTINGS, type EvaluationWeights } from '../../../../constants/battle/ai.ts'
-import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE } from '../../../../constants/battle/rules.ts'
+import { BATTLE_EVENT } from '../../../../constants/battle/events.ts'
+import { BATTLE_ACTION, BATTLE_FIELD, BATTLE_PHASE, BATTLE_RULES } from '../../../../constants/battle/rules.ts'
 import { actionAt, actionGroupSize, actionIndex, battleActionGroups } from '../../../battle/actions.ts'
 import { battleCards } from '../../../battle/cards/cardCatalog.ts'
 import type { BattleAction, BattleState, PlayerIndex } from '../../../battle/types.ts'
@@ -33,6 +34,23 @@ interface Branch {
 
 function selectableGroups(state: BattleState, owner: PlayerIndex) {
   return [...battleActionGroups(state, owner, action => action.type !== BATTLE_ACTION.SURRENDER)].filter(group => actionGroupSize(group))
+}
+
+// Planning starts with empty history. Only count draws on this line, leaving room for the next turn's draw.
+function safeDraws(state: BattleState, owner: PlayerIndex, initialFatigue: number) {
+  const player = state.players[owner]
+  if (state.result || state.active === owner || player.fatigue > initialFatigue ||
+    player.deck.length < BATTLE_RULES.DRAWS_PER_TURN ||
+    player.hand.length + BATTLE_RULES.DRAWS_PER_TURN > BATTLE_RULES.HAND_LIMIT) return 0
+
+  let count = 0
+  for (const event of state.history) {
+    if (event.owner !== owner) continue
+    if (event.kind === BATTLE_EVENT.BURN) return 0
+    if (event.kind === BATTLE_EVENT.DRAW) count++
+  }
+
+  return count
 }
 
 // Six placements of a single minion should not displace every other opening from the beam.
@@ -91,6 +109,8 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
   const unlock = policy.unlock?.(view, owner)
   const evaluate = (policy.createScorer ?? createPositionScorer)(view, owner, profile, weights)
   const score = (next: BattleState) => evaluate(next) + (unlock && !next.result ? unlock(next) : 0)
+  const compareFinished = (a: Branch, b: Branch) => b.score - a.score ||
+    safeDraws(b.state, owner, own.fatigue) - safeDraws(a.state, owner, own.fatigue)
   const finalists: Branch[] = []
   const reserve = policy.reply
     ? Math.min(BEAM_SETTINGS.REPLY_PREVIEWS, Math.floor((budget.limit - budget.used) * BEAM_SETTINGS.REPLY_BUDGET_SHARE)) : 0
@@ -164,14 +184,14 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
             ? LEAF.COMPLETE : LEAF.OPEN
         }
         if (leaf === LEAF.COMPLETE) {
-          if (!finished || child.score > finished.score) finished = child
+          if (!finished || compareFinished(child, finished) < 0) finished = child
           if (reserve) {
             const previous = finalists.findIndex(branch => branch.first === first)
 
-            if (previous < 0 || finalists[previous].score < child.score) {
+            if (previous < 0 || compareFinished(child, finalists[previous]) < 0) {
               if (previous >= 0) finalists.splice(previous, 1)
               finalists.push(child)
-              finalists.sort((a, b) => b.score - a.score)
+              finalists.sort(compareFinished)
               finalists.splice(BEAM_SETTINGS.REPLY_FINALISTS)
             }
           }
@@ -190,7 +210,7 @@ function searchBeam(policy: BeamPolicy, state: BattleState, owner: PlayerIndex, 
     const allowance = Math.floor(reserve / finalists.length)
 
     for (const branch of finalists) branch.score += policy.reply(branch.state, owner, budget, allowance, profile, weights)
-    finalists.sort((a, b) => b.score - a.score)
+    finalists.sort(compareFinished)
 
     return finalists[0].first
   }

@@ -49,6 +49,8 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
   const own = state.players[owner]
   const enemy = state.players[other]
   const project = own.project
+  // The next turn refills mana, so unspent mana has no value after passing.
+  const availableMana = state.active === owner ? own.mana : 0
   const pressure = attackPressure(state, owner)
   const danger = Math.max(0, pressure + 1 - own.health)
   const board = boardValue(state, owner, profile, weights) - (weights.ENEMY_BOARD + profile.control) * boardValue(state, other, profile, weights)
@@ -56,13 +58,16 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
 
   if (heroCanPreventDamage(state, other)) value -= weights.SHIELD
   if (profile.tempo) value += profile.tempo * tempoValue(state, owner)
-  value += own.hand.length * (1 + profile.resource) + own.mana * weights.MANA_VALUE
+  value += own.hand.length * (1 + profile.resource) + availableMana * weights.MANA_VALUE
 
+  // Weight integer totals once so reordering the same hand cannot break a tie.
+  let potential = 0
+  let discount = 0
   for (const entry of own.hand) {
     const card = battleCards(state).get(entry.cardId)!
 
-    value += Math.min(card.cost, own.maxMana) * weights.CARD_POTENTIAL
-    value += ((entry.nextUseCostReduction ?? 0) + (entry.handCostReduction ?? 0) - (entry.costAdjustment ?? 0)) * weights.DISCOUNT
+    potential += Math.min(card.cost, own.maxMana)
+    discount += (entry.nextUseCostReduction ?? 0) + (entry.handCostReduction ?? 0) - (entry.costAdjustment ?? 0)
     if (entry.cardId === MANA_TOKEN_ID) {
       const maxMana = Math.max(own.maxMana, BATTLE_RULES.MANA_GROWTH)
       const reserve = Math.max(0, SCORE.MANA_TOKEN_RESERVE_FADE - maxMana)
@@ -71,6 +76,8 @@ export function evaluatePosition(state: BattleState, owner: PlayerIndex, profile
       value += weights.MANA_TOKEN_RESERVE * (reserve / fadeRange)
     }
   }
+  value += potential * weights.CARD_POTENTIAL + discount * weights.DISCOUNT
+
   if (project) {
     const goal = battleCards(state).get(project.cardId)!.project!.goal
 
