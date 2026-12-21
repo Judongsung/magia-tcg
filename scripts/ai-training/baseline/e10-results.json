@@ -1,0 +1,72 @@
+{
+  "checkpoint": "e10.json.gz",
+  "sha256": "cbeb86a21dface55a6c5d6a04727584bf8dac34757f611aa7b6cec0726bdddea",
+  "uncompressedSha256": "1a6eefcd2c2df012c7d61bbfa307e3c6fc9cb07101e0ba6b68589197d27cd6ea",
+  "training": {
+    "seed": 62031,
+    "games": 4800,
+    "epoch": 7
+  },
+  "test": {
+    "loss": 0.802459180355072,
+    "agreement": 0.7316135030429471,
+    "uniform": 0.18751725798620472,
+    "correct": 1653,
+    "decisions": 2286,
+    "includingMisses": 0.722465034965035
+  },
+  "evaluation": {
+    "revision": "d75dbb05d5872cb2ed49ba1c0f9b647dfb7ff98f",
+    "scheduleSha256": "17be44035e6f1fd9323e93688be85dfa8039901134f0b197590d169c230a4a08",
+    "catalogHash": "5c5f16df3a36bda60b1dff478ebea4c114d92f027323acb0f6889966e5c24be5",
+    "opponent": "beam-taunt-finish",
+    "previewLimit": 128,
+    "games": 864,
+    "wins": 351,
+    "draws": 0,
+    "winsByDeck": {
+      "npc-b01ae556-8191-475c-a6f8-c77a3dd76af1": {
+        "games": 80,
+        "wins": 11
+      },
+      "hellfire-joshua": {
+        "games": 80,
+        "wins": 35
+      },
+      "npc-empire": {
+        "games": 80,
+        "wins": 16
+      },
+      "hellfire-hanna": {
+        "games": 80,
+        "wins": 49
+      },
+      "npc-krapadila": {
+        "games": 80,
+        "wins": 46
+      },
+      "npc-bloodline": {
+        "games": 80,
+        "wins": 33
+      },
+      "npc-haran-duel": {
+        "games": 192,
+        "wins": 98
+      },
+      "npc-principia-engineers": {
+        "games": 192,
+        "wins": 63
+      }
+    },
+    "fatalEmptyDraws": 2,
+    "additionalFatigueGames": 96,
+    "additionalFatalEmptyDraws": 1
+  },
+  "resourceTactics": {
+    "suite": "tests/ai/ai-resource-tactics.test.mjs",
+    "beamRevision": "c389a7772dab23ccb3ddde148918de75c7711163",
+    "cases": 3,
+    "beamPassed": 3,
+    "checkpointPassed": 0
+  }
+}
