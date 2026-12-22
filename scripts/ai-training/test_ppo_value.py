@@ -12,9 +12,27 @@ from network import backward, forward, initialize, sigmoid
 
 
 class ValueTest(unittest.TestCase):
+    def test_critic_checkpoint_restores_all_layers(self):
+        from critic_checkpoint import load_critic, save_critic
+        from network import ModelSpec
+
+        rng = np.random.default_rng(42)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "critic.npz"
+            for hidden in [(32,), (128, 64)]:
+                params = initialize(5, ModelSpec("critic", hidden, 0.0003), rng)
+                save_critic(path, params, np.zeros(5), np.ones(5), 2.)
+                restored, *_ = load_critic(path)
+                for actual, expected in zip(restored, params, strict=True):
+                    np.testing.assert_array_equal(actual, expected)
+            save_critic(path, params[:-2], np.zeros(5), np.ones(5), 2.)
+            with self.assertRaises(ValueError):
+                load_critic(path)
+
     @unittest.skipUnless(importlib.util.find_spec("torch_directml"), "Optional DirectML environment")
     def test_warm_critic_preserves_scaling_and_rejects_reused_batches(self):
-        from online_value import KEYS, WarmCritic
+        from critic_checkpoint import save_critic
+        from online_value import WarmCritic
         from value import MODEL, gpu
         from value_data import Samples
         from refit import predict
@@ -24,7 +42,7 @@ class ValueTest(unittest.TestCase):
         device, _ = gpu.open_device()
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "critic.npz"
-            np.savez(path, mean=x[0], inverse=x[1] ** 2, clip=2., **dict(zip(KEYS, initialize(5, MODEL, rng), strict=True)))
+            save_critic(path, initialize(5, MODEL, rng), x[0], x[1] ** 2, 2.)
             model = WarmCritic(path, 13)
             initial = model.score(13, x)
             np.testing.assert_array_equal(initial, predict(path, x))

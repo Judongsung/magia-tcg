@@ -41,6 +41,8 @@ def resume(params, rate, previous, evidence, *, allow_rate_change=False, refit=N
     report = json.loads((previous / REPORT).read_bytes())
     path = previous / STATE
     state = report["optimizer"]
+    if report.get("strategy") != evidence.get("strategy"):
+        raise ValueError("Cannot switch strategy while resuming Adam")
     if (not report["stable"] or report["sha256"] != evidence["actor"] or
             report["generation"] + 1 != evidence["generation"] or
             (report["settings"]["learningRate"] != rate and not allow_rate_change) or

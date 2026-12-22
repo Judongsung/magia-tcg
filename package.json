@@ -73,6 +73,8 @@
     "ai:ppo:collect-value": "node scripts/ai-training/reinforcement/pilot.ts --value",
     "ai:ppo:collect": "node scripts/ai-training/reinforcement/pilot.ts --ppo",
     "ai:ppo:generation": "node scripts/ai-training/reinforcement/generation.ts",
+    "ai:rl": "node scripts/ai-training/reinforcement/generation.ts",
+    "ai:turns": "node scripts/ai-training/reinforcement/turns/collect.ts",
     "ai:selfplay:extend": "node scripts/ai-training/selfplay/extend.ts",
     "ai:selfplay:expand": "node scripts/ai-training/selfplay/expand.ts",
     "ai:selfplay:train": "python -B scripts/ai-training/improve_policy.py",

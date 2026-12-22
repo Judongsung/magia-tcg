@@ -4,9 +4,7 @@ import { appendFileSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } 
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import { DEFAULT_SEARCH_POLICY } from '../../../src/constants/battle/ai.ts'
-import type { BattleDecks, DeckDefinition } from '../../../src/game/decks/definition.ts'
-import { catalogHash } from '../../../src/storage/battle/human.ts'
+import type { BattleDecks } from '../../../src/game/decks/definition.ts'
 import { replayMatch, simulateMatch } from '../../ai-simulation/matches/match.ts'
 import { checkpoint } from '../selfplay/game.ts'
 import { decisionRandom } from '../selfplay/turn.ts'
@@ -14,18 +12,22 @@ import { episodeSampler, VARIANT } from './trajectory.ts'
 import { runBatched, type RecordedGame } from './batchedGames.ts'
 import { directml } from './inference.ts'
 import { compactRecord, COMPACT_FILE, REPLAY, replayIndices, TRAJECTORY_FILE } from './replay.ts'
-import { criticSchedule, OPPONENT, policySchedule, PPO_PHASE } from './policySchedule.ts'
+import { OPPONENT, PPO_PHASE } from './policySchedule.ts'
+import { hash, planGeneration } from './planGeneration.ts'
+import { gamePosition, sampleSeed, STARTS } from './strategies/schedule.ts'
 
 const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+  strategy: { type: 'string' }, model: { type: 'string' }, decks: { type: 'string' }, pairs: { type: 'string' },
+  temperature: { type: 'string' }, exclude: { type: 'string' },
   reverse: { type: 'boolean' }, directml: { type: 'string' }, batch: { type: 'string' },
   replay: { type: 'string' }, train: { type: 'string' }, epochs: { type: 'string' },
   'learning-rate': { type: 'string' }, 'gae-lambda': { type: 'string' }, refit: { type: 'boolean' },
 } })
 const [root, number, evaluation] = positionals
-const training = values.train !== undefined
-if (training && (!values.train || !values.directml || evaluation)) {
-  throw new Error('In-memory PPO requires --directml <Python> --train <critic directory> on a training generation')
-}
+const generation = Number(number)
+const read = (dir: string, name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
+const { directory, base, plan, report, update, training, files, fixtures, roster } =
+  await planGeneration(root, generation, evaluation, values)
 if (!training && (values.epochs || values['learning-rate'] || values['gae-lambda'] || values.refit)) {
   throw new Error('PPO update options require --train')
 }
@@ -43,37 +45,13 @@ if (positionals.length > 3 || (values.reverse && !evaluation)) throw new Error('
 if (values.directml === '' || (values.batch && !values.directml) || !Number.isInteger(batch) || batch < 1 || batch > MAX_BATCH) {
   throw new Error('Expected --directml <Python executable> [--batch 1..64]')
 }
-const generation = Number(number)
-const SEATS = [0, 1] as const
 const INTERVAL = 16
 const WORKERS = 2
-if (!root || !Number.isSafeInteger(generation) || generation < 2) throw new Error('Expected pilot root and generation >= 2')
-const folder = (i: number) => i === 1 ? root : join(root, 'generation-' + i)
-const directory = evaluation ?? folder(generation)
-const previous = folder(generation - 1)
-const update = join(previous, generation === 2 ? 'update-01' : 'update')
-const read = (dir: string, name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
-const base = read(root, 'schedule.json')
-const report = read(update, 'actor-report.json')
-const plan = read(previous, 'schedule.json')
-const roster: DeckDefinition[] = base.roster
-assert.equal(base.phase, PPO_PHASE)
-assert.equal(base.search, DEFAULT_SEARCH_POLICY)
-assert.equal(base.catalog, await catalogHash())
-assert.equal(plan.generation ?? 1, generation - 1)
-assert.equal(report.actor, plan.policy)
-assert.equal(report.reference ?? report.actor, base.policy)
-assert.equal(report.stable, true)
-assert.equal(report.trajectories, read(previous, 'complete.json').sha256)
-assert.deepEqual(plan.fixtures, policySchedule(roster.length, base.excluded, generation - 1, base.rotate))
-const fixtures = evaluation
-  ? criticSchedule(roster.length, base.excluded, generation, values.reverse)
-  : policySchedule(roster.length, base.excluded, generation, base.rotate)
-const games = fixtures.length * SEATS.length
+const groupSize = base.groupSize ?? 1
+const games = fixtures.length * STARTS.length * groupSize
 const replay = values.replay ?? (evaluation ? REPLAY.FULL : REPLAY.OFF)
 const selected = replayIndices(replay, generation, games)
 const file = join(directory, training ? COMPACT_FILE : TRAJECTORY_FILE)
-const hash = (data: string | Buffer) => createHash('sha256').update(data).digest('hex')
 
 function encodeGame({ index, match, actions, record }: RecordedGame) {
   const data = training ? compactRecord(record) : record
@@ -83,37 +61,23 @@ function encodeGame({ index, match, actions, record }: RecordedGame) {
 }
 
 function gameAt(index: number) {
-  const { a, b, seed, opponent, owner = 0 } = fixtures[Math.floor(index / SEATS.length)]
+  const { fixture, replica, startingPlayer } = gamePosition(index, groupSize)
+  const { a, b, seed, opponent, owner = 0 } = fixtures[fixture]
   const decks: BattleDecks = [roster[a], roster[b]]
-  const startingPlayer = SEATS[index % SEATS.length]
   const trial = { phase: PPO_PHASE, variant: VARIANT.SAMPLE, owner, weights: {},
     directPolicy: true, directOpponent: opponent !== OPPONENT.BEAM }
   const deckIds: [string, string] = [decks[0].id, decks[1].id]
 
-  return { decks, opponent, setup: { matchId: index + 1, deckIds, seed, startingPlayer, trial } }
+  return { decks, opponent, samplingSeed: sampleSeed(seed, replica), setup: { matchId: index + 1, deckIds, seed, startingPlayer, trial } }
 }
 
 if (isMainThread) {
-  if (values.train) {
-    assert.equal(hash(readFileSync(join(update, 'adam.npz'))), report.optimizer.sha256, 'Invalid previous optimizer')
-    const critic = read(values.train, 'report.json')
-    assert.ok(critic.passed && critic.actor === base.policy && critic.temperature === base.temperature, 'Invalid critic')
-    assert.equal(hash(readFileSync(join(values.train, 'critic.npz'))), critic.critic)
-    if (values.refit) {
-      assert.equal(critic.checkpoint, report.sha256, 'Refit belongs to another actor')
-      assert.equal(critic.previousCritic, report.critic, 'Refit does not match previous critic')
-    } else assert.equal(critic.critic, report.critic, 'Critic changed without --refit')
-  }
   mkdirSync(directory)
-  for (const [source, name, expected] of [
-    [join(update, 'actor.json'), 'policy.json', report.sha256],
-    [join(root, 'policy.json'), 'reference.json', base.policy],
-    [join(previous, 'policy.json'), 'prior.json', plan.policy],
-  ]) {
+  for (const [source, name, expected] of files) {
     assert.equal(hash(readFileSync(source)), expected)
     copyFileSync(source, join(directory, name))
   }
-  const manifest = JSON.stringify({ ...base, fixtures, generation, reference: base.policy,
+  const manifest = JSON.stringify({ ...base, roster, fixtures, generation, reference: base.policy,
     prior: plan.policy, policy: report.sha256, directmlBatch: values.directml ? batch : undefined,
     compact: training || undefined })
   writeFileSync(join(directory, 'schedule.json'), manifest)
@@ -149,7 +113,8 @@ if (isMainThread) {
     worker.on('error', reject)
     worker.on('exit', code => code ? reject(new Error('Rollout worker exited ' + code)) : resolve())
   }))
-  const args = values.train ? ['--train', values.train, '--previous', update] : []
+  const args = values.train ? ['--train', values.train] : []
+  if (training && update) args.push('--previous', update)
   for (const key of ['epochs', 'learning-rate', 'gae-lambda'] as const) {
     if (values[key] !== undefined) args.push('--' + key, values[key])
   }
@@ -199,10 +164,10 @@ if (isMainThread) {
   const start = episodeSampler(current.model, base.temperature)
 
   function play(index: number) {
-    const { decks, opponent, setup } = gameAt(index)
-    const { seed, startingPlayer, trial } = setup
+    const { decks, opponent, samplingSeed, setup } = gameAt(index)
+    const { startingPlayer, trial } = setup
     const opponentPolicy = opponent === OPPONENT.PRIOR ? prior.policy : frozen.policy
-    const episode = start(decisionRandom(seed, startingPlayer))
+    const episode = start(decisionRandom(samplingSeed, startingPlayer))
     let step = 1
     const { match, actions } = simulateMatch(decks, setup, undefined, undefined, () => { step++ }, (state, owner) => {
       if (owner === trial.owner || opponent === OPPONENT.SELF) return episode.choose(state, owner, step)
@@ -216,10 +181,10 @@ if (isMainThread) {
   }
 
   function verify({ index, match, actions, record }: RecordedGame) {
-    const { decks, opponent, setup: { seed, startingPlayer, trial } } = gameAt(index)
+    const { decks, opponent, samplingSeed, setup: { startingPlayer, trial } } = gameAt(index)
     const opponentPolicy = opponent === OPPONENT.PRIOR ? prior.policy : frozen.policy
     assert.ok(match.result)
-    const check = start(decisionRandom(seed, startingPlayer), values.directml ? record.decisions.map(r => r.scores) : undefined)
+    const check = start(decisionRandom(samplingSeed, startingPlayer), values.directml ? record.decisions.map(r => r.scores) : undefined)
     replayMatch(decks, match, actions, false, (state, entry) => {
       if (entry.owner === trial.owner || opponent === OPPONENT.SELF) {
         assert.deepEqual(check.choose(state, entry.owner, entry.step), entry.action)

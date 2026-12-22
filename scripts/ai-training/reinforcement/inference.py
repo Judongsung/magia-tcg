@@ -19,15 +19,18 @@ def serve(folder, train, previous, **options):
     device, adapter = gpu.open_device()
     models = {}
     memory = None
-    if bool(train) != bool(plan.get("compact")):
+    training = bool(plan.get("compact"))
+    if not training and (train or previous or options.get("refit")):
         raise ValueError("Inconsistent training mode")
     for name, filename in FILES.items():
+        if not training and name != CURRENT and name not in plan:
+            continue
         path = folder / filename
         if checksum(path) != plan[name]:
             raise ValueError(f"Checkpoint mismatch for {name}")
         policy = json.loads(path.read_bytes())
         models[name] = FrozenPolicy(policy, device)
-        if train and name == CURRENT:
+        if training and name == CURRENT:
             memory = RolloutMemory(models[name], adapter, plan, policy)
     print(json.dumps(dict(adapter=adapter)), flush=True)
     for line in sys.stdin.buffer:
@@ -46,12 +49,14 @@ def serve(folder, train, previous, **options):
         print(json.dumps(dict(id=request["id"], scores=scores), allow_nan=False), flush=True)
 
     if memory is not None:
-        from ppo import run
+        from training.trainer import run, DEFAULT_EPOCHS
         from optimizer import REPORT
-        settings = json.loads((previous / REPORT).read_bytes())["settings"]
-        options.setdefault("epochs", settings["epochs"])
-        options.setdefault("gae_lambda", settings["gaeLambda"])
-        options.setdefault("learning_rate", settings["learningRate"])
+        if previous:
+            settings = json.loads((previous / REPORT).read_bytes())["settings"]
+            options.setdefault("epochs", settings["epochs"])
+            options.setdefault("gae_lambda", settings.get("gaeLambda"))
+        else:
+            options.setdefault("epochs", DEFAULT_EPOCHS)
         with redirect_stdout(sys.stderr):
             run(folder, train, folder / "update", previous=previous, memory=memory, **options)
 

@@ -1,25 +1,21 @@
-"""Warm-start an E9 critic without changing the coordinate system of its inputs."""
+"""Warm-start a critic without changing the coordinate system of its inputs."""
 
 from dataclasses import replace
 
 import numpy as np
 import torch
 
+from critic_checkpoint import load_critic, save_critic
 from parity import TOLERANCE
 from value import SEED, critic_logits, train_epoch
 from network import Adam, forward
 
 RATE = 1e-4
-KEYS = ("w1", "b1", "w2", "b2")
 
 
 class WarmCritic:
     def __init__(self, path, first):
-        with np.load(path, allow_pickle=False) as saved:
-            self.mean = saved["mean"]
-            self.inverse = saved["inverse"]
-            self.clip = saved["clip"]
-            self.params = [saved[key] for key in KEYS]
+        self.params, self.mean, self.inverse, self.clip = load_critic(path)
         self.optimizer = Adam(self.params, RATE)
         self.next_generation = first
 
@@ -50,5 +46,4 @@ class WarmCritic:
         return error
 
     def export(self, path):
-        np.savez(path, mean=self.mean, inverse=self.inverse, clip=self.clip,
-                 **dict(zip(KEYS, self.params, strict=True)))
+        save_critic(path, self.params, self.mean, self.inverse, self.clip)

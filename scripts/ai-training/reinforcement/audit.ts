@@ -13,20 +13,26 @@ import { episodeSampler, type Trajectory, VARIANT } from './trajectory.ts'
 import { compactRecord, COMPACT_FILE, TRAJECTORY_FILE } from './replay.ts'
 import { pairedTraining, VALUE_PHASE, valueSchedule } from './valueSchedule.ts'
 import { OPPONENT, policySchedule, PPO_PHASE } from './policySchedule.ts'
+import { assertSchedule, gamePosition, sampleSeed, STARTS, type Settings } from './strategies/schedule.ts'
 
 interface Game extends Trajectory { match: MatchRecord; actions: ActionRecord[] }
 const [directory] = process.argv.slice(2)
 if (!directory) throw new Error('Expected a completed rollout directory')
 const read = (name: string) => JSON.parse(readFileSync(join(directory, name), 'utf8'))
-const plan = read('schedule.json') as {
+const plan = read('schedule.json') as Partial<Settings> & {
   phase: string; temperature: number; policy: string; catalog: string; roster: DeckDefinition[]; search: string
   generation?: number; reference?: string; prior?: string; rotate?: boolean; directmlBatch?: number; compact?: boolean
-  excluded: number[]; fixtures: { a: number; b: number; seed: number }[]; trainingRepeat?: number; paired?: boolean; holdout?: boolean
+  excluded: number[]; fixtures: { a: number; b: number; seed: number; opponent?: string; owner?: number }[]; trainingRepeat?: number; paired?: boolean; holdout?: boolean
 }
 const complete = read('complete.json')
 const value = plan.phase === VALUE_PHASE
-const actorGames = plan.phase === PPO_PHASE ? policySchedule(plan.roster.length, plan.excluded, plan.generation, plan.rotate) : undefined
-if (actorGames) {
+const groupSize = plan.groupSize ?? 1
+const actorGames = plan.strategy ? plan.fixtures : plan.phase === PPO_PHASE
+  ? policySchedule(plan.roster.length, plan.excluded, plan.generation, plan.rotate) : undefined
+if (plan.strategy) {
+  assert.equal(plan.phase, PPO_PHASE)
+  assertSchedule(plan as typeof plan & Settings & { generation: number })
+} else if (actorGames) {
   assert.deepEqual(plan.fixtures, actorGames)
 } else if (plan.paired) {
   assert.ok(value && plan.trainingRepeat)
@@ -63,20 +69,22 @@ for await (const line of createInterface({ input: file, crlfDelay: Infinity })) 
   const { matchId, trial, startingPlayer, seed, result } = match
   assert.ok(trial && result && !match.error && trial.directPolicy)
   assert.equal(trial.phase, plan.phase)
-  const opponent = actorGames?.[Math.floor((matchId - 1) / 2)].opponent
+  const position = gamePosition(matchId - 1, groupSize)
+  const opponent = actorGames?.[position.fixture].opponent
   assert.equal(Boolean(trial.directOpponent), value || (!!opponent && opponent !== OPPONENT.BEAM))
   assert.ok(trial.variant === VARIANT.SAMPLE || (!value && !actorGames && trial.variant === VARIANT.CONTROL))
-  const { a, b, seed: expected } = plan.fixtures[Math.floor((matchId - 1) / 2)]
+  const { a, b, seed: expected } = plan.fixtures[position.fixture]
   assert.equal(seed, expected)
-  assert.equal(startingPlayer, (matchId - 1) % 2)
-  assert.equal(trial.owner, actorGames?.[Math.floor((matchId - 1) / 2)].owner ?? 0)
+  assert.equal(startingPlayer, position.startingPlayer)
+  assert.equal(trial.owner, actorGames?.[position.fixture].owner ?? 0)
   const decks = [plan.roster[a], plan.roster[b]] as const
   assert.deepEqual(match.deckIds, decks.map(d => d.id))
   const key = trial.variant + matchId
   assert.ok(!runs.has(key))
   runs.set(key, match)
 
-  const episode = start(decisionRandom(seed, startingPlayer), plan.directmlBatch ? record.decisions.map(r => r.scores) : undefined)
+  const rng = decisionRandom(sampleSeed(seed, position.replica), startingPlayer)
+  const episode = start(rng, plan.directmlBatch ? record.decisions.map(r => r.scores) : undefined)
   replayMatch([decks[0], decks[1]], match, actions, false, (state, entry) => {
     if (trial.variant !== VARIANT.SAMPLE) return
     if (!value && opponent !== OPPONENT.SELF && entry.owner !== trial.owner) {
@@ -107,7 +115,7 @@ for await (const line of createInterface({ input: file, crlfDelay: Infinity })) 
 const sha256 = digest.digest('hex')
 assert.equal(sha256, complete.sha256)
 assert.equal(runs.size, complete.matches)
-assert.equal(runs.size, plan.fixtures.length * (value || actorGames ? 2 : 4))
+assert.equal(runs.size, plan.fixtures.length * STARTS.length * (value || actorGames ? groupSize : 2))
 
 function comparison() {
   const results = Array.from({ length: plan.fixtures.length * 2 }, (_, i) => {
@@ -128,7 +136,7 @@ function comparison() {
 
 const comparisonData = value || actorGames ? undefined : comparison()
 const summary = {
-  games: plan.fixtures.length * 2, ...comparisonData?.counts,
+  games: plan.fixtures.length * STARTS.length * groupSize, ...comparisonData?.counts,
   ...stats, entropy: stats.entropy / stats.count, topProbability: stats.topProbability / stats.count,
   sourceMass: stats.sourceMass / stats.count, unknown: unknown.size,
 }

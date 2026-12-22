@@ -11,6 +11,7 @@ import { OPPONENT } from './policySchedule.ts'
 export type RecordedGame = { index: number; match: MatchRecord; actions: ActionRecord[]; record: Trajectory }
 type Game = {
   decks: BattleDecks
+  samplingSeed: number
   opponent: typeof OPPONENT[keyof typeof OPPONENT]
   setup: MatchSetup & { trial: NonNullable<MatchSetup['trial']> }
 }
@@ -28,9 +29,9 @@ export async function runBatched(directory: string, server: ReturnType<typeof di
   let next = 0
 
   async function play(index: number) {
-    const { decks, opponent, setup } = gameAt(index)
+    const { decks, opponent, samplingSeed, setup } = gameAt(index)
     const current = server.scorer(MODEL.CURRENT, setup.matchId)
-    const rng = decisionRandom(setup.seed, setup.startingPlayer)
+    const rng = decisionRandom(samplingSeed, setup.startingPlayer)
     const episode = learner(rng)
     const previous = opponent === OPPONENT.PRIOR
     const other = (previous ? prior : reference)(rng)

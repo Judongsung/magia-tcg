@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent / "reinforcement"))
-from advantage import advantages
+from strategies.gae import advantages
 
 
 class PolicyTest(unittest.TestCase):
@@ -90,8 +90,8 @@ class PolicyTest(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec("torch_directml"), "Optional DirectML environment")
     def test_ppo_epochs_and_opponent_diagnostics(self):
-        from actor_data import diagnostics
-        from ppo import batches
+        from strategies.gae import diagnostics
+        from training.clipped import batches
         ids = np.arange(531)
         orders = list(batches(ids, 3))
         for epoch in range(1, 4):
@@ -108,7 +108,7 @@ class PolicyTest(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("torch_directml"), "Optional DirectML environment")
     def test_reference_policy_is_independent_of_behavior_probability(self):
         import torch
-        from ppo import objective, gpu
+        from training.clipped import objective, gpu
         device, _ = gpu.open_device()
         current = torch.tensor([[0., 1.]]).to(device)
         reference = -current
@@ -136,7 +136,7 @@ class PolicyTest(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("torch_directml"), "Optional DirectML environment")
     def test_temperature_and_signed_clipping_on_gpu(self):
         import torch
-        from ppo import objective, CLIP, REFERENCE_WEIGHT, gpu
+        from training.clipped import objective, CLIP, REFERENCE_WEIGHT, gpu
         device, _ = gpu.open_device()
         tensor = lambda x: torch.tensor(x, dtype=torch.float32).to(device)
         scores = tensor([[.5, 0., 0.], [0., .5, 0.]]).requires_grad_()

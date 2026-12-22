@@ -1,4 +1,4 @@
-"""Fit a training-only critic with E9's actor and representation frozen."""
+"""Fit a training-only critic with the actor and representation frozen."""
 
 import hashlib
 import json
@@ -8,13 +8,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from critic_checkpoint import load_critic, save_critic
 from parity import TOLERANCE, gpu
 from value_data import SPLITS, TEST, TRAIN, VALIDATION, combine, extract_block
 from network import Adam, ModelSpec, forward, initialize, sigmoid
 from samples import CLIP, column_scaler, normalize
 
 SEED = 62031
-MODEL = ModelSpec("ppo-value", (32,), 0.0003)
+MODEL = ModelSpec("ppo-value", (128, 64), 0.0003)
 EPOCHS = 20
 PATIENCE = 4
 BATCH = 256
@@ -24,10 +25,11 @@ MIN_VARIANCE = 0.15
 
 
 def critic_logits(tensors, x, device):
-    w, b, out, bias = tensors
-    inputs = torch.from_numpy(x).to(device)
+    hidden = torch.from_numpy(x).to(device)
+    for i in range(0, len(tensors) - 2, 2):
+        hidden = torch.relu(hidden @ tensors[i] + tensors[i + 1])
 
-    return (torch.relu(inputs @ w + b) @ out + bias).squeeze(-1)
+    return (hidden @ tensors[-2] + tensors[-1]).squeeze(-1)
 
 
 def gradients(params, x, outcomes, weights, device):
@@ -116,8 +118,7 @@ def fit_critic(folder, output, data, evidence, device, adapter, *, diagnostic_st
         raise ValueError("Cannot fit a finite constant logit from one-sided training results")
     def capture(step, weights):
         if step == diagnostic_step:
-            np.savez(output / f"step-{step}.npz", mean=mean, inverse=inverse, clip=CLIP,
-                     w1=weights[0], b1=weights[1], w2=weights[2], b2=weights[3])
+            save_critic(output / f"step-{step}.npz", weights, mean, inverse, CLIP)
 
     params, epoch, history = fit(training, data[VALIDATION], device,
                                  capture=capture if diagnostic_step else None)
@@ -144,10 +145,9 @@ def fit_critic(folder, output, data, evidence, device, adapter, *, diagnostic_st
     ev = test["critic"]["explainedVariance"]
     passed = ev is not None and ev > MIN_VARIANCE and test["critic"]["loss"] < test["constant"]["loss"]
     model = output / "critic.npz"
-    np.savez(model, mean=mean, inverse=inverse, clip=CLIP, w1=params[0], b1=params[1], w2=params[2], b2=params[3])
-    with np.load(model) as saved:
-        reloaded = [saved[k] for k in ("w1", "b1", "w2", "b2")]
-        np.testing.assert_array_equal(forward(params, data[TEST].x)[1], forward(reloaded, data[TEST].x)[1])
+    save_critic(model, params, mean, inverse, CLIP)
+    reloaded, *_ = load_critic(model)
+    np.testing.assert_array_equal(forward(params, data[TEST].x)[1], forward(reloaded, data[TEST].x)[1])
     if hashlib.sha256((folder / "policy.json").read_bytes()).hexdigest() != evidence["actor"]:
         raise ValueError("Actor changed during value fitting")
 

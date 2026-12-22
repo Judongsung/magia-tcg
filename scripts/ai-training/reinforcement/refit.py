@@ -9,6 +9,7 @@ import numpy as np
 
 from actor_data import PHASE, check_encoder, encode_batch, sha, validate_game
 from parity import FrozenPolicy, TOLERANCE, checked_policy, gpu, output_errors, policy_layers
+from critic_checkpoint import load_critic
 from value import fit_critic, metrics
 from value_data import Samples, SPLITS, TRAIN, VALIDATION, TEST, targets
 from network import forward, sigmoid
@@ -79,11 +80,10 @@ def extract(folder, base, fixed, device, generation, expected_actor, evaluation,
 
 
 def predict(path, x):
-    with np.load(path) as saved:
-        params = [saved[k] for k in ("w1", "b1", "w2", "b2")]
-        scaled = np.clip((x - saved["mean"]) * saved["inverse"], -saved["clip"], saved["clip"])
+    params, mean, inverse, clip = load_critic(path)
+    scaled = np.clip((x - mean) * inverse, -clip, clip)
 
-        return forward(params, scaled)[1]
+    return forward(params, scaled)[1]
 
 
 def compare(batch, opponents, logits):

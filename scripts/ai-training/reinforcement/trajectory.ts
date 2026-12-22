@@ -31,7 +31,7 @@ export function creditResult(decisions: Outcome[], winner: PlayerIndex | null) {
 
 export function episodeSampler(model: Model, temperature: number, boundary?: { checks: number; changed: number; maxError: number }) {
   const width = model.context?.entities?.observation?.columns.length
-  if (!width) throw new Error('Expected a policy with E9 state observations')
+  if (!width) throw new Error('Expected a policy with state observations')
   const score = policyScorer(model)
   const fallback = policyStrategy(model)
 

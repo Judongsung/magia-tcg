@@ -35,7 +35,7 @@ class FrozenPolicy:
         context = model["context"]
         spec = context["entities"]
         if context["method"] != ee.MEAN or spec["method"] != ee.ATTENTION or spec.get("actions"):
-            raise ValueError("Expected mean-pooled E9 attention policy")
+            raise ValueError("Expected mean-pooled object attention without action attention")
         self.device = device
         self.mean = np.asarray(model["mean"], np.float32)
         self.scale = np.asarray(model["inverseStd"], np.float32)

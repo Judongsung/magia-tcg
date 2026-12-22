@@ -22,7 +22,7 @@ const SIZE = DECK_LIMITS[DECK_ISSUES.SIZE]
 const VARIED_SIZE = 64
 const MIXED_SIZE = 128
 const VARIANT_CHANGES = 6
-const MAX_ATTEMPTS = 100
+export const MAX_ATTEMPTS = 100
 const SEED = 75281049
 
 export function composition(deck: DeckDefinition) {
@@ -100,12 +100,21 @@ export function trainingPool(arm: Arm): Member[] {
   return pool
 }
 
+export function replacementPool(parents: DeckDefinition[]) {
+  const known = new Set(parents.flatMap(deck => deck.cards.map(entry => entry.cardId)))
+  const reserved = new Set(decks.filter(deck => EXCLUDED.has(deck.id)).flatMap(deck => deck.cards.map(entry => entry.cardId)))
+
+  return officialCards.filter(card => known.has(card.id) || !reserved.has(card.id))
+}
+
+export function reservedCompositions() {
+  return new Set(decks.filter(deck => EXCLUDED.has(deck.id)).map(composition))
+}
+
 function variantBuilder(pool: Member[], rng: Random) {
   const parents = pool.map(member => member.deck)
   const used = new Set(parents.map(composition))
-  const known = new Set(parents.flatMap(deck => deck.cards.map(entry => entry.cardId)))
-  const reserved = new Set(decks.filter(deck => EXCLUDED.has(deck.id)).flatMap(deck => deck.cards.map(entry => entry.cardId)))
-  const candidates = officialCards.filter(card => known.has(card.id) || !reserved.has(card.id))
+  const candidates = replacementPool(parents)
 
   return (group: Group, source?: DeckDefinition) => {
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
