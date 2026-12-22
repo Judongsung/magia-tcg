@@ -1,11 +1,8 @@
 import { effectOwner, heroPowerInstanceId, opponent } from '../../../../src/game/battle/players.ts'
 import { battleCards } from '../../../../src/game/battle/cards/cardCatalog.ts'
 import type { BattleCard, BattleState, PlayerIndex } from '../../../../src/game/battle/types.ts'
-import type { CardEffect } from '../../../../src/game/cards/definition.ts'
-import type { HeroPowerDefinition } from '../../../../src/game/heroes/definition.ts'
-import { DEFINITION_KIND } from '../definitions.ts'
+import { DEFINITION_KIND, type DefinitionIndex, type TemplateReference } from '../definitions.ts'
 import type { Candidate } from '../actions.ts'
-import type { DefinitionIndex } from '../definitions.ts'
 import type { Entities } from '../entities.ts'
 import type { ObjectWriter } from '../observation.ts'
 import { connectPair, DEFINITION_EDGE } from '../relations.ts'
@@ -14,22 +11,7 @@ import { bindChoices } from './choices.ts'
 import { connectEffects, effectEdge } from './effects.ts'
 
 const NONE = 0
-type Origin = { token: number; side: PlayerIndex; instance?: number }
-
-function optionIndex(effects: CardEffect[], path: string, value: string | number): number | undefined {
-  for (const effect of effects) {
-    if (effect.choiceId === path && effect.options) {
-      const index = effect.options.findIndex(option => option.id === value)
-      if (index >= 0) return index + 1
-    }
-    const nested = optionIndex(effect.effects ?? [], path, value)
-    if (nested) return nested
-    for (const branch of [...effect.options ?? [], ...effect.branches ?? []]) {
-      const found = optionIndex(branch.effects, path, value)
-      if (found) return found
-    }
-  }
-}
+type Origin = { token: number; side: PlayerIndex; instance?: number; inactive?: boolean }
 
 export function appendObjects(view: BattleState, owner: PlayerIndex, candidates: Candidate[], entities: Entities,
   byId: Map<number, number>, offers: Map<string, number>, heroes: number[], catalog: DefinitionIndex, write: ObjectWriter) {
@@ -39,7 +21,7 @@ export function appendObjects(view: BattleState, owner: PlayerIndex, candidates:
   const definitions = entities.definitions!
   const edges = entities.edges!
   const own = view.players[owner]
-  const origins: Origin[] = []
+  const origins = new Map<number, Origin>()
   const sides = [owner, opponent(owner)]
   const index = (id: string) => catalog.card(cards.get(id))
   const rule = (token: number) => table.records[definitions[token] - 1]
@@ -47,33 +29,42 @@ export function appendObjects(view: BattleState, owner: PlayerIndex, candidates:
     definitions.push(definition)
     return tokens.push(Array(tokens[0].length).fill(0)) - 1
   }
-  function visible(side: PlayerIndex, entry: BattleCard) {
+  function visible(side: PlayerIndex, entry: BattleCard, active = true) {
     const token = byId.get(entry.instanceId)
     if (token === undefined || !definitions[token]) return
-    origins.push({ token, side, instance: entry.instanceId })
+    origins.set(token, { token, side, instance: entry.instanceId, inactive: !active })
   }
+  const copies = new Map<string, BattleCard[]>()
+  for (const card of own.deck) {
+    const group = copies.get(card.cardId) ?? []
+    group.push(card)
+    copies.set(card.cardId, group)
+  }
+  const species = [new Map<string, number>(), new Map<string, number>()]
   for (const [i, side] of sides.entries()) {
     const player = view.players[side]
     const instance = heroPowerInstanceId(side)
     byId.set(instance, heroes[i])
-    origins.push({ token: heroes[i], side, instance })
+    origins.set(heroes[i], { token: heroes[i], side, instance })
     if (player.project) visible(side, player.project)
     for (const entry of player.board) {
       if (!entry || (side !== owner && entry.concealedCost !== undefined)) continue
       visible(side, entry)
       for (const gear of entry.equipment ?? []) visible(side, gear)
     }
-    for (const entry of [...player.graveyard, ...player.exile]) visible(side, entry)
+    for (const entry of [...player.graveyard, ...player.exile]) visible(side, entry, false)
     if (side === owner || own.opponentHandRevealed) for (const entry of player.hand) visible(side, entry)
   }
-  for (const token of offers.values()) origins.push({ token, side: owner })
+  for (const token of offers.values()) origins.set(token, { token, side: owner })
 
   function pending(cardId: string, instance?: number) {
     const existing = instance !== undefined ? byId.get(instance) : undefined
-    if (existing !== undefined) return existing
-    const token = create(index(cardId))
-    connectPair(edges, heroes[0], token, DEFINITION_EDGE.PENDING)
-    origins.push({ token, side: owner, instance })
+    // The resolving spell can already be in the graveyard. Promote its existing
+    // node before adding any edges so it has exactly one copyOf relationship.
+    const token = existing ?? create(index(cardId))
+    if (existing === undefined) connectPair(edges, heroes[0], token, DEFINITION_EDGE.PENDING)
+    origins.set(token, { token, side: owner, instance })
+
     return token
   }
   const step = view.pendingChoice?.step
@@ -91,28 +82,20 @@ export function appendObjects(view: BattleState, owner: PlayerIndex, candidates:
   const placement = view.pendingSummon
   const summon = placement?.controller === owner ? pending(placement.cardId, placement.entry?.instanceId) : undefined
   bindChoices(entities, candidates, byId, offers, heroes, source, summon, (from, path, value, fallback, group) => {
-    const token = create()
-    const rules = rule(from)?.rules
-    const power = rules?.power as HeroPowerDefinition | undefined
-    const effects = rules?.effects as CardEffect[] | undefined
-    const order = optionIndex(effects ?? power?.effects ?? [], path, value)
-      ?? optionIndex(power?.passive?.effects ?? [], path, value) ?? fallback
-    write(token, 'option', { order, group })
+    const at = table.options?.findIndex(o => o.source === definitions[from] && o.choice === path && o.id === value) ?? -1
+    const choice = table.options?.[at]
+    const token = create(choice ? table.records.length + at + 1 : NONE)
+    if (choice) references(token, origins.get(from)?.side ?? owner, choice.references)
+    write(token, 'option', { order: choice?.order ?? fallback, group })
+
     return token
   })
 
-  const copies = new Map<string, BattleCard[]>()
-  for (const card of own.deck) {
-    const group = copies.get(card.cardId) ?? []
-    group.push(card)
-    copies.set(card.cardId, group)
-  }
-
-  const species = [new Map<string, number>(), new Map<string, number>()]
   function kind(side: PlayerIndex, id: string) {
     const known = species[side].get(id)
     if (known !== undefined) return known
     const token = create(index(id))
+    // Register before walking references, so a cycle closes on the same node.
     species[side].set(id, token)
     const self = side === owner
     const count = copies.get(id)?.length ?? 0
@@ -121,20 +104,26 @@ export function appendObjects(view: BattleState, owner: PlayerIndex, candidates:
       summoned: self ? own.summonedByCard[id] ?? 0 : undefined,
       member: self ? !!own.project?.members?.includes(id) : undefined,
     })
+    if (self) writeUses(token)
+    references(token, side)
+
     return token
   }
 
-  function references(token: number, side: PlayerIndex) {
-    const record = rule(token)
-    for (const ref of record.references ?? []) {
+  function writeUses(token: number) {
+    rule(token).onceKeys?.forEach((key, i) => write(token, 'once/' + i, { used: own.usedSummonKeys.includes(key) }))
+  }
+
+  function references(token: number, side: PlayerIndex, refs: TemplateReference[] = rule(token).references ?? []) {
+    for (const ref of refs) {
       const target = kind(effectOwner(side, ref.side), ref.id)
       objectEdge(edges, token, target, ref.exclude ? EDGE.EXCLUDE : effectEdge(ref.effect))
     }
   }
-  for (const { token, side } of origins) {
+  for (const { token, side, inactive } of origins.values()) {
     const record = rule(token)
     if (record.kind === DEFINITION_KIND.CARD) objectEdge(edges, token, kind(side, record.id), EDGE.COPY)
-    references(token, side)
+    if (!inactive) references(token, side)
   }
   const parent = placement?.source
   if (summon !== undefined && parent && (parent.owner === owner || parent.concealedCost === undefined)) {
@@ -203,8 +192,9 @@ export function appendObjects(view: BattleState, owner: PlayerIndex, candidates:
     write(token, 'modifier', { order, modifier })
   }
 
-  for (const origin of origins) {
-    if (origin.side !== owner) continue
+  for (const origin of origins.values()) {
+    if (origin.side !== owner || origin.inactive) continue
+    writeUses(origin.token)
     connectEffects(view, owner, origin, rule(origin.token), edges, byId, deckTokens, write)
   }
 }

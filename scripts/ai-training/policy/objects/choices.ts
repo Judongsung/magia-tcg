@@ -25,7 +25,10 @@ export function bindChoices(entities: Entities, candidates: Candidate[], byId: M
         const token = offers.get(offered)
         if (token === undefined) throw new Error('Unbound offer ' + offered)
         refs.push(token)
-      } else if (display?.kind === CHOICE_KIND.OPTION) {
+      }
+      // A card preview may itself stand for one branch of chooseOne. Plain
+      // discovery has no display.cardId and does not encode an offer ordinal.
+      if (display?.kind === CHOICE_KIND.OPTION || display?.cardId) {
         let groups = options.get(refs[0])
         if (!groups) options.set(refs[0], groups = new Map())
         let group = groups.get(path)

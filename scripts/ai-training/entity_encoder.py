@@ -1,10 +1,12 @@
 """Object encoder shared by all actions in one decision. Only the attention matrix uses padding."""
 
+import copy
 import json
 from functools import lru_cache
 
 import numpy as np
 from definition_encoder import Definitions
+from entity_batches import EntityBatches
 import observation
 
 from policy_attention import ActionAttention, CROSS, HEADS, EPSILON, bucketed, normalize
@@ -109,14 +111,14 @@ def read_edges(row, size, types):
     return edges.astype(np.int32, copy=False)
 
 
-def read_table(path, columns, types=(), definitions=None, state_width=0):
+def read_table(path, columns, types=(), definitions=None, state_width=0, *, stream=None, counts=None):
     with path.open(encoding="utf-8") as file:
-        return decode_rows(map(json.loads, file), columns, types, definitions, state_width)
+        items = iter_rows(map(json.loads, file), columns, types, definitions, state_width)
+        return list(items) if stream is None else EntityBatches(stream, items, counts)
 
 
-def decode_rows(rows, columns, types=(), definitions=None, state_width=0):
+def iter_rows(rows, columns, types=(), definitions=None, state_width=0):
     shared = zone_count(columns)
-    table = []
     for row in rows:
         tokens = np.array(row["tokens"], np.float32)
         refs = row["refs"]
@@ -141,7 +143,7 @@ def decode_rows(rows, columns, types=(), definitions=None, state_width=0):
                 if index != -1:
                     add(base + j, [index])
             add(base + ROLES - 1, targets, definitions is not None and definitions.parts is not None)
-        item = (tokens, np.array(edges, np.float32), len(refs), read_edges(row, len(tokens), types))
+        item = (tokens, np.array(edges, np.float32).reshape(-1, 3), len(refs), read_edges(row, len(tokens), types))
         if ("definitions" in row) != (definitions is not None):
             raise ValueError("Definition manifest and object table disagree")
         if definitions:
@@ -152,9 +154,7 @@ def decode_rows(rows, columns, types=(), definitions=None, state_width=0):
             if not definitions or not row["state"]:
                 raise ValueError("State inputs require definitions and nonempty rows")
             item += (observation.unpack(row["state"], len(tokens), state_width),)
-        table.append(item)
-
-    return table
+        yield item
 
 
 def readout(items, shared=BOARD_ZONES, width=WIDTH):
@@ -189,7 +189,7 @@ def readout(items, shared=BOARD_ZONES, width=WIDTH):
 
 
 class Encoder:
-    def __init__(self, folder, training, hidden, seed, method, human, action_method=None, width=WIDTH):
+    def __init__(self, folder, training, hidden, seed, method, human, action_method=None, width=WIDTH, *, stream=None):
         self.folder, self.method = folder, method
         meta = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
         self.columns = meta["columns"]
@@ -205,7 +205,7 @@ class Encoder:
         if self.definitions and self.definitions.digest != meta.get("definitionHash"):
             raise ValueError("Definition catalog changed since collection")
         self.tables = {}
-        self.load(TRAIN, training)
+        self.load(TRAIN, training, stream=stream)
         if human:
             self.tables[HUMAN] = read_table(folder / "human.jsonl", self.columns, self.types, self.definitions, self.state_width)
             expected = json.loads((human / "manifest.json").read_text(encoding="utf-8"))["splits"][TRAIN]["decisions"]
@@ -244,15 +244,47 @@ class Encoder:
         if self.state_width:
             self.params.append(matrix(self.state_width, width) if objects else np.zeros((self.state_width, width), np.float32))
         if self.definitions:
+            self.definition_rng = copy.deepcopy(rng)
             self.params.append(matrix(*self.definitions.shape) if objects else np.zeros(self.definitions.shape, np.float32))
 
-    def load(self, split, data):
-        table = read_table(self.folder / (split + ".jsonl"), self.columns, self.types, self.definitions, self.state_width)
-        if not np.array_equal([item[2] for item in table], data.counts):
+    def literal_variant(self):
+        """Share decoded decisions, but initialize C just as a standalone encoder."""
+        meta = json.loads((self.folder / "manifest.json").read_text(encoding="utf-8"))
+        pair = meta.get("pairedDefinitions")
+        if not pair or not self.definitions or self.definitions.table.get("literalIds") is not False:
+            raise ValueError("Paired training requires a dataset collected with --objects --paired")
+        rules = Definitions(self.folder / pair["file"], self.width)
+        if rules.digest != pair["sha256"] or rules.table.get("literalIds") is not True:
+            raise ValueError("Invalid paired literal definition table")
+
+        def layout(table):
+            return [{k: v for k, v in row.items() if k != "features"}
+                    for row in table["records"] + table.get("options", [])]
+
+        if self.definitions.parts is None or rules.parts is None or layout(rules.table) != layout(self.definitions.table):
+            raise ValueError("Incompatible paired definition indices")
+        other = copy.copy(self)
+        other.definitions = rules
+        rng = copy.deepcopy(self.definition_rng)
+        weights = rng.normal(0, rules.shape[0] ** -0.5, rules.shape).astype(np.float32)
+        other.params = [p.copy() for p in self.params[:-1]] + [weights]
+
+        return other
+
+    def load(self, split, data, *, stream=None):
+        table = read_table(self.folder / (split + ".jsonl"), self.columns, self.types, self.definitions,
+                           self.state_width, stream=stream, counts=data.counts)
+        if stream is None and not np.array_equal([item[2] for item in table], data.counts):
             raise ValueError("Decision sizes do not match entity table")
         self.tables[id(data)] = table
 
+    def release_device(self):
+        if self.definitions:
+            self.definitions.gpu_matrix = None
+            self.definitions.gpu_parts = None
+
     def release(self):
+        self.release_device()
         self.tables.clear()
 
     def project(self, data, batch, *, evaluating=False, extra=None):

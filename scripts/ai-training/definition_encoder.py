@@ -6,7 +6,7 @@ import json
 import numpy as np
 
 VERSION = 1
-OBJECT_VERSION = 2
+OBJECT_VERSION = 3
 
 
 def sparse_rows(rows, width, padding=0):
@@ -40,7 +40,10 @@ class Definitions:
                 or len({(r["kind"], r["id"]) for r in records}) != len(records)):
             raise ValueError("Invalid definition catalog")
         self.parts = sparse_rows(parts, len(columns)) if parts else None
-        self.matrix = sparse_rows([r["features"] for r in records], len(parts or columns), 1)
+        options = self.table.get("options", [])
+        if not isinstance(options, list) or (not parts and "options" in self.table):
+            raise ValueError("Invalid option table")
+        self.matrix = sparse_rows([r["features"] for r in records + options], len(parts or columns), 1)
         self.shape = (len(columns), width)
         self.gpu_matrix = None
         self.gpu_parts = None
@@ -55,7 +58,7 @@ class Definitions:
             raise ValueError("Invalid definition index")
         for zone in row["zones"][:2]:
             hero = ids[zone[0]]
-            if not hero or self.table["records"][hero - 1]["kind"] != "hero":
+            if not hero or hero > len(self.table["records"]) or self.table["records"][hero - 1]["kind"] != "hero":
                 raise ValueError("Missing hero definition")
         return ids.astype(np.int32)
 

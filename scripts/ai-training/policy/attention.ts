@@ -134,6 +134,7 @@ function transformer({ matrices, width, heads, epsilon, method, relations }: Ent
 
 export function compileDefinitions(spec: NonNullable<EntitySpec['definitions']>, width: number) {
   if ((spec.version !== DEFINITION_VERSION && spec.version !== OBJECT_VERSION) ||
+    (spec.options !== undefined && (spec.version !== OBJECT_VERSION || !Array.isArray(spec.options))) ||
     (spec.version === OBJECT_VERSION) !== !!spec.parts?.length || !spec.columns.length || !spec.records.length
     || new Set(spec.columns).size !== spec.columns.length) throw new Error('Invalid definition schema')
   let weights = vector(spec.weights, spec.columns.length * width)
@@ -156,7 +157,9 @@ export function compileDefinitions(spec: NonNullable<EntitySpec['definitions']>,
     weights = embedded
   }
 
-  return [new Float32Array(width), ...spec.records.map(record => project(record.features))]
+  const records = [...spec.records, ...spec.options ?? []]
+
+  return [new Float32Array(width), ...records.map(record => project(record.features))]
 }
 
 export function compileEntities(spec: EntitySpec, hidden: number) {

@@ -27,7 +27,7 @@ class ConsequenceTest(unittest.TestCase):
 
     def load(self, mode):
         (self.root / "train.jsonl").write_text(json.dumps(self.labels))
-        return ct.Forecast(self.root, self.data, self.root, mode, self.transitions, [([0, 1],), ([0],)], 4, 3, 10)
+        return ct.Forecast(self.root, self.data, self.root, mode, self.transitions, [2, 1], 4, 3, 10)
 
     def test_includes_unchanged_alternative_and_excludes_unlabelled_step(self):
         data = self.load(ct.BOTH)

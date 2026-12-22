@@ -35,12 +35,16 @@ const SPATIAL_OPTION = '--relative-position'
 const LOSS_OPTION = '--immediate-losses'
 const OBJECT_OPTION = '--objects'
 const ID_OPTION = '--literal-ids'
+const PAIR_OPTION = '--paired'
+const LITERAL_FILE = 'definitions-literal.json'
 const POLICY_DIRECTORY = 'policy'
 const options = [RELATION_OPTION, EDGES_OPTION, ATTACK_OPTION, CONSEQUENCE_OPTION, DEFINITION_OPTION, SPATIAL_OPTION, LOSS_OPTION,
-  OBJECT_OPTION, ID_OPTION]
+  OBJECT_OPTION, ID_OPTION, PAIR_OPTION]
 const [directory, dataset, human] = process.argv.slice(2).filter(arg => !options.includes(arg))
 const objects = process.argv.includes(OBJECT_OPTION)
 const literalIds = process.argv.includes(ID_OPTION)
+const paired = process.argv.includes(PAIR_OPTION)
+if (paired && (!objects || literalIds)) throw new Error('--paired requires --objects without --literal-ids')
 if (literalIds && !objects) throw new Error('--literal-ids requires --objects')
 const withDefinitions = objects || process.argv.includes(DEFINITION_OPTION)
 const spatial = objects || process.argv.includes(SPATIAL_OPTION)
@@ -88,6 +92,13 @@ function collectDefinitions() {
 }
 
 const definitions = withDefinitions ? collectDefinitions() : undefined
+// Both policies point at the same ordered instance and choice indices.
+const alternate = paired ? objectTable(officialCards, officialHeroes, true) : undefined
+if (alternate && definitions) {
+  const layout = (table: typeof definitions) => [...table.records, ...table.options ?? []]
+    .map(({ features: _features, ...entry }) => entry)
+  assert.deepEqual(layout(alternate), layout(definitions))
+}
 const catalog = definitions && definitionIndex(definitions)
 const dictionary = catalog && stateDictionary(undefined, spatial, objects)
 
@@ -246,8 +257,11 @@ const edgeTypes = objects ? OBJECT_EDGE_TYPES : spatial ? SPATIAL_EDGE_TYPES : d
 const serialized = definitions && JSON.stringify(definitions)
 const observation = dictionary && { version: STATE_VERSION, columns: dictionary.columns }
 if (serialized) writeFileSync(join(directory, DEFINITION_FILE), serialized)
+const literalTable = alternate && JSON.stringify(alternate)
+if (literalTable) writeFileSync(join(directory, LITERAL_FILE), literalTable)
 if (derived) writeFileSync(join(derived, MANIFEST), JSON.stringify({ ...manifest, immediateLosses: labelLosses }))
 writeFileSync(join(directory, MANIFEST), JSON.stringify({ dataset: derived ?? dataset, human, columns, edgeTypes, observation,
+  pairedDefinitions: literalTable && { file: LITERAL_FILE, sha256: createHash('sha256').update(literalTable).digest('hex') },
   definitions: definitions && DEFINITION_FILE, definitionHash: serialized && createHash('sha256').update(serialized).digest('hex') }))
 if (outcomes) writeFileSync(join(outcomes, MANIFEST), JSON.stringify({
   dataset: derived ?? dataset, entityFolder: directory, resourceColumns: RESOURCE_COLUMNS, objectColumns: OBJECT_COLUMNS, observation,

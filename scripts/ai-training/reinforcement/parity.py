@@ -61,8 +61,8 @@ class FrozenPolicy:
 
     @torch.no_grad()
     def encode(self, records):
-        items = ee.decode_rows((r["entities"] for r in records), self.columns, self.types,
-                               self.definitions, self.state_width)
+        items = list(ee.iter_rows((r["entities"] for r in records), self.columns, self.types,
+                                 self.definitions, self.state_width))
         counts = np.array([item[2] for item in items])
         starts = counts.cumsum() - counts
         x = np.concatenate([np.asarray(r["rows"], np.float32).reshape(n, len(self.mean))
@@ -75,7 +75,7 @@ class FrozenPolicy:
             offsets[i, :len(item[4])] = self.lookup[item[4]]
         values, keys = observation.pack(items, offsets.shape[1])
         offsets += (values @ self.state[keys]).reshape(offsets.shape)
-        tensors = [torch.from_numpy(array).to(self.device) for array in batch]
+        tensors = gpu.upload(batch, self.device)
         projected, _, zones = gpu.encode_objects(tensors, self.encoder, self.heads, self.shared,
                                                  torch.from_numpy(offsets).to(self.device))
         logits, _, hidden = gpu.action_scores(self.policy, tensors[4], tensors[5], projected)

@@ -10,6 +10,7 @@ import numpy as np
 
 import auxiliary
 import directml_policy
+from definition_encoder import OBJECT_VERSION
 import entity_encoder
 from network import ModelSpec, initialize
 from pooling import MEAN, add_context, gradients, predict
@@ -17,6 +18,42 @@ from train_policy import grouped_loss, ranges
 
 
 class DirectMLPolicyTest(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "Optional PyTorch environment")
+    def test_sparse_projection_matches_dense_bias_and_gradients(self):
+        import torch
+        items = [(None, None, None, np.array([[0, 1, 0], [0, 1, 0], [0, 1, 1], [2, 2, 1]])),
+                 (None, None, None, np.empty((0, 3), int))]
+        ids = [1, 0, 0]
+        slots = 7
+        dense = np.zeros((len(ids), slots, slots, 2), np.float32)
+        for row, i in enumerate(ids):
+            np.add.at(dense[row], tuple(items[i][3].T), 1)
+        links = directml_policy.pack_relations(items, ids, slots, 2)
+        positions, counts = links
+        self.assertEqual(len(positions), 4)
+        self.assertLess(positions.nbytes + counts.nbytes, dense.nbytes)
+        devices = [torch.device("cpu")]
+        if importlib.util.find_spec("torch_directml"):
+            devices.append(directml_policy.open_device()[0])
+        for device in devices:
+            weights = torch.arange(16, dtype=torch.float32).reshape(2, 8).to(device).requires_grad_()
+            tokens = torch.zeros(len(ids), slots, 3)
+            expected = torch.from_numpy(dense).to(device) @ weights
+            actual = directml_policy.relation_bias(directml_policy.upload(links, device), weights, tokens)
+            torch.testing.assert_close(actual.detach().cpu(), expected.detach().cpu())
+            delta = torch.arange(actual.numel(), dtype=torch.float32).reshape(actual.shape).to(device)
+            expected.backward(delta)
+            grad = weights.grad.cpu().clone()
+            weights.grad = None
+            actual.backward(delta)
+            torch.testing.assert_close(weights.grad.cpu(), grad)
+            weights.grad = None
+            empty = directml_policy.pack_relations(items, [1] * len(tokens), slots, 2)
+            zero = directml_policy.relation_bias(empty, weights, tokens)
+            self.assertEqual(zero.shape, (len(tokens), 1, 1, 8))
+            zero.sum().backward()
+            self.assertEqual(weights.grad.cpu().abs().sum().item(), 0.)
+
     def test_pack_keeps_edges_and_labels_local_when_reordered(self):
         items = [(np.ones((2, 3)), np.array([[0, 1, 1]]), 3, np.array([[0, 1, 0], [0, 1, 0]])),
                  (np.ones((1, 3)), np.array([[1, 0, 1]]), 2, np.empty((0, 3), int))]
@@ -25,8 +62,9 @@ class DirectMLPolicyTest(unittest.TestCase):
         _, invalid, refs, edges, _, mean, illegal, targets = packed
         self.assertLess(invalid[0, 0, 0, 1], 0)
         self.assertLess(illegal[0, 2], 0)
-        self.assertEqual(edges[1, 0, 1, 0], 2)
-        self.assertEqual(edges[0].sum(), 0)
+        locations, counts = edges
+        np.testing.assert_array_equal(locations, [5])
+        np.testing.assert_array_equal(counts, [[2, 0]])
         self.assertEqual(refs[1, 0, 1], 1)
         np.testing.assert_allclose(mean.sum(axis=1), 1)
         np.testing.assert_allclose(targets, [[.8, 0, 0], [0, 0, .2]])
@@ -58,7 +96,8 @@ class DirectMLPolicyTest(unittest.TestCase):
                            dict(kind="card", id="b", features=[[1, .75]])]
                 table = dict(version=1, columns=["a", "b"], records=records)
                 if objects:
-                    table.update(version=2, parts=[[[0, 1], [1, .5]], [[1, 2]], [[0, .2]]])
+                    table.update(version=OBJECT_VERSION, parts=[[[0, 1], [1, .5]], [[1, 2]], [[0, .2]]],
+                                 options=[dict(features=[[2, .7]])])
                     records[1]["features"].append([2, .5])
                 raw = json.dumps(table).encode()
                 (root / "definitions.json").write_bytes(raw)
@@ -73,7 +112,12 @@ class DirectMLPolicyTest(unittest.TestCase):
                     if rules:
                         row["definitions"] = [1, 1, 2] + [0] * (count - 2)
                     if objects:
+                        row["definitions"][2] = 3
                         row["refs"][0].append(0)
+                        # Ensure sorting by entity count differs from sorting by action count.
+                        extra = 2 * (int(counts.max()) - int(count))
+                        row["tokens"].extend(rng.normal(size=(extra, 3)).tolist())
+                        row["definitions"].extend([2] * extra)
                     if state:
                         row["state"] = [[0, [0, 1, 2, 2]], [1, [0, -3]]]
                     print(json.dumps(row), file=output)

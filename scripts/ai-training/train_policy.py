@@ -5,6 +5,7 @@ import hashlib
 import json
 import tempfile
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import consequence_training
 import card_encoder
 import entity_encoder
 import policy_attention
+from policy_trial import BEST, FIRST, Trial
 
 import numpy as np
 
@@ -42,8 +44,6 @@ EPOCHS = 10
 BATCH_DECISIONS = 512
 HUMAN_SHARE = 0.10
 ADAMW_DECAY = 0.01
-FIRST = "first"
-BEST = "best"
 TRAINING_HEAD = "transition-head.npy"
 
 
@@ -58,14 +58,15 @@ class Decisions:
     defeats: dict | None = None
 
 
-def load(folder, manifest, split, seen, games, report):
+def load(folder, manifest, split, seen, games, report, *, mapped=False):
     summary = manifest["splits"][split]
     width = len(manifest["columns"])
     binary = folder / (split + ".bin")
     index = folder / (split + ".jsonl")
     if binary.stat().st_size != width * summary["candidates"]:
         raise ValueError(f"{binary}: incomplete candidate data")
-    x = np.fromfile(binary, dtype=np.int8).reshape(-1, width)
+    raw = np.memmap(binary, dtype=np.int8, mode="r") if mapped else np.fromfile(binary, dtype=np.int8)
+    x = raw.reshape(-1, width)
     seeds = set()
     counts, selected, weights, groups = [], [], [], []
     defeats = {} if manifest.get("immediateLosses") and split == TRAIN else None
@@ -95,9 +96,11 @@ def load(folder, manifest, split, seen, games, report):
     seen.update(seeds)
     counts = np.asarray(counts, dtype=np.int64)
     weights = np.asarray(weights, dtype=np.float32) * (len(counts) / summary["games"])
-    report["dataHashes"][split] = {
-        "candidates": hashlib.sha256(x).hexdigest(), "labels": hashlib.sha256(index.read_bytes()).hexdigest(),
-    }
+    with binary.open("rb") as candidates, index.open("rb") as labels:
+        report["dataHashes"][split] = {
+            "candidates": hashlib.file_digest(candidates, "sha256").hexdigest(),
+            "labels": hashlib.file_digest(labels, "sha256").hexdigest(),
+        }
     if groups and len(groups) != len(x):
         raise ValueError("Incomplete source groups")
     return Decisions(x, counts, np.asarray(selected), np.cumsum(counts) - counts, weights,
@@ -214,7 +217,11 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
                  auxiliary_mode=None, card_method=None, human_folder=None, human_share=HUMAN_SHARE, save_head=False,
                  entity_folder=None, entity_method=None, checkpoints=(), rate=POLICY.rate, adamw=None, cosine=False,
                  batch_size=BATCH_DECISIONS, action_attention=None, entity_width=entity_encoder.WIDTH, directml=False,
-                 consequence_folder=None, consequence_mode=None):
+                 consequence_folder=None, consequence_mode=None, paired=False, micro_batch=None):
+    if paired and (not directml or human_folder or not entity_folder):
+        raise ValueError("Paired training requires DirectML, E11 entities and teacher-only decisions")
+    if micro_batch is not None and (not directml or type(micro_batch) is not int or micro_batch < 1):
+        raise ValueError("A positive microbatch size requires DirectML")
     if consequence_mode is not None or consequence_folder is not None:
         if (not directml or auxiliary_mode != auxiliary.TURN or human_folder is not None
                 or not consequence_folder or consequence_mode not in consequence_training.MODES):
@@ -234,7 +241,6 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
         raise ValueError("Batch size must be a positive number of decisions")
     if any(type(n) is not int or not 1 <= n <= epochs for n in checkpoints):
         raise ValueError("Checkpoint epochs must be between 1 and the epoch limit")
-    last_requested = max(checkpoints, default=0)
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if manifest["version"] not in (ORIGINAL_VERSION, STATIC_VERSION, *CONTEXT_VERSIONS) or epochs < 1 or len(set(manifest["columns"])) != len(manifest["columns"]):
         raise ValueError("Invalid policy schema or epoch count")
@@ -249,9 +255,10 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
               "rate": spec.rate, "batch": batch_size, "hidden": spec.hidden, "validation": [],
               "maxEpochs": epochs, "featureVersion": manifest["version"], "pooling": method}
     if directml:
-        report["directml"] = {"adapter": adapter, "microBatch": directml_policy.MICRO_BATCH}
+        micro_batch = micro_batch or directml_policy.MICRO_BATCH
+        report["directml"] = {"adapter": adapter, "microBatch": micro_batch, "paired": paired}
     seen, games = set(), set()
-    training = load(folder, manifest, TRAIN, seen, games, report)
+    training = load(folder, manifest, TRAIN, seen, games, report, mapped=directml)
     if training.defeats is not None:
         if not training.defeats or not directml or human_folder:
             raise ValueError("Immediate defeat training requires labeled DirectML batches without human mixing")
@@ -273,141 +280,145 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     def make_optimizer(weights):
         return Adam(weights, spec.rate, weight_decay=adamw if adamw is not None else 0., cosine_steps=cosine_steps)
 
-    optimizer = make_optimizer(params)
     human = None
     if human_folder is not None:
         if card_method is not None or training.groups is None:
             raise ValueError("Human recordings require grouped candidates without card side tables")
         human = human_batches(human_folder, manifest, human_share, seen, games, report, seed, steps)
-    cards = None
-    card_snapshots = {}
-    if entity_folder is not None or entity_method is not None:
-        if not entity_folder or not entity_method or card_method or method == INDEPENDENT:
-            raise ValueError("Specify an entity table and method with a context policy, without --cards")
-        meta = json.loads((entity_folder / "manifest.json").read_text(encoding="utf-8"))
-        if Path(meta["dataset"]).resolve() != folder.resolve() or (
-                human_folder and Path(meta["human"]).resolve() != human_folder.resolve()):
-            raise ValueError("Entity dataset mismatch")
-        cards = entity_encoder.Encoder(entity_folder, training, spec.hidden[0], seed, entity_method, human_folder,
-                                       action_attention, entity_width)
-        cards.load(VALIDATION, validation)
-        report["entities"] = dict(folder=str(entity_folder), method=entity_method, width=cards.width, heads=cards.heads,
-                                  edgeTypes=cards.types)
-        if cards.definitions:
-            report["entities"]["definitions"] = dict(sha256=cards.definitions.digest, columns=cards.definitions.shape[0],
-                                                      records=len(cards.definitions.table["records"]))
-        if action_attention:
-            report["entities"]["actionAttention"] = action_attention
-    if card_method is not None:
-        if method == INDEPENDENT or card_method not in card_encoder.METHODS:
-            raise ValueError("Selected cards require a context policy")
-        if not manifest.get("roles"):
-            raise ValueError("Collect selected card inputs before training a card model")
-        cards = card_encoder.Encoder(folder, manifest["roles"], training, spec.hidden[0], seed, card_method)
-        cards.load(VALIDATION, validation)
-        report["cardMethod"] = card_method
-    if cards:
-        card_optimizer = make_optimizer(cards.params)
-    if auxiliary_mode is not None:
-        if auxiliary_mode not in auxiliary.MODES or method == INDEPENDENT or "transitions" not in manifest:
-            raise ValueError("Auxiliary training requires a context policy and transition labels")
-        schema = manifest["transitions"]
-        changes = auxiliary.load_transitions(folder, TRAIN, schema, training, auxiliary_mode, seed)
-        head = np.zeros((spec.hidden[-1], changes.targets.shape[-1]), dtype=np.float32)
-        head_optimizer = make_optimizer([head])
-        report["auxiliary"] = dict(mode=auxiliary_mode, weight=auxiliary.WEIGHT, schema=schema,
-                                   decisions=int(np.count_nonzero(changes.counts)), labels=int(changes.counts.sum()))
-    forecast = None
-    if consequence_mode:
-        forecast = consequence_training.Forecast(consequence_folder, folder, entity_folder, consequence_mode,
-                                                 changes, cards.tables[id(training)], spec.hidden[-1], cards.width, seed)
-        forecast_optimizer = make_optimizer(forecast.params)
-        report["consequences"] = forecast.info
-    best_loss = float("inf")
-    snapshots = {}
-    for epoch in range(1, epochs + 1):
-        order = rng.permutation(len(training.counts))
-        for pos in range(0, len(order), batch_size):
-            batch = order[pos:pos + batch_size]
-            extra = next(human) if human is not None else None
-            inputs = imitation_batch(training, batch, scaler, extra)
-            x, counts, starts, correct, groups, weights = inputs
-            if directml:
-                sample = changes.batch(batch, starts[:len(batch)]) if auxiliary_mode is not None else None
-                grads = directml_policy.gradients(device, params, cards, cards.batch_items(training, batch, extra),
-                                                  inputs, sample, head if auxiliary_mode is not None else None,
-                                                  training.weights[batch], forecast, batch, training.defeats)
-                if forecast is not None:
-                    n = len(forecast.params)
-                    forecast_optimizer.update(forecast.params, grads[-n:])
-                    del grads[-n:]
-                if auxiliary_mode is not None:
-                    head_optimizer.update([head], [grads.pop()])
-                if decay:
-                    for index in (0, 2, 4):
-                        grads[index] += decay * params[index]
-                optimizer.update(params, grads[:len(params)])
-                card_optimizer.update(cards.params, grads[len(params):])
-                continue
-            offsets, backward, mixer = project_batch(cards, training, batch, extra=extra)
-            activations, logits = predict(params, x, counts, starts, groups, method, offsets, mixer)
-            _, delta = grouped_loss(logits, counts, starts, correct)
-            delta *= np.repeat(weights, counts)
-            hidden_delta = None
-            if auxiliary_mode is not None:
-                # Only teacher positions have simulated transition labels.
-                sample = changes.batch(batch, starts[:len(batch)])
-                _, upstream, dw = auxiliary.auxiliary_loss(activations[2], head, sample, training.weights[batch])
-                hidden_delta = auxiliary.WEIGHT * upstream
-                head_optimizer.update([head], [auxiliary.WEIGHT * dw])
-            dh = np.empty_like(offsets) if cards else None
-            optimizer.update(params, gradients(params, activations, delta[:, None], method, decay=decay,
-                                               hidden_delta=hidden_delta, offset_gradient=dh))
-            if cards:
-                card_optimizer.update(cards.params, backward(dh))
-        scores = evaluate(params, validation, scaler, method, cards)
-        if not np.isfinite(scores["loss"]):
-            raise FloatingPointError("Non-finite validation loss")
-        print(f"Epoch {epoch} validation {scores['loss']:.5f} agreement {scores['agreement']:.2%}", flush=True)
-        report["validation"].append(scores)
-        if epoch == 1 or epoch in checkpoints:
-            key = FIRST if epoch == 1 else f"epoch-{epoch}"
-            snapshots[key] = [v.copy() for v in params]
-            if cards:
-                card_snapshots[key] = [v.copy() for v in cards.params]
-        if scores["loss"] < best_loss:
-            best_loss = scores["loss"]
-            report["bestEpoch"] = epoch
-            snapshots[BEST] = [v.copy() for v in params]
-            if cards:
-                card_snapshots[BEST] = [v.copy() for v in cards.params]
-            if auxiliary_mode is not None:
-                best_head = head.copy()
-        if epoch >= last_requested and epoch - report["bestEpoch"] >= PATIENCE:
-            break
 
-    if cards:
-        cards.release()
-    del training, validation
+    with tempfile.TemporaryFile(dir=out) if directml else nullcontext() as stream:
+        cards = None
+        if entity_folder is not None or entity_method is not None:
+            if not entity_folder or not entity_method or card_method or method == INDEPENDENT:
+                raise ValueError("Specify an entity table and method with a context policy, without --cards")
+            meta = json.loads((entity_folder / "manifest.json").read_text(encoding="utf-8"))
+            if Path(meta["dataset"]).resolve() != folder.resolve() or (
+                    human_folder and Path(meta["human"]).resolve() != human_folder.resolve()):
+                raise ValueError("Entity dataset mismatch")
+            cards = entity_encoder.Encoder(entity_folder, training, spec.hidden[0], seed, entity_method, human_folder,
+                                           action_attention, entity_width, stream=stream)
+            cards.load(VALIDATION, validation)
+            report["entities"] = dict(folder=str(entity_folder), method=entity_method, width=cards.width, heads=cards.heads,
+                                      edgeTypes=cards.types)
+            if stream is not None:
+                report["entities"]["cacheBytes"] = stream.tell()
+            if cards.definitions:
+                report["entities"]["definitions"] = dict(sha256=cards.definitions.digest, columns=cards.definitions.shape[0],
+                                                          records=len(cards.definitions.table["records"]))
+            if action_attention:
+                report["entities"]["actionAttention"] = action_attention
+        if card_method is not None:
+            if method == INDEPENDENT or card_method not in card_encoder.METHODS:
+                raise ValueError("Selected cards require a context policy")
+            if not manifest.get("roles"):
+                raise ValueError("Collect selected card inputs before training a card model")
+            cards = card_encoder.Encoder(folder, manifest["roles"], training, spec.hidden[0], seed, card_method)
+            cards.load(VALIDATION, validation)
+            report["cardMethod"] = card_method
+        head = None
+        if auxiliary_mode is not None:
+            if auxiliary_mode not in auxiliary.MODES or method == INDEPENDENT or "transitions" not in manifest:
+                raise ValueError("Auxiliary training requires a context policy and transition labels")
+            schema = manifest["transitions"]
+            changes = auxiliary.load_transitions(folder, TRAIN, schema, training, auxiliary_mode, seed)
+            head = np.zeros((spec.hidden[-1], changes.targets.shape[-1]), dtype=np.float32)
+            report["auxiliary"] = dict(mode=auxiliary_mode, weight=auxiliary.WEIGHT, schema=schema,
+                                       decisions=int(np.count_nonzero(changes.counts)), labels=int(changes.counts.sum()))
+        forecast = None
+        if consequence_mode:
+            token_counts = cards.tables[id(training)].token_counts
+            forecast = consequence_training.Forecast(consequence_folder, folder, entity_folder, consequence_mode,
+                                                     changes, token_counts, spec.hidden[-1], cards.width, seed)
+            report["consequences"] = forecast.info
+        primary = Trial(params, cards, head, forecast, make_optimizer, report, out)
+        trials = [primary, primary.literal_variant(make_optimizer)] if paired else [primary]
+        active = list(trials)
+        failures = []
+
+        def fail(trial, error, epoch):
+            if not paired:
+                raise error
+            message = f"{trial.report['variant']} epoch {epoch}: {error}"
+            failures.append(message)
+            print(message, flush=True)
+            trial.report.update(error=str(error), failedEpoch=epoch)
+            save_json(trial.out / REPORT, trial.report)
+            trial.cards.release_device()
+            active.remove(trial)
+
+        for epoch in range(1, epochs + 1):
+            order = rng.permutation(len(training.counts))
+            for pos in range(0, len(order), batch_size):
+                batch = order[pos:pos + batch_size]
+                extra = next(human) if human is not None else None
+                inputs = imitation_batch(training, batch, scaler, extra)
+                x, counts, starts, correct, groups, weights = inputs
+                if directml:
+                    sample = changes.batch(batch, starts[:len(batch)]) if auxiliary_mode is not None else None
+                    updates = directml_policy.model_gradients(
+                        device, [trial.model() for trial in active], cards.batch_items(training, batch, extra),
+                        inputs, sample, training.weights[batch], batch, training.defeats, micro_batch,
+                        isolate_failures=paired)
+                    for trial, grads in zip(active.copy(), updates, strict=True):
+                        try:
+                            if grads is None:
+                                raise FloatingPointError("Non-finite DirectML gradient")
+                            trial.update(grads, decay)
+                        except FloatingPointError as error:
+                            fail(trial, error, epoch)
+                    if not active:
+                        break
+                    continue
+                offsets, backward, mixer = project_batch(cards, training, batch, extra=extra)
+                activations, logits = predict(params, x, counts, starts, groups, method, offsets, mixer)
+                _, delta = grouped_loss(logits, counts, starts, correct)
+                delta *= np.repeat(weights, counts)
+                hidden_delta = None
+                if auxiliary_mode is not None:
+                    # Only teacher positions have simulated transition labels.
+                    sample = changes.batch(batch, starts[:len(batch)])
+                    _, upstream, dw = auxiliary.auxiliary_loss(activations[2], head, sample, training.weights[batch])
+                    hidden_delta = auxiliary.WEIGHT * upstream
+                    primary.head_optimizer.update([head], [auxiliary.WEIGHT * dw])
+                dh = np.empty_like(offsets) if cards else None
+                primary.optimizer.update(params, gradients(params, activations, delta[:, None], method, decay=decay,
+                                                   hidden_delta=hidden_delta, offset_gradient=dh))
+                if cards:
+                    primary.card_optimizer.update(cards.params, backward(dh))
+            for trial in active.copy():
+                try:
+                    scores = evaluate(trial.params, validation, scaler, method, trial.cards)
+                    if trial.validate(scores, epoch, checkpoints, PATIENCE):
+                        active.remove(trial)
+                        if directml:
+                            trial.cards.release_device()
+                except FloatingPointError as error:
+                    fail(trial, error, epoch)
+            if not active:
+                break
+
+        if directml:
+            for trial in active:
+                trial.cards.release_device()
+        if cards:
+            cards.release()
+
+    completed = [trial for trial in trials if "error" not in trial.report]
+    if not completed:
+        raise FloatingPointError(", ".join(failures))
+    # Training-only outcome tables are shared by both variants. Release them before test scoring.
+    for trial in trials:
+        trial.forecast = None
+    if auxiliary_mode is not None:
+        del changes
+    del training, validation, forecast
     test = load(folder, manifest, TEST, seen, games, report)
     if cards:
         cards.load(TEST, test)
-        cards.params = card_snapshots[BEST]
+    targets = None
     if auxiliary_mode is not None:
-        # Compare all auxiliary models to true, unshuffled labels. Export only the policy.
-        if save_head:
-            np.save(out / TRAINING_HEAD, best_head, allow_pickle=False)
         eval_mode = auxiliary.TURN if auxiliary_mode == auxiliary.TURN else auxiliary.IMMEDIATE
         targets = auxiliary.load_transitions(folder, TEST, manifest["transitions"], test, eval_mode, seed)
-        batch = np.arange(len(test.counts))
-        x, counts, starts, _, groups = batch_data(test, batch, scaler, True)
-        offsets, _, mixer = project_batch(cards, test, batch, evaluating=True)
-        cache, _ = predict(snapshots[BEST], x, counts, starts, groups, method, offsets, mixer)
-        sample = targets.batch(batch, starts)
-        error = auxiliary.auxiliary_loss(cache[2], best_head, sample, test.weights)[0]
-        reference = auxiliary.auxiliary_loss(cache[2], np.zeros_like(best_head), sample, test.weights)[0]
-        report["auxiliary"].update(testError=error, zeroPredictionError=reference)
-    report["models"] = {}
     if card_method:
         for split, hashes in report["dataHashes"].items():
             hashes["cards"] = hashlib.sha256((folder / (split + ".cards.jsonl")).read_bytes()).hexdigest()
@@ -418,20 +429,62 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
             with (entity_folder / (key + ".jsonl")).open("rb") as stream:
                 report["entities"]["hashes"][key] = hashlib.file_digest(stream, "sha256").hexdigest()
     schema = {"featureVersion": manifest["version"], "columns": manifest["columns"]}
+    for trial in completed:
+        trial.report["dataHashes"] = report["dataHashes"]
+        if entity_method:
+            trial.report["entities"]["hashes"] = report["entities"]["hashes"]
+        export_trial(trial, test, scaler, method, schema, manifest["splits"][TEST]["missing"], targets,
+                     entity_method, save_head, started)
+    if failures:
+        raise FloatingPointError(", ".join(failures))
+
+    return out
+
+
+def auxiliary_errors(params, head, data, scaler, method, cards, targets):
+    indices = np.arange(len(data.counts))
+    zero = np.zeros_like(head)
+    error = reference = 0.
+    for pos in range(0, len(indices), BATCH_DECISIONS):
+        batch = indices[pos:pos + BATCH_DECISIONS]
+        x, counts, starts, _, groups = batch_data(data, batch, scaler, True)
+        offsets, _, mixer = project_batch(cards, data, batch, evaluating=True)
+        cache, _ = predict(params, x, counts, starts, groups, method, offsets, mixer)
+        sample = targets.batch(batch, starts)
+        weights = data.weights[batch]
+        # auxiliary_loss divides by the decision count, including unlabelled rows.
+        share = len(batch) / len(indices)
+        error += share * auxiliary.auxiliary_loss(cache[2], head, sample, weights)[0]
+        reference += share * auxiliary.auxiliary_loss(cache[2], zero, sample, weights)[0]
+
+    return dict(testError=error, zeroPredictionError=reference)
+
+
+def export_trial(trial, test, scaler, method, schema, missing, targets, entity_method, save_head, started):
+    out, report, cards = trial.out, trial.report, trial.cards
+    snapshots, card_snapshots = trial.snapshots, trial.card_snapshots
+    best_head = trial.best_head
+    if cards:
+        cards.params = card_snapshots[BEST]
+    if targets is not None:
+        # Compare all auxiliary models to true, unshuffled labels. Export only the policy.
+        if save_head:
+            np.save(out / TRAINING_HEAD, best_head, allow_pickle=False)
+        report["auxiliary"].update(auxiliary_errors(snapshots[BEST], best_head, test, scaler, method, cards, targets))
+    report["models"] = {}
     for name, values in snapshots.items():
         if cards:
             cards.params = card_snapshots[name]
         scores = evaluate(values, test, scaler, method, cards)
-        scores["includingMisses"] = scores["correct"] / (scores["decisions"] + manifest["splits"][TEST]["missing"])
+        scores["includingMisses"] = scores["correct"] / (scores["decisions"] + missing)
         dense, context = context_export(values, method)
         if cards:
             context["entities" if entity_method else "cards"] = cards.export()
         digest = export_model(out / (name + ".json"), schema, scaler, dense, None, output_activation="linear", context=context)
         report["models"][name] = {"test": scores, "sha256": digest}
-        print(name, scores, flush=True)
+        print(f"{report.get('variant', '')} {name}".lstrip(), scores, flush=True)
     report["elapsedSeconds"] = time.perf_counter() - started
     save_json(out / REPORT, report)
-    return out
 
 
 if __name__ == "__main__":
@@ -457,6 +510,8 @@ if __name__ == "__main__":
     parser.add_argument("--entities", type=Path)
     parser.add_argument("--entity-method", choices=entity_encoder.METHODS)
     parser.add_argument("--entity-width", type=int, choices=entity_encoder.WIDTHS, default=entity_encoder.WIDTH)
+    parser.add_argument("--paired", action="store_true", help="Train E11 D and C in parallel on shared DirectML inputs")
+    parser.add_argument("--micro-batch", type=int, help="DirectML decisions per model per microbatch")
     parser.add_argument("--directml", action="store_true", help="Train the entity policy with a DirectML GPU")
     parser.add_argument("--action-attention", choices=policy_attention.METHODS)
     parser.add_argument("--human", type=Path, help="Extracted human policy directory (training split only)")
@@ -472,4 +527,5 @@ if __name__ == "__main__":
                  entity_folder=args.entities, entity_method=args.entity_method, checkpoints=args.checkpoints,
                  rate=args.rate, adamw=args.adamw, cosine=args.cosine, batch_size=args.batch_size,
                  action_attention=args.action_attention, entity_width=args.entity_width, directml=args.directml,
-                 consequence_folder=args.consequences, consequence_mode=args.consequence_mode)
+                 consequence_folder=args.consequences, consequence_mode=args.consequence_mode,
+                 paired=args.paired, micro_batch=args.micro_batch)

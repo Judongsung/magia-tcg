@@ -5,6 +5,7 @@ import type { BattleCard, BattleState, PlayerIndex, TriggerStep } from '../../..
 import type { Entities } from './entities.ts'
 import type { RelationEdge } from './relations.ts'
 import { BOARD_REFERENCE, referenceEdge } from './spatial.ts'
+import { OMITTED_FIELDS, targetBindings } from './objects/keys.ts'
 
 // A zero sparse entry means absent. Offset non-negative numbers so that even an
 // explicit zero survives, including in the difference between two observations.
@@ -32,6 +33,7 @@ const LAST_SLOT = 'lastSlot'
 const PLACED_SLOTS = 'placedSlots'
 const OBJECT_KEYS = /^(?:id|choiceId|members|cardIds?|.*CardIds?|evolvesOnDeathTo|nextProjectId|oncePerGameKey)$/
 const PATH_KEYS = new Set(['path', 'effectPath'])
+const REACTIONS = new Set(['turnReactions', 'nextTurnStartEffects'])
 
 export function stateDictionary(frozen?: string[], spatial = false, objects = false): StateDictionary {
   // A new combination of fields in a match must not change a checkpoint's schema.
@@ -101,9 +103,10 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
 
       return addresses.get(id)
     }
-    function visit(value: unknown, path: string, key: string) {
+    function visit(value: unknown, path: string, key: string, binding?: ReturnType<typeof targetBindings>) {
       if (value === undefined) return
-      if (dictionary.objects && OBJECT_KEYS.test(key)) return
+      if (dictionary.objects && (OBJECT_KEYS.test(key) || OMITTED_FIELDS.has(key))) return
+      if (binding) value = binding(key, value) ?? value
       if (dictionary.objects && PATH_KEYS.has(key) && typeof value === 'string') {
         value = value.split('/').map(part => /^\d+$/.test(part) ? part : '*').join('/')
       }
@@ -134,7 +137,8 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
           const counts = new Map<string, number>()
           for (const item of entries) counts.set(item, (counts.get(item) ?? 0) + 1)
           for (const [item, count] of counts) put(path + '=' + JSON.stringify(item), count)
-        } else value.forEach((item, i) => visit(item, path + '/' + i, ''))
+        } else value.forEach((item, i) => visit(item, path + '/' + i, '',
+          binding && REACTIONS.has(key) ? targetBindings() : binding))
       } else if (typeof value === 'object') {
         const source = value as { instanceId?: number; owner?: number; concealed?: boolean }
         if (source.instanceId !== undefined && source.owner !== undefined) {
@@ -144,12 +148,14 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
           }
           visit(address(source.instanceId), path + '/' + REFERENCE, REFERENCE)
         }
-        for (const [name, child] of Object.entries(value)) {
-          if (name !== INSTANCE) visit(child, path + '/' + escapeKey(name), name)
+        const entries = Object.entries(value)
+        if (binding) entries.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+        for (const [name, child] of entries) {
+          if (name !== INSTANCE) visit(child, path + '/' + escapeKey(name), name, binding)
         }
       } else throw new Error('Unsupported observation ' + path)
     }
-    visit(fields, prefix, '')
+    visit(fields, prefix, '', dictionary.objects ? targetBindings() : undefined)
   }
 
   function reactions(steps?: TriggerStep[]) {

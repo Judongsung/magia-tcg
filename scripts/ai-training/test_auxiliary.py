@@ -2,9 +2,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from train_policy import Decisions, POLICY_VERSION, train_policy
-from auxiliary import IMMEDIATE, SHUFFLED, TURN, auxiliary_loss, load_transitions
+from train_policy import Decisions, POLICY_VERSION, auxiliary_errors, train_policy
+from auxiliary import IMMEDIATE, SHUFFLED, TURN, Transitions, auxiliary_loss, load_transitions
 from pooling import MEAN, predict, gradients
 from policy_data import parameters
 
@@ -12,6 +13,20 @@ import numpy as np
 
 
 class AuxiliaryTests(unittest.TestCase):
+    def test_export_batches_preserve_full_loss_with_unlabelled_rows_and_short_tail(self):
+        rng = np.random.default_rng(173)
+        params = [rng.uniform(.1, 1, s) for s in [(3, 4), (4,), (4, 2), (2,), (2, 1), (1,), (4, 2)]]
+        counts = np.array([2, 2, 3, 2, 2])
+        data = Decisions(rng.uniform(.1, 1, (11, 3)), counts, np.zeros(5, int), counts.cumsum() - counts,
+                         np.array([1., .4, 2., 1., .6]), np.zeros(11, int))
+        targets = Transitions(np.array([0, 0, 2, 0, 2]), np.tile([1, 0], (5, 1)), rng.normal(size=(5, 2, 3)))
+        args = (params, rng.normal(size=(2, 3)), data, (np.zeros(3), np.ones(3)), MEAN, None, targets)
+        full = auxiliary_errors(*args)
+        with patch("train_policy.BATCH_DECISIONS", 2):
+            batched = auxiliary_errors(*args)
+        for key in full:
+            self.assertAlmostEqual(full[key], batched[key])
+
     def test_contrast_gradients_and_missing_rows(self):
         rng = np.random.default_rng(1321)
         params = [rng.uniform(.1, 1, s) for s in [(3, 4), (4,), (4, 2), (2,), (2, 1), (1,), (4, 2)]]

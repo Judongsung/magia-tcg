@@ -45,7 +45,7 @@ def object_table(results, tokens, width, extra_tokens=()):
 
 
 class Forecast:
-    def __init__(self, folder, dataset, table, mode, transitions, items, action_width, entity_width, seed):
+    def __init__(self, folder, dataset, table, mode, transitions, token_counts, action_width, entity_width, seed):
         meta = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
         if (mode not in MODES or Path(meta["dataset"]).resolve() != dataset.resolve()
                 or Path(meta["entityFolder"]).resolve() != table.resolve()):
@@ -76,13 +76,13 @@ class Forecast:
             self.params.append(np.zeros((action_width, self.object_width), np.float32))
         self.weight = WEIGHT / ((2 if mode == BOTH else 1) + int(self.states is not None))
         path = folder / (TRAIN + ".jsonl")
-        self.load(dataset, items, path)
+        self.load(dataset, token_counts, path)
         with path.open("rb") as data:
             self.info = dict(mode=mode, weightPerTask=self.weight, sha256=hashlib.file_digest(data, "sha256").hexdigest(),
                              labels=int(transitions.counts.sum()), resourceColumns=meta["resourceColumns"],
                              objectColumns=meta["objectColumns"], stateColumns=self.state_width)
 
-    def load(self, dataset, items, path):
+    def load(self, dataset, token_counts, path):
         i = 0
         with (dataset / (TRAIN + ".jsonl")).open() as labels, path.open() as file:
             for line, record in zip(labels, file, strict=True):
@@ -103,7 +103,7 @@ class Forecast:
                                 raise ValueError("Invalid resource transition")
                             self.resources[i, :n] = compress(values)
                         if self.objects is not None:
-                            size = len(items[i][0])
+                            size = token_counts[i]
                             changed = set()
                             if self.states is not None:
                                 rows = []
@@ -116,7 +116,7 @@ class Forecast:
                     i += 1
                 if steps:
                     raise ValueError("Unmatched consequence step")
-        if i != len(items):
+        if i != len(token_counts):
             raise ValueError("Incomplete consequence data")
 
     def loss(self, z, h, refs, params, ids, weights, tensor, select=None):

@@ -52,6 +52,7 @@ test('단서 기록이 제시한 서치 카드는 남은 장수 0, 우선 영역
   const card = () => ({ cardId: target, instanceId: state.nextInstanceId++ })
   const { entities: empty } = encode(state)
   const [source, , token] = empty.refs[2]
+  assert.equal(links(empty, source, 'copyOf').length, 1)
   const id = i => table.records[empty.definitions[i] - 1]?.id
   assert.equal(id(source), clue)
   assert.equal(id(token), tutor)
@@ -212,5 +213,94 @@ test('적 장비와 연결의 보조 대상을 실제 사본에 연결한다', (
   const next = encode(pending).entities
   const [source, , selected] = next.refs[0]
   assert.equal(table.records[next.definitions[source] - 1].id, 'neutral-dismantle')
+  assert.equal(links(next, source, 'copyOf').length, 1)
   assert.deepEqual(links(next, host, 'equipment'), [selected])
+})
+
+test('패에 황제만 있어도 다음 형태의 일회성 소환 사용 여부를 읽는다', () => {
+  const state = scenario('emp-emperor-incarnate')
+  state.active = 0
+  state.players[0].deck = []
+  const before = encode(state).entities
+  state.players[0].usedSummonKeys = ['emp-emperor-arcane-phase']
+  const after = encode(state).entities
+  const [martial] = links(after, after.zones[2][0], 'references')
+  const [arcane] = links(after, martial, 'references')
+  assert.equal(table.records[after.definitions[arcane] - 1].id, 'emp-emperor-arcane')
+  assert.equal(fields(before, martial)['once/0/used=false'], 1)
+  assert.equal(fields(after, martial)['once/0/used=true'], 1)
+})
+
+test('생성 대상의 간접 참조는 동일 사양 카드의 소환 이력을 구별하고 순환을 닫는다', () => {
+  const unit = officialCards.find(card => card.id === 'emp-guard')
+  const twins = ['twin-a', 'twin-b'].map(id => ({ ...unit, id }))
+  const spell = id => ({ id, type: 'spell', cost: 1, tags: [], faction: 'neutral' })
+  const create = cardId => ({ type: 'createCard', trigger: 'onPlay', cardId, zone: 'hand' })
+  const source = { ...spell('origin'), effects: [create('intermediate')] }
+  const middle = { ...spell('intermediate'), effects: [create('origin'), {
+    type: 'draw', trigger: 'onPlay', amount: 1,
+    conditions: [{ type: 'gameStat', stat: 'unitsSummoned', cardId: twins[0].id, min: 1 }],
+  }] }
+  const extra = [source, middle, ...twins]
+  const defs = objectTable([...officialCards, ...extra], officialHeroes, false)
+  const index = definitionIndex(defs)
+  const state = scenario(source.id, undefined, extra)
+  const own = state.players[0]
+  own.deck = []
+  function withHistory(id) {
+    own.summonedByCard = { [id]: 1 }
+
+    return entityInputs(state, 0, [], ATTACK_COLUMNS, true, index, dictionary).entities
+  }
+  const first = withHistory(twins[0].id)
+  const other = withHistory(twins[1].id)
+  for (const [input, expected] of [[first, 2], [other, 1]]) {
+    const hand = input.zones[2][0]
+    const [generated] = links(input, hand, 'references')
+    const [cycle, referenced] = links(input, generated, 'references')
+    assert.deepEqual(links(input, hand, 'copyOf'), [cycle])
+    assert.equal(fields(input, referenced)['species/summoned'], expected)
+  }
+})
+
+test('장비와 영웅 대상을 연결하고 무덤과 유폐 공간에서는 효과를 활성화하지 않는다', () => {
+  const state = scenario('neutral-noblesse-oblige')
+  state.active = 0
+  const own = state.players[0]
+  own.mana = 0
+  addUnit(state, 0, 'neutral-priscilla')
+  addUnit(state, 0, 'emp-guard')
+  addUnit(state, 1, 'emp-recruit')
+  const spark = () => ({ cardId: 'tower-spark', instanceId: state.nextInstanceId++ })
+  own.hand.push({ cardId: 'krapadila-kindling', instanceId: state.nextInstanceId++ })
+  own.graveyard.push(spark())
+  own.exile.push(spark())
+  const { entities } = encode(state, [])
+  const [friendly, enemy, hand, grave, exile] = entities.zones
+  assert.deepEqual(links(entities, hand[0], 'target'), [friendly[1]])
+  assert.ok(links(entities, hand[1], 'target').includes(enemy[0]))
+  for (const pile of [grave, exile]) assert.deepEqual(links(entities, pile.at(-1), 'target'), [])
+})
+
+test('동일 카드가 제시되어도 서로 다른 생성 규칙과 선택지를 보존한다', () => {
+  const reward = { type: 'createCard', cardId: target, zone: 'hand', amount: 1 }
+  const card = { id: 'test-reward', type: 'spell', cost: 0, tags: [], faction: 'neutral', effects: [
+    { type: 'chooseOne', trigger: 'onPlay', choiceId: 'reward', options: [
+      { id: 'one', effects: [reward] }, { id: 'two', effects: [{ ...reward, amount: 2 }] },
+    ] },
+  ] }
+  const state = scenario(card.id, undefined, [card])
+  state.active = 0
+  const defs = objectTable([...officialCards, card], officialHeroes, false)
+  const pending = applyBattleAction(state, 0, { type: 'cast', instanceId: state.players[0].hand[0].instanceId })
+  const { candidates } = policyActions(pending, 0)
+  assert.equal(candidates.length, 2)
+  const { entities } = entityInputs(pending, 0, candidates, ATTACK_COLUMNS, true, definitionIndex(defs), dictionary)
+  const [first, second] = entities.refs
+  assert.equal(first[2], second[2])
+  assert.notEqual(first[3], second[3])
+  assert.ok(entities.definitions[first[3]] > 0)
+  assert.notEqual(entities.definitions[first[3]], entities.definitions[second[3]])
+  assert.equal(links(entities, first[3], 'references').length, 1)
+  assert.deepEqual(candidates.map(({ action }) => applyBattleAction(pending, 0, action).players[0].hand.length), [1, 2])
 })

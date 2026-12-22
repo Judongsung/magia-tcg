@@ -3,7 +3,7 @@ import type { HeroDefinition } from '../../../src/game/heroes/definition.ts'
 
 export const DEFINITION_FILE = 'definitions.json'
 export const DEFINITION_VERSION = 1
-export const OBJECT_VERSION = 2
+export const OBJECT_VERSION = 3
 export const NO_DEFINITION = 0
 const KIND = { CARD: 'card', HERO: 'hero' } as const
 export { KIND as DEFINITION_KIND }
@@ -16,14 +16,18 @@ type Definition = CardDefinition | HeroDefinition
 type Kind = typeof KIND[keyof typeof KIND]
 type Path = (string | number)[]
 type SparseRow = [column: number, value: number][]
-export type TemplateReference = { id: string; effect?: string; side?: string; exclude: boolean }
+export type TemplateReference = { id: string; path: string; effect?: string; side?: string; exclude: boolean }
+export type OptionDefinition = {
+  source: number; choice: string; id: string; order: number; features: SparseRow; references: TemplateReference[]
+}
 
 export interface DefinitionTable {
   version: number
   columns: string[]
   literalIds?: boolean
   parts?: SparseRow[]
-  records: { kind: Kind; id: string; rules: Record<string, unknown>; features: SparseRow; references?: TemplateReference[] }[]
+  options?: OptionDefinition[]
+  records: { kind: Kind; id: string; rules: Record<string, unknown>; features: SparseRow; references?: TemplateReference[]; onceKeys?: string[] }[]
 }
 
 interface LiveCatalogChecks {
