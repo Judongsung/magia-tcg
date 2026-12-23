@@ -15,7 +15,7 @@ import { cardSelections, ROLE } from './selectedCards.ts'
 import { appendRelations, ATTACK_EDGE, connectPair, DEFINITION_EDGE, RELATION_FIELDS, STATE_EDGE, type RelationEdge } from './relations.ts'
 import { definitionIndex, NO_DEFINITION, OBJECT_VERSION, type DefinitionIndex } from './definitions.ts'
 import { observe, stateDictionary, stateRows, type Snapshot, type StateDictionary, type StateRows } from './observation.ts'
-import { BOARD_REFERENCE, isSpatial, referenceEdge } from './spatial.ts'
+import { BOARD_REFERENCE, EFFECT_EDGE, isSpatial, referenceEdge } from './spatial.ts'
 import { unitAtSlot } from '../../../src/game/battle/board/positions.ts'
 import { appendObjects } from './objects/graph.ts'
 
@@ -82,7 +82,7 @@ export function entityOptions(spec?: EntitySpec, catalog?: DefinitionIndex): [st
   if (spec?.definitions && !catalog && !indices.has(spec)) indices.set(spec, definitionIndex(spec.definitions))
   if (spec?.observation && !dictionaries.has(spec)) {
     dictionaries.set(spec, stateDictionary(spec.observation.columns, isSpatial(spec.relations?.types),
-      spec.definitions?.version === OBJECT_VERSION))
+      spec.definitions?.version === OBJECT_VERSION, spec.relations?.types.includes(EFFECT_EDGE.SOURCE)))
   }
 
   return [spec?.columns ?? ENTITY_COLUMNS, !!spec?.relations, catalog ?? (spec && indices.get(spec)), spec && dictionaries.get(spec)]
@@ -289,8 +289,8 @@ export function entitiesFromView(view: BattleState, owner: PlayerIndex, candidat
     const inputs = observe(view, owner, zones, dictionary, spatial ? entities.edges : undefined,
       offers && catalog ? (write, before) => {
         snapshot = before
-        appendObjects(view, owner, candidates, entities, byId, offers, heroes, catalog, write)
-      } : undefined)
+        appendObjects(view, owner, candidates, entities, byId, offers, heroes, catalog, write, dictionary.structured)
+      } : undefined, dictionary.structured ? byId : undefined)
     snapshot ??= inputs
     entities.state = stateRows(inputs)
     if (dictionary.trainedWidth !== undefined && dictionary.columns.length > dictionary.trainedWidth) {

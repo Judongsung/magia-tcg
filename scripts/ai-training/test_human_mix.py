@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from train_policy import Decisions, human_batches, imitation_batch, train_policy, POLICY_VERSION
+from train_policy import Decisions, load_human, imitation_batch, train_policy, POLICY_VERSION
 from pooling import MEAN
 from auxiliary import TURN
 import numpy as np
@@ -55,9 +55,9 @@ class HumanMixTests(unittest.TestCase):
             self.assertNotEqual(control["layers"], mixed["layers"])
             self.assertEqual(control.keys(), mixed.keys())
             with self.assertRaisesRegex(ValueError, "strictly between"):
-                next(human_batches(human, manifest, 1, set(), set(), {}, 0, 1))
+                load_human(human, manifest, 1, set(), set(), {})
             with self.assertRaisesRegex(ValueError, "Incompatible"):
-                next(human_batches(human, {**manifest, "limit": 2}, .1, set(), set(), {}, 0, 1))
+                load_human(human, {**manifest, "limit": 2}, .1, set(), set(), {})
             write(human, "train", 0, [1, 2])
             with self.assertRaisesRegex(ValueError, "shared seed"):
                 fit(human)

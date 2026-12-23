@@ -4,7 +4,7 @@ import { getStatModifiers } from '../../../src/game/battle/board/statBreakdown.t
 import type { BattleCard, BattleState, PlayerIndex, TriggerStep } from '../../../src/game/battle/types.ts'
 import type { Entities } from './entities.ts'
 import type { RelationEdge } from './relations.ts'
-import { BOARD_REFERENCE, referenceEdge } from './spatial.ts'
+import { BOARD_REFERENCE, EFFECT_EDGE, effectRelation, referenceEdge } from './spatial.ts'
 import { OMITTED_FIELDS, targetBindings } from './objects/keys.ts'
 
 // A zero sparse entry means absent. Offset non-negative numbers so that even an
@@ -13,6 +13,7 @@ export type StateRows = [token: number, fields: number[]][]
 export interface StateDictionary {
   spatial?: boolean
   objects?: boolean
+  structured?: boolean
   columns: string[]
   trainedWidth?: number
   index: (path: string) => number
@@ -20,8 +21,9 @@ export interface StateDictionary {
 export const STATE_VERSION = 1
 const HAND = 2
 const PILES = 3
-const SOURCE_KEYS = new Set(['sourceId', 'attackProtectorId', 'hostId', 'facingId', 'eventSourceId'])
-const SIDE_KEYS = new Set(['owner', 'applier', 'controller', 'boardOwner', 'sourceOwner'])
+const PROTECTOR = 'attackProtectorId'
+const SOURCE_KEYS = new Set(['sourceId', PROTECTOR, 'hostId', 'facingId', 'eventSourceId'])
+const SIDE_KEYS = new Set(['owner', 'applier', 'controller', 'boardOwner', 'sourceOwner', 'recipient'])
 const SETS = new Set(['tags', 'intrinsicTags', 'permanentTags', 'auraTags', 'links', 'members', 'usedSummonKeys'])
 const LINKS = 'links'
 const INSTANCE = 'instanceId'
@@ -35,13 +37,13 @@ const OBJECT_KEYS = /^(?:id|choiceId|members|cardIds?|.*CardIds?|evolvesOnDeathT
 const PATH_KEYS = new Set(['path', 'effectPath'])
 const REACTIONS = new Set(['turnReactions', 'nextTurnStartEffects'])
 
-export function stateDictionary(frozen?: string[], spatial = false, objects = false): StateDictionary {
+export function stateDictionary(frozen?: string[], spatial = false, objects = false, structured = false): StateDictionary {
   // A new combination of fields in a match must not change a checkpoint's schema.
   const columns = frozen?.slice() ?? []
   const ids = new Map(columns.map((name, i) => [name, i]))
   if (ids.size !== columns.length) throw new Error('Duplicate observation column')
 
-  return { columns, spatial, objects, trainedWidth: frozen?.length, index(path) {
+  return { columns, spatial, objects, structured, trainedWidth: frozen?.length, index(path) {
     const id = ids.get(path)
     if (id !== undefined) return id
     ids.set(path, columns.length)
@@ -57,19 +59,21 @@ const escapeKey = (s: string) => s.replaceAll('~', '~0').replaceAll('/', '~1').r
 // this boundary. Never serialize a BattleState, a raw instance ID or a queue.
 export type ObjectWriter = (token: number, prefix: string, fields: object, side?: PlayerIndex) => void
 export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['zones'], dictionary: StateDictionary,
-  edges?: RelationEdge[], extend?: (write: ObjectWriter, before: Snapshot) => void) {
+  edges?: RelationEdge[], extend?: (write: ObjectWriter, before: Snapshot) => void, byId?: Map<number, number>) {
   const sides = [owner, opponent(owner)]
   const snapshot: Snapshot = new Map()
   let baseline: Snapshot | undefined
   const addresses = new Map<number, string>()
   const boardTokens = new Map<number, number>()
   const concealed = new Set<number>()
+  const sources = new Set<string>()
   const sideName = (id: number) => id === owner ? SELF : OTHER
   const handVisible = (side: number) => side === owner || view.players[owner].opponentHandRevealed
   for (const side of sides) {
     const player = view.players[side]
     const prefix = sideName(side) + '.'
     addresses.set(heroPowerInstanceId(side), prefix + 'hero')
+    byId?.set(heroPowerInstanceId(side), zones[side === owner ? 0 : 1][0])
     if (player.project) addresses.set(player.project.instanceId, prefix + 'project')
     player.board.forEach((unit, slot) => {
       if (!unit) return
@@ -97,7 +101,19 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
       if (values.has(index)) throw new Error('Duplicate observation ' + name)
       values.set(index, value)
     }
-    function address(id: number) {
+    function address(id: number, origin = true) {
+      if (dictionary.structured) {
+        const place = addresses.get(id)
+        if (!place || (origin && concealed.has(id))) return undefined
+        const source = byId?.get(id)
+        const pair = token + '/' + source
+        if (origin && edges && source !== undefined && !sources.has(pair)) {
+          sources.add(pair)
+          effectRelation(edges, token, source, EFFECT_EDGE.SOURCE)
+        }
+        // The edge identifies the visible copy. Zone order is not a category.
+        return place.replace(/\.\d+$/, '')
+      }
       const target = boardTokens.get(id)
       if (edges && target !== undefined) referenceEdge(edges, token, target, BOARD_REFERENCE.SOURCE)
 
@@ -123,8 +139,13 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
         }
         return
       }
-      if (typeof value === 'number' && SIDE_KEYS.has(key)) value = sideName(value)
-      if (typeof value === 'number' && SOURCE_KEYS.has(key)) value = address(value) ?? MASKED
+      if (typeof value === 'number' && SIDE_KEYS.has(key)) {
+        if (dictionary.structured && dictionary.trainedWidth === undefined) {
+          for (const name of [SELF, OTHER]) dictionary.index(path + '=' + JSON.stringify(name))
+        }
+        value = sideName(value)
+      }
+      if (typeof value === 'number' && SOURCE_KEYS.has(key)) value = address(value, key !== PROTECTOR) ?? MASKED
       if (typeof value === 'number') {
         if (!Number.isFinite(value)) throw new Error('Invalid observation ' + path)
         put(path, value >= 0 ? value + 1 : value)
@@ -133,7 +154,7 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
       } else if (Array.isArray(value)) {
         put(path + '/#', value.length + 1)
         if (SETS.has(key)) {
-          const entries = value.map(item => key === LINKS ? address(item) ?? MASKED : item)
+          const entries = value.map(item => key === LINKS ? address(item, false) ?? MASKED : item)
           const counts = new Map<string, number>()
           for (const item of entries) counts.set(item, (counts.get(item) ?? 0) + 1)
           for (const [item, count] of counts) put(path + '=' + JSON.stringify(item), count)
@@ -165,7 +186,7 @@ export function observe(view: BattleState, owner: PlayerIndex, zones: Entities['
         return { masked: true }
       }
 
-      return { trigger, effects, path, recipient: sideName(recipient), source: { ...source, owner: sourceOwner } }
+      return { trigger, effects, path, recipient, source: { ...source, owner: sourceOwner } }
     })
   }
   for (const [i, side] of sides.entries()) {

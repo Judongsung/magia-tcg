@@ -19,6 +19,17 @@ export const OBJECT_EDGE = {
 export type ObjectEdge = typeof OBJECT_EDGE[keyof typeof OBJECT_EDGE]
 const OBJECT_TYPES = Object.values(OBJECT_EDGE).flatMap(key => [key, key + '.reverse'])
 export const OBJECT_EDGE_TYPES = [...REFERENCES, ...OBJECT_TYPES, ...offsets]
+export const EFFECT_EDGE = {
+  SOURCE: 'effectSource', POTENTIAL: 'potentialModifier', ACTIVE: 'activeModifier',
+} as const
+export type EffectEdge = typeof EFFECT_EDGE[keyof typeof EFFECT_EDGE]
+const EFFECT_TYPES = Object.values(EFFECT_EDGE).flatMap(key => [key, key + '.reverse'])
+export const E12_EDGE_TYPES = [...REFERENCES, ...OBJECT_TYPES, ...EFFECT_TYPES, ...offsets]
+
+export function effectRelation(edges: RelationEdge[], from: number, to: number, kind: EffectEdge) {
+  const type = E12_EDGE_TYPES.indexOf(kind)
+  edges.push([from, to, type], [to, from, type + 1])
+}
 
 export function objectEdge(edges: RelationEdge[], from: number, to: number, kind: ObjectEdge) {
   const type = OBJECT_EDGE_TYPES.indexOf(kind)
@@ -43,10 +54,10 @@ const OFFSETS = CELLS.flatMap(i => CELLS.map(j => {
   return [i, j, REFERENCES.length + pair * DISTANCES + distance + WIDTH - 1] as const
 }))
 
-export function spatialEdges(edges: RelationEdge[], lanes: number[], objects = false) {
+export function spatialEdges(edges: RelationEdge[], lanes: number[], objects = false, structured = false) {
   if (lanes.length !== CELLS.length || new Set(lanes).size !== lanes.length) throw new Error('Invalid board lanes')
 
-  const shift = objects ? OBJECT_TYPES.length : 0
+  const shift = (objects ? OBJECT_TYPES.length : 0) + (structured ? EFFECT_TYPES.length : 0)
 
   return edges.concat(OFFSETS.map(([i, j, type]): RelationEdge => [lanes[i], lanes[j], type + shift]))
 }

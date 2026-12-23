@@ -8,6 +8,7 @@ import numpy as np
 from definition_encoder import Definitions
 from entity_batches import EntityBatches
 import observation
+import zone_pooling
 
 from policy_attention import ActionAttention, CROSS, HEADS, EPSILON, bucketed, normalize
 from samples import TRAIN
@@ -157,7 +158,7 @@ def iter_rows(rows, columns, types=(), definitions=None, state_width=0):
         yield item
 
 
-def readout(items, shared=BOARD_ZONES, width=WIDTH):
+def readout(items, shared=BOARD_ZONES, width=WIDTH, pooling=None):
     lengths = np.array([len(t) for t, _, _ in items])
     counts = np.array([n for _, _, n in items])
     sizes = counts * ROLES + shared
@@ -171,9 +172,16 @@ def readout(items, shared=BOARD_ZONES, width=WIDTH):
     moves[zones] = False
     indices = np.cumsum(counts) - counts
 
+    pool_back = None
+
     def gather(hidden):
+        nonlocal pool_back
         values = np.zeros((len(moves), width), dtype=hidden.dtype)
         np.add.at(values, groups, hidden[ids] * scales)
+        if pooling:
+            members = ~moves[groups]
+            zone_ids = np.searchsorted(zones, groups[members])
+            values[zones], pool_back = zone_pooling.pool(hidden, zone_ids, ids[members], values[zones], *pooling)
         context = values[zones].reshape(len(items), -1)
         return np.column_stack((np.repeat(context, counts, axis=0), values[moves].reshape(counts.sum(), -1)))
 
@@ -181,15 +189,18 @@ def readout(items, shared=BOARD_ZONES, width=WIDTH):
         dv = np.zeros((len(moves), width), dtype=delta.dtype)
         dv[zones] = np.add.reduceat(delta[:, :shared * width], indices).reshape(-1, width)
         dv[moves] = delta[:, shared * width:].reshape(-1, width)
-        dx = np.zeros((lengths.sum(), width), dtype=delta.dtype)
+        if pool_back:
+            dv[zones], dx, grads = pool_back(dv[zones])
+        else:
+            dx = np.zeros((lengths.sum(), width), dtype=delta.dtype)
         np.add.at(dx, ids, dv[groups] * scales)
-        return dx
+        return (dx, grads) if pool_back else dx
 
     return lengths, gather, scatter
 
 
 class Encoder:
-    def __init__(self, folder, training, hidden, seed, method, human, action_method=None, width=WIDTH, *, stream=None):
+    def __init__(self, folder, training, hidden, seed, method, human, action_method=None, width=WIDTH, *, stream=None, e12=False):
         self.folder, self.method = folder, method
         meta = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
         self.columns = meta["columns"]
@@ -206,11 +217,8 @@ class Encoder:
             raise ValueError("Definition catalog changed since collection")
         self.tables = {}
         self.load(TRAIN, training, stream=stream)
-        if human:
-            self.tables[HUMAN] = read_table(folder / "human.jsonl", self.columns, self.types, self.definitions, self.state_width)
-            expected = json.loads((human / "manifest.json").read_text(encoding="utf-8"))["splits"][TRAIN]["decisions"]
-            if len(self.tables[HUMAN]) != expected:
-                raise ValueError("Unexpected number of human decisions")
+        if human is not None:
+            self.load(HUMAN, human, stream=stream)
         rng = np.random.default_rng(seed + 2)
 
         def matrix(n, m):
@@ -230,6 +238,20 @@ class Encoder:
         self.action_method = action_method
         if self.types:
             self.params.append(np.zeros((len(self.types), self.heads), np.float32))
+        self.first_end = len(self.params)
+        self.e12 = e12
+        if e12:
+            if (method != ATTENTION or not self.types or not self.definitions or
+                    self.definitions.parts is None or not self.state_width):
+                raise ValueError("E12 requires object attention with state and relations")
+            # Both residual branches start as identities. QKV and expansion must remain trainable.
+            extra = np.random.default_rng(seed + 12)
+            self.params.extend([extra.normal(0, width ** -.5, self.params[2].shape).astype(np.float32), np.zeros_like(self.params[3]),
+                                extra.normal(0, width ** -.5, self.params[4].shape).astype(np.float32), np.zeros_like(self.params[5]),
+                                np.zeros_like(self.params[6])])
+            self.pool_start = len(self.params)
+            self.params.extend([extra.normal(0, .25, (self.shared, width)).astype(np.float32),
+                                np.zeros((width + 1 + self.heads, width), np.float32)])
         self.base_count = len(self.params)
         if action_method:
             # Both variants start with an identity residual on the score path.
@@ -297,10 +319,7 @@ class Encoder:
         items = [self.tables[id(data)][i] for i in batch]
         if extra is not None:
             human, indices, _ = extra
-            added = [self.tables[HUMAN][i] for i in indices]
-            if not np.array_equal([item[2] for item in added], human.counts[indices]):
-                raise ValueError("Human labels do not match entity table")
-            items.extend(added)
+            items.extend(self.tables[id(human)][i] for i in indices)
         return items
 
     def project_policy(self, data, batch, *, evaluating=False, extra=None):
@@ -310,8 +329,9 @@ class Encoder:
         # first_maximum compares the rounded offsets when breaking action ties.
         if evaluating:
             x = x.astype(np.float64)
-        lengths, gather, scatter = readout([item[:3] for item in items], self.shared, self.width)
-        embed, projection, *block = self.params[:self.base_count]
+        pooling = (*self.params[self.pool_start:self.base_count], self.heads) if self.e12 else None
+        lengths, gather, scatter = readout([item[:3] for item in items], self.shared, self.width, pooling)
+        embed, projection, *block = self.params[:self.first_end]
         projected = x @ embed
         if self.definitions:
             rules, rule_backward = self.definitions.project(self.params[-1], items)
@@ -324,6 +344,8 @@ class Encoder:
         if self.method == ATTENTION:
             edges = [item[3] for item in items] if self.types else None
             tokens, back = attention(hidden, lengths, block, edges)
+            if self.e12:
+                tokens, second_back = attention(tokens, lengths, self.params[self.first_end:self.pool_start], edges)
         elif self.method == TOKEN_MLP:
             tokens, back = token_mlp(hidden, lengths, block)
         values = gather(tokens)
@@ -334,9 +356,16 @@ class Encoder:
 
         def backward(delta):
             dh = scatter(delta @ projection.T)
+            if self.e12:
+                dh, pool_grads = dh
             if mixer and mixer.memory_grad is not None:
                 dh += mixer.memory_grad
+            if self.e12:
+                dh, second_grads = second_back(dh)
             dh, grads = back(dh) if block else (dh, [])
+            if self.e12:
+                grads.extend(second_grads)
+                grads.extend(pool_grads)
             if mixer:
                 if mixer.grads is None:
                     raise ValueError("Missing action attention gradients")
@@ -351,11 +380,16 @@ class Encoder:
         return (values @ projection).astype(np.float32, copy=False), backward, mixer
 
     def export(self):
-        matrix_count = self.base_count - int(bool(self.types))
+        matrix_count = self.first_end - int(bool(self.types))
         spec = dict(method=self.method, columns=self.columns, width=self.width, heads=self.heads, epsilon=EPSILON,
                     matrices=[p.T.ravel().tolist() for p in self.params[:matrix_count]])
         if self.types:
             spec["relations"] = dict(types=self.types, weights=self.params[matrix_count].ravel().tolist())
+        if self.e12:
+            *block, relations = self.params[self.first_end:self.pool_start]
+            spec["secondBlock"] = dict(matrices=[p.T.ravel().tolist() for p in block], relationWeights=relations.ravel().tolist())
+            query, output = self.params[self.pool_start:self.base_count]
+            spec["zonePooling"] = dict(queries=query.ravel().tolist(), output=output.T.ravel().tolist())
         if self.action_method:
             spec["actions"] = dict(method=self.action_method,
                                    matrices=[p.T.ravel().tolist() for p in self.params[self.base_count:self.action_end]])

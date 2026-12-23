@@ -20,6 +20,12 @@ from train_policy import POLICY_VERSION, ranges, train_policy
 
 
 class PairedPolicyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # PyTorch creates its device queues on the first backward pass, including CPU-only tests.
+        if importlib.util.find_spec("torch_directml"):
+            importlib.import_module("torch_directml")
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -133,10 +139,66 @@ class PairedPolicyTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "microbatch"):
             train_policy(self.root, directml=True, micro_batch=0)
 
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "Optional PyTorch environment")
+    def test_mixed_e12_keeps_simulator_losses_on_teacher_decisions_only(self):
+        import torch
+        torch.set_num_threads(1)
+        human = SimpleNamespace(counts=self.data.counts.copy())
+        (self.entities / "human.jsonl").write_bytes((self.entities / "train.jsonl").read_bytes())
+        with tempfile.TemporaryFile() as stream:
+            encoder = entity_encoder.Encoder(self.entities, self.data, 32, 21, entity_encoder.ATTENTION,
+                                            human, stream=stream, e12=True)
+            items = encoder.batch_items(self.data, [1, 0], (human, [0, 1, 2], .1))
+
+        rng = np.random.default_rng(42)
+        params = initialize(2, ModelSpec("policy", (32, 16), .001), rng)
+        add_context(params, MEAN, 49)
+        head = rng.normal(size=(16, 2)).astype(np.float32)
+        sample = (np.array([0, 1]), np.array([2]), np.ones((2, 2), np.float32), np.array([True, False]))
+        teacher = np.array([1, 0])
+        source_weights = np.array([1.5, .5], np.float32)
+        defeats = {1: ([0], [1, 2], True)}
+
+        def forecast_loss(z, h, roles, variables, ids, weights, tensor, select):
+            np.testing.assert_allclose(weights, np.array([.25, .75])[ids])
+            # Contrast legal moves only. Padding varies with microbatch size.
+            return ((z[:, 0] - z[:, 1]) @ variables[0]).sum()
+
+        forecast = SimpleNamespace(state_width=0, params=[np.ones((16, 1), np.float32)], loss=forecast_loss)
+        counts = np.array([3, 2, 2, 3, 2])
+        x = rng.normal(size=(counts.sum(), 2)).astype(np.float32)
+
+        def inputs(rows, sizes, weights):
+            starts = ranges(sizes)
+            return rows, sizes, starts, starts, None, np.array(weights, np.float32)
+
+        def supervised(rows, data, micro_batch):
+            return gpu.gradients("cpu", params, encoder, rows, data, sample, head, source_weights,
+                                 forecast, teacher, defeats, micro_batch=micro_batch)
+
+        data = inputs(x, counts, [.675, .225, .02, .03, .05])
+        mixed = supervised(items, data, 1)
+        # The conflicting teacher move is masked, but its defeat penalty keeps
+        # the original weight even when its imitation weight is zero.
+        base = supervised(items[:2], inputs(x[:5], counts[:2], [0., .225]), 4)
+        extra = gpu.gradients("cpu", params, encoder, items[2:], inputs(x[5:], counts[2:], [.02, .03, .05]))
+        for i, actual in enumerate(mixed):
+            expected = base[i] + extra[i] if i < len(extra) else base[i]
+            np.testing.assert_allclose(actual, expected, atol=2e-5, rtol=1e-3)
+        with self.assertRaisesRegex(ValueError, "Teacher batch"):
+            gpu.gradients("cpu", params, encoder, items, data, teacher_weights=source_weights, batch=teacher[:1])
+        with self.assertRaisesRegex(ValueError, "teacher decision indices"):
+            gpu.gradients("cpu", params, encoder, items, data, defeat_labels=defeats)
+
     @unittest.skipUnless(importlib.util.find_spec("torch_directml"), "Optional DirectML environment")
     def test_device_gradients_equal_separate_updates_with_auxiliary_and_defeat_mask(self):
+        for e12 in (False, True):
+            with self.subTest(e12=e12):
+                self.compare_parallel(e12)
+
+    def compare_parallel(self, e12):
         device, _ = gpu.open_device()
-        d = self.encoder()
+        d = entity_encoder.Encoder(self.entities, self.data, 32, 21, entity_encoder.ATTENTION, None, e12=e12)
         c = d.literal_variant()
         rng = np.random.default_rng(42)
         models = []

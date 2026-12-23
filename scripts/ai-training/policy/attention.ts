@@ -2,12 +2,51 @@ import { dense, vector, type EntitySpec } from '../model.ts'
 import { ATTACK_COLUMNS, BOARD_COLUMNS, ENTITY_COLUMNS, RELATION_COLUMNS, zoneCount, type Entities } from './entities.ts'
 import { ATTACK_EDGE_TYPES, DEFINITION_EDGE_TYPES, EDGE_TYPES, STATE_EDGE_TYPES, type RelationEdge } from './relations.ts'
 import { STATE_VERSION } from './observation.ts'
-import { isSpatial, OBJECT_EDGE_TYPES, SPATIAL_EDGE_TYPES, spatialEdges } from './spatial.ts'
+import { EFFECT_EDGE, E12_EDGE_TYPES, isSpatial, OBJECT_EDGE_TYPES, SPATIAL_EDGE_TYPES, spatialEdges } from './spatial.ts'
 import { DEFINITION_VERSION, OBJECT_VERSION } from './definitions.ts'
 
 const METHOD = { MEAN: 'mean', ATTENTION: 'attention', TOKEN_MLP: 'token-mlp' } as const
 const ACTION_ROLES = 3
 const EXPANSION = 2
+
+// Preserve the exact old mean until the residual projection learns a correction.
+export function compileZonePooling(spec: NonNullable<EntitySpec['zonePooling']>, zones: number, width: number,
+  heads: number, epsilon: number) {
+  const queries = vector(spec.queries, zones * width)
+  const depth = width / heads
+  const features = new Float32Array(width + 1 + heads)
+  const project = linear(spec.output, features.length, width)
+
+  return (zone: number, ids: number[], tokens: Float32Array[], mean: Float32Array) => {
+    if (!ids.length) return
+    const keys = ids.map(id => normalize(tokens[id], epsilon))
+    const scores = new Float64Array(ids.length)
+    features.fill(0)
+    features[width] = Math.log1p(ids.length)
+    for (let h = 0; h < heads; h++) {
+      const start = h * depth
+      let peak = -Infinity
+      for (let j = 0; j < ids.length; j++) {
+        let dot = 0
+        for (let k = start; k < start + depth; k++) dot += queries[zone * width + k] * keys[j][k]
+        scores[j] = dot / Math.sqrt(depth)
+        peak = Math.max(peak, scores[j])
+      }
+      let total = 0
+      for (let j = 0; j < ids.length; j++) {
+        scores[j] = Math.exp(scores[j] - peak)
+        total += scores[j]
+      }
+      features[width + 1 + h] = peak + Math.log(total)
+      for (let k = start; k < start + depth; k++) {
+        let weighted = 0
+        for (let j = 0; j < ids.length; j++) weighted += scores[j] * tokens[ids[j]][k]
+        features[k] = weighted / total - mean[k]
+      }
+    }
+    add(mean, project(features))
+  }
+}
 
 function linear(weights: number[], inputs: number, outputs: number, relu = false) {
   const layer = { weights: vector(weights, inputs * outputs), bias: new Float32Array(outputs),
@@ -175,7 +214,9 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
   const spatial = !!spec.observation && isSpatial(spec.relations?.types)
   const objects = spec.definitions?.version === OBJECT_VERSION
   if (objects && !spatial) throw new Error('Object models require spatial observations')
-  const edgeTypes = objects ? OBJECT_EDGE_TYPES : spatial ? SPATIAL_EDGE_TYPES : spec.observation ? STATE_EDGE_TYPES : spec.definitions ? DEFINITION_EDGE_TYPES
+  const structured = spec.relations?.types.includes(EFFECT_EDGE.SOURCE)
+  const objectTypes = structured ? E12_EDGE_TYPES : OBJECT_EDGE_TYPES
+  const edgeTypes = objects ? objectTypes : spatial ? SPATIAL_EDGE_TYPES : spec.observation ? STATE_EDGE_TYPES : spec.definitions ? DEFINITION_EDGE_TYPES
     : schema === JSON.stringify(ATTACK_COLUMNS) ? ATTACK_EDGE_TYPES
     : schema === JSON.stringify(RELATION_COLUMNS) ? EDGE_TYPES : undefined
   if (spec.relations && (method !== METHOD.ATTENTION || !edgeTypes ||
@@ -193,6 +234,16 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
   const embed = linear(matrices[0], spec.columns.length, width, !definitions)
   const project = linear(matrices[1], inputs, hidden)
   const transform = method === METHOD.MEAN ? undefined : transformer(spec)
+  const extra = spec.secondBlock
+  if (!!extra !== !!spec.zonePooling) throw new Error('Incomplete E12 object encoder')
+  const pool = spec.zonePooling && compileZonePooling(spec.zonePooling, shared, width, heads, epsilon)
+  if (extra && (!objects || method !== METHOD.ATTENTION || !spec.relations || extra.matrices.length !== 4)) {
+    throw new Error('Invalid second object attention block')
+  }
+  const second = extra && transformer({
+    ...spec, matrices: [...matrices.slice(0, 2), ...extra.matrices],
+    relations: { types: spec.relations!.types, weights: extra.relationWeights },
+  })
 
   return (data: Entities | undefined, count: number) => {
     if (!data || data.refs.length !== count || data.zones.length !== shared) throw new Error('Missing policy entities')
@@ -234,7 +285,9 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
       for (const row of tokens) for (let i = 0; i < width; i++) row[i] = Math.max(0, row[i])
     }
     if (spatial !== !!data.lanes) throw new Error('Board lanes and policy schema disagree')
-    transform?.(tokens, data.lanes ? spatialEdges(data.edges!, data.lanes, objects) : data.edges)
+    const edges = data.lanes ? spatialEdges(data.edges!, data.lanes, objects, structured) : data.edges
+    transform?.(tokens, edges)
+    second?.(tokens, edges)
     const input = new Float32Array(inputs)
 
     function average(indices: number[], offset: number, ordered = false) {
@@ -245,7 +298,10 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
       }
     }
 
-    data.zones.forEach((zone, i) => average(zone, i * width))
+    data.zones.forEach((zone, i) => {
+      average(zone, i * width)
+      pool?.(i, zone, tokens, input.subarray(i * width, (i + 1) * width))
+    })
 
     const offsets = data.refs.map(([source, slot, ...targets]) => {
       input.fill(0, shared * width)

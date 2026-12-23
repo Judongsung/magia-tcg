@@ -52,6 +52,15 @@ class FrozenPolicy:
         sizes = [width, first["outputs"], 3 * width, width, ee.EXPANSION * width, width]
         matrices = [matrix(values, size) for values, size in zip(spec["matrices"], sizes, strict=True)]
         matrices.append(np.asarray(spec["relations"]["weights"], np.float32).reshape(len(self.types), self.heads))
+        if "secondBlock" in spec:
+            block = spec["secondBlock"]
+            matrices.extend(matrix(v, size) for v, size in zip(block["matrices"], sizes[2:], strict=True))
+            matrices.append(np.asarray(block["relationWeights"], np.float32).reshape(len(self.types), self.heads))
+            pool = spec["zonePooling"]
+            matrices.append(np.asarray(pool["queries"], np.float32).reshape(self.shared, width))
+            matrices.append(matrix(pool["output"], width).reshape(width + 1 + self.heads, width))
+        elif "zonePooling" in spec:
+            raise ValueError("Zone pooling requires the second attention block")
         self.encoder = [torch.from_numpy(array).to(device) for array in matrices]
         self.state = np.asarray(spec["observation"]["weights"], np.float32).reshape(self.state_width, width)
         table = dict(spec["definitions"])

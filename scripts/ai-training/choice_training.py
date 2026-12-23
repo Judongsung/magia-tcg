@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from train_policy import (BEST, BATCH_DECISIONS, REPORT, TRAINING_HEAD, evaluate, export_model, grouped_loss,
-                          human_batches, imitation_batch, load, save_json)
+                          human_batches, imitation_batch, load, load_human, save_json)
 import auxiliary
 from network import Adam
 from policy_data import parameters, read_model
@@ -146,8 +146,9 @@ def run_study(base, trials, output):
         generators = {k: np.random.default_rng(seed + 20 + i) for i, k in enumerate(pools)}
         optimizer = Adam(params, RATE)
         head_optimizer = Adam([head], RATE)
-        human = human_batches(Path(report["human"]["dataset"]), manifest, report["human"]["share"],
-                              seen.copy(), games.copy(), study, seed + 10, steps)
+        share = report["human"]["share"]
+        recordings = load_human(Path(report["human"]["dataset"]), manifest, share, seen.copy(), games.copy(), study)
+        human = human_batches(recordings, share, seed + 10, steps)
         for _ in range(EPOCHS):
             order = rng.permutation(len(data.counts))
             for pos in range(0, len(order), BATCH_DECISIONS):

@@ -9,10 +9,15 @@ import immediate_loss
 
 import auxiliary
 import observation
+import zone_pooling
 from entity_encoder import EPSILON, ROLES
 
 MICRO_BATCH = 32
 MASK = -1e4
+FIRST_BLOCK = 2  # embedding and projection
+BLOCK_WEIGHTS = 4  # QKV, output, expand, shrink
+SECOND_BLOCK = FIRST_BLOCK + BLOCK_WEIGHTS + 1  # per-head relation weights
+ZONE_POOL = SECOND_BLOCK + BLOCK_WEIGHTS + 1
 
 
 def open_device():
@@ -106,9 +111,9 @@ def _project(x, weights):
     return torch.bmm(x.reshape(models, -1, inputs), weights).reshape(*x.shape[:-1], outputs)
 
 
-def _attention(h, invalid, refs, bias, block, heads, shared):
+def _attention(h, invalid, bias, block, heads):
     import torch
-    project, qkv, out, expand, shrink = block
+    qkv, out, expand, shrink = block
     batch, slots, width = h.shape
     depth = width // heads
     q, k, v = _project(normalize(h), qkv).reshape(batch, slots, 3, heads, depth).permute(2, 0, 3, 1, 4).unbind(0)
@@ -118,9 +123,18 @@ def _attention(h, invalid, refs, bias, block, heads, shared):
     attention = torch.softmax(scores + invalid, dim=-1)
     mixed = (attention @ v).transpose(1, 2).reshape(batch, slots, width)
     h = h + _project(mixed, out)
-    h = h + _project(torch.relu(_project(normalize(h), expand)), shrink)
+    return h + _project(torch.relu(_project(normalize(h), expand)), shrink)
+
+
+def _readout(h, refs, project, shared, heads, pooling):
+    batch, _, width = h.shape
     pooled = refs @ h
-    zones = pooled[:, :shared].reshape(batch, 1, shared * width)
+    zones = pooled[:, :shared]
+    if pooling:
+        queries, output = pooling
+        features = zone_pooling.device_features(h, normalize(h), refs[:, :shared], zones, queries, heads)
+        zones = zones + _project(features, output)
+    zones = zones.reshape(batch, 1, shared * width)
     roles = pooled[:, shared:].reshape(batch, -1, ROLES * width)
     offsets = _project(zones, project[..., :shared * width, :]) + _project(roles, project[..., shared * width:, :])
     return offsets, h, zones[:, 0]
@@ -132,8 +146,17 @@ def encode_objects(tensors, encoder, heads, shared, definition_offsets=None):
     projected = tokens @ encoder[0]
     if definition_offsets is not None:
         projected = projected + definition_offsets
-    bias = relation_bias(links, encoder[6], tokens) if links is not None else None
-    return _attention(torch.relu(projected), invalid, refs, bias, encoder[1:6], heads, shared)
+    hidden = torch.relu(projected)
+    for start in block_starts(encoder):
+        end = start + BLOCK_WEIGHTS
+        bias = relation_bias(links, encoder[end], tokens) if links is not None else None
+        hidden = _attention(hidden, invalid, bias, encoder[start:end], heads)
+    return _readout(hidden, refs, encoder[1], shared, heads, encoder[ZONE_POOL:])
+
+
+def block_starts(encoder):
+    # Embedding and readout precede each group of QKV, out, expansion, shrink and edge weights.
+    return (FIRST_BLOCK, SECOND_BLOCK) if len(encoder) >= ZONE_POOL else (FIRST_BLOCK,)
 
 
 def encode_pair(tensors, encoders, heads, shared, offsets):
@@ -145,12 +168,18 @@ def encode_pair(tensors, encoders, heads, shared, offsets):
         return torch.cat(result.chunk(2, dim=-1), dim=0)
 
     h = torch.relu(parallel(tokens @ torch.cat([e[0] for e in encoders], dim=1)) + torch.cat(offsets))
-    block = [torch.stack((a, b)) for a, b in zip(encoders[0][1:6], encoders[1][1:6], strict=True)]
-    bias = None
-    if links is not None:
-        weights = torch.cat([e[6] for e in encoders], dim=1)
-        bias = parallel(relation_bias(links, weights, tokens))
-    pooled, hidden, _ = _attention(h, invalid.repeat(2, 1, 1, 1), refs.repeat(2, 1, 1), bias, block, heads, shared)
+    invalid = invalid.repeat(2, 1, 1, 1)
+    for start in block_starts(encoders[0]):
+        end = start + BLOCK_WEIGHTS
+        block = [torch.stack([e[i] for e in encoders]) for i in range(start, end)]
+        bias = None
+        if links is not None:
+            weights = torch.cat([e[end] for e in encoders], dim=1)
+            bias = parallel(relation_bias(links, weights, tokens))
+        h = _attention(h, invalid, bias, block, heads)
+    project = torch.stack([e[1] for e in encoders])
+    pooling = [torch.stack([e[i] for e in encoders]) for i in range(ZONE_POOL, len(encoders[0]))]
+    pooled, hidden, _ = _readout(h, refs.repeat(2, 1, 1), project, shared, heads, pooling)
 
     return zip(pooled.chunk(2), hidden.chunk(2), strict=True)
 
@@ -208,6 +237,7 @@ class _Update:
         self.variables = [i if i in self.sparse else tensor(v).requires_grad_() for i, v in enumerate(self.values)]
         self.policy = self.variables[:len(params)]
         self.objects = self.variables[len(params):self.head_index]
+        self.blocks = self.objects[:encoder.base_count]
         rules = encoder.definitions
         self.lookup = None
         if rules:
@@ -261,6 +291,17 @@ def model_gradients(device, models, items, batch_data, sample=None, teacher_weig
         return torch.from_numpy(array).to(device) if array is not None else None
 
     _, encoder, head, forecast = models[0]
+    # Imitation rows are teacher first, human second. Simulator labels and
+    # their original weights are indexed only within the teacher prefix.
+    if batch is None and (defeat_labels or forecast is not None):
+        raise ValueError("Simulator labels require teacher decision indices")
+    if head is not None and (sample is None or teacher_weights is None):
+        raise ValueError("Auxiliary training requires teacher labels and weights")
+    teacher_rows = batch if batch is not None else teacher_weights
+    teacher_count = len(counts) if teacher_rows is None else len(teacher_rows)
+    if not 0 < teacher_count <= len(counts) or (teacher_weights is not None and len(teacher_weights) != teacher_count):
+        raise ValueError("Teacher batch and weights disagree with DirectML inputs")
+    supervision = weights[:teacher_count] if teacher_weights is None else teacher_weights / teacher_count
     rules = encoder.definitions
     paired = len(models) == 2
     if paired:
@@ -268,7 +309,7 @@ def model_gradients(device, models, items, batch_data, sample=None, teacher_weig
         if (not rules or rules.parts is None or not other.definitions or other.definitions.parts is None
                 or other.tables is not encoder.tables or len(rules.matrix) != len(other.definitions.matrix)):
             raise ValueError("Parallel training requires a shared E11 table")
-        fields = ("width", "heads", "shared", "state_width", "types")
+        fields = ("width", "heads", "shared", "state_width", "types", "e12")
         if (any(getattr(encoder, key) != getattr(other, key) for key in fields)
                 or np.shape(head) != np.shape(other_head)
                 or (forecast is None) != (other_forecast is None)):
@@ -288,11 +329,11 @@ def model_gradients(device, models, items, batch_data, sample=None, teacher_weig
     else:
         order = np.argsort(counts, kind="stable")
 
-    def micro_step(ids):
+    def micro_step(ids, teacher):
         packed = pack(items, encoder.shared, len(encoder.types), x, starts, correct, weights, ids)
         comparison = None
-        if defeat_labels:
-            masks = immediate_loss.pack(defeat_labels, batch[ids], packed[-1], MASK)
+        if teacher and defeat_labels:
+            masks = immediate_loss.pack(defeat_labels, batch[ids], packed[-1], MASK, supervision[ids])
             if masks is not None:
                 comparison = tuple(tensor(t) for t in masks)
         tensors = upload(packed, device)
@@ -311,10 +352,10 @@ def model_gradients(device, models, items, batch_data, sample=None, teacher_weig
                 local = state @ u.select(u.head_index - 2, fields)
                 offsets[i] = offsets[i] + local.reshape(offsets[i].shape)
         if paired:
-            encoded = encode_pair(tensors, [u.objects for u in updates], encoder.heads, encoder.shared, offsets)
+            encoded = encode_pair(tensors, [u.blocks for u in updates], encoder.heads, encoder.shared, offsets)
         else:
-            encoded = [encode_objects(tensors, updates[0].objects, encoder.heads, encoder.shared, offsets[0])[:2]]
-        if head is not None:
+            encoded = [encode_objects(tensors, updates[0].blocks, encoder.heads, encoder.shared, offsets[0])[:2]]
+        if teacher and head is not None:
             active = np.arange(packed[-1].shape[1]) < counts[ids, None]
             rows = np.where(active, starts[ids, None] + np.arange(active.shape[1]), 0)
             targets = tensor(aux[rows])
@@ -326,20 +367,21 @@ def model_gradients(device, models, items, batch_data, sample=None, teacher_weig
         for u, (features, h) in zip(updates, encoded, strict=True):
             logits, z, _ = action_scores(u.policy, tensors[4], tensors[5], features)
             loss = loss + policy_loss(logits, tensors, comparison)
-            if head is not None:
+            if teacher and head is not None:
                 residual = z @ u.variables[u.head_index] - targets
                 delta = residual - (residual * center_weights).sum(dim=1, keepdim=True)
                 loss = loss + auxiliary.WEIGHT * .5 * (delta * delta * loss_weights).sum()
-            if u.forecast is not None:
+            if teacher and u.forecast is not None:
                 roles = packed[2][:, encoder.shared:]
                 params = u.variables[-len(u.forecast.params):]
-                loss = loss + u.forecast.loss(z, h, roles, params, batch[ids], weights[ids], tensor, u.select)
+                loss = loss + u.forecast.loss(z, h, roles, params, batch[ids], supervision[ids], tensor, u.select)
         loss.backward()
         for u in updates:
             u.collect()
 
     # Drop the previous microbatch's GPU tensors before packing the next one.
-    for start in range(0, len(order), micro_batch):
-        micro_step(order[start:start + micro_batch])
+    for teacher, indices in ((True, order[order < teacher_count]), (False, order[order >= teacher_count])):
+        for start in range(0, len(indices), micro_batch):
+            micro_step(indices[start:start + micro_batch], teacher)
 
     return [u.finish(isolate_failures) for u in updates]

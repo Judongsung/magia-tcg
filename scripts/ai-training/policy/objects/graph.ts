@@ -9,12 +9,14 @@ import { connectPair, DEFINITION_EDGE } from '../relations.ts'
 import { objectEdge, OBJECT_EDGE as EDGE } from '../spatial.ts'
 import { bindChoices } from './choices.ts'
 import { connectEffects, effectEdge } from './effects.ts'
+import { connectModifiers } from './modifiers.ts'
 
 const NONE = 0
 type Origin = { token: number; side: PlayerIndex; instance?: number; inactive?: boolean }
 
 export function appendObjects(view: BattleState, owner: PlayerIndex, candidates: Candidate[], entities: Entities,
-  byId: Map<number, number>, offers: Map<string, number>, heroes: number[], catalog: DefinitionIndex, write: ObjectWriter) {
+  byId: Map<number, number>, offers: Map<string, number>, heroes: number[], catalog: DefinitionIndex, write: ObjectWriter,
+  structured = false) {
   const table = catalog.objects!
   const cards = battleCards(view)
   const { tokens } = entities
@@ -175,10 +177,13 @@ export function appendObjects(view: BattleState, owner: PlayerIndex, candidates:
       }
     }
   }
-  for (const [order, modifier] of [...view.costModifiers ?? [], ...view.valueModifiers ?? []].entries()) {
+  const modifiers = [...view.costModifiers ?? [], ...view.valueModifiers ?? []]
+  const active: number[] = []
+  for (const [order, modifier] of modifiers.entries()) {
     const token = create()
     objectEdge(edges, heroes[sides.indexOf(modifier.owner)], token, EDGE.EFFECT)
     const rule = modifier.modifier
+    if ('value' in rule) active.push(token)
     if ('filter' in rule && rule.filter) {
       const recipient = effectOwner(modifier.owner, rule.side)
       const { cardId, excludeCardId } = rule.filter
@@ -190,6 +195,12 @@ export function appendObjects(view: BattleState, owner: PlayerIndex, candidates:
       if (from !== undefined && definitions[from]) objectEdge(edges, token, from, EDGE.REF)
     }
     write(token, 'modifier', { order, modifier })
+  }
+
+  if (structured) {
+    connectModifiers(view, owner, edges, species, heroes, [...origins.values()].filter(o => !o.inactive).map(o => ({
+      token: o.token, side: o.side, record: rule(o.token),
+    })), active)
   }
 
   for (const origin of origins.values()) {

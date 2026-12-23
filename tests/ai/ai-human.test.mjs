@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,11 +13,14 @@ import { combineResolutions, resolveBattleAction, resolveMulligan } from '../../
 import { isHumanBattle, storeHumanBattle } from '../../scripts/development/humanBattles.node.ts'
 import { extractHumanBattles, replayHumanBattle } from '../../scripts/ai-training/human.ts'
 import { splitForSeed } from '../../scripts/ai-training/extract.ts'
+import { simulateMatch } from '../../scripts/ai-simulation/matches/match.ts'
+import { saveMatch } from '../../scripts/ai-simulation/results/logs.ts'
+import { decisionStats, recordDecisions } from '../../scripts/ai-training/policy/decisions.ts'
 
-function initial() {
+function initial(seed = 44) {
   const empire = decks.find(deck => deck.id === 'deck-empire')
   const enemy = decks.find(deck => deck.id === 'npc-empire')
-  const state = createBattle([empire, enemy], { seed: 44, startingPlayer: 0, deferOpponentChoices: true })
+  const state = createBattle([empire, enemy], { seed, startingPlayer: 0, deferOpponentChoices: true })
 
   state.players[1].health = 1
   state.players[1].deck = []
@@ -26,8 +30,8 @@ function initial() {
   return state
 }
 
-async function play() {
-  const state = initial()
+async function play(seed) {
+  const state = initial(seed)
   const commit = humanRecorder(state, { mode: 'standard' }, 'hard')
   const start = resolveMulligan(state, { type: 'mulligan', replace: [state.players[0].hand[0].instanceId] })
   assert.equal(await commit(start.inputs, start.next), undefined)
@@ -54,6 +58,60 @@ test('실전 입력은 양쪽 멀리건과 확정한 영웅 능력·배치를 �
   assert.ok(batch.labels.length >= 2)
   assert.ok(batch.labels.every(row => row[4] === 0 && row[0] > 1))
   assert.ok(batch.labels.some(row => row[3] === 4 && row[1] === 2))
+})
+
+test('E12 혼합 수집은 실제 플레이의 학습 선택만 변환하고 AI 라벨과 원본을 보존한다', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'magia-e12-human-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const teacher = mkdtempSync(join(root, 'teacher-'))
+  const output = join(root, 'mixed')
+  const read = (...path) => readFileSync(join(...path), 'utf8')
+  storeHumanBattle(root, await play(44))
+  storeHumanBattle(root, await play(48))
+  writeFileSync(join(root, 'broken.json'), '{')
+  const errors = t.mock.method(console, 'error', () => {})
+  const { directory, manifest } = await extractHumanBattles(root, join(root, 'human'))
+  assert.equal(errors.mock.callCount(), 1)
+  assert.equal(manifest.splits.validation.games, 1)
+  const original = readFileSync(join(directory, 'train.bin'))
+  const deckIds = ['npc-empire', 'npc-principia-automata']
+  const pair = deckIds.map(id => decks.find(deck => deck.id === id))
+  const { match, actions } = simulateMatch(pair, { seed: 43, startingPlayer: 0, deckIds, matchId: 1 })
+  saveMatch(teacher, match, actions)
+  const train = decisionStats()
+  recordDecisions(teacher, train, pair, match, actions)
+  writeFileSync(join(teacher, 'schedule.json'), JSON.stringify({ pool: pair.map(deck => ({ deck })) }))
+  writeFileSync(join(teacher, 'manifest.json'), JSON.stringify({ ...manifest, source: teacher, splits: { train } }))
+  execFileSync(process.execPath, ['scripts/ai-training/policy/collectEntities.ts', output, teacher, directory,
+    '--e12', '--immediate-losses'])
+
+  assert.equal(JSON.parse(read(output, 'manifest.json')).human, join(output, 'human'))
+  const derived = JSON.parse(read(output, 'human', 'manifest.json'))
+  assert.deepEqual(derived.splits, { train: manifest.splits.train })
+  assert.deepEqual(derived.skipped, manifest.skipped)
+  assert.equal(read(output, 'human', 'train.jsonl'), read(directory, 'train.jsonl'))
+  assert.equal(read(output, 'human.jsonl').trim().split('\n').length, manifest.splits.train.decisions)
+  assert.equal(JSON.parse(read(output, 'policy', 'train.jsonl')).labels.length, train.decisions)
+  assert.ok(JSON.parse(read(output, 'policy', 'train.jsonl')).immediateLosses)
+  assert.deepEqual(readFileSync(join(directory, 'train.bin')), original)
+  const transformed = readFileSync(join(output, 'human', 'train.bin'))
+  for (let i = manifest.columns.indexOf('position'); i < original.length; i += manifest.columns.length) original[i] = 0
+  assert.deepEqual(transformed, original)
+
+  // The next shard can encounter fields in a different order. Keep the
+  // existing indices even for columns that are absent from this shard.
+  const prefix = mkdtempSync(join(root, 'schema-'))
+  const schema = JSON.parse(read(output, 'manifest.json'))
+  schema.observation.columns = ['test-reserved', schema.observation.columns.at(-1)]
+  writeFileSync(join(prefix, 'manifest.json'), JSON.stringify(schema))
+  const extra = join(root, 'extra')
+  execFileSync(process.execPath, ['scripts/ai-training/policy/collectEntities.ts', extra, teacher, directory,
+    '--e12', '--immediate-losses', '--schema-from=' + prefix])
+  const columns = JSON.parse(read(extra, 'manifest.json')).observation.columns
+  assert.deepEqual(columns.slice(0, 2), schema.observation.columns)
+  assert.equal(new Set(columns).size, columns.length)
+  assert.equal(columns.length, JSON.parse(read(output, 'manifest.json')).observation.columns.length + 1)
+  assert.equal(read(output, 'policy', 'train.jsonl'), read(extra, 'policy', 'train.jsonl'))
 })
 
 test('상대 선공으로 완주한 대전에서 상대 수는 재현에만 쓰고 내 선택만 학습한다', async () => {

@@ -27,6 +27,8 @@ export interface EntitySpec {
   heads: number
   epsilon: number
   matrices: number[][]
+  secondBlock?: { matrices: number[][]; relationWeights: number[] }
+  zonePooling?: { queries: number[]; output: number[] }
   actions?: { method: string; matrices: number[][] }
   relations?: { types: string[]; weights: number[] }
   definitions?: DefinitionTable & { weights: number[] }

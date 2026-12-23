@@ -17,6 +17,7 @@ import consequence_training
 import card_encoder
 import entity_encoder
 import policy_attention
+import policy_transfer
 from policy_trial import BEST, FIRST, Trial
 
 import numpy as np
@@ -178,18 +179,23 @@ def evaluate(params, data, scaler, method=INDEPENDENT, cards=None):
     }
 
 
-def human_batches(folder, base, share, seen, games, report, seed, steps):
-    """Keep the teacher's shuffle, step count and normalization unchanged."""
+def load_human(folder, base, share, seen, games, report, *, mapped=False):
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if not 0 < share < 1 or not manifest["splits"][TRAIN]["games"]:
         raise ValueError("Human mixing requires training games and a share strictly between zero and one")
     if any(manifest[k] != base[k] for k in ("version", "columns", "limit")):
         raise ValueError("Incompatible human policy dataset")
     info = {"dataset": str(folder), "share": share, "train": manifest["splits"][TRAIN], "dataHashes": {}}
-    data = load(folder, manifest, TRAIN, seen, games, info)
+    data = load(folder, manifest, TRAIN, seen, games, info, mapped=mapped)
     if data.groups is None:
         raise ValueError("Missing human source groups")
     report["human"] = info
+
+    return data
+
+
+def human_batches(data, share, seed, steps):
+    """Keep the teacher's shuffle, step count and normalization unchanged."""
     rng = np.random.default_rng(seed + 3)
     while True:
         order = rng.permutation(len(data.counts))
@@ -217,15 +223,19 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
                  auxiliary_mode=None, card_method=None, human_folder=None, human_share=HUMAN_SHARE, save_head=False,
                  entity_folder=None, entity_method=None, checkpoints=(), rate=POLICY.rate, adamw=None, cosine=False,
                  batch_size=BATCH_DECISIONS, action_attention=None, entity_width=entity_encoder.WIDTH, directml=False,
-                 consequence_folder=None, consequence_mode=None, paired=False, micro_batch=None):
+                 consequence_folder=None, consequence_mode=None, paired=False, micro_batch=None, e12=False, initial_policy=None):
+    if initial_policy and (not e12 or paired or method != MEAN or action_attention):
+        raise ValueError("E11-D transfer requires --e12 --pool mean without paired or action attention")
+    if e12 and not entity_folder:
+        raise ValueError("E12 requires an object dataset")
     if paired and (not directml or human_folder or not entity_folder):
         raise ValueError("Paired training requires DirectML, E11 entities and teacher-only decisions")
     if micro_batch is not None and (not directml or type(micro_batch) is not int or micro_batch < 1):
         raise ValueError("A positive microbatch size requires DirectML")
     if consequence_mode is not None or consequence_folder is not None:
-        if (not directml or auxiliary_mode != auxiliary.TURN or human_folder is not None
+        if (not directml or auxiliary_mode != auxiliary.TURN
                 or not consequence_folder or consequence_mode not in consequence_training.MODES):
-            raise ValueError("Consequences require a mode, labels, DirectML and teacher-only turn supervision")
+            raise ValueError("Consequences require a mode, labels, DirectML and turn supervision")
     if directml:
         if entity_method != entity_encoder.ATTENTION or method != MEAN or action_attention is not None:
             raise ValueError("DirectML requires entity attention with mean pooling and no action attention")
@@ -260,8 +270,8 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     seen, games = set(), set()
     training = load(folder, manifest, TRAIN, seen, games, report, mapped=directml)
     if training.defeats is not None:
-        if not training.defeats or not directml or human_folder:
-            raise ValueError("Immediate defeat training requires labeled DirectML batches without human mixing")
+        if not training.defeats or not directml:
+            raise ValueError("Immediate defeat training requires labeled DirectML batches")
         report["immediateLosses"] = dict(decisions=len(training.defeats), weight=immediate_loss.WEIGHT,
                                          conflicts=sum(r[2] for r in training.defeats.values()))
     validation = load(folder, manifest, VALIDATION, seen, games, report)
@@ -280,11 +290,12 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
     def make_optimizer(weights):
         return Adam(weights, spec.rate, weight_decay=adamw if adamw is not None else 0., cosine_steps=cosine_steps)
 
-    human = None
+    human = human_data = None
     if human_folder is not None:
         if card_method is not None or training.groups is None:
             raise ValueError("Human recordings require grouped candidates without card side tables")
-        human = human_batches(human_folder, manifest, human_share, seen, games, report, seed, steps)
+        human_data = load_human(human_folder, manifest, human_share, seen, games, report, mapped=directml)
+        human = human_batches(human_data, human_share, seed, steps)
 
     with tempfile.TemporaryFile(dir=out) if directml else nullcontext() as stream:
         cards = None
@@ -293,13 +304,15 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
                 raise ValueError("Specify an entity table and method with a context policy, without --cards")
             meta = json.loads((entity_folder / "manifest.json").read_text(encoding="utf-8"))
             if Path(meta["dataset"]).resolve() != folder.resolve() or (
-                    human_folder and Path(meta["human"]).resolve() != human_folder.resolve()):
+                    human_folder and (not meta.get("human") or Path(meta["human"]).resolve() != human_folder.resolve())):
                 raise ValueError("Entity dataset mismatch")
-            cards = entity_encoder.Encoder(entity_folder, training, spec.hidden[0], seed, entity_method, human_folder,
-                                           action_attention, entity_width, stream=stream)
+            cards = entity_encoder.Encoder(entity_folder, training, spec.hidden[0], seed, entity_method, human_data,
+                                           action_attention, entity_width, stream=stream, e12=e12)
+            if initial_policy:
+                scaler = policy_transfer.transfer(initial_policy, manifest, params, cards, report)
             cards.load(VALIDATION, validation)
             report["entities"] = dict(folder=str(entity_folder), method=entity_method, width=cards.width, heads=cards.heads,
-                                      edgeTypes=cards.types)
+                                      edgeTypes=cards.types, e12=e12)
             if stream is not None:
                 report["entities"]["cacheBytes"] = stream.tell()
             if cards.definitions:
@@ -508,6 +521,8 @@ if __name__ == "__main__":
     parser.add_argument("--save-head", action="store_true", help="Save a separate training-only transition head for continuation")
     parser.add_argument("--cards", choices=card_encoder.METHODS)
     parser.add_argument("--entities", type=Path)
+    parser.add_argument("--e12", action="store_true", help="Enable the E12 object encoder")
+    parser.add_argument("--initial-policy", type=Path, help="Warm-start E12 from a compatible E11-D policy")
     parser.add_argument("--entity-method", choices=entity_encoder.METHODS)
     parser.add_argument("--entity-width", type=int, choices=entity_encoder.WIDTHS, default=entity_encoder.WIDTH)
     parser.add_argument("--paired", action="store_true", help="Train E11 D and C in parallel on shared DirectML inputs")
@@ -526,6 +541,6 @@ if __name__ == "__main__":
                  human_share=args.human_share, save_head=args.save_head,
                  entity_folder=args.entities, entity_method=args.entity_method, checkpoints=args.checkpoints,
                  rate=args.rate, adamw=args.adamw, cosine=args.cosine, batch_size=args.batch_size,
-                 action_attention=args.action_attention, entity_width=args.entity_width, directml=args.directml,
+                 action_attention=args.action_attention, entity_width=args.entity_width, directml=args.directml, e12=args.e12,
                  consequence_folder=args.consequences, consequence_mode=args.consequence_mode,
-                 paired=args.paired, micro_batch=args.micro_batch)
+                 paired=args.paired, micro_batch=args.micro_batch, initial_policy=args.initial_policy)

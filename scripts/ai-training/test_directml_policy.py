@@ -77,7 +77,10 @@ class DirectMLPolicyTest(unittest.TestCase):
         with self.subTest(objects=True):
             self.compare_gradients(True, True, objects=True)
 
-    def compare_gradients(self, rules, state, objects=False):
+        with self.subTest(e12=True):
+            self.compare_gradients(True, True, objects=True, e12=True)
+
+    def compare_gradients(self, rules, state, objects=False, e12=False):
         device, _ = directml_policy.open_device()
         rng = np.random.default_rng(77)
         counts = rng.integers(2, 5, size=directml_policy.MICRO_BATCH + 1)
@@ -112,6 +115,7 @@ class DirectMLPolicyTest(unittest.TestCase):
                     if rules:
                         row["definitions"] = [1, 1, 2] + [0] * (count - 2)
                     if objects:
+                        row["zones"][2] = [1, 2]
                         row["definitions"][2] = 3
                         row["refs"][0].append(0)
                         # Ensure sorting by entity count differs from sorting by action count.
@@ -121,7 +125,17 @@ class DirectMLPolicyTest(unittest.TestCase):
                     if state:
                         row["state"] = [[0, [0, 1, 2, 2]], [1, [0, -3]]]
                     print(json.dumps(row), file=output)
-            encoder = entity_encoder.Encoder(root, data, 64, 77, entity_encoder.ATTENTION, None, width=64)
+            encoder = entity_encoder.Encoder(root, data, 64, 77, entity_encoder.ATTENTION, None, width=64, e12=e12)
+            if e12:
+                baseline = entity_encoder.Encoder(root, data, 64, 77, entity_encoder.ATTENTION, None, width=64)
+                batch = np.arange(len(counts))
+                initial, back = encoder.project(data, batch)
+                np.testing.assert_array_equal(initial, baseline.project(data, batch)[0])
+                grad = back(np.ones_like(initial))
+                self.assertGreater(np.linalg.norm(grad[encoder.first_end + 1]), 0)
+                self.assertGreater(np.linalg.norm(grad[encoder.first_end + 3]), 0)
+                for v in encoder.params[encoder.first_end:encoder.base_count]:
+                    v[:] = rng.normal(0, .025, v.shape)
         encoder.params[-1][:] = .1
         if state:
             encoder.params[-2][:] = .03

@@ -21,7 +21,7 @@ def collect_labels(game, offset, labels):
         raise ValueError("Unmatched immediate defeat label")
 
 
-def pack(labels, decisions, targets, mask):
+def pack(labels, decisions, targets, mask, supervision=None):
     active = [(i, labels[j]) for i, j in enumerate(decisions) if j in labels]
     if not active:
         return None
@@ -29,7 +29,7 @@ def pack(labels, decisions, targets, mask):
     alternatives = np.zeros_like(targets)
     weights = np.zeros(len(targets), np.float32)
     for i, (bad, safe, conflict) in active:
-        weights[i] = targets[i].sum() * WEIGHT
+        weights[i] = (targets[i].sum() if supervision is None else supervision[i]) * WEIGHT
         known[i].fill(mask)
         alternatives[i].fill(mask)
         known[i, bad + safe] = 0
