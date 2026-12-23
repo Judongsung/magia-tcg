@@ -17,6 +17,60 @@ $root = 'temp/rl-original'
 & $py -B -c "import torch_directml as d; print(d.device_name(0))"
 ```
 
+## E12 객체 인코더
+
+기존 정책 원본과 대전 로그에서 새 폴더로 입력을 다시 만든다. 아래 예시는 E11-D에서 시작해 원본 대전을 재사용한다. 입력 경로는 로컬에 보관한 자료에 맞춰 지정한다. 새 출력 폴더는 수집기가 생성한다.
+
+```powershell
+$source = 'temp/e11-d-4800/entities/policy'
+$initial = 'datasets/reinforcement/e11-d-d96b071-critic-scale/policy.json'
+$entities = 'temp/e12-objects'
+node scripts/ai-training/policy/collectEntities.ts $entities $source --e12 --consequences --immediate-losses
+& $py -B scripts/ai-training/train_policy.py "$entities/policy" --entities $entities --entity-method attention --entity-width 64 --width 64 --pool mean --e12 --initial-policy $initial --directml --batch-size 512 --micro-batch 16 --auxiliary turn --consequences "$entities/outcomes" --consequence-mode both --adamw 0.01 --cosine --rate 0.0001 --epochs 1
+```
+
+- 수집기의 `--e12`는 `--objects`를 포함한다. 순번이 달라지는 무덤·유폐·패 주소는 영역 이름으로 저장하고, 출처가 보이면 `effectSource`로 사본에 연결한다. 관측한 소유자·부여자 경로는 양쪽 범주를 모두 예약한다. 완전히 새로운 필드는 계속 별도 진단이 필요하다.
+- `potentialModifier`는 사용 전의 수치 보정 효과를, `activeModifier`는 등록된 효과를 호환되는 카드 종류와 영웅 능력에 연결한다. 분기 실행, 대상 존재, 승률 이득까지 보장하는 표시는 아니다. 상대의 비공개 패와 덱은 열거하지 않는다.
+- 학습기의 `--e12`는 독립된 두 번째 객체 어텐션과 영역별 잔차 풀링을 켠다. `--pool mean`은 행동 후보 평균에 적용된다. 영역 요약은 기존 평균에 헤드별 가중평균과 평균의 차이, 장수의 log1p, 헤드별 log-sum-exp를 투영해 더한다. 빈 영역은 0이다. 출처·배치·대상 입력은 유지한다.
+- `--initial-policy`는 동일한 폭의 E11-D 정책과 정규화, 이름이 같은 입력·관계의 가중치를 복사한다. 새 층과 풀링의 잔차 출력은 0에서 시작한다. 같은 입력에서 원래 계산을 보존하지만 주소 표현과 관계가 바뀐 국면은 점수가 달라질 수 있다. 선택적으로 생략하면 처음부터 학습한다.
+- PPO에서는 객체 인코더가 고정되므로 먼저 지도학습으로 학습한다. 승률 예측기 입력은 여전히 512차원이지만 새 정책으로 자료와 예측기를 다시 만들어야 한다. 기존 체크포인트와 인게임 AI를 덮어쓰지 않는다.
+
+### 실제 플레이를 섞어 사전학습하기
+
+위 예시의 `$source`, `$initial`, `$py`를 사용한다. 먼저 `node scripts/ai-training/human.ts`를 실행하고 출력된 폴더와 제외 기록을 확인한다. 아래 `$human`은 그때 출력된 경로로 바꾼다.
+
+```powershell
+$human = 'temp/ai-policy/<실제 플레이 추출 폴더>'
+$entities = 'temp/e12-mixed'
+node scripts/ai-training/policy/collectEntities.ts $entities $source $human --e12 --consequences --immediate-losses
+& $py -B scripts/ai-training/train_policy.py "$entities/policy" --entities $entities --human "$entities/human" --human-share 0.10 --entity-method attention --entity-width 64 --width 64 --pool mean --e12 --initial-policy $initial --directml --batch-size 512 --micro-batch 16 --auxiliary turn --consequences "$entities/outcomes" --consequence-mode both --adamw 0.01 --cosine --rate 0.0001 --epochs 1
+```
+
+- 수집기는 실제 플레이의 학습 분할만 상대 위치 입력으로 다시 인코딩해 `$entities/human`에 저장한다. 원본 기록과 AI 분할은 그대로 유지한다. 검증과 시험은 기존 AI 분할을 사용한다.
+- `--human-share`는 모방 손실에서 실제 플레이에 배정하는 비중이다. 기본값은 10%이며 0과 1 사이로 설정한다. 승패와 무관하게 직접 선택한 행동만 모방하며 각 출처 내에서는 한 경기의 총 가중치가 같도록 한다.
+- AI 배치 수와 셔플 순서는 유지한다. 실제 플레이 판단은 별도로 섞어 각 업데이트에 나누고 판단 수가 업데이트 수보다 적을 때만 반복한다. 턴 결과, 행동 직후 변화, 즉시 패배 보조 학습에는 기존 AI 라벨과 가중치만 사용한다. `--paired` 비교는 AI 단독으로 실행한다.
+- 같은 입력으로 AI 단독 비교군을 만들 때는 학습 명령에서 `--human`과 `--human-share`를 모두 뺀다. 실행 후 `report.json`의 `human`에서 학습 경기 수, 판단 수, 설정 비중과 데이터 해시를 확인한다.
+
+### 전체 카드군을 포함한 추가 대전 수집
+
+기존의 미학습 카드군 비교 실험과 구분하기 위해 별도 명령으로 실행한다. `$exclude`에는 기존 학습·검증·시험·실제 플레이의 시드 배열 `seeds`와 별도 평가에서 보호할 카드 구성 배열 `compositions`를 담은 JSON 파일을 지정한다. 구성은 [composition](diversity/pool.ts)으로 만든다. 수량만큼 카드 ID를 반복하고 정렬한 다음 `/`로 연결한 문자열이다. `$follow`는 후보 행동 이후의 턴을 진행할 고정 정책 파일이다.
+
+```powershell
+$run = 'temp/additional-games'
+$exclude = 'temp/exclude.json'
+$follow = 'temp/e10-df70141/follow.json'
+node scripts/ai-training/diversity/collectCoverage.ts $run $exclude 2
+node scripts/ai-training/diversity/auditCoverage.ts $run $exclude
+node scripts/ai-training/policy/collectTransitions.ts "$run/recordings" $follow "$run/data"
+node scripts/ai-training/policy/collectEntities.ts "$run/entities" "$run/data" --e12 --consequences --immediate-losses
+```
+
+- [일정 생성기](diversity/coverage.ts)는 일반 편성 규칙을 만족하는 30장 상대 덱을 지옥불 난이도로 사용한다. 승부행과 기술 진보를 포함하며 각 구간에서 원본 덱마다 출전 기회를 순환 배정한다. 양측에 같은 교체 구간을 적용한다. 같은 시드로 선후공을 바꿔 두 판씩 진행한다.
+- 원본 560판, 영웅만 변경 280판, 카드 1~4장 변경 980판, 5~7장 변경 700판, 8~10장 변경 280판을 생성한다. 영웅만 변경하는 구간에는 교체 가능한 덱만 들어간다. 지옥불 전용 NPC 영웅은 유지한다. 카드 교체 덱은 영웅이 달라도 같은 카드 구성을 재사용하지 않는다.
+- `validation.json`과 `test.json`은 각각 384판과 576판의 **평가 일정**이다. 카드 구성과 시드를 별도로 예약하며 이 명령으로 평가를 실행하지 않는다. 학습 대전은 `pairs`에 저장한다. 중단되면 같은 명령을 다시 실행해 완료된 대진을 재사용한다. 결과를 합친 `recordings`가 이미 있으면 덮어쓰지 않는다.
+- [기록 검사](diversity/auditCoverage.ts)는 실제 출전과 일정, 선후공, 최종 상태 해시를 대조하고 `coverage.json`에 원본 계열·영웅별 출전과 공격 대상, 카드별 편성·손패 노출·사용 가능·사용·출처가 기록된 사건을 집계한다. `absent`는 편성 가능한데 시작 덱에 없었던 카드 목록이다. 사건 수는 효과 하나가 여러 사건을 만들거나 기록을 남기지 않을 수 있어 발동 횟수와 다르다.
+- 기존 객체 자료에 추가할 때는 마지막 명령에 `--schema-from=기존객체폴더`를 붙인다. 카드 정의와 관계 종류가 일치하는지 확인하고 기존 상태 열 번호를 유지하면서 새 열을 뒤에 붙인다. 출력은 추가분만 포함한다. 기존 학습 파일은 수정하지 않는다.
+
 ## 그룹 상대 보상
 
 ```powershell
