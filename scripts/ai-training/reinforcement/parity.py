@@ -68,8 +68,11 @@ class FrozenPolicy:
         self.definitions = Definitions(json.dumps(table).encode(), width)
         self.lookup, _ = self.definitions.lookup(weights)
 
-    @torch.no_grad()
     def encode(self, records):
+        return self.encode_actions(records)[:5]
+
+    @torch.no_grad()
+    def encode_actions(self, records):
         items = list(ee.iter_rows((r["entities"] for r in records), self.columns, self.types,
                                  self.definitions, self.state_width))
         counts = np.array([item[2] for item in items])
@@ -87,8 +90,8 @@ class FrozenPolicy:
         tensors = gpu.upload(batch, self.device)
         projected, _, zones = gpu.encode_objects(tensors, self.encoder, self.heads, self.shared,
                                                  torch.from_numpy(offsets).to(self.device))
-        logits, _, hidden = gpu.action_scores(self.policy, tensors[4], tensors[5], projected)
-        return logits, hidden, zones, tensors[4], projected
+        logits, actions, hidden = gpu.action_scores(self.policy, tensors[4], tensors[5], projected)
+        return logits, hidden, zones, tensors[4], projected, actions
 
     def evaluate(self, records):
         logits, hidden, zones, _, _ = self.encode(records)

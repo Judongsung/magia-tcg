@@ -95,6 +95,24 @@ node scripts/ai-training/reinforcement/collectValue.ts $extra $model "$value/res
 & $py -B scripts/ai-training/reinforcement/cached_value.py $value 'temp/critic-coverage-8192' --extra $extra
 ```
 
+## 기존 자가 대전에서 1·2순위 행동 비교
+
+[오프라인 학습기](reinforcement/fit_pairs.py)는 위 `collectValue.ts`로 완성한 세 분할을 사용한다. 저장된 수순을 재생하고 원래 정책을 고정한다. 새 대전을 만들거나 실전 정책을 교체하지 않는다.
+
+```powershell
+$value = 'temp/e12-c-rl/value'
+$pairs = 'temp/e12-c-rl/offline-pairs'
+& $py -B "$rl/fit_pairs.py" $value "$pairs/cache" --output "$pairs/run-01"
+```
+
+- `--output`을 생략하면 추출까지만 진행한다. 완료한 묶음은 원본 파일과 캐시의 체크섬을 확인한 뒤 재사용한다. 부분 추출 뒤 재생 코드가 변경됐다면 새 캐시 경로가 필요하다. 학습 결과는 매번 새 경로에 쓴다.
+- [수순 복원](reinforcement/pairs/replay.ts)과 [특징 추출](reinforcement/pairs/data.py)은 시드와 덱 구성이 분할을 넘지 않는지, 추첨·후보·최종 상태가 기록과 같은지, 복원한 점수와 전장 벡터가 저장값과 일치하는지 확인한다. 내 턴의 미절단 후보 중 1·2순위 출처가 다르고 2순위 확률이 20% 이상, 두 확률 합계가 70% 이상인 판단을 사용한다. 출처는 카드 인스턴스, 공격자 또는 행동 종류 기준이다.
+- [보정 모델](reinforcement/pairs/model.py)은 실제로 둘 중 하나를 선택한 판단에만 학습 손실을 적용한다. 승점 Y는 판단자의 승리 1, 무승부 0.5, 패배 0이다. 학습 대진을 시드별 네 묶음으로 나누고 다른 세 묶음만 학습한 모델로 국면의 기대 승점 m을 구한다. 검증·시험용 m은 전체 학습 분할로만 구한다.
+- 2순위 선택 여부 T, 두 후보 안에서 정규화한 2순위 확률 p, 예측한 2순위와 1순위의 가치 차이 d에 대해 `(Y − m − (T − p) × d)²`를 최소화한다. 양쪽 후보에 공통 신경망을 적용해 점수 차이만 사용한다. 개별 점수가 승률로 보정되었다고 가정하지 않는다.
+- 검증 손실로 에포크를 선택한 뒤 시험한다. [평가](reinforcement/pairs/estimate.py)는 d가 0.05를 초과할 때만 2순위로 바꾼다. 원래 3순위 이하를 고른 판단도 평가 대상에 포함한다. `gain`은 원래의 전체 후보 선택 확률을 이용한 AIPW 추정치, `ipsGain`은 보조 비교치, `atSwitch`는 선택을 바꾸는 국면만의 추정치다. 양수는 1순위보다 유리하다는 뜻이다. 시드별로 선후공과 모든 판단을 함께 1만 번 복원 추출한다.
+- 위 지표는 **기존 분포에서 한 판단만 바꿔 본 기대 승점 차이**다. 기록된 확률로 선택됐고 이후 같은 정책이 계속된다는 전제가 필요하다. 한 판 내내 보정을 적용한 승률이나 개별 행동 정답률로 해석할 수 없다.
+- `report.json`은 분할 통계, 오차, 에포크와 평가를 담는다. 검증과 시험 모두 차이를 0으로 둔 경우보다 손실이 낮고 시험 `gain`의 95% 구간 하한이 양수일 때만 `promising`이다. `pair-gap.npz`에는 보정망과 입력 정규화만 있다. 입력은 [고정 정책](reinforcement/parity.py)의 후보 문맥·영역 벡터와 해당 행동의 정규화 입력·출력 직전 벡터 순서다. 분할별 NPZ의 `keys`는 경기 번호, 행동 단계, 좌석, 1·2순위 인덱스다. `choice`는 1순위 0, 2순위 1, 그 외 −1이다.
+
 ## 그룹 상대 보상
 
 ```powershell
