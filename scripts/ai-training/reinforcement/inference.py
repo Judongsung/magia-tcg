@@ -11,10 +11,11 @@ from optimizer import checksum
 from rollout_memory import RolloutMemory
 
 CURRENT = "policy"
-FILES = {CURRENT: "policy.json", "prior": "prior.json", "reference": "reference.json"}
+REFERENCE = "reference"
+FILES = {CURRENT: "policy.json", "prior": "prior.json", REFERENCE: "reference.json"}
 
 
-def serve(folder, train, previous, value_cache=None, verify_features=False, **options):
+def serve(folder, train, previous, value_cache=None, verify_features=False, preference=None, **options):
     plan = json.loads((folder / "schedule.json").read_bytes())
     device, adapter = gpu.open_device()
     models = {}
@@ -39,6 +40,13 @@ def serve(folder, train, previous, value_cache=None, verify_features=False, **op
             cache = ValueCache(value_cache, policy, verify_features)
         if training and name == CURRENT:
             memory = RolloutMemory(models[name], adapter, plan, policy)
+    correct = None
+    if preference is not None:
+        from preference.head import predictor
+        if training or cache is not None or set(models) != {CURRENT}:
+            raise ValueError("Preference evaluation requires one frozen policy")
+        _, correct = predictor(preference, plan[CURRENT])
+        models[REFERENCE] = models[CURRENT]
     print(json.dumps(dict(adapter=adapter)), flush=True)
     for line in sys.stdin.buffer:
         request = json.loads(line)
@@ -48,14 +56,16 @@ def serve(folder, train, previous, value_cache=None, verify_features=False, **op
         batch = request["batch"]
         if not 0 < len(batch) <= plan["directmlBatch"]:
             raise ValueError("Invalid inference batch size")
-        encoded = models[request["model"]].encode(batch)
+        model = models[request["model"]]
+        apply_correction = correct is not None and request["model"] == CURRENT
+        encoded = model.encode_actions(batch) if apply_correction else model.encode(batch)
         if memory is not None and request["model"] == CURRENT:
             memory.remember(batch, encoded)
         if cache is not None:
             if request["model"] != CURRENT:
                 raise ValueError("Expected self-play")
             cache.remember(batch, encoded)
-        logits = encoded[0].cpu().numpy()
+        logits = correct(encoded) if apply_correction else encoded[0].cpu().numpy()
         scores = [row[:len(item["entities"]["refs"])].tolist() for item, row in zip(batch, logits, strict=True)]
         print(json.dumps(dict(id=request["id"], scores=scores), allow_nan=False), flush=True)
 
@@ -86,4 +96,5 @@ if __name__ == "__main__":
     parser.add_argument("--refit", action="store_true")
     parser.add_argument("--value-cache", type=Path)
     parser.add_argument("--verify-features", action="store_true")
+    parser.add_argument("--preference", type=Path)
     serve(**vars(parser.parse_args()))

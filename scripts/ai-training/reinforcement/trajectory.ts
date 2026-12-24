@@ -29,11 +29,11 @@ export function creditResult(decisions: Outcome[], winner: PlayerIndex | null) {
   }
 }
 
-export function episodeSampler(model: Model, temperature: number, boundary?: { checks: number; changed: number; maxError: number }) {
+export function episodeSampler(model: Model, temperature: number, boundary?: { checks: number; changed: number; maxError: number },
+  score = policyScorer(model)) {
   const width = model.context?.entities?.observation?.columns.length
   if (!width) throw new Error('Expected a policy with state observations')
-  const score = policyScorer(model)
-  const fallback = policyStrategy(model)
+  const fallback = policyStrategy(model, score)
 
   return (rng: Random, recordedScores?: number[][]) => {
     const unknown = new Set<string>()

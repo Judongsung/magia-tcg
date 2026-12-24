@@ -65,7 +65,7 @@ export function contextEncoder(model: Model) {
     return { rows, context: pool(rows, groups, method), tokens: encoded?.tokens, zones: encoded?.zones }
   }
 
-  return { encode, width, second, last, projection }
+  return { encode, normalize, width, second, last, projection }
 }
 
 // One call covers exactly one decision. The shared projection is added before ReLU.

@@ -25,7 +25,6 @@ export async function runBatched(directory: string, server: ReturnType<typeof di
   const sampler = (name: string) => episodeSampler(checkpoint(join(directory, name)).model, temperature, boundary)
   const learner = sampler('policy.json')
   const opponents = new Map<string, ReturnType<typeof sampler>>()
-  let next = 0
 
   async function play(index: number) {
     const { decks, opponent, samplingSeed, setup } = gameAt(index)
@@ -58,16 +57,24 @@ export async function runBatched(directory: string, server: ReturnType<typeof di
     return { index, match, actions, record: episode.finish(match.result.winner) }
   }
 
+  await runLanes(server, batch, games, async index => onGame(await play(index)))
+
+  return { ...server.stats, boundary }
+}
+
+export async function runLanes(server: ReturnType<typeof directml>, batch: number, games: number,
+  run: (index: number) => Promise<void>) {
+  let next = 0
+
   async function lane() {
     while (next < games) {
-      onGame(await play(next++))
+      await run(next++)
     }
   }
 
   try {
     const active = Math.min(MAX_ACTIVE, batch * BATCHES_IN_FLIGHT, games)
     await Promise.all(Array.from({ length: active }, lane))
-    return { ...server.stats, boundary }
   } catch (error) {
     next = games
     server.abort(error instanceof Error ? error : new Error(String(error)))

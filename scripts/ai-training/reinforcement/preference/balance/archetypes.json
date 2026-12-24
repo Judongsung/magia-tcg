@@ -1,0 +1,18 @@
+{
+  "무인": ["deck-empire-martial", "npc-aafcb737-ea89-4934-8e0c-590486d78267"],
+  "엔지니어 하트": ["deck-principia-engineer-heart", "hellfire-engineer-heart"],
+  "크라파딜라 불씨": ["deck-krapadila", "hellfire-abraham"],
+  "스우메 중독": ["deck-suwume", "npc-1c501fc7-5e4e-48cc-9c8e-a73b0a5e6de1"],
+  "협회": ["npc-08865d2b-f451-4573-9443-5c2bb24ca081"],
+  "제국 장비": ["deck-empire-arsenal"],
+  "마탑 주문": ["deck-tower-ward", "npc-b1237fce-a982-43cd-94dc-520cd44482f3"],
+  "혈족": ["deck-bloodline", "hellfire-natalia"],
+  "한나 유폐": ["deck-hanna-exile", "hellfire-hanna"],
+  "기술·중장기계": ["deck-principia-engineers", "npc-284a9476-0734-4af4-a084-0b6cc08e0621"],
+  "세리아 연결": ["npc-e83f5606-735b-4a56-8f29-6ec8484aaa5d"],
+  "가짜 구원자": ["npc-false-savior"],
+  "조슈아 정체불명": ["hellfire-joshua"],
+  "제국 전열": ["deck-empire"],
+  "자동인형": ["deck-principia-automata"],
+  "하란 일기토": ["deck-haran-duel"]
+}

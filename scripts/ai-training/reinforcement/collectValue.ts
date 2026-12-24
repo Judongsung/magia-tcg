@@ -9,12 +9,15 @@ import { replayMatch } from '../../ai-simulation/matches/match.ts'
 import { auditPlans } from '../diversity/auditCoverage.ts'
 import { coverageBudget, coveragePlan } from '../diversity/coverage.ts'
 import { composition } from '../diversity/pool.ts'
+import { deriveSeed } from '../policy/seeds.ts'
 import { checkpoint } from '../selfplay/game.ts'
 import { decisionRandom } from '../selfplay/turn.ts'
 import { runBatched, type RecordedGame } from './batchedGames.ts'
 import { directml } from './inference.ts'
 import { hash } from './planGeneration.ts'
 import { OPPONENT } from './policySchedule.ts'
+import { extendSchedule } from './preference/balance/extension.ts'
+import { FILE, FORMAT, verified } from './preference/dataset/format.ts'
 import { compactRecord, COMPACT_FILE } from './replay.ts'
 import { episodeSampler, VARIANT } from './trajectory.ts'
 import { VALUE_PHASE } from './valueSchedule.ts'
@@ -26,14 +29,12 @@ const SMOKE = 32
 const HOLDOUT = { validation: 512, test: 512 }
 const TEMPERATURE = 0.5
 const TRAIN_GAMES = 4096
-const SCHEDULE = 'schedule.json'
-const POLICY = 'policy.json'
-const COMPLETE = 'complete.json'
+const { SCHEDULE, POLICY, COMPLETE, RESERVED } = FILE
 const LAYOUT = 'layout.json'
-const RESERVED = 'reserved.json'
 const FILES = [COMPACT_FILE, 'features.f32', LAYOUT]
 const { positionals, values } = parseArgs({ allowPositionals: true, options: {
   smoke: { type: 'boolean' }, games: { type: 'string' }, directml: { type: 'string' }, 'train-only': { type: 'boolean' },
+  'extend-preferences': { type: 'string' },
 } })
 const [directory, model, exclusions] = positionals
 const games = Number(values.games ?? TRAIN_GAMES)
@@ -44,8 +45,20 @@ const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'))
 const excluded = read(exclusions)
 assert.ok(Array.isArray(excluded.seeds) && excluded.seeds.every(Number.isSafeInteger))
 assert.ok(Array.isArray(excluded.compositions) && excluded.compositions.every((key: unknown) => typeof key === 'string'))
-const holdouts = values['train-only'] ? { validation: 0, test: 0 } : HOLDOUT
-const plans = coveragePlan(excluded.seeds, coverageBudget(games / 2), holdouts, excluded.compositions, SEED)
+const base = values['extend-preferences']
+const exclusionHash = hash(readFileSync(exclusions))
+function previousSchedule(archive: string) {
+  const { format, files } = read(join(archive, FILE.MANIFEST))
+  assert.equal(format, FORMAT)
+  if (files[RESERVED]) assert.equal(files[RESERVED], exclusionHash, 'Use the latest reserved.json')
+
+  return verified(archive, SCHEDULE, files[SCHEDULE])
+}
+
+const previous = base ? previousSchedule(base) : undefined
+const holdouts = values['train-only'] || previous ? { validation: 0, test: 0 } : HOLDOUT
+const planSeed = previous ? deriveSeed(SEED, excluded.seeds.length) : SEED
+const plans = coveragePlan(excluded.seeds, coverageBudget(games / 2), holdouts, excluded.compositions, planSeed)
 const counts = auditPlans(plans, excluded)
 const members = Object.values(plans).flatMap(p => p.pool)
 const roster = members.map(m => m.deck)
@@ -54,8 +67,12 @@ assert.equal(positions.size, roster.length)
 const fixtures = Object.values(TRAINING_SPLIT).flatMap(split => plans[split].schedule.map(({ deckIds, ...f }) =>
   ({ ...f, a: positions.get(deckIds[0])!, b: positions.get(deckIds[1])! })))
 const actor = checkpoint(model)
-const manifest = JSON.stringify({ catalog: await catalogHash(), phase: VALUE_PHASE, policy: actor.hash,
-  directmlBatch: BATCH, temperature: TEMPERATURE, counts, roster, fixtures, exclusions: hash(readFileSync(exclusions)) })
+const fresh = { catalog: await catalogHash(), phase: VALUE_PHASE, policy: actor.hash,
+  directmlBatch: BATCH, temperature: TEMPERATURE, counts, roster, fixtures, exclusions: exclusionHash }
+const combined = previous && extendSchedule(previous, fresh, new Set(members.filter(m => m.parent).map(m => m.deck.id)))
+const source = combined ?? fresh
+const firstFixture = combined?.extension.start ?? 0
+const manifest = JSON.stringify(source)
 const schedule = join(directory, SCHEDULE)
 const policy = join(directory, POLICY)
 mkdirSync(directory, { recursive: true })
@@ -64,8 +81,8 @@ assert.equal(hash(readFileSync(schedule)), hash(manifest), 'Schedule changed on 
 if (!existsSync(policy)) copyFileSync(model, policy)
 assert.equal(hash(readFileSync(policy)), actor.hash)
 const reserved = {
-  seeds: [...new Set([...excluded.seeds, ...fixtures.map(f => f.seed)])],
-  compositions: [...new Set([...excluded.compositions, ...roster.map(composition)])],
+  seeds: [...new Set([...excluded.seeds, ...source.fixtures.map(f => f.seed)])],
+  compositions: [...new Set([...excluded.compositions, ...source.roster.map(composition)])],
   runSeed: excluded.runSeed,
 }
 const output = join(directory, RESERVED)
@@ -74,18 +91,18 @@ assert.deepEqual(read(output), JSON.parse(JSON.stringify(reserved)), 'Reserved e
 
 const start = episodeSampler(actor.model, TEMPERATURE)
 const gameAt = (index: number) => {
-  const { a, b, seed } = fixtures[Math.floor(index / 2)]
-  const decks: BattleDecks = [roster[a], roster[b]]
+  const { a, b, seed } = source.fixtures[firstFixture + Math.floor(index / 2)]
+  const decks: BattleDecks = [source.roster[a], source.roster[b]]
   const trial = { phase: VALUE_PHASE, variant: VARIANT.SAMPLE, owner: 0, weights: {},
     directPolicy: true, directOpponent: true } as const
   const deckIds: [string, string] = [decks[0].id, decks[1].id]
 
   return { decks, opponent: OPPONENT.SELF, samplingSeed: seed,
-    setup: { matchId: index + 1, seed, startingPlayer: index % 2 as 0 | 1, deckIds, trial } }
+    setup: { matchId: firstFixture * 2 + index + 1, seed, startingPlayer: index % 2 as 0 | 1, deckIds, trial } }
 }
 
 function verify({ match, actions, record }: RecordedGame, full: boolean) {
-  const { decks } = gameAt(match.matchId - 1)
+  const { decks } = gameAt(match.matchId - firstFixture * 2 - 1)
   const decisions = new Map(record.decisions.map(d => [d.step, d]))
   const episode = full && start(decisionRandom(match.seed, match.startingPlayer), record.decisions.map(d => d.scores))
   const states: { health: number; deck: number; fatigue: number }[] = []

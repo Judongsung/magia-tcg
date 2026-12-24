@@ -113,6 +113,158 @@ $pairs = 'temp/e12-c-rl/offline-pairs'
 - 위 지표는 **기존 분포에서 한 판단만 바꿔 본 기대 승점 차이**다. 기록된 확률로 선택됐고 이후 같은 정책이 계속된다는 전제가 필요하다. 한 판 내내 보정을 적용한 승률이나 개별 행동 정답률로 해석할 수 없다.
 - `report.json`은 분할 통계, 오차, 에포크와 평가를 담는다. 검증과 시험 모두 차이를 0으로 둔 경우보다 손실이 낮고 시험 `gain`의 95% 구간 하한이 양수일 때만 `promising`이다. `pair-gap.npz`에는 보정망과 입력 정규화만 있다. 입력은 [고정 정책](reinforcement/parity.py)의 후보 문맥·영역 벡터와 해당 행동의 정규화 입력·출력 직전 벡터 순서다. 분할별 NPZ의 `keys`는 경기 번호, 행동 단계, 좌석, 1·2순위 인덱스다. `choice`는 1순위 0, 2순위 1, 그 외 −1이다.
 
+## E13 반사실 행동 비교
+
+E12-C의 점수에 작은 보정값을 더한다. 학습에는 같은 국면에서 한 수만 다르게 선택한 두 경로의 최종 승점을 사용한다. 기존 정책 전체를 고정하며 승률 예측기는 사용하지 않는다. 이 도구의 산출물은 실험용이다.
+
+위의 `collectValue.ts`로 만든 원본과 [별도의 검증 대진표](diversity/coverage.ts)가 필요하다. 검증 파일은 `catalog`, `pool`, `schedule`을 포함하며 원본과 시드·덱 구성이 겹치지 않아야 한다.
+
+```powershell
+$value = 'temp/e12-c-rl/value'
+$validation = 'temp/e12-c-rl/validation.json'
+$run = 'temp/e13-example'
+node "$rl/preference/collect.ts" $value "$run/data" --pairs 1024 --directml $py
+& $py -B "$rl/fit_preferences.py" "$run/data" "$run/head"
+node "$rl/preference/duel.ts" $value "$run/head" $validation "$run/duel" --directml $py
+& $py -B "$rl/preference/summarize.py" "$run/duel"
+```
+
+1. [국면 선택](reinforcement/preference/selection.ts)은 원본 학습 대진당 선후공 하나, 내부 학습·검증 분할, 1~14턴 중 기준 턴을 시드로 미리 정한다. 그 턴부터 내 턴에 후보 절단이 없고 2순위 선택 확률이 20% 이상이며 1·2순위 확률의 합이 70% 이상인 첫 유효 판단을 쓴다. 원래 수와 비교할 대안은 확률 5% 이상인 나머지 수 중 최고 순위로 고른다. 대진의 약 20%에서는 다음 순위도 우선 시도한다. 같은 카드의 대상·배치도 허용하며 보정망의 입력이 똑같은 대안은 건너뛴다.
+2. [복원](reinforcement/preference/restore.ts)에서 원본의 모든 추첨, 최종 상태, 선택한 국면의 후보 순서와 점수를 대조한다. [재대전](reinforcement/preference/suffix.ts)은 원래 행동 직전의 전장과 그 행동을 추첨한 직후의 정책 난수부터 시작한다. 양쪽 모두 원래 모델과 온도로 진행한다. 수순이 달라지면 이후 난수의 쓰임도 달라질 수 있다. 처음 8개는 기존 행동으로도 끝까지 다시 진행해 원래 수순과 일치하는지 확인한다.
+3. [학습](reinforcement/preference/fit.py)은 실제로 비교한 한 판단에만 순위 손실을 적용한다. 승패 차이는 1, 무승부와 승패 차이는 0.5로 반영한다. 동점은 전체 후보 분포의 변화를 제한하는 KL 항에만 기여한다. 기존 행동 입력에서 공통 열을 뺀 값과 마지막 은닉층을 사용하고, 전장·후보 문맥으로 각 후보의 보정량을 조절한다. [보정망](reinforcement/preference/head.py) 학습 전에는 모든 보정값이 0이다.
+4. `head/report.json`의 `history[0]`은 학습 전 검증값이다. 이후 에포크 중 검증 손실이 가장 낮은 후보를 `head/head.json`으로 출력한다. `improved`는 내부 검증 손실만 비교한다. `preferred`는 승점이 더 높은 수의 점수도 더 높았던 비교 수이고 `switches`는 전체 후보의 1순위가 바뀐 판단 수다.
+5. [직접 대전](reinforcement/preference/duel.ts)은 검증 대진마다 두 모델의 담당 덱과 선후공을 바꿔 4판씩 진행한다. 양쪽 모두 최고점 행동을 고른다. 처음 4판은 TypeScript로 선택까지 대조하고 전 경기를 재생한다. [집계](reinforcement/preference/summarize.py)는 덱 교체 구간별로 대진을 2만 번 복원 추출해 `duel/results.json`에 승점률과 95% 구간을 기록한다.
+
+수집과 직접 대전은 동일 설정으로 재실행하면 체크섬이 일치하는 완료 묶음을 재사용한다. 학습 시에는 새 출력 폴더를 지정한다. 같은 국면의 두 경로를 한 번씩만 관측하므로 개별 승패가 해당 행동의 확정적인 우열을 보장하지 않는다.
+
+### 승패가 갈린 행동 쌍 재검증
+
+위의 `$value`와 `$run/data`를 사용한다. 보정망 학습 전에도 실행할 수 있다.
+
+```powershell
+node "$rl/preference/repeat.ts" $value "$run/data" "$run/repeat" --rounds 8 --directml $py
+& $py -B "$rl/preference/reliability.py" "$run/repeat"
+```
+
+- [재검증](reinforcement/preference/repeat.ts)은 최초 두 수의 승점이 다른 **학습 국면**만 골라 원래 수순과 대안의 결과를 복원한다. 검증 분할과 최초 동점은 제외한다. 한 국면당 `2 × rounds`회 진행한다. 같은 명령으로 완료한 반복을 재사용할 수 있다.
+- [난수 설정](reinforcement/preference/replicates.ts)은 매 반복에서 전투 효과와 후속 행동 표집에 새 난수를 지정한다. 같은 반복의 두 행동은 같은 난수에서 시작한다. 손패, 남은 덱 순서, 양측 정책, 온도는 원래대로 둔다. 서로 다른 수순에서는 난수 소비 시점도 달라질 수 있다.
+- [집계](reinforcement/preference/reliability.py)는 최초로 이긴 행동을 기준으로 새 결과만 계산한다. `results.json`의 `pairs`는 반복별 결과, `positions`는 국면별 누적 승점의 방향이다. `agreement`는 새 결과에서 승점이 갈린 경우 중 최초 방향의 비율이다. `meanDelta`는 동점을 포함한 평균 승점 차이다. 95% 구간은 국면 단위로 2만 번 복원 추출한다.
+- `noSignal`은 매번 두 행동이 동점인 국면의 수다. `bothDirections`는 양쪽이 각자 우세했던 반복이 있는 국면의 수다. 짝수 번 실행하면 `halves.cross`로 전반과 후반의 우세 방향도 비교한다. 어느 한쪽이라도 합계가 동점이면 `tied`로 센다. `cases.json`에는 국면별 행동과 반복별 승점 차이가 남는다.
+- 이 결과는 한 번 승패가 갈린 국면의 진단이다. 전체 국면의 라벨 정확도나 모델의 승률로 해석하지 않는다. 기존 데이터와 모델을 갱신하지 않는다.
+
+### 기존 재대전 기록으로 2쌍 가중치 학습
+
+위 재검증을 2회 이상 완료했다면 후속 대전을 새로 만들지 않고 보정망을 다시 학습할 수 있다. 기존 모델과 비교할 때는 같은 검증 대진표와 별도의 출력 폴더를 사용한다.
+
+```powershell
+& $py -B "$rl/fit_preferences.py" "$run/data" "$run/head-two" --two-pair-repeats "$run/repeat"
+node "$rl/preference/duel.ts" $value "$run/head-two" $validation "$run/duel-two" --directml $py
+& $py -B "$rl/preference/summarize.py" "$run/duel-two"
+```
+
+- [학습 자료 로더](reinforcement/preference/examples.py)는 원본 데이터와 정책의 체크섬, 국면과 두 수의 순서를 확인한다. 재검증의 첫 두 반복만 읽는다. 최초 승패는 대상을 선별할 때만 쓰고 투표에서 제외한다. 원래 내부 검증 분할은 유지한다.
+- 한 쌍에서 더 높은 승점을 얻은 수가 한 표를 얻는다. 두 쌍이 같은 수를 지지하면 가중치 1, 한 쌍만 지지하고 다른 쌍은 동점이면 0.5다. 표가 갈리거나 둘 다 동점인 국면은 순위 손실에서 제외한다. 기존 정책과의 KL 계산에는 모든 학습 국면을 유지한다.
+- `report.json`의 `pairLabels`에는 사용한 두 반복의 체크섬과 가중치별 국면 수, 최초 결과와 방향이 뒤집힌 수가 기록된다. 나머지 반복으로 확인할 수 있는 것은 같은 국면에서의 재현성이다. 새 덱에서의 성능은 직접 대전 결과로 판단한다.
+
+### 재사용 가능한 국면 자료
+
+한 번 모은 대전을 보관하고 다른 모델의 입력으로 다시 만들 수 있다. 보관본은 Git 추적에서 제외된 `datasets/reinforcement/preferences/` 아래에 둔다. 명령은 위에서 설정한 `$py`, `$rl`을 사용한다.
+
+#### 유형별 조회
+
+```powershell
+$archive = 'datasets/reinforcement/preferences/e13-7afe696'
+& $py -B "$rl/list_preferences.py" $archive
+& $py -B "$rl/list_preferences.py" $archive --by-archetype
+& $py -B "$rl/list_preferences.py" $archive --kind attack-timing --tag cast
+& $py -B "$rl/list_preferences.py" $archive --kind attack-target --tag hero-vs-unit --rows
+```
+
+[조회 도구](reinforcement/list_preferences.py)는 모델 없이 색인을 읽는다. 마지막 열은 학습 분할에서 첫 두 재대전의 표가 갈리지 않고 우세한 수가 있는 국면 수다. `--rows`는 국면별 JSON을 한 줄씩 출력한다. `twoPairWeight`가 `null`이면 해당 학습 국면에 2쌍 자료가 없고, 0이면 두 쌍의 우세가 상쇄되거나 두 쌍 모두 동점이다. 검증 국면에는 이 값이 없다.
+
+`--by-archetype`은 판단한 쪽의 덱을 [전략 ID별 아키타입](reinforcement/preference/balance/archetypes.json)으로 묶는다. 변형 덱은 원본의 전략 ID를 따른다. 목록에 없는 전략은 각자 독립된 계열로 집계한다. 이 분류는 수집과 통계에만 사용한다.
+
+[분류](reinforcement/preference/dataset/classify.ts)는 승패를 참조하지 않는다. 한 국면에는 대표 유형 하나와 복수 태그가 있다. `--kind`를 여러 번 주면 그중 하나에 해당하는 국면을, `--tag`를 여러 번 주면 모든 태그에 해당하는 국면을 고른다.
+
+| 대표 유형 | 비교하는 두 수 |
+|---|---|
+| `placement` | 같은 하수인의 소환 칸 |
+| `attack-target` / `attacker` | 같은 공격자의 타격 대상 / 서로 다른 공격자 |
+| `effect-target` / `effect-option` / `multiple-choice` | 같은 효과의 대상 / 옵션 / 복수 선택 |
+| `combined-choice` | 같은 출처에서 배치와 대상 등 여러 요소가 함께 바뀜 |
+| `end-turn` | 다른 행동과 턴 종료 |
+| `attack-timing` | 공격과 다른 행동 |
+| `mana-token` / `hero-power` | 마나 결정 또는 영웅 능력과 다른 행동 |
+| `card-selection` | 서로 다른 카드 인스턴스 |
+
+두 행동의 출처가 다르면 턴 종료, 공격, 마나 결정, 영웅 능력, 카드 선택 순으로 대표 유형을 결정한다. 예를 들어 공격과 영웅 능력을 비교하면 대표 유형은 `attack-timing`이고 두 행동의 태그는 모두 남는다. `early`는 1~4턴, `middle`은 5~10턴, `late`는 11턴 이후다. `hero-vs-unit`은 영웅과 하수인 공격 대상을 비교한 국면이다.
+
+#### 새 보관본 만들기
+
+아래 명령은 새로 수집한 자료마다 한 번만 실행한다. `$value`는 자가 대전 폴더, `$run`은 E13 실험 폴더다. 반복 재대전이 없으면 `--repeats`를 생략한다. 출력 폴더는 매번 새 이름을 쓴다.
+
+```powershell
+node "$rl/preference/dataset/build.ts" $value "$run/data" 'datasets/reinforcement/preferences/new-run' --repeats "$run/repeat"
+```
+
+- [보관 도구](reinforcement/preference/dataset/build.ts)는 원본 경기와 대안 수순을 대조한다. `manifest.json`은 검사를 마친 뒤 마지막에 저장한다. 파일의 종류와 체크섬을 기록한다.
+- `positions.jsonl`에는 시드·덱·선후공·판단 직전 수순·전체 후보와 비교 인덱스가 있다. `outcomes.jsonl`에 후속 수순·결과를, `index.jsonl`에 유형·태그·영웅·덱과 확인 가능한 내 행동 출처 카드를 둔다. 공통 `id`는 같은 전장과 행동 쌍에서 두 행동의 순서를 바꿔도 같다.
+- 원래의 `schedule.json`, `policy.json`과 선택적인 `repeat/`가 포함된다. 모델 입력 생성은 현재 저장소의 호환되는 전투 규칙과 카드·영웅 데이터가 필요하다. 카탈로그, 복원 상태 또는 후보가 다르면 중단한다.
+
+#### 부족한 유형 보충하기
+
+같은 정책과 대진표로 생성한 원본 자가 대전 로그와 기존 보관본이 필요하다. 아래 예시는 각 유형에서 첫 두 재대전의 가중치가 0보다 큰 학습 국면을 10개씩 확보하는 것을 목표로 한다. 최초 비교는 최대 256건으로 제한한다. 목표를 채울 때까지 자동으로 반복하지 않는다.
+
+```powershell
+$pref = "$rl/preference"
+$work = 'temp/preference-top-up'
+$next = 'datasets/reinforcement/preferences/new-collection'
+New-Item -ItemType Directory -Path $work
+node "$pref/balance/scan.ts" $value $archive "$work/inventory.json"
+& $py -B "$rl/plan_preferences.py" $archive "$work/inventory.json" "$work/plan.json" --minimum 10 --budget 256
+node "$pref/collect.ts" $value "$work/data" --base $archive --plan "$work/plan.json" --directml $py
+node "$pref/repeat.ts" $value "$work/data" "$work/repeat" --rounds 2 --directml $py
+node "$pref/dataset/build.ts" $value "$work/data" "$work/extra" --plan "$work/plan.json" --repeats "$work/repeat"
+node "$pref/dataset/merge.ts" $archive "$work/extra" $next
+& $py -B "$rl/list_preferences.py" $next
+```
+
+1. [후보 조사](reinforcement/preference/balance/scan.ts)는 이미 쓴 대진 시드와 검증용 대진을 제외한다. 자기 턴에 후보를 모두 열거한 판단에서 실제 행동과 대안의 선택 확률이 각각 1% 이상이어야 한다. 점수가 거의 같으면 두 행동의 모델 입력을 대조한다. 같은 판단·유형에서는 구분할 수 있는 대안 중 가장 확률이 높은 하나만 남긴다.
+2. [수집 계획](reinforcement/plan_preferences.py)은 유형별 부족분에 비례해 시도 횟수를 배분한다. 동률이면 후보가 적은 유형부터 고르고, 유형 안에서는 덱 전략을 번갈아 뽑는다. 대진당 한 국면만 쓰며 수집 전에는 새 대전의 승패를 보지 않는다. 특정 유형만 보충하려면 `--minimum 0 --target multiple-choice=10 --target attacker=10 --budget 128`처럼 지정한다.
+3. [비교 수집](reinforcement/preference/collect.ts)은 계획 순서대로 진행한다. 모델이 두 행동을 같은 입력으로 읽으면 예비 후보로 넘어간다. 예비 후보가 모자라면 가능한 만큼 저장한다. 최초 비교의 승점이 다른 국면에만 [재대전](reinforcement/preference/repeat.ts)을 수행한다. 두 쌍이면 해당 국면마다 추가로 네 경로를 실행한다.
+4. [통합](reinforcement/preference/dataset/merge.ts)은 기존 행 뒤에 새 학습 국면만 추가한다. 기존 보관본은 유지하며 통합본에는 두 자료에 공통으로 있는 앞쪽 재대전 회차만 남긴다. `manifest.json`의 `selection`과 `history`에서 각 계획의 목표, 부족분, 입력 충돌을 확인할 수 있다. 다음 수집에서는 `$archive = $next`로 바꾸고 작업 폴더와 출력 폴더를 새로 지정한다.
+
+`--archetype-minimum 14`를 수집 계획에 추가하면 행동 유형을 먼저 고른 뒤 해당 유형에서 아키타입별 유효 표본 부족분에 비례해 기회를 배분한다. 계열별 수량은 모든 행동 유형을 합쳐 계산한다. 이미 목표를 채운 계열도 다른 후보가 적을 때 선택할 수 있다. 이 옵션을 생략하면 이전처럼 유형 안에서 덱 전략을 번갈아 뽑는다.
+
+#### 새 자가 대전으로 국면 늘리기
+
+원본 로그의 학습용 대진을 다 쓰면 [자가 대전 수집기](reinforcement/collectValue.ts)로 새 대진을 이어 붙인다. `$archive`는 직전 통합본, `$value`는 해당 대진에 사용한 자가 대전 폴더다. `reserved.json`은 이전 실험에서 제외한 시드와 덱 구성을 누적한 파일이다.
+
+```powershell
+$fresh = 'temp/preference-more-games'
+node "$rl/collectValue.ts" $fresh "$archive/policy.json" "$value/reserved.json" --extend-preferences $archive --games 2048 --directml $py
+$value = $fresh
+```
+
+이어서 위의 **부족한 유형 보충하기**를 새 작업 폴더와 출력 폴더로 실행한다. 예를 들어 `--minimum 32 --archetype-minimum 14 --budget 1024`를 지정하면 기존 표본이 부족한 유형과 덱 계열에 먼저 기회를 준다.
+
+- `--games`는 추가 경기 수이며 256의 배수로 지정한다. 대진 하나당 선후공 두 판을 생성하고 미리 정한 한쪽 시작 조건에서만 한 국면을 뽑는다. 검증용으로 배정된 시드는 제외한다. `--smoke`를 붙여 첫 32판만 확인한 뒤 같은 인자로 이 옵션을 빼고 이어갈 수 있다.
+- [확장 대진표](reinforcement/preference/balance/extension.ts)는 과거 대진과 덱을 앞에 보존한다. 새 로그 폴더에는 이번에 생성한 경기 묶음만 저장한다. 기존 검증용 국면을 유지하며 최초 덱과 영웅만 바꾼 덱은 같은 카드 구성이 다시 나올 수 있다. 카드 교체 덱은 이전과 다른 구성을 사용한다.
+- 확장한 보관본에는 누적 제외 목록도 들어 있다. 다음 확장에서는 최신 보관본을 `$archive`로 지정하고 `"$value/reserved.json"` 대신 `"$archive/reserved.json"`을 쓰면 예전 임시 폴더 없이도 새 대진을 생성할 수 있다.
+
+#### 재가공과 학습
+
+```powershell
+$cache = 'temp/preference-cache'
+node "$rl/preference/dataset/encode.ts" $archive $cache
+& $py -B "$rl/fit_preferences.py" $cache 'temp/preference-head' --two-pair-repeats "$archive/repeat"
+& $py -B "$rl/fit_preferences.py" $cache 'temp/preference-attack' --kind attack-timing --tag cast
+```
+
+- [재가공](reinforcement/preference/dataset/encode.ts)은 입력을 만들기 전에 [수순을 복원](reinforcement/preference/dataset/position.ts)한다. 기존 정책 인코더가 상대의 비공개 카드와 덱 순서를 가린다. 분류와 결과는 모델 입력에 넣지 않는다. 원본 정책에서는 최초 입력과 점수의 해시도 대조한다.
+- 다른 호환 정책의 입력을 만들려면 새 캐시 경로와 `--model <policy.json>`을 지정한다. 승패는 원래의 후속 정책에서 관측한 값으로 유지된다. 두 행동의 표현이 같아지면 해당 ID를 캐시 `complete.json`의 `collisions`에 남긴다. 학습에서는 해당 쌍의 순위 손실을 0으로 두고 검증에서는 기존 분모를 유지한다.
+- [유형 필터](reinforcement/preference/filters.py)는 학습용 국면에만 적용한다. 검증용 국면은 선택과 관계없이 전체를 유지한다. 필터 후 순위 학습에 쓸 수 있는 국면이 없으면 학습을 중단한다. `report.json`에서 원본과 입력 충돌 수, 필터를 지정한 경우 선택 조건과 유효 표본 수를 볼 수 있다.
+
 ## 그룹 상대 보상
 
 ```powershell
