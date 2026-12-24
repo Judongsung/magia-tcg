@@ -8,6 +8,33 @@ import { assertSameSettings, gamePosition, sampleSeed, settings, trainingSchedul
 import { deckKey } from '../../scripts/ai-training/reinforcement/strategies/decks.ts'
 import { policySchedule } from '../../scripts/ai-training/reinforcement/policySchedule.ts'
 import { planGeneration } from '../../scripts/ai-training/reinforcement/planGeneration.ts'
+import { coverageBudget, coverageParents } from '../../scripts/ai-training/diversity/coverage.ts'
+
+test('coverage keeps all eligible families, swaps heroes and reserves evaluation seeds and compositions', () => {
+  const reservations = { seeds: [], compositions: [], runSeed: 41 }
+  const make = blocked => settings('ppo', 'coverage', 64, .5, blocked)
+  const config = make(reservations)
+  const schedule = trainingSchedule(config, 1)
+  const { fixtures, roster } = schedule
+  const parents = new Map(coverageParents().map(d => [d.id, d]))
+  for (const id of ['npc-haran-duel', 'npc-principia-engineers']) assert.ok(parents.has(id))
+  for (const p of parents.values()) {
+    assert.ok(roster.some(d => d.id === p.id || d.strategyId === (p.strategyId ?? p.id)))
+  }
+  const counts = Object.groupBy(fixtures, f => f.tier)
+  for (const [tier, games] of Object.entries(coverageBudget(64))) assert.equal(counts[tier].length * 2, games)
+  assert.equal(fixtures.length, 64)
+  assert.ok(fixtures.every(f => f.a !== f.b && f.split === 'train'))
+  const first = counts.small[0]
+  const reserved = composition(roster[first.a])
+  const blocked = trainingSchedule(make({ seeds: [first.seed], compositions: [reserved] }), 1)
+  assert.ok(blocked.fixtures.every(f => f.seed !== first.seed))
+  assert.ok(blocked.roster.every(d => composition(d) !== reserved))
+  assert.deepEqual(trainingSchedule(config, 1), schedule)
+  assert.notDeepEqual(trainingSchedule(config, 2).fixtures, fixtures)
+  assert.throws(() => assertSameSettings(config, make({ ...reservations, runSeed: 42 })))
+  assert.throws(() => settings('ppo', 'coverage', 64))
+})
 
 test('group training changes the action stream only, preserving the paired deal and PPO order', () => {
   const ppo = trainingSchedule(settings('ppo', 'original', 64), 1)

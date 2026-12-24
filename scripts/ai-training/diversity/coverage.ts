@@ -27,6 +27,7 @@ export const HOLDOUT_GAMES = { [TRAINING_SPLIT.VALIDATION]: 384, [TRAINING_SPLIT
 type Tier = typeof T[keyof typeof T]
 type Split = typeof TRAINING_SPLIT[keyof typeof TRAINING_SPLIT]
 type Budget = Record<Tier, number>
+type HeldOut = { validation: number; test: number }
 type Random = { randomState: number }
 export type CoveragePair = { seed: number; split: Split; tier: Tier; deckIds: [string, string] }
 export type CoveragePlan = { pool: Member[]; schedule: CoveragePair[] }
@@ -60,8 +61,25 @@ function opponents(rng: Random, parents: DeckDefinition[], games: number) {
   return slots.slice(0, games)
 }
 
-export function coveragePlan(exclusions: number[], budget: Budget = COVERAGE_GAMES, holdout = HOLDOUT_GAMES,
-  blocked: string[] = []) {
+// Round cumulative pair counts so even a short run preserves both starts.
+export function coverageBudget(pairs: number): Budget {
+  assert.ok(Number.isSafeInteger(pairs) && pairs >= 0)
+  const total = Object.values(COVERAGE_GAMES).reduce((sum, n) => sum + n, 0)
+  let weight = 0
+  let used = 0
+
+  return Object.fromEntries(Object.entries(COVERAGE_GAMES).map(([tier, n]) => {
+    weight += n
+    const end = Math.round(pairs * weight / total)
+    const count = end - used
+    used = end
+
+    return [tier, PLAYER_INDICES.length * count]
+  })) as Budget
+}
+
+export function coveragePlan(exclusions: number[], budget: Budget = COVERAGE_GAMES, holdout: HeldOut = HOLDOUT_GAMES,
+  blocked: string[] = [], planSeed = SEED) {
   const parents = coverageParents()
   const swappable = parents.filter(deck => heroChoices(deck, true).length)
   const seeds = new Set(exclusions)
@@ -73,7 +91,7 @@ export function coveragePlan(exclusions: number[], budget: Budget = COVERAGE_GAM
   function nextSeed(split: Split) {
     let seed: number
     do {
-      seed = deriveSeed(SEED, nonce++)
+      seed = deriveSeed(planSeed, nonce++)
     } while (!seed || seeds.has(seed) || splitForSeed(seed) !== split)
     seeds.add(seed)
 
@@ -81,7 +99,7 @@ export function coveragePlan(exclusions: number[], budget: Budget = COVERAGE_GAM
   }
 
   function build(split: Split, tiers: Partial<Budget>): CoveragePlan {
-    const rng = { randomState: deriveSeed(SEED, nonce) }
+    const rng = { randomState: deriveSeed(planSeed, nonce) }
     const pool = new Map<string, Member>()
     const schedule: CoveragePair[] = []
 
@@ -131,9 +149,12 @@ export function coveragePlan(exclusions: number[], budget: Budget = COVERAGE_GAM
   }
 
   function evaluation(split: keyof typeof holdout) {
-    const each = holdout[split] / Object.keys(COVERAGE_RANGES).length
+    const pairs = holdout[split] / PLAYER_INDICES.length
+    assert.ok(Number.isSafeInteger(pairs) && pairs >= 0)
+    const tiers = Object.keys(COVERAGE_RANGES)
+    const end = (i: number) => Math.round(i * pairs / tiers.length)
 
-    return build(split, { [T.SMALL]: each, [T.MEDIUM]: each, [T.LARGE]: each })
+    return build(split, Object.fromEntries(tiers.map((t, i) => [t, (end(i + 1) - end(i)) * PLAYER_INDICES.length])))
   }
 
   // Reserve both new composition sets before drawing training variants.

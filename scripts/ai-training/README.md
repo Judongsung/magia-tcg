@@ -71,6 +71,30 @@ node scripts/ai-training/policy/collectEntities.ts "$run/entities" "$run/data" -
 - [기록 검사](diversity/auditCoverage.ts)는 실제 출전과 일정, 선후공, 최종 상태 해시를 대조하고 `coverage.json`에 원본 계열·영웅별 출전과 공격 대상, 카드별 편성·손패 노출·사용 가능·사용·출처가 기록된 사건을 집계한다. `absent`는 편성 가능한데 시작 덱에 없었던 카드 목록이다. 사건 수는 효과 하나가 여러 사건을 만들거나 기록을 남기지 않을 수 있어 발동 횟수와 다르다.
 - 기존 객체 자료에 추가할 때는 마지막 명령에 `--schema-from=기존객체폴더`를 붙인다. 카드 정의와 관계 종류가 일치하는지 확인하고 기존 상태 열 번호를 유지하면서 새 열을 뒤에 붙인다. 출력은 추가분만 포함한다. 기존 학습 파일은 수정하지 않는다.
 
+## 전체 덱을 사용하는 승률 예측기
+
+먼저 강화학습 정책 평가용 덱과 시드를 별도로 예약한다. `$exclude`는 위 추가 대전 수집과 같은 형식이다. 학습용 원본 및 영웅만 교체한 덱은 원본 카드 구성을 재사용한다. 검증과 시험에는 교체된 새 카드 구성만 들어간다.
+
+```powershell
+$value = 'temp/value-coverage'
+$critic = 'temp/critic-coverage'
+node scripts/ai-training/reinforcement/collectValue.ts $value $model $exclude --directml $py --games 4096 --smoke
+node scripts/ai-training/reinforcement/collectValue.ts $value $model $exclude --directml $py --games 4096
+& $py -B scripts/ai-training/reinforcement/cached_value.py $value $critic
+```
+
+- 양쪽이 같은 정책에서 온도 0.5로 행동을 뽑는다. 첫 32판은 모든 선택을 CPU로 재검증하고 GPU의 점수와 예측기 입력을 대조한다. 미등록 관측 열이 나타나면 확대 전에 원인을 확인한다.
+- 두 번째 명령은 같은 일정과 모델로 검증된 구간을 재사용한다. 학습 판수는 256의 배수로 지정하고 검증·시험은 각각 512판이다. 이후 구간은 모든 대전을 재생하고 GPU 수치 검사는 100배치마다 수행한다. 미등록 열은 기존 정책과 동일하게 기여도 0으로 처리하며 이름과 발생 경기 수를 보고한다.
+- [수집기](reinforcement/collectValue.ts)는 각 판단 직전의 영역 요약과 후보 문맥을 저장한다. [학습기](reinforcement/cached_value.py)는 경기·행동·좌석 번호로 연결하고 구간별 체크섬을 확인한다. 같은 초기화와 배치 순서로 드롭아웃 0%와 20%를 최대 5에포크씩 비교하고 검증 손실이 가장 낮은 후보만 시험한다.
+
+기존 검증·시험 구성을 유지한 채 학습 경기만 늘리려면 새 폴더로 수집한다. 기존 일정과 모델이 일치해야 하며, 추가 수집 후에는 아래 `$extra/reserved.json`을 PPO 제외 목록으로 사용한다.
+
+```powershell
+$extra = 'temp/value-coverage-extra'
+node scripts/ai-training/reinforcement/collectValue.ts $extra $model "$value/reserved.json" --directml $py --games 4096 --train-only
+& $py -B scripts/ai-training/reinforcement/cached_value.py $value 'temp/critic-coverage-8192' --extra $extra
+```
+
 ## 그룹 상대 보상
 
 ```powershell
@@ -114,12 +138,14 @@ npm.cmd run ai:rl -- temp/rl-varied 1 --strategy group-relative --model $model -
 | 첫 세대에서 고정하는 옵션 | 의미 |
 |---|---|
 | `--strategy` | `ppo` 또는 `group-relative` |
-| `--decks` | 기본 `original`은 원본 구성, `varied`는 매 세대 새로 생성 |
+| `--decks` | 기본 `original`은 원본 구성, `varied`는 기존 제한 풀, `coverage`는 전체 상대 계열과 편성 가능한 카드 사용 |
 | `--pairs` | 선후공 교차 전의 대진 수. 1~64, 기본 16 |
 | `--temperature` | 학습 행동 선택 온도. 양수, 기본 0.5 |
-| `--exclude` | 실험에서 제외할 정수 시드의 JSON 배열 파일. 기본은 빈 배열 |
+| `--exclude` | 기존 모드는 정수 시드 배열, `coverage`는 `seeds`·`compositions` 배열과 선택 항목 `runSeed`가 있는 JSON 파일 |
 
-[덱 생성 규칙](reinforcement/strategies/decks.ts)은 대진을 원본 30%, 영웅만 교체 15%, 1~4장 30%, 5~7장 15%, 8~10장 10%로 나눈다. 대진 수에 따라 반올림하고 양쪽에 같은 구간을 적용한다. 변형 덱은 같은 세력의 플레이 가능한 영웅을 뽑는다. 영웅만 교체하는 경우 기존 영웅을 제외하고 지옥불 전용 NPC 영웅은 그대로 둔다. 일반 영웅을 사용하는 지옥불 덱은 변경할 수 있다.
+`coverage`에서는 [추가 대전 수집](diversity/coverage.ts)의 원본 20%, 영웅 교체 10%, 카드 교체 1~4장 35%, 5~7장 25%, 8~10장 10%를 선후공 쌍 단위로 반올림한다. 수집기가 생성한 제외 목록을 첫 세대에 `--decks coverage --exclude "$value/reserved.json"`으로 지정한다. `runSeed`는 덱 구성과 대전·행동 추첨을 바꾸며 옵티마이저 초기값과 업데이트 순서에는 영향을 주지 않는다.
+
+[varied 덱 생성 규칙](reinforcement/strategies/decks.ts)은 대진을 원본 30%, 영웅만 교체 15%, 1~4장 30%, 5~7장 15%, 8~10장 10%로 나눈다. 대진 수에 따라 반올림하고 양쪽에 같은 구간을 적용한다. 변형 덱은 같은 세력의 플레이 가능한 영웅을 뽑는다. 영웅만 교체하는 경우 기존 영웅을 제외하고 지옥불 전용 NPC 영웅은 그대로 둔다. 일반 영웅을 사용하는 지옥불 덱은 변경할 수 있다.
 
 카드 교체 시 같은 종류와 비용 차이 1 이하의 선호를 각각 70% 확률로 적용한다. 선호 조건을 충족하는 후보가 없으면 합법 카드 중에서 뽑는다. 미학습 덱 전용 카드와 예약한 구성은 제외한다. 난이도는 지옥불로 유지하고 부모 덱의 전략을 계승한다. 두 가지 구성의 비교에는 별도로 보관한 동일 시험 대진과 시드를 사용한다.
 

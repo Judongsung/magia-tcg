@@ -8,7 +8,7 @@ import type { PolicyFixture } from '../policySchedule.ts'
 
 export { deckKey }
 
-export const DECK_MODE = { ORIGINAL: 'original', VARIED: 'varied' } as const
+export const DECK_MODE = { ORIGINAL: 'original', VARIED: 'varied', COVERAGE: 'coverage' } as const
 export type DeckMode = typeof DECK_MODE[keyof typeof DECK_MODE]
 const SEED = 804293
 const PERCENT = 100

@@ -22,21 +22,37 @@ BATCH = 256
 CLIP_NORM = 0.5
 WARMUP_TURNS = 10
 MIN_VARIANCE = 0.15
+PROBABILITY_BINS = 10
 
 
-def critic_logits(tensors, x, device):
+def calibration(outcomes, weights, logits):
+    probability = sigmoid(logits)
+    actual = (outcomes + 1) / 2
+    bins = np.minimum((probability * PROBABILITY_BINS).astype(int), PROBABILITY_BINS - 1)
+    signed = np.bincount(bins, weights=weights * (probability - actual))
+
+    return dict(ece=float(np.sum(np.abs(signed)) / np.sum(weights)),
+                brier=float(np.average((probability - actual) ** 2, weights=weights)),
+                probability=float(np.average(probability, weights=weights)),
+                observed=float(np.average(actual, weights=weights)))
+
+
+def critic_logits(tensors, x, device, dropout=0., noise=None):
     hidden = torch.from_numpy(x).to(device)
     for i in range(0, len(tensors) - 2, 2):
         hidden = torch.relu(hidden @ tensors[i] + tensors[i + 1])
+        if dropout:
+            mask = (noise.random(tuple(hidden.shape), dtype=np.float32) >= dropout).astype(np.float32)
+            hidden = hidden * torch.from_numpy(mask / (1 - dropout)).to(device)
 
     return (hidden @ tensors[-2] + tensors[-1]).squeeze(-1)
 
 
-def gradients(params, x, outcomes, weights, device):
+def gradients(params, x, outcomes, weights, device, dropout=0., noise=None):
     tensors = [torch.from_numpy(p).to(device).requires_grad_() for p in params]
     mass = torch.from_numpy(weights).to(device)
     targets = torch.from_numpy((outcomes + 1) / 2).to(device)
-    logits = critic_logits(tensors, x, device)
+    logits = critic_logits(tensors, x, device, dropout, noise)
     logp = torch.log_softmax(torch.stack((torch.zeros_like(logits), logits), dim=1), dim=1)
     loss = -(mass * ((1 - targets) * logp[:, 0] + targets * logp[:, 1])).mean()
     loss.backward()
@@ -61,12 +77,12 @@ def metrics(outcomes, weights, logits):
                 bias=average(values) - average(outcomes))
 
 
-def train_epoch(params, optimizer, training, rng, device, capture=None):
+def train_epoch(params, optimizer, training, rng, device, capture=None, *, dropout=0., noise=None):
     weights = training.weights / training.weights.mean()
     order = rng.permutation(len(weights))
     for start in range(0, len(order), BATCH):
         ids = order[start:start + BATCH]
-        grads = gradients(params, training.x[ids], training.returns[ids], weights[ids], device)
+        grads = gradients(params, training.x[ids], training.returns[ids], weights[ids], device, dropout, noise)
         norm = np.sqrt(sum(np.square(g).sum() for g in grads))
         if not np.isfinite(norm):
             raise ValueError("Non-finite critic gradient")
@@ -77,14 +93,18 @@ def train_epoch(params, optimizer, training, rng, device, capture=None):
             capture(optimizer.step, params)
 
 
-def fit(training, validation, device, *, capture=None):
+def fit(training, validation, device, *, capture=None, epochs=EPOCHS, dropout=0.):
+    if epochs < 1 or not 0 <= dropout < 1:
+        raise ValueError("Invalid critic training settings")
     rng = np.random.default_rng(SEED)
+    # A separate stream keeps initialization and shuffle order paired.
+    noise = np.random.default_rng(SEED + 1)
     params = initialize(training.x.shape[1], MODEL, rng)
     optimizer = Adam(params, MODEL.rate)
     history = []
     best_loss, best_epoch, best = np.inf, 0, None
-    for epoch in range(1, EPOCHS + 1):
-        train_epoch(params, optimizer, training, rng, device, capture)
+    for epoch in range(1, epochs + 1):
+        train_epoch(params, optimizer, training, rng, device, capture, dropout=dropout, noise=noise)
 
         logits = forward(params, validation.x)[1]
         score = metrics(validation.returns, validation.weights, logits)
@@ -106,7 +126,8 @@ def train_critic(folder, output, blocks, device, adapter, *, diagnostic_step=Non
     fit_critic(folder, output, data, evidence, device, adapter, diagnostic_step=diagnostic_step)
 
 
-def fit_critic(folder, output, data, evidence, device, adapter, *, diagnostic_step=None):
+def fit_critic(folder, output, data, evidence, device, adapter, *, diagnostic_step=None, epochs=EPOCHS,
+               dropouts=(0.,), slices=None):
     output.mkdir()
     training = data[TRAIN]
     mean, inverse = column_scaler(training.x, training.weights)
@@ -120,8 +141,15 @@ def fit_critic(folder, output, data, evidence, device, adapter, *, diagnostic_st
         if step == diagnostic_step:
             save_critic(output / f"step-{step}.npz", weights, mean, inverse, CLIP)
 
-    params, epoch, history = fit(training, data[VALIDATION], device,
-                                 capture=capture if diagnostic_step else None)
+    if diagnostic_step and len(dropouts) != 1:
+        raise ValueError("Step export requires one dropout setting")
+    trials = []
+    for rate in dropouts:
+        print("Dropout", rate, flush=True)
+        params, epoch, history = fit(training, data[VALIDATION], device, epochs=epochs, dropout=rate,
+                                     capture=capture if diagnostic_step else None)
+        trials.append((history[epoch - 1]["loss"], rate, params, epoch, history))
+    _, dropout, params, epoch, history = min(trials, key=lambda t: t[0])
     constant = np.log((1 + base) / (1 - base))
     tensors = [torch.from_numpy(p).to(device) for p in params]
     scores = {}
@@ -136,6 +164,13 @@ def fit_critic(folder, output, data, evidence, device, adapter, *, diagnostic_st
                             constant=metrics(batch.returns, batch.weights, np.full_like(logits, constant)),
                             critic=metrics(batch.returns, batch.weights, logits))
         if name == TEST:
+            scores[name]["calibration"] = calibration(batch.returns, batch.weights, logits)
+            if slices:
+                groups = scores[name]["groups"] = {}
+                for key, mask in slices.items():
+                    if mask.any():
+                        args = batch.returns[mask], batch.weights[mask], logits[mask]
+                        groups[key] = dict(**metrics(*args), **calibration(*args))
             for stage, mask in (("early", batch.turns <= WARMUP_TURNS), ("late", batch.turns > WARMUP_TURNS)):
                 if mask.any():
                     scores[name][stage] = metrics(batch.returns[mask], batch.weights[mask], logits[mask])
@@ -151,10 +186,12 @@ def fit_critic(folder, output, data, evidence, device, adapter, *, diagnostic_st
     if hashlib.sha256((folder / "policy.json").read_bytes()).hexdigest() != evidence["actor"]:
         raise ValueError("Actor changed during value fitting")
 
-    settings = dict(seed=SEED, hidden=MODEL.hidden, lr=MODEL.rate, batch=BATCH, epochs=EPOCHS, patience=PATIENCE,
+    settings = dict(seed=SEED, hidden=MODEL.hidden, lr=MODEL.rate, batch=BATCH, epochs=epochs, patience=PATIENCE,
+                    dropout=dropout,
                     maxGradientNorm=CLIP_NORM, earlyTurns=WARMUP_TURNS, minVariance=MIN_VARIANCE)
     steps = (len(training.weights) + BATCH - 1) // BATCH
-    report = dict(**evidence, adapter=adapter, settings=settings, bestEpoch=epoch, validation=history,
+    candidates = [dict(dropout=d, loss=loss, epoch=i, history=h) for loss, d, _, i, h in trials]
+    report = dict(**evidence, adapter=adapter, settings=settings, bestEpoch=epoch, validation=history, candidates=candidates,
                   stepsPerEpoch=steps, selectedStep=steps * epoch, diagnosticStep=diagnostic_step,
                   scores=scores, passed=passed, critic=hashlib.sha256(model.read_bytes()).hexdigest())
     (output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")

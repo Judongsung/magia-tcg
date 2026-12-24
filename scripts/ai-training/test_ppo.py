@@ -104,6 +104,12 @@ class PolicyTest(unittest.TestCase):
         self.assertIsNone(stats["beam"]["explainedVariance"])
         self.assertGreater(stats["self"]["explainedVariance"], .9)
         self.assertEqual(stats["all"]["normalizedEntropy"], .5)
+        normalized = np.array([.25, 1., -1.25])
+        compared = diagnostics([a, b], normalized)
+        self.assertEqual(compared["self"]["meanNormalizedAdvantage"], .625)
+        self.assertEqual(compared["self"]["signChangesIfCentered"], 1)
+        self.assertEqual(compared["beam"]["meanNormalizedAdvantage"], -1.25)
+        np.testing.assert_array_equal(normalized, [.25, 1., -1.25])
 
     @unittest.skipUnless(importlib.util.find_spec("torch_directml"), "Optional DirectML environment")
     def test_reference_policy_is_independent_of_behavior_probability(self):

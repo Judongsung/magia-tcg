@@ -24,8 +24,7 @@ export async function runBatched(directory: string, server: ReturnType<typeof di
   const boundary = { checks: 0, changed: 0, maxError: 0 }
   const sampler = (name: string) => episodeSampler(checkpoint(join(directory, name)).model, temperature, boundary)
   const learner = sampler('policy.json')
-  const prior = sampler('prior.json')
-  const reference = sampler('reference.json')
+  const opponents = new Map<string, ReturnType<typeof sampler>>()
   let next = 0
 
   async function play(index: number) {
@@ -33,9 +32,9 @@ export async function runBatched(directory: string, server: ReturnType<typeof di
     const current = server.scorer(MODEL.CURRENT, setup.matchId)
     const rng = decisionRandom(samplingSeed, setup.startingPlayer)
     const episode = learner(rng)
-    const previous = opponent === OPPONENT.PRIOR
-    const other = (previous ? prior : reference)(rng)
-    const predict = server.scorer(previous ? MODEL.PRIOR : MODEL.REFERENCE)
+    const key = opponent === OPPONENT.PRIOR ? MODEL.PRIOR : MODEL.REFERENCE
+    const predict = server.scorer(key)
+    let other: ReturnType<typeof learner> | undefined
     const steps = matchSteps(decks, setup)
     let turn = steps.next()
     while (!turn.done) {
@@ -45,6 +44,11 @@ export async function runBatched(directory: string, server: ReturnType<typeof di
       } else if (opponent === OPPONENT.BEAM) {
         turn = steps.next(chooseDefaultAction(state, owner, undefined, decisionBudget(decks[owner].difficulty)))
       } else {
+        if (!other) {
+          const start = opponents.get(key) ?? sampler(key + '.json')
+          opponents.set(key, start)
+          other = start(rng)
+        }
         turn = steps.next(await other.chooseBatched(state, owner, step, predict, true))
       }
     }

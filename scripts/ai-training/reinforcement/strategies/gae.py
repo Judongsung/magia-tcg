@@ -29,7 +29,7 @@ def advantages(rows, winner, values, trace=GAE_LAMBDA):
     return result
 
 
-def diagnostics(games):
+def diagnostics(games, advantages_by_decision=None):
     from value import metrics
 
     result = {}
@@ -42,6 +42,17 @@ def diagnostics(games):
         result[key] = dict(metrics(outcomes, weights, logits), games=len(group),
                            entropy=float(np.average(entropy, weights=weights)),
                            normalizedEntropy=float(np.average(normalized, weights=weights)))
+    if advantages_by_decision is not None:
+        # Compare centering choices on the same trajectories. PPO still uses the
+        # generation-wide normalization, including games with very few decisions.
+        kinds = np.repeat([g[0] for g in games], [len(g[1]) for g in games])
+        for kind in np.unique(kinds):
+            values = advantages_by_decision[kinds == kind]
+            if len(values):
+                mean = values.mean()
+                result[kind]["meanNormalizedAdvantage"] = float(mean)
+                result[kind]["signChangesIfCentered"] = int(np.count_nonzero(
+                    np.sign(values) != np.sign(values - mean)))
 
     return result
 
@@ -92,7 +103,7 @@ class CriticAdvantages:
         terminal_advantage = outcomes - np.asarray(self.estimates)
         disagreement = dict(raw=int(np.count_nonzero(np.sign(delta) != np.sign(terminal_advantage))),
                             normalizedVsOutcome=int(np.count_nonzero(np.sign(normalized) != np.sign(outcomes))))
-        evidence = dict(critic=self.critic, signDisagreement=disagreement, diagnostics=diagnostics(self.games),
+        evidence = dict(critic=self.critic, signDisagreement=disagreement, diagnostics=diagnostics(self.games, normalized),
                         meanValue=float(np.mean(self.estimates)), meanAdvantage=float(delta.mean()),
                         stdAdvantage=float(delta.std()))
 

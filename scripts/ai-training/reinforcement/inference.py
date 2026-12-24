@@ -14,12 +14,13 @@ CURRENT = "policy"
 FILES = {CURRENT: "policy.json", "prior": "prior.json", "reference": "reference.json"}
 
 
-def serve(folder, train, previous, **options):
+def serve(folder, train, previous, value_cache=None, verify_features=False, **options):
     plan = json.loads((folder / "schedule.json").read_bytes())
     device, adapter = gpu.open_device()
     models = {}
     memory = None
     training = bool(plan.get("compact"))
+    cache = None
     if not training and (train or previous or options.get("refit")):
         raise ValueError("Inconsistent training mode")
     for name, filename in FILES.items():
@@ -30,6 +31,12 @@ def serve(folder, train, previous, **options):
             raise ValueError(f"Checkpoint mismatch for {name}")
         policy = json.loads(path.read_bytes())
         models[name] = FrozenPolicy(policy, device)
+        if value_cache is not None:
+            from value_cache import ValueCache
+            from value_data import VALUE_PHASE
+            if training or name != CURRENT or plan["phase"] != VALUE_PHASE:
+                raise ValueError("Expected frozen value collection")
+            cache = ValueCache(value_cache, policy, verify_features)
         if training and name == CURRENT:
             memory = RolloutMemory(models[name], adapter, plan, policy)
     print(json.dumps(dict(adapter=adapter)), flush=True)
@@ -44,10 +51,16 @@ def serve(folder, train, previous, **options):
         encoded = models[request["model"]].encode(batch)
         if memory is not None and request["model"] == CURRENT:
             memory.remember(batch, encoded)
+        if cache is not None:
+            if request["model"] != CURRENT:
+                raise ValueError("Expected self-play")
+            cache.remember(batch, encoded)
         logits = encoded[0].cpu().numpy()
         scores = [row[:len(item["entities"]["refs"])].tolist() for item, row in zip(batch, logits, strict=True)]
         print(json.dumps(dict(id=request["id"], scores=scores), allow_nan=False), flush=True)
 
+    if cache is not None:
+        cache.finish()
     if memory is not None:
         from training.trainer import run, DEFAULT_EPOCHS
         from optimizer import REPORT
@@ -70,4 +83,6 @@ if __name__ == "__main__":
     parser.add_argument("--learning-rate", type=float, default=argparse.SUPPRESS)
     parser.add_argument("--gae-lambda", type=float, default=argparse.SUPPRESS)
     parser.add_argument("--refit", action="store_true")
+    parser.add_argument("--value-cache", type=Path)
+    parser.add_argument("--verify-features", action="store_true")
     serve(**vars(parser.parse_args()))
