@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isMainThread, Worker, workerData } from 'node:worker_threads'
 import { decks } from '../../src/catalog/decks/index.ts'
+import { catalogHash } from '../../src/storage/battle/human.ts'
 import { TURN_FEATURE_VERSION } from '../../src/constants/ai/learning.ts'
 import { FIRST } from '../../src/constants/aiSimulation.ts'
 import { DEFAULT_SEARCH_POLICY } from '../../src/constants/battle/ai.ts'
@@ -133,7 +135,8 @@ function compare(root: string, worker: number) {
 
 if (isMainThread) {
   const root = createRunDirectory(OUTPUT_ROOT)
-  writeFileSync(join(root, 'comparison.json'), JSON.stringify({ ...metadata, heldOut: HELD_OUT, schedule, variants, workers: WORKERS }, null, 2))
+  const catalog = await catalogHash()
+  writeFileSync(join(root, 'comparison.json'), JSON.stringify({ ...metadata, catalog, heldOut: HELD_OUT, schedule, variants, workers: WORKERS }, null, 2))
   console.log(root)
 
   const workers = Array.from({ length: WORKERS }, (_, worker) =>
@@ -145,6 +148,16 @@ if (isMainThread) {
     }))
   } finally {
     await Promise.all(workers.map(worker => worker.terminate()))
+  }
+  if (league?.analyze) {
+    const [before, after] = league.analyze
+    const args = [join(import.meta.dirname, '../ai-analysis/index.ts'), before, after, '--league', root]
+    const inputs = [['--before-model', before], ['--after-model', after]]
+    for (const [option, id] of inputs) {
+      const model = league.models.find(m => m.name === id)
+      if (model) args.push(option, model.path)
+    }
+    execFileSync(process.execPath, args, { stdio: 'inherit', windowsHide: true })
   }
 } else {
   compare(workerData.root, workerData.worker)

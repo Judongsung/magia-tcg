@@ -21,6 +21,7 @@ export function leagueOptions(args: string[]) {
     options: {
       'first-seed': { type: 'string' }, 'seeds-per-pair': { type: 'string' },
       pilot: { type: 'boolean', default: false }, hellfire: { type: 'boolean', default: false },
+      analyze: { type: 'string' },
     },
   })
   const firstSeed = Number(values['first-seed'] ?? LEAGUE.FIRST_SEED)
@@ -39,7 +40,13 @@ export function leagueOptions(args: string[]) {
     return { name: arg.slice(0, index), path, hash: createHash('sha256').update(readFileSync(path)).digest('hex') }
   })
 
-  return { firstSeed, seedsPerPair, models, pilot: values.pilot, hellfire: values.hellfire }
+  const analyze = values.analyze?.split(',')
+  const names = new Set([VARIANT.BASELINE, ...models.map(m => m.name)])
+  if (analyze && (analyze.length !== 2 || analyze[0] === analyze[1] || !analyze.every(id => names.has(id)))) {
+    throw new Error('Expected --analyze <before,after> with distinct league policies')
+  }
+
+  return { firstSeed, seedsPerPair, models, pilot: values.pilot, hellfire: values.hellfire, analyze }
 }
 
 export function pairingSeeds(firstSeed: number, count: number, index: number) {

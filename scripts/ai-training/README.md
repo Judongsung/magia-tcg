@@ -160,6 +160,8 @@ npm.cmd run ai:rl -- temp/rl-varied 1 --strategy group-relative --model $model -
 
 ## 결과와 검증
 
+`ai:compare --policies`에 `--analyze baseline,candidate`를 추가하면 대전이 끝난 뒤 선택한 두 정책의 수순을 비교한다. 이름은 리그에 등록한 정책명으로 지정한다. 기존 기록도 [대전 분석 도구](../ai-analysis/README.md)로 다시 분석할 수 있다.
+
 - `schedule.json`에 모델·카탈로그와 대진이 들어 있다. `matches.jsonl`에는 행동과 판단이 담기며 GPU 인코더 출력은 메모리에서만 전달된다.
 - `update/actor.json`은 새 정책, `update/adam.npz`는 옵티마이저 상태다. 인코더와 정규화는 고정하고 행동 점수 계산층을 갱신한다.
 - `update/actor-report.json`에서 `stable`, `after.kl`, `after.clipped`를 본다. 그룹 방식은 `groups`, `unanimousGroups`, `signalDecisions`도 확인한다. 안정성 통과가 승률 향상을 의미하지는 않는다.

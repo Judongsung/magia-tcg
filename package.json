@@ -80,6 +80,7 @@
     "ai:selfplay:train": "python -B scripts/ai-training/improve_policy.py",
     "ai:selfplay:audit": "node scripts/ai-training/selfplay/audit.ts",
     "ai:compare": "node scripts/ai-training/compare.ts",
+    "ai:analyze": "node scripts/ai-analysis/index.ts",
     "ai:audit": "node scripts/ai-training/report.ts",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "dev": "vite",

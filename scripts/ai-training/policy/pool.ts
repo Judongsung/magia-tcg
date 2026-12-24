@@ -62,7 +62,7 @@ export function contextEncoder(model: Model) {
     const offsets = encoded?.offsets ?? cards?.(selections, groups.length)
     const rows = groups.map((_, i) => dense(first, normalize(inputs.subarray(i * size, (i + 1) * size)), offsets?.[i]).slice())
 
-    return { rows, context: pool(rows, groups, method), tokens: encoded?.tokens }
+    return { rows, context: pool(rows, groups, method), tokens: encoded?.tokens, zones: encoded?.zones }
   }
 
   return { encode, width, second, last, projection }

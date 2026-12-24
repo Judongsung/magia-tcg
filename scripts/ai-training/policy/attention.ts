@@ -312,6 +312,6 @@ export function compileEntities(spec: EntitySpec, hidden: number) {
       return project(input).slice()
     })
 
-    return { offsets, tokens }
+    return { offsets, tokens, zones: input.subarray(0, shared * width) }
   }
 }
