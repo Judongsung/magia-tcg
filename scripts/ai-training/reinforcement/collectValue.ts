@@ -34,7 +34,8 @@ const LAYOUT = 'layout.json'
 const FILES = [COMPACT_FILE, 'features.f32', LAYOUT]
 const { positionals, values } = parseArgs({ allowPositionals: true, options: {
   smoke: { type: 'boolean' }, games: { type: 'string' }, directml: { type: 'string' }, 'train-only': { type: 'boolean' },
-  'extend-preferences': { type: 'string' },
+  'extend-preferences': { type: 'string' }, 'skip-catalog': { type: 'boolean' }, 'plan-seed': { type: 'string' },
+  'reviewed-columns': { type: 'string' },
 } })
 const [directory, model, exclusions] = positionals
 const games = Number(values.games ?? TRAIN_GAMES)
@@ -57,7 +58,8 @@ function previousSchedule(archive: string) {
 
 const previous = base ? previousSchedule(base) : undefined
 const holdouts = values['train-only'] || previous ? { validation: 0, test: 0 } : HOLDOUT
-const planSeed = previous ? deriveSeed(SEED, excluded.seeds.length) : SEED
+const planSeed = Number(values['plan-seed'] ?? (previous ? deriveSeed(SEED, excluded.seeds.length) : SEED))
+if (!Number.isSafeInteger(planSeed) || planSeed <= 0) throw new Error('Expected a positive integer --plan-seed')
 const plans = coveragePlan(excluded.seeds, coverageBudget(games / 2), holdouts, excluded.compositions, planSeed)
 const counts = auditPlans(plans, excluded)
 const members = Object.values(plans).flatMap(p => p.pool)
@@ -71,6 +73,22 @@ const fresh = { catalog: await catalogHash(), phase: VALUE_PHASE, policy: actor.
   directmlBatch: BATCH, temperature: TEMPERATURE, counts, roster, fixtures, exclusions: exclusionHash }
 const combined = previous && extendSchedule(previous, fresh, new Set(members.filter(m => m.parent).map(m => m.deck.id)))
 const source = combined ?? fresh
+const reviewed = new Set<string>()
+if (values['reviewed-columns']) {
+  const prior = read(values['reviewed-columns'])
+  assert.equal(prior.policy, source.policy)
+  assert.equal(prior.catalog, source.catalog)
+  assert.ok(Array.isArray(prior.unknown))
+  for (const key of prior.unknown) {
+    assert.equal(typeof key, 'string')
+    reviewed.add(key)
+  }
+}
+
+function checkColumns(unknown: string[]) {
+  assert.deepEqual(unknown.filter(key => !reviewed.has(key)), [], 'Inspect unknown columns before scaling up')
+}
+
 const firstFixture = combined?.extension.start ?? 0
 const manifest = JSON.stringify(source)
 const schedule = join(directory, SCHEDULE)
@@ -134,6 +152,7 @@ for (let offset = 0; offset < total;) {
     assert.equal(previous.plan, plan)
     assert.equal(previous.count, count)
     assert.deepEqual(previous.files, checksums())
+    if (full) checkColumns(previous.unknown)
     offset += count
     continue
   }
@@ -153,7 +172,20 @@ for (let offset = 0; offset < total;) {
   writeFileSync(join(folder, COMPACT_FILE), rows.map(r => JSON.stringify(r)).join('\n') + '\n')
   const result = { count, offset, plan, stats, unknown, files: checksums() }
   console.log(new Date(), offset + count, '/', total, stats.decisions, layout, 'unknown', unknown.slice(0, 6), unknown.length)
-  if (full) assert.deepEqual(unknown, [], 'Inspect unknown columns before scaling up')
+  if (full) checkColumns(unknown)
   writeFileSync(marker, JSON.stringify(result))
   offset += count
+}
+
+if (!values.smoke && !values['skip-catalog']) {
+  const { storePath, openCatalog, CATALOG } = await import('../catalog/database.ts')
+  if (storePath(directory).startsWith('datasets/selfplay/')) {
+    const { importSelfplay } = await import('../catalog/selfplay.ts')
+    const db = openCatalog(CATALOG)
+    try {
+      console.log(await importSelfplay(db, directory))
+    } finally {
+      db.close()
+    }
+  }
 }

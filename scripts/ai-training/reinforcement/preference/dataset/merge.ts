@@ -6,7 +6,7 @@ import { hash } from '../../planGeneration.ts'
 import { checkExtension } from '../balance/extension.ts'
 import { FILE, FORMAT, newDirectory, save, verified, type IndexRow } from './format.ts'
 
-function readArchive(folder: string) {
+export function readArchive(folder: string) {
   const manifest = readFileSync(join(folder, FILE.MANIFEST))
   const meta = JSON.parse(manifest.toString())
   assert.equal(meta.format, FORMAT)

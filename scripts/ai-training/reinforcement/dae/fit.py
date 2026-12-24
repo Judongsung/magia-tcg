@@ -10,7 +10,7 @@ from parity import TOLERANCE
 from preference import head
 from preference.fit import MODEL, REPORT, RATE, DECAY
 from value import CLIP_NORM, SEED
-from .dataset import load_dataset
+from .dataset import load_dataset, training_indices
 from .diagnostics import verify_export
 from .encode import save_json
 
@@ -111,11 +111,11 @@ def evaluate(params, pack_games, games, first, device, batch_size):
                 energy=float(np.square(estimate).mean()))
 
 
-def fit(cache, data, output, device, adapter, batch_size=BATCH, epochs=EPOCHS):
+def fit(cache, data, output, device, adapter, batch_size=BATCH, epochs=EPOCHS, selection=None):
     if batch_size <= 0 or epochs <= 0:
         raise ValueError("Batch size and epochs must be positive")
     features, index, scaling = load_dataset(cache, data)
-    train = np.flatnonzero(index["train"])
+    train = training_indices(index, cache.digest, selection)
     valid = np.flatnonzero(~index["train"])
     raw, policy = cache.source["rawWidth"], cache.source["policy"]
     rng = np.random.default_rng(SEED)
@@ -131,6 +131,8 @@ def fit(cache, data, output, device, adapter, batch_size=BATCH, epochs=EPOCHS):
 
     settings = dict(seed=SEED, rate=RATE, weightDecay=DECAY, batch=batch_size, epochs=epochs,
                     rank=head.RANK, clipNorm=CLIP_NORM, temperature=cache.source["temperature"])
+    if selection is not None:
+        settings["selection"] = checksum(selection)
     history = []
     best, best_epoch, best_loss = None, 0, np.inf
     for epoch in range(epochs+1):

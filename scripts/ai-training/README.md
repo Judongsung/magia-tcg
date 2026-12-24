@@ -91,9 +91,90 @@ node scripts/ai-training/reinforcement/collectValue.ts $value $model $exclude --
 
 ```powershell
 $extra = 'datasets/selfplay/new-run/extra'
-node scripts/ai-training/reinforcement/collectValue.ts $extra $model "$value/reserved.json" --directml $py --games 4096 --train-only
+node scripts/ai-training/reinforcement/collectValue.ts $extra $model "$value/reserved.json" --directml $py --games 4096 --train-only --plan-seed 2026122501
 & $py -B scripts/ai-training/reinforcement/cached_value.py $value 'temp/critic-coverage-8192' --extra $extra
 ```
+
+연속 수집할 때는 매번 새 출력 폴더와 다른 양의 정수 `--plan-seed`를 사용해 덱 조합과 대진 순서를 바꾼다. 제외 목록에는 직전 묶음의 `reserved.json`을 전달한다. 중단한 묶음을 이어갈 때는 같은 출력 폴더와 원래 옵션, 원래 제외 목록을 그대로 사용한다.
+
+첫 32판에서 미등록 관측 열이 발견되면 해당 경로를 확인한다. 같은 정책과 카드 버전에서 이미 확인한 항목은 `--reviewed-columns 파일경로`로 지정할 수 있다. JSON에는 수집 일정의 `policy`, `catalog` 해시와 확인한 경로의 문자열 배열 `unknown`을 넣는다. 목록 밖의 열은 첫 검사에서 계속 차단하며, 허용한 항목도 원본의 미등록 열 기록에 남는다.
+
+## SQLite 대전 검색
+
+[DB 명세와 SQL 예제](catalog/SCHEMA.md) · [테이블과 뷰 정의](catalog/schema.sql)
+
+기본 DB는 `datasets/catalog.sqlite`다. 원본 대전에서 판단 시점의 상태와 선택지를 검색하고, 비교 실험의 결과를 연결해 학습 대진을 고를 수 있다. 자료는 로컬에만 보관한다. 검색에는 Node.js 24의 `node:sqlite`를 사용한다. 별도 DB 서버나 GPU는 필요 없다. 아래 예시는 PowerShell에서 옵션을 그대로 넘기기 위해 `npm.cmd`로 실행한다. macOS와 Linux에서는 `npm`을 쓴다.
+
+### 이미 등록된 대전 조회
+
+`search`는 판단 한 건을 JSON 한 줄로 출력한다. `stats`는 분할·덱 변형·선후공별 대진 수, 경기 수, 판단 수를 집계한다. 같은 대진에서 양쪽이 모두 조건을 만족할 수 있으므로 선후공별 경기 수를 합치면 중복될 수 있다.
+
+```powershell
+npm.cmd run ai:catalog -- stats
+npm.cmd run ai:catalog -- search --card seria-grand-weaving --limit 1
+npm.cmd run ai:catalog -- search --tag board-loss --limit 1
+npm.cmd run ai:catalog -- search --split train --seat second --timing active --from-turn 8 --max-deck 0 --limit 1
+npm.cmd run ai:catalog -- stats --split train --seat second --timing active --from-turn 8 --max-deck 0
+```
+
+| 옵션 | 의미 |
+|---|---|
+| `--split`, `--folder` | `train` 또는 `validation`, 원본 수집 폴더의 저장소 상대 경로 |
+| `--seat`, `--timing` | 선택자가 선공이면 `first`, 후공이면 `second`다. 자기 턴은 `active`, 상대 턴 중 응답은 `reaction`이다. |
+| `--from-turn`, `--to-turn` | 자기 턴 번호의 하한과 상한을 포함한다. `--min-turns`는 경기 전체의 마지막 턴 번호 하한이다. |
+| `--deck`, `--opponent` | 양쪽 덱 계열 ID. 변형 덱도 원본 계열에 포함한다. |
+| `--hero`, `--faction`, `--tier` | 선택자의 영웅·세력 ID, 대진 변형 단계 `original`, `hero`, `small`, `medium`, `large` |
+| `--action`, `--card`, `--target-card` | 선택한 행동 종류, 출처 카드 ID, 공격 대상 하수인의 카드 ID |
+| `--hand`, `--board`, `--enemy-board`, `--graveyard`, `--exile` | 판단 직전에 해당 영역에 있는 카드 ID. `--enemy-board` 외에는 선택자 영역이다. |
+| `--max-health`, `--max-mana`, `--max-deck` | 선택자의 현재 생명력, 남은 마나, 덱에 남은 카드 수의 상한 |
+| `--result`, `--reason` | 선택자 기준 `win`, `loss`, `draw`와 경기 종료 사유 |
+| `--kind`, `--tag` | E13에 등록된 비교 유형과 태그. 두 조건을 지정하면 같은 비교가 모두 만족해야 한다. |
+| `--limit`, `--db` | `search`의 출력 건수(기본 20, 최대 1,000)와 사용할 SQLite 파일 경로 |
+
+### 새 DB 구축과 추가 등록
+
+`datasets/selfplay/` 아래에서 [자가 대전 수집기](reinforcement/collectValue.ts)가 전체 실행을 마치면 자동으로 원본을 등록한다. `--smoke`로 일부만 생성할 때는 건너뛴다. 수집과 등록을 분리하려면 수집기에 `--skip-catalog`를 준 뒤 아래 명령을 사용한다. 등록은 대전을 다시 재생하므로 시간이 걸린다.
+
+```powershell
+npm.cmd run ai:catalog -- import datasets/selfplay/e12-c/base datasets/selfplay/e12-c/extra-2048
+```
+
+- 원본별로 트랜잭션을 사용한다. 한 원본에서 실패하면 그 원본의 등록을 취소하고 이미 성공한 원본은 유지한다. 같은 일정과 로그로 재실행하면 기존 등록을 재사용한다. 카드 정의나 수순이 달라져 복원이 실패하면 수집 당시의 버전과 원본 해시를 확인한다.
+- E12-C 예시에서 수집 당시 학습용으로 만든 6,144판을 등록한다. 그 안에서 DAE 훈련 4,926판과 내부 검증 1,218판을 구분한다. 별도로 예약한 검증·시험 대전은 가져오지 않는다.
+- E13 비교 결과와 DAE 입력은 원본을 등록한 뒤 필요한 쪽만 연결한다. 아래 경로에는 각 실험의 기존 자료가 있어야 한다. `$py`는 준비 단계의 Python이다.
+
+```powershell
+$prior = 'datasets/reinforcement/preferences/e13-expanded-2048-7afe696'
+$positions = 'datasets/reinforcement/positions/e13-8535b4d'
+$labels = 'datasets/reinforcement/labels/e13-multi-8535b4d'
+npm.cmd run ai:catalog -- comparisons $prior $positions $labels
+
+$data = 'datasets/dae/e12-c-6144'
+& $py -B scripts/ai-training/catalog/link_dae.py $data
+npm.cmd run ai:catalog -- check
+```
+
+`check`는 SQLite 자체의 무결성과 외래 키를 검사한다. 외부 파일을 검증하려면 원본 등록과 각 연결 명령을 다시 실행한다. 새로 만든 별도 DB를 쓰려면 각 명령에 같은 `--db 파일경로`를 지정한다.
+
+### 검색한 대진으로 DAE 학습
+
+`export`는 검색에 맞는 **훈련용 시드 목록**을 새 JSON 파일로 쓴다. 조건을 충족하는 판단이 하나라도 있는 대진의 선후공 두 판, 양측의 전체 판단을 함께 사용한다. 검증용 시드 지정은 거부한다. 기존 입력의 정규화 통계와 전체 내부 검증분을 유지하므로 학습 표본을 바꾼 효과를 비교할 수 있다.
+
+```powershell
+$data = 'datasets/dae/e12-c-6144'
+$selection = 'temp/second-active.json'
+npm.cmd run ai:catalog -- export $data $selection --seat second --timing active --from-turn 8 --max-deck 0
+```
+
+이 예시의 원본에서 후공 8번째 자기 턴부터 덱이 빈 판단 1,740건이 210경기에 분포한다. 같은 대진을 한 번만 세면 203개 시드다. 선후공 양쪽을 복원한 학습 범위는 406판, 판단 45,465건이다.
+
+아래 명령을 실행하면 실제 학습이 시작된다. `--selection`을 빼면 전체 훈련분을 사용한다. 선택 파일과 학습 출력은 각각 새 경로를 지정한다.
+
+```powershell
+& $py -B scripts/ai-training/reinforcement/fit_dae.py "$data/encoded" "$data/inputs" 'temp/dae-selected/head' --selection $selection
+```
+
+실험 결과에 따라 대진을 고르면 표본 분포가 바뀐다. `--result`나 종료 직전 태그로 추출한 자료에서 얻은 성능은 별도 대진으로 확인한다.
 
 ## 기존 자가 대전에서 1·2순위 행동 비교
 

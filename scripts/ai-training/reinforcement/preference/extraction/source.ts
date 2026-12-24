@@ -16,7 +16,7 @@ import { sources, type Source } from '../selection.ts'
 
 type Game = ReturnType<ReturnType<typeof trainingLogs>['get']>
 type Decision = Game['decisions'][number]
-type Observe = (...args: [...Parameters<ReplayObserver>, Decision | undefined, Candidate[] | undefined]) => void
+type Observe = (...args: [...Parameters<ReplayObserver>, Decision | undefined, Candidate[] | undefined, number[]?]) => void
 
 // Whole-game fitting keeps both starts in the same split, including the original validation pairs.
 export function bothStarts(source: Source) {
@@ -62,7 +62,7 @@ export async function openSource(folder: string, wholeGame?: { featureVersion: n
       assert.ok(sampled === row.sampled && candidates.length === row.scores.length && candidates.length >= 2)
       assert.deepEqual(groupIndices(candidates), row.groups)
       assert.deepEqual(JSON.parse(JSON.stringify(candidates[row.selected].action)), entry.action)
-      observe(state, entry, next, row, candidates)
+      observe(state, entry, next, row, candidates, draw.probabilities)
     })
     assert.equal(index, decisions.length)
 

@@ -13,6 +13,7 @@ from .encode import COMPLETE, SOURCE, VERSION, save_json
 FEATURES = "centered.npy"
 INDEX = "games.npz"
 MANIFEST = "manifest.json"
+SELECTION = "dae-training-seeds-v1"
 EPSILON = 1e-8
 
 
@@ -163,3 +164,22 @@ def load_dataset(cache, folder):
     index["starts"] = index["sizes"].cumsum() - index["sizes"]
 
     return features, index, scaling
+
+
+def training_indices(index, digest, selection=None):
+    if selection is None:
+        return np.flatnonzero(index["train"])
+
+    spec = json.loads(selection.read_bytes())
+    seeds = spec.get("seeds")
+    if (spec.get("format") != SELECTION or spec.get("archive") != digest
+            or not isinstance(seeds, list) or not seeds or not all(type(s) is int for s in seeds)
+            or len(set(seeds)) != len(seeds)):
+        raise ValueError("Invalid training selection or wrong DAE archive")
+    selected = np.flatnonzero(np.isin(index["seeds"], seeds))
+    starts = {(int(index["seeds"][i]), int(index["first"][i])) for i in selected}
+    if (not index["train"][selected].all() or len(starts) != len(selected)
+            or starts != {(s, seat) for s in seeds for seat in (0, 1)}):
+        raise ValueError("Selection must contain only complete training pairs")
+
+    return selected

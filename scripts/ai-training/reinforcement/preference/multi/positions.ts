@@ -14,6 +14,7 @@ import type { frozenFeatures } from '../features.ts'
 import type { Branch } from '../restore.ts'
 import { sources, type Source } from '../selection.ts'
 
+export const LABEL_FORMAT = 'multi-preferences-v1'
 type Sample = { line: string; meta: ExtractedIndex }
 type SourceLogs = Awaited<ReturnType<typeof openSource>>
 type Encoder = ReturnType<typeof frozenFeatures>

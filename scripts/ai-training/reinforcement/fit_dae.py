@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--pilot", action="store_true")
     parser.add_argument("--batch", type=int, default=BATCH)
     parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument("--selection", type=Path, help="Training fixture selection from ai:catalog export")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Use a new model directory")
@@ -25,7 +26,7 @@ def main():
         write_dataset(cache, args.data)
         print("Prepared inputs in", monotonic()-start, "seconds", flush=True)
     device, adapter = gpu.open_device()
-    report = fit(cache, args.data, args.output, device, adapter, args.batch, args.epochs)
+    report = fit(cache, args.data, args.output, device, adapter, args.batch, args.epochs, args.selection)
     print(adapter, "selected epoch", report["bestEpoch"], "validation improved", report["improved"])
 
 

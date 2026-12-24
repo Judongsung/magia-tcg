@@ -9,10 +9,9 @@ import { episodeSampler } from '../../trajectory.ts'
 import { FILE, save, verified } from '../dataset/format.ts'
 import { openSource } from '../extraction/source.ts'
 import { frozenFeatures } from '../features.ts'
-import { inventory, tasks } from './positions.ts'
+import { inventory, LABEL_FORMAT, tasks } from './positions.ts'
 import { labelBlock, ROUNDS } from './rollouts.ts'
 
-const FORMAT = 'multi-preferences-v1'
 const BLOCK_GAMES = 32
 const FILES = ['label.ts', 'positions.ts', 'rollouts.ts', '../replicates.ts', '../suffix.ts', '../features.ts',
   '../extraction/source.ts', '../../trajectory.ts', '../../inference.py']
@@ -29,7 +28,7 @@ assert.equal(folders.length, generations.length)
 const actor = checkpoint(join(archive, FILE.POLICY))
 assert.equal(actor.hash, plan.policy)
 const encoder = frozenFeatures(actor.model)
-const config = { format: FORMAT, schedule, catalog: plan.catalog, temperature: plan.temperature, policy: actor.hash,
+const config = { format: LABEL_FORMAT, schedule, catalog: plan.catalog, temperature: plan.temperature, policy: actor.hash,
   rawWidth: encoder.rawWidth, count, reused, prior, positions, rounds: ROUNDS, block: BLOCK_GAMES,
   producers: FILES.map(file => hash(readFileSync(join(import.meta.dirname, file)))) }
 const digest = hash(JSON.stringify(config))

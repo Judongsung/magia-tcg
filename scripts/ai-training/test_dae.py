@@ -165,6 +165,24 @@ class DirectAdvantage(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_games(pair, set())
 
+    def test_catalog_selection_rejects_validation_missing_duplicate_and_wrong_archive(self):
+        from dae.dataset import SELECTION, training_indices
+        from dae.encode import save_json
+        b = block()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"selection.json"
+            for seeds in ([], [32], [17, 32], [19], [17, 17]):
+                save_json(path, dict(format=SELECTION, archive="a", seeds=seeds))
+                with self.assertRaises(ValueError):
+                    training_indices(b, "a", path)
+            save_json(path, dict(format=SELECTION, archive="a", seeds=[17]))
+            np.testing.assert_array_equal(training_indices(b, "a", path), [0, 1])
+            with self.assertRaises(ValueError):
+                training_indices(b, "b", path)
+            b["first"][1] = 0
+            with self.assertRaises(ValueError):
+                training_indices(b, "a", path)
+
     def test_fit_and_export_and_cache_identity(self):
         from dae.dataset import archive, write_dataset, load_dataset
         from dae.encode import SOURCE, COMPLETE, VERSION, save_json

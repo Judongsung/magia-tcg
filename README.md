@@ -54,6 +54,17 @@ npm run check
 
 두 폴더는 Git 추적 대상에서 제외되며 브라우저 전적과 별도로 보관된다. 브라우저의 데이터 삭제나 전적 20판 제한으로는 지워지지 않는다.
 
+### AI 학습 대전 검색
+
+자가 대전 원본을 로컬 SQLite 파일 `datasets/catalog.sqlite`에 등록하면 덱·선후공·턴·카드·전장 상태를 조합해 판단을 찾을 수 있다. 아래는 PowerShell에서 등록된 훈련 자료 중 후공 8번째 자기 턴부터 덱이 빈 상황을 조회하는 예다.
+
+```powershell
+npm.cmd run ai:catalog -- stats
+npm.cmd run ai:catalog -- search --split train --seat second --timing active --from-turn 8 --max-deck 0 --limit 1
+```
+
+DB와 데이터셋은 Git 추적에서 제외한다. 처음 등록할 때는 [등록·검색·학습용 추출 안내](scripts/ai-training/README.md#sqlite-대전-검색)를 참고한다. 직접 SQL로 조회할 때는 [DB 명세와 예제](scripts/ai-training/catalog/SCHEMA.md)에서 키와 각 열의 의미를 확인할 수 있다.
+
 ### LLM 대전 CLI
 
 `npm run ai:play`로 대화형 CLI를 열면 한쪽은 입력한 명령으로, 상대는 지옥불 난이도 빔 AI로 플레이한다. 별도 서버나 모델 API 호출은 없다. CLI에서 플레이한 모든 경기는 LLM 자료로 분류된다.
