@@ -26,7 +26,7 @@ test('간소화된 로그는 인코더 입력만 생략하고 선택과 보상�
   assert.deepEqual(record.decisions[0].rows, [1, 0])
 })
 
-function adapter() {
+function adapter(scoreSets = 1) {
   const child = Object.assign(new EventEmitter(), { stdin: new PassThrough(), stdout: new PassThrough() })
   const requests = []
   const replies = createInterface({ input: child.stdin })
@@ -41,7 +41,7 @@ function adapter() {
   }
   child.kill = () => close(1)
   child.stdin.on('finish', () => close(0))
-  const session = batchSession(child, 2)
+  const session = batchSession(child, 2, scoreSets)
   write({ adapter: 'Test adapter' })
 
   return { child, requests, session, write }
@@ -68,6 +68,24 @@ test('GPU 요청은 정책별로 묶고 응답 순서와 무관하게 각 경기
   assert.deepEqual(await results, [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0]])
   assert.deepEqual(await session.finish(), { adapter: 'Test adapter', decisions: 5, batches: 3, full: 2 })
   await assert.rejects(score(input(6)), /closed/)
+})
+
+test('두 보정망을 비교할 때 각 행동마다 기준 점수와 두 보정 점수를 모두 요구한다', async () => {
+  for (const valid of [true, false]) {
+    const { child, requests, session, write } = adapter(3)
+    const score = session.scorer(MODEL.CURRENT)
+    const waiting = score(input(1))
+    await once(child, 'request')
+    const row = valid ? [1, 2, 2, 3, 2, 1] : [1, 2]
+    write({ id: requests[0].id, scores: [row] })
+    if (valid) {
+      assert.deepEqual(await waiting, row)
+      await session.finish()
+    } else {
+      await assert.rejects(waiting, /Invalid DirectML reply/)
+      await assert.rejects(session.finish(), /Invalid DirectML reply/)
+    }
+  }
 })
 
 test('GPU 응답 크기가 맞지 않거나 프로세스가 중단되면 대기 중인 요청도 모두 실패한다', async () => {

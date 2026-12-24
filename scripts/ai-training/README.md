@@ -252,6 +252,66 @@ $value = $fresh
 - [확장 대진표](reinforcement/preference/balance/extension.ts)는 과거 대진과 덱을 앞에 보존한다. 새 로그 폴더에는 이번에 생성한 경기 묶음만 저장한다. 기존 검증용 국면을 유지하며 최초 덱과 영웅만 바꾼 덱은 같은 카드 구성이 다시 나올 수 있다. 카드 교체 덱은 이전과 다른 구성을 사용한다.
 - 확장한 보관본에는 누적 제외 목록도 들어 있다. 다음 확장에서는 최신 보관본을 `$archive`로 지정하고 `"$value/reserved.json"` 대신 `"$archive/reserved.json"`을 쓰면 예전 임시 폴더 없이도 새 대진을 생성할 수 있다.
 
+#### 한 경기에서 여러 판단 국면 추출하기
+
+기존 자가 대전 기록과 같은 정책에서 학습한 두 보정망이 필요하다. 학습용으로 배정된 대진마다 기존과 같은 선후공 한 판을 사용한다. 내부 검증 시드와 평가 대진은 제외한다. 이 단계에서는 재대전이나 학습을 실행하지 않는다.
+
+```powershell
+$sel = "$rl/preference/extraction"
+$old = 'temp/e12-c-rl/value'
+$extra = 'temp/e13-expansion-7afe696/new2048/games'
+$before = 'temp/e13-compare-7afe696/cases93/head/head.json'
+$after = 'temp/e13-compare-7afe696/cases164/head/head.json'
+$rank = 'temp/position-ranks'
+$positions = 'datasets/reinforcement/positions/new-run'
+node "$sel/rank.ts" $old "$rank/old" --before $before --after $after --directml $py
+node "$sel/rank.ts" $extra "$rank/extra" --before $before --after $after --directml $py
+node "$sel/build.ts" $positions $old "$rank/old" $extra "$rank/extra"
+node "$sel/verify.ts" $positions
+& $py -B "$rl/list_preferences.py" $positions --tag board-loss --tag late --rows
+```
+
+- [점수 비교](reinforcement/preference/extraction/rank.ts)는 후보를 모두 열거한 자기 턴 판단만 사용한다. 동결한 인코더를 한 번 실행하고 두 보정망이 고른 수를 비교한다. 두 수가 일치하면 기록된 행동과 그 외 기준 정책에서 가장 점수가 높은 구별 가능한 수를 짝짓는다. 기존 수집기의 최소 선택 확률 조건은 적용하지 않는다. 박빙은 CPU로 재확인한다. `--smoke`로 첫 64경기를 처리한 뒤 같은 명령에서 옵션을 빼면 검사가 끝난 묶음을 재사용한다.
+- [추출](reinforcement/preference/extraction/build.ts)에는 새 출력 경로 다음에 원본 폴더와 점수 캐시를 묶어서 생성 순서대로 지정한다. 원본이 하나면 한 쌍만 쓴다. 조건이나 수집 비율을 바꿀 때는 이 단계부터 새 출력 경로로 다시 실행할 수 있다.
+- [선정 규칙](reinforcement/preference/extraction/sample.ts)은 한 경기에서 무작위 1개, 두 모델의 선택 불일치 1개, 마지막 두 턴 1개, 사건 2개, 초반·중반·후반 각 1개까지 뽑는다. 첫 턴부터 양쪽 턴을 세며 4턴까지 초반, 5~10턴이 중반이다. 무작위 표본을 먼저 뽑고 나머지는 가급적 다른 턴에서 고른다. 같은 턴과 행동 주체의 동일 출처 쌍은 순서가 달라도 한 번만 쓴다. 조건을 만족하는 판단이 부족하면 빈 몫을 남긴다.
+- [사건](reinforcement/preference/extraction/criteria.ts)은 손패 2장 이하, 덱 3장 이하, 공개 전장에서 예상한 상대의 다음 턴 직접 공격력이 내 남은 생명력 이상인 경우와 [전장 우위 역전](reinforcement/preference/extraction/board.ts)을 포함한다. 두 진영의 생존 하수인 수·총공격력·총생명력 차이 중 두 항목 이상이 반대로 바뀌어야 한다. 각 항목의 최소 변동 폭은 2·4·4다. 중립을 거칠 때는 두 턴 이내의 변화만 잇는다. 가능한 경우 역전 직전의 대응과 상대의 직전 전개를 함께 남긴다.
+- `positions.jsonl`에는 행동 직전까지의 수순, 후보와 비교할 두 수를 저장한다. `index.jsonl`의 `slot`은 선정 이유 하나, `reasons`는 겹치는 조건, `swings`는 관련 전장 변화다. `recorded`는 실제 행동, `before`와 `after`는 두 보정망의 최고점 행동 인덱스다. `weight`는 한 경기의 합을 1로 맞춘 표본 가중치다. 종료 시점과 이후의 전장 변화는 선별과 분석에만 쓴다.
+- [복원 검사](reinforcement/preference/extraction/verify.ts)는 저장한 수순으로 전장, 후보 순서, 행동 유형, 선후공, 분할과 중복을 확인한다. 결과물은 `preference-positions-v1` 형식이다. 다음 단계에서 비교 승패를 국면 `id`로 연결한다.
+
+#### 여러 판단을 재대전하고 기존 자료와 함께 학습하기
+
+위의 `$positions`, `$old`, `$extra`와 같은 대진표의 기존 2쌍 보관본이 필요하다. 아래 `$priorCache`는 기존 보관본을 [인코딩](reinforcement/preference/dataset/encode.ts)한 폴더다. 캐시가 없다면 먼저 아래 **재가공과 학습**의 인코딩 명령을 실행한다.
+
+```powershell
+$archive = 'datasets/reinforcement/preferences/e13-expanded-2048-7afe696'
+$priorCache = 'temp/e13-expansion-7afe696/new2048/encoded'
+$labels = 'datasets/reinforcement/labels/new-run'
+$training = 'temp/multiple-decisions'
+$validation = 'temp/e12-c-rl/validation.json'
+node "$rl/preference/multi/label.ts" $positions $archive $labels $old $extra --cache "$training/encoded" --directml $py
+& $py -B "$rl/fit_preferences.py" $priorCache "$training/head" --two-pair-repeats "$archive/repeat" --additional $positions $labels "$training/encoded"
+node "$rl/preference/duel.ts" $positions "$training/head" $validation "$training/duel" --directml $py
+& $py -B "$rl/preference/summarize.py" "$training/duel"
+```
+
+- [수순 복원](reinforcement/preference/multi/positions.ts)은 기존 보관본에 같은 전장과 두 행동이 있으면 해당 비교를 재사용한다. 새 비교는 경기당 한 번만 수순을 따라가며 행동 직전 전장과 정책 난수를 복원한다. 원본 로그 폴더를 추출 때와 같은 순서로 지정한다.
+- [재대전](reinforcement/preference/multi/rollouts.ts)은 실제 수가 포함되면 그 결과를 재사용하고 다른 수를 실행한다. 두 후보가 모두 실제 수와 다르면 두 경로를 전부 실행한다. 최초 승점이 다를 때만 같은 조건에서 독립된 난수 두 쌍으로 재검증한다. 학습 방향은 재검증만으로 정한다.
+- [수집기](reinforcement/preference/multi/label.ts)는 32경기 단위로 승패와 수순을 `$labels`에, 입력을 `$training/encoded`에 저장한다. `--smoke`는 첫 묶음만 처리한다. 중단된 경우 같은 경로와 같은 인자로 재실행하면 검사를 통과한 묶음을 건너뛴다. 두 폴더를 함께 보존한다.
+- [합치기](reinforcement/preference/multigame.py)는 기존 학습·검증 국면을 유지하고 기존 학습 시드에서 새로 뽑은 비교만 더한다. 같은 경기의 비교가 합쳐서 N개이면 각 기본 가중치는 1/N이다. 입력 정규화와 전체 행동의 KL 손실에도 적용한다. 순위 손실에는 두 표가 일치하면 1, 한 표만 있으면 0.5, 우열이 없으면 0을 추가로 곱한다. 검증 가중치는 유지한다.
+- `--additional`은 필터 없이 두 쌍 자료로 학습할 때만 쓴다. `report.json`의 `pairLabels`는 이전 자료, `multiple`은 추가 자료, `train`은 합친 결과다. `train.labelWeight`에는 경기별 가중치가 반영되어 있다. 선정 이유, 이후의 역전 여부, 경기 결과는 정책 입력에 넣지 않는다.
+
+#### 자기 턴 구간별 순위 학습 비율 변경
+
+기존 입력 캐시와 재대전 결과를 그대로 사용해 새 보정망을 학습한다. 아래 예시는 자기 턴 1~4회, 5~7회, 8회 이후에 순위 손실 가중치의 25%, 35%, 40%를 각각 배정한다.
+
+```powershell
+& $py -B "$rl/fit_preferences.py" $priorCache "$training/head-turns" --two-pair-repeats "$archive/repeat" --additional $positions $labels "$training/encoded" --turn-shares 25 35 40
+```
+
+- [구간별 가중치 계산](reinforcement/preference/examples.py)은 양쪽의 턴을 합산하는 전투 기록에서 1·2턴을 각자의 첫 턴으로 본다. 세 구간은 전투 기록상 1~8턴, 9~14턴, 15턴 이후다. 추출 색인의 `early`, `middle`, `late`는 전투 전체 턴 기준이므로 경계가 다르다.
+- 경기별 기본 가중치와 재대전 표를 반영한 뒤 각 구간에 일정한 배율을 곱한다. 전체 순위 가중치 합과 구간 안의 상대 비중은 유지한다. 입력 정규화, KL 손실, 검증 자료는 바꾸지 않는다. 실제 손실 크기와 기울기는 각 판단의 예측 오차에 따라 달라진다.
+- 옵션을 생략하면 기존 학습 방식을 유지한다. 지정할 때는 합이 100인 양수 세 개가 필요하며, 유효 비교가 없는 구간이 있으면 학습을 중단한다. `report.json`의 `turnShares`에서 각 구간의 원래 가중치 합, 조정 후 합, 배율과 유효 비교 수를 확인한다.
+
 #### 재가공과 학습
 
 ```powershell

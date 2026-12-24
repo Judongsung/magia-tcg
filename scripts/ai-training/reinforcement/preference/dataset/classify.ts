@@ -13,10 +13,15 @@ export const KIND = {
 export type Kind = typeof KIND[keyof typeof KIND]
 const TAG = {
   SAME: 'same-source', OTHER: 'different-source', FACE: 'hero-attack', UNIT: 'unit-attack',
-  FACE_OR_UNIT: 'hero-vs-unit', EMPTY: 'empty-deck', EARLY: 'early', MIDDLE: 'middle', LATE: 'late',
+  FACE_OR_UNIT: 'hero-vs-unit', EMPTY: 'empty-deck',
 } as const
+export const STAGE = { EARLY: 'early', MIDDLE: 'middle', LATE: 'late' } as const
 const EARLY_END = 4
 const MIDDLE_END = 10
+
+export function turnStage(turn: number) {
+  return turn <= EARLY_END ? STAGE.EARLY : turn <= MIDDLE_END ? STAGE.MIDDLE : STAGE.LATE
+}
 
 function changesSlot(a: BattleAction, b: BattleAction) {
   return BATTLE_FIELD.SLOT in a && BATTLE_FIELD.SLOT in b && a.slot !== b.slot
@@ -79,7 +84,7 @@ export function describe(state: BattleState, owner: PlayerIndex, left: Candidate
     if (card) cards.add(card.cardId)
   }
   if (!player.deck.length) tags.push(TAG.EMPTY)
-  tags.push(state.turn <= EARLY_END ? TAG.EARLY : state.turn <= MIDDLE_END ? TAG.MIDDLE : TAG.LATE)
+  tags.push(turnStage(state.turn))
 
   return { kind, tags: tags.sort(), cards: [...cards].sort(), hero: player.heroId, deck: player.deckId,
     strategy: player.strategyId ?? player.deckId }

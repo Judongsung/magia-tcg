@@ -14,16 +14,18 @@ type Query = {
 
 const PIPELINE = 2
 const TIMEOUT_MS = 120_000
+export const COMPARE_PREFERENCE = '--compare-preference'
+const COMPARISON_SCORES = 3
 
 export function directml(python: string, directory: string, batchSize: number, training: string[] = []) {
   const child = spawn(python, ['-B', join(import.meta.dirname, 'inference.py'), directory, ...training], {
     windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'],
   })
 
-  return batchSession(child, batchSize)
+  return batchSession(child, batchSize, training.includes(COMPARE_PREFERENCE) ? COMPARISON_SCORES : 1)
 }
 
-export function batchSession(child: ChildProcessByStdio<Writable, Readable, null>, batchSize: number) {
+export function batchSession(child: ChildProcessByStdio<Writable, Readable, null>, batchSize: number, scoreSets = 1) {
   const lines = createInterface({ input: child.stdout })
   const queues = new Map<PolicyKey, Query[]>()
   const pending = new Map<number, Query[]>()
@@ -98,7 +100,7 @@ export function batchSession(child: ChildProcessByStdio<Writable, Readable, null
         const queries = pending.get(message.id)
         const scores: number[][] = message.scores
         if (!queries || !Array.isArray(scores) || scores.length !== queries.length ||
-          scores.some((row, i) => !Array.isArray(row) || row.length !== queries[i].input.entities.refs.length ||
+          scores.some((row, i) => !Array.isArray(row) || row.length !== scoreSets * queries[i].input.entities.refs.length ||
             !row.every(Number.isFinite))) throw new Error('Invalid DirectML reply ' + message.id)
         pending.delete(message.id)
         queries.forEach((q, i) => q.resolve(scores[i]))

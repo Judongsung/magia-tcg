@@ -1,6 +1,7 @@
 """Load complete matched suffixes, keeping the rollout trace outside the model inputs."""
 import json
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -10,6 +11,10 @@ from preference.reliability import LABEL_ROUNDS, read_rounds
 from value_data import TRAIN, VALIDATION
 
 VERSION = 1
+TURN_BANDS = ("1-4", "5-7", "8+")
+EARLY_LAST = 4
+MIDDLE_LAST = 7
+PERCENT = 100
 
 
 @dataclass
@@ -20,6 +25,10 @@ class Example:
     direction: np.ndarray
     weight: float
     split: str
+    mass: float = 1.
+    case_id: str | None = None
+    seed: int | None = None
+    turn: int | None = None
 
 
 def points(winner, owner):
@@ -47,7 +56,44 @@ def example(row, *, collision=False):
     direction = np.zeros_like(scores)
     direction[b], direction[a] = np.sign(delta), -np.sign(delta)
 
-    return Example(shared, actions, scores, direction, abs(delta), row["split"])
+    return Example(shared, actions, scores, direction, abs(delta), row["split"],
+                   case_id=row.get("id"), seed=row.get("seed"), turn=row.get("turn"))
+
+
+def turn_band(turn):
+    if type(turn) is not int or turn < 1:
+        raise ValueError("Expected a positive battle turn for turn weighting")
+    # The collector excludes decisions taken on the opponent's turn.
+    own = (turn + 1) // 2
+    return 0 if own <= EARLY_LAST else 1 if own <= MIDDLE_LAST else 2
+
+
+def reweight_turns(examples, shares):
+    """Redistribute only the ranking term, after fixture balancing and repeat votes."""
+    if (len(shares) != len(TURN_BANDS) or not all(math.isfinite(x) and x > 0 for x in shares)
+            or not math.isclose(sum(shares), PERCENT)):
+        raise ValueError("Expected three positive turn shares totaling 100")
+    groups = [[] for _ in shares]
+    for row in examples:
+        if row.split == TRAIN:
+            groups[turn_band(row.turn)].append(row)
+    totals = [math.fsum(r.mass * r.weight for r in group) for group in groups]
+    if not all(x > 0 for x in totals):
+        raise ValueError("Need ranking signal in every turn band")
+    total = math.fsum(totals)
+    factors = [total * share / PERCENT / prior for prior, share in zip(totals, shares, strict=True)]
+    report = {}
+    for i, name in enumerate(TURN_BANDS):
+        after = math.fsum(r.mass * r.weight * factors[i] for r in groups[i])
+        report[name] = dict(rows=len(groups[i]), informative=sum(bool(r.weight) for r in groups[i]),
+                            before=totals[i], after=after, multiplier=factors[i], targetPercent=shares[i])
+
+    # Retain the exact training order and full candidate context. Validation,
+    # normalization and KL use the original weights or per-game mass.
+    adjusted = [replace(r, weight=r.weight * factors[turn_band(r.turn)]) if r.split == TRAIN else r
+                for r in examples]
+
+    return adjusted, report
 
 
 def paired_labels(folder, repeats, metadata):

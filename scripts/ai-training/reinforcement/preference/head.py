@@ -19,14 +19,14 @@ def scale(rows, weights):
 
 
 def scalers(train, raw):
-    # Equal total mass per decision including those with many possible slots.
+    # Split a decision's share of its game equally across its legal moves.
     arm = np.concatenate([r.actions for r in train])
-    weights = np.concatenate([np.full(len(r.actions), 1 / len(r.actions)) for r in train])
+    weights = np.concatenate([np.full(len(r.actions), r.mass / len(r.actions)) for r in train])
     am, ai = scale(arm, weights)
     # The original actor already standardized the raw candidate columns.
     # Re-standardizing them can amplify rarely observed flags.
     ai[:raw] = np.minimum(ai[:raw], 1)
-    sm, si = scale(np.stack([r.shared for r in train]), np.ones(len(train)))
+    sm, si = scale(np.stack([r.shared for r in train]), np.array([r.mass for r in train]))
 
     return [(am, ai), (sm, si)]
 

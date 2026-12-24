@@ -34,7 +34,7 @@ def pack(rows, scaling, raw, device):
     logits[valid] = np.concatenate([r.logits for r in rows])
     direction = np.zeros_like(logits)
     direction[valid] = np.concatenate([r.direction for r in rows])
-    weights = np.array([r.weight for r in rows], np.float32)
+    weights = np.array([(r.mass * r.weight, r.mass) for r in rows], np.float32)
     arrays = (actions * factors[0], state * factors[1], logits, direction, weights)
 
     return [torch.from_numpy(x).to(device) for x in arrays]
@@ -50,15 +50,15 @@ def losses(params, packed, temperature):
     new = torch.log_softmax(scores / temperature, dim=1)
     kl = (old.exp() * (old - new)).sum(dim=1)
 
-    return pair * weights, kl, scores
+    return pair * weights[:, 0], kl * weights[:, 1], scores
 
 
-def gradients(params, batch, temperature, density, device):
+def gradients(params, batch, temperature, density, device, mean_mass=1.):
     tensors = [torch.from_numpy(p).to(device).requires_grad_() for p in params]
     pair, kl, _ = losses(tensors, batch, temperature)
     # Normalize by whole-training-set label density rather than over-weighting
     # a batch that happens to contain only one decisive game.
-    loss = pair.mean() / density + KL_WEIGHT * kl.mean()
+    loss = pair.mean() / density + KL_WEIGHT * kl.mean() / mean_mass
     loss.backward()
     grads = [p.grad.detach().cpu().numpy() for p in tensors]
     norm = np.sqrt(sum(np.square(g).sum() for g in grads))
@@ -93,7 +93,7 @@ def evaluate(params, data, scaling, raw, temperature, device, exported=None):
             switches += int(np.argmax(scores_i) != np.argmax(row.logits))
             if row.weight:
                 informative += 1
-                total += row.weight
+                total += row.weight * row.mass
                 wins += float(row.direction @ scores_i > 0)
                 base += float(row.direction @ row.logits > 0)
     if not total:
@@ -101,7 +101,7 @@ def evaluate(params, data, scaling, raw, temperature, device, exported=None):
 
     return dict(rows=len(data), informative=int(informative), labelWeight=total, preferred=int(wins),
                 baselinePreferred=int(base), switches=int(switches), loss=pair_loss/total,
-                kl=kl_sum/len(data), exportError=error)
+                kl=kl_sum/sum(row.mass for row in data), exportError=error)
 
 
 def fit(examples, metadata, digest, output, device, adapter):
@@ -109,7 +109,8 @@ def fit(examples, metadata, digest, output, device, adapter):
     valid = [r for r in examples if r.split == VALIDATION]
     if not all(any(r.weight for r in rows) for rows in (train, valid)):
         raise ValueError("Need decisive comparisons in both training and validation")
-    density = float(np.mean([r.weight for r in train]))
+    density = float(np.mean([r.weight * r.mass for r in train]))
+    mean_mass = float(np.mean([r.mass for r in train]))
     raw, temp = metadata["rawWidth"], metadata["temperature"]
     rng = np.random.default_rng(SEED)
     scaling = head.scalers(train, raw)
@@ -122,7 +123,7 @@ def fit(examples, metadata, digest, output, device, adapter):
         for start in range(0, len(train), BATCH):
             batch = [train[i] for i in order[start:start+BATCH]]
             packed = pack(batch, scaling, raw, device)
-            optimizer.update(params, gradients(params, packed, temp, density, device))
+            optimizer.update(params, gradients(params, packed, temp, density, device, mean_mass))
         stats = evaluate(params, valid, scaling, raw, temp, device)
         history.append(stats)
         print(current, stats, flush=True)
@@ -142,7 +143,7 @@ def fit(examples, metadata, digest, output, device, adapter):
     report = dict(adapter=adapter, source=digest, schedule=metadata["schedule"], policy=metadata["policy"], settings=settings,
                   parameters=sum(p.size for p in params), history=history, bestEpoch=epoch,
                   improved=minimum < history[0]["loss"], model=checksum(path))
-    for key in ("pairLabels", "origin", "selection"):
+    for key in ("pairLabels", "origin", "selection", "multiple", "turnShares"):
         if key in metadata:
             report[key] = metadata[key]
     for key, rows in [(TRAIN, train), (VALIDATION, valid)]:

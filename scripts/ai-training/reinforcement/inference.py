@@ -15,7 +15,8 @@ REFERENCE = "reference"
 FILES = {CURRENT: "policy.json", "prior": "prior.json", REFERENCE: "reference.json"}
 
 
-def serve(folder, train, previous, value_cache=None, verify_features=False, preference=None, **options):
+def serve(folder, train, previous, value_cache=None, verify_features=False, preference=None,
+          compare_preference=None, **options):
     plan = json.loads((folder / "schedule.json").read_bytes())
     device, adapter = gpu.open_device()
     models = {}
@@ -40,12 +41,16 @@ def serve(folder, train, previous, value_cache=None, verify_features=False, pref
             cache = ValueCache(value_cache, policy, verify_features)
         if training and name == CURRENT:
             memory = RolloutMemory(models[name], adapter, plan, policy)
-    correct = None
+    correct = compare = None
+    if compare_preference and not preference:
+        raise ValueError("Comparison requires two preference heads")
     if preference is not None:
         from preference.head import predictor
         if training or cache is not None or set(models) != {CURRENT}:
             raise ValueError("Preference evaluation requires one frozen policy")
         _, correct = predictor(preference, plan[CURRENT])
+        if compare_preference:
+            _, compare = predictor(compare_preference, plan[CURRENT])
         models[REFERENCE] = models[CURRENT]
     print(json.dumps(dict(adapter=adapter)), flush=True)
     for line in sys.stdin.buffer:
@@ -65,8 +70,19 @@ def serve(folder, train, previous, value_cache=None, verify_features=False, pref
             if request["model"] != CURRENT:
                 raise ValueError("Expected self-play")
             cache.remember(batch, encoded)
-        logits = correct(encoded) if apply_correction else encoded[0].cpu().numpy()
-        scores = [row[:len(item["entities"]["refs"])].tolist() for item, row in zip(batch, logits, strict=True)]
+        if compare is not None:
+            if not apply_correction:
+                raise ValueError("Expected current policy for comparison")
+            # Both heads see the same frozen embeddings. Trim each padded row before packing.
+            shared = tuple(t.cpu() if t is not None else None for t in encoded)
+            views = (shared[0].numpy(), correct(shared), compare(shared))
+            scores = []
+            for i, item in enumerate(batch):
+                n = len(item["entities"]["refs"])
+                scores.append([v for view in views for v in view[i, :n].tolist()])
+        else:
+            logits = correct(encoded) if apply_correction else encoded[0].cpu().numpy()
+            scores = [row[:len(item["entities"]["refs"])].tolist() for item, row in zip(batch, logits, strict=True)]
         print(json.dumps(dict(id=request["id"], scores=scores), allow_nan=False), flush=True)
 
     if cache is not None:
@@ -97,4 +113,5 @@ if __name__ == "__main__":
     parser.add_argument("--value-cache", type=Path)
     parser.add_argument("--verify-features", action="store_true")
     parser.add_argument("--preference", type=Path)
+    parser.add_argument("--compare-preference", type=Path)
     serve(**vars(parser.parse_args()))
