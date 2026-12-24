@@ -71,7 +71,7 @@ def export(path, params, scaling, raw, policy):
     path.write_text(json.dumps(head, allow_nan=False, separators=(",", ":")), encoding="utf8")
 
 
-def predictor(path, policy):
+def predictor(path, policy, *, runtime=False):
     head = json.loads(path.read_bytes())
     if head["policy"] != policy or head["version"] != VERSION:
         raise ValueError("Head does not belong to this policy")
@@ -91,10 +91,22 @@ def predictor(path, policy):
 
     def apply(x, index):
         weight, mean, inverse = layers[index]
+        normalized = np.clip((x - mean) * inverse, -clip, clip)
+        if runtime:
+            # JS dense layers accumulate in Number and round at the Float32Array boundary.
+            projected = np.matmul(normalized, weight, dtype=np.float64)
+            if index == 1:
+                projected += bias
+            return projected.astype(np.float32).astype(np.float64)
 
-        return np.clip((x - mean) * inverse, -clip, clip) @ weight
+        return normalized @ weight
 
     def predict(scores, actions, state):
+        if runtime:
+            # Add the terms to the base score in policy.ts order, also for tied candidates.
+            products = apply(actions, 0) * apply(state, 1)[:, None]
+            return np.cumsum(np.concatenate((scores[..., None], products), axis=-1), axis=-1)[..., -1]
+
         return scores + (apply(actions, 0) * (apply(state, 1) + bias)[:, None]).sum(axis=-1)
 
     @torch.no_grad()

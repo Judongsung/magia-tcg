@@ -18,7 +18,14 @@ type Game = ReturnType<ReturnType<typeof trainingLogs>['get']>
 type Decision = Game['decisions'][number]
 type Observe = (...args: [...Parameters<ReplayObserver>, Decision | undefined, Candidate[] | undefined]) => void
 
-export async function openSource(folder: string) {
+// Whole-game fitting keeps both starts in the same split, including the original validation pairs.
+export function bothStarts(source: Source) {
+  const first = source.matchId - source.start
+
+  return ([0, 1] as const).map(start => ({ ...source, start, matchId: first + start }))
+}
+
+export async function openSource(folder: string, wholeGame?: { featureVersion: number }) {
   const bytes = readFileSync(join(folder, FILE.SCHEDULE))
   const schedule = hash(bytes)
   const plan = JSON.parse(bytes.toString())
@@ -26,7 +33,8 @@ export async function openSource(folder: string) {
   assert.equal(plan.catalog, await catalogHash())
   assert.ok(!plan.compact && plan.temperature > 0)
   const logs = trainingLogs(folder, plan, schedule)
-  const order = sources(plan.fixtures, plan.extension?.start).filter(s => s.split === TRAINING_SPLIT.TRAIN)
+  const fixtures = sources(plan.fixtures, plan.extension?.start)
+  const order = wholeGame ? fixtures.flatMap(bothStarts) : fixtures.filter(s => s.split === TRAINING_SPLIT.TRAIN)
   const identity = { schedule, policy: plan.policy, blocks: logs.blocks, count: order.length }
 
   function replay(spec: Source, observe: Observe) {
@@ -34,7 +42,7 @@ export async function openSource(folder: string) {
     const game = logs.get(matchId)
     const { match, actions, decisions } = game
     assert.ok(match.matchId === matchId && match.seed === fixture.seed && match.startingPlayer === start)
-    assert.ok(match.result && !match.error && spec.split === TRAINING_SPLIT.TRAIN)
+    assert.ok(match.result && !match.error && (wholeGame || spec.split === TRAINING_SPLIT.TRAIN))
     const pair: BattleDecks = [plan.roster[fixture.a], plan.roster[fixture.b]]
     assert.deepEqual(match.deckIds, pair.map(d => d.id))
     const rng = decisionRandom(fixture.seed, match.startingPlayer)
@@ -48,9 +56,10 @@ export async function openSource(folder: string) {
       assert.equal(row.outOfTurn, state.active !== entry.owner)
       const draw = sampleAction(row.scores, plan.temperature, rng)
       assert.equal(draw.selected, row.selected)
-      if (row.sampled || row.outOfTurn) return observe(state, entry, next, row, undefined)
-      const { candidates, sampled } = policyActions(state, entry.owner)
-      assert.ok(!sampled && candidates.length === row.scores.length && candidates.length >= 2)
+      assert.equal(draw.oldLogProbability, row.oldLogProbability)
+      if (!wholeGame && (row.sampled || row.outOfTurn)) return observe(state, entry, next, row, undefined)
+      const { candidates, sampled } = policyActions(state, entry.owner, undefined, false, wholeGame?.featureVersion)
+      assert.ok(sampled === row.sampled && candidates.length === row.scores.length && candidates.length >= 2)
       assert.deepEqual(groupIndices(candidates), row.groups)
       assert.deepEqual(JSON.parse(JSON.stringify(candidates[row.selected].action)), entry.action)
       observe(state, entry, next, row, candidates)

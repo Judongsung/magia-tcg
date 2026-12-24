@@ -76,7 +76,7 @@ node scripts/ai-training/policy/collectEntities.ts "$run/entities" "$run/data" -
 먼저 강화학습 정책 평가용 덱과 시드를 별도로 예약한다. `$exclude`는 위 추가 대전 수집과 같은 형식이다. 학습용 원본 및 영웅만 교체한 덱은 원본 카드 구성을 재사용한다. 검증과 시험에는 교체된 새 카드 구성만 들어간다.
 
 ```powershell
-$value = 'temp/value-coverage'
+$value = 'datasets/selfplay/new-run/base'
 $critic = 'temp/critic-coverage'
 node scripts/ai-training/reinforcement/collectValue.ts $value $model $exclude --directml $py --games 4096 --smoke
 node scripts/ai-training/reinforcement/collectValue.ts $value $model $exclude --directml $py --games 4096
@@ -90,7 +90,7 @@ node scripts/ai-training/reinforcement/collectValue.ts $value $model $exclude --
 기존 검증·시험 구성을 유지한 채 학습 경기만 늘리려면 새 폴더로 수집한다. 기존 일정과 모델이 일치해야 하며, 추가 수집 후에는 아래 `$extra/reserved.json`을 PPO 제외 목록으로 사용한다.
 
 ```powershell
-$extra = 'temp/value-coverage-extra'
+$extra = 'datasets/selfplay/new-run/extra'
 node scripts/ai-training/reinforcement/collectValue.ts $extra $model "$value/reserved.json" --directml $py --games 4096 --train-only
 & $py -B scripts/ai-training/reinforcement/cached_value.py $value 'temp/critic-coverage-8192' --extra $extra
 ```
@@ -100,7 +100,7 @@ node scripts/ai-training/reinforcement/collectValue.ts $extra $model "$value/res
 [오프라인 학습기](reinforcement/fit_pairs.py)는 위 `collectValue.ts`로 완성한 세 분할을 사용한다. 저장된 수순을 재생하고 원래 정책을 고정한다. 새 대전을 만들거나 실전 정책을 교체하지 않는다.
 
 ```powershell
-$value = 'temp/e12-c-rl/value'
+$value = 'datasets/selfplay/e12-c/base'
 $pairs = 'temp/e12-c-rl/offline-pairs'
 & $py -B "$rl/fit_pairs.py" $value "$pairs/cache" --output "$pairs/run-01"
 ```
@@ -120,7 +120,7 @@ E12-C의 점수에 작은 보정값을 더한다. 학습에는 같은 국면에�
 위의 `collectValue.ts`로 만든 원본과 [별도의 검증 대진표](diversity/coverage.ts)가 필요하다. 검증 파일은 `catalog`, `pool`, `schedule`을 포함하며 원본과 시드·덱 구성이 겹치지 않아야 한다.
 
 ```powershell
-$value = 'temp/e12-c-rl/value'
+$value = 'datasets/selfplay/e12-c/base'
 $validation = 'temp/e12-c-rl/validation.json'
 $run = 'temp/e13-example'
 node "$rl/preference/collect.ts" $value "$run/data" --pairs 1024 --directml $py
@@ -241,7 +241,7 @@ node "$pref/dataset/merge.ts" $archive "$work/extra" $next
 원본 로그의 학습용 대진을 다 쓰면 [자가 대전 수집기](reinforcement/collectValue.ts)로 새 대진을 이어 붙인다. `$archive`는 직전 통합본, `$value`는 해당 대진에 사용한 자가 대전 폴더다. `reserved.json`은 이전 실험에서 제외한 시드와 덱 구성을 누적한 파일이다.
 
 ```powershell
-$fresh = 'temp/preference-more-games'
+$fresh = 'datasets/selfplay/new-run/extra-2048'
 node "$rl/collectValue.ts" $fresh "$archive/policy.json" "$value/reserved.json" --extend-preferences $archive --games 2048 --directml $py
 $value = $fresh
 ```
@@ -258,8 +258,8 @@ $value = $fresh
 
 ```powershell
 $sel = "$rl/preference/extraction"
-$old = 'temp/e12-c-rl/value'
-$extra = 'temp/e13-expansion-7afe696/new2048/games'
+$old = 'datasets/selfplay/e12-c/base'
+$extra = 'datasets/selfplay/e12-c/extra-2048'
 $before = 'temp/e13-compare-7afe696/cases93/head/head.json'
 $after = 'temp/e13-compare-7afe696/cases164/head/head.json'
 $rank = 'temp/position-ranks'
@@ -324,6 +324,48 @@ node "$rl/preference/dataset/encode.ts" $archive $cache
 - [재가공](reinforcement/preference/dataset/encode.ts)은 입력을 만들기 전에 [수순을 복원](reinforcement/preference/dataset/position.ts)한다. 기존 정책 인코더가 상대의 비공개 카드와 덱 순서를 가린다. 분류와 결과는 모델 입력에 넣지 않는다. 원본 정책에서는 최초 입력과 점수의 해시도 대조한다.
 - 다른 호환 정책의 입력을 만들려면 새 캐시 경로와 `--model <policy.json>`을 지정한다. 승패는 원래의 후속 정책에서 관측한 값으로 유지된다. 두 행동의 표현이 같아지면 해당 ID를 캐시 `complete.json`의 `collisions`에 남긴다. 학습에서는 해당 쌍의 순위 손실을 0으로 두고 검증에서는 기존 분모를 유지한다.
 - [유형 필터](reinforcement/preference/filters.py)는 학습용 국면에만 적용한다. 검증용 국면은 선택과 관계없이 전체를 유지한다. 필터 후 순위 학습에 쓸 수 있는 국면이 없으면 학습을 중단한다. `report.json`에서 원본과 입력 충돌 수, 필터를 지정한 경우 선택 조건과 유효 표본 수를 볼 수 있다.
+
+## DAE로 대전 전체의 행동 기여도 학습
+
+[DAE](https://arxiv.org/pdf/2109.06093)의 식 9를 종료 보상만 있는 두 플레이어의 대전에 적용한다. 한 경기에서 각 플레이어가 실제로 선택한 행동의 기여도를 합산해 그 플레이어의 최종 결과와 비교한다. 정책은 고정하고 [행동 보정망](reinforcement/preference/head.py)만 새로 학습한다. 별도 승률 예측기, 학습용 반사실 대전이나 사람 플레이 기록은 필요하지 않다.
+
+### 입력 준비와 실행
+
+저장소 루트의 `datasets/` 전체는 Git 추적에서 제외한다. 자가 대전 원본은 `datasets/selfplay/`, DAE용 후보와 학습 입력은 `datasets/dae/`에 보관한다. 모델과 실험 결과는 별도 실행 폴더에 쓴다.
+
+E12-C 6,144판의 입력을 이미 보관하고 있다면 아래 명령으로 재사용할 수 있다. `$py`는 DirectML 환경의 Python이다. 실행할 때마다 결과를 저장할 새 경로를 지정한다.
+
+```powershell
+$rl = 'scripts/ai-training/reinforcement'
+$data = 'datasets/dae/e12-c-6144'
+& $py -B "$rl/fit_dae.py" "$data/encoded" "$data/inputs" 'temp/dae-rerun/head'
+```
+
+처음 입력을 준비할 때는 [자가 대전 수집기](reinforcement/collectValue.ts)로 같은 정책과 온도에서 생성한 원본 폴더를 지정한다. 아래 예시는 원본과 그 확장분을 함께 읽는다. 확장분이 없으면 두 준비 명령에서 `$extra`를 생략한다.
+
+```powershell
+$rl = 'scripts/ai-training/reinforcement'
+$value = 'datasets/selfplay/e12-c/base'
+$extra = 'datasets/selfplay/e12-c/extra-2048'
+$data = 'datasets/dae/new-run'
+$dae = 'temp/dae-run'
+& $py -B "$rl/prepare_dae.py" "$data/encoded" $value $extra --pilot
+& $py -B "$rl/fit_dae.py" "$data/encoded" "$dae/pilot-inputs" "$dae/pilot-head" --pilot --epochs 1
+& $py -B "$rl/prepare_dae.py" "$data/encoded" $value $extra
+& $py -B "$rl/fit_dae.py" "$data/encoded" "$data/inputs" "$dae/head"
+```
+
+- [로그 재생](reinforcement/dae/replay.ts)은 원본 학습 대진을 기존 선호 학습과 같은 시드 기준으로 다시 분할한다. 같은 대진의 양쪽 시작 순서를 한 분할에 두며, 별도 검증·시험용으로 수집해 둔 대진은 가져오지 않는다. 멀리건과 강제 행동은 기록된 수순대로 진행하고 선택지가 여럿인 판단을 사용한다. 상대 턴에 선택한 행동도 실제 선택자에게 귀속한다. 일부 후보만 열거한 경우에는 수집 당시 열거된 후보와 확률을 그대로 복원한다.
+- [입력 생성](reinforcement/prepare_dae.py)은 64판 단위로 인코더 출력을 저장한다. `--pilot`은 첫 묶음을 CPU와 GPU로 전수 대조한다. 본실행도 첫 묶음은 전수 대조하고 이후 모든 판단에서 저장 점수와 일치하는지 확인한다. 같은 출력 폴더로 재실행하면 검증한 묶음을 재사용한다. 데이터나 인코더가 바뀌면 새 폴더를 사용한다.
+- [학습](reinforcement/fit_dae.py)은 학습 분할만으로 정규화 통계를 계산하고 [압축된 입력](reinforcement/dae/dataset.py)을 만든다. `encoded`의 원본 후보는 저장한 보정망의 행동 변화와 출력 오차를 확인할 때도 필요하다. 같은 자료로 다시 학습할 때는 입력 폴더를 재사용하고 모델 폴더만 새로 지정한다. 예비 입력과 본학습 입력은 별도로 보관한다. 예비 자료에 학습 또는 검증 대진이 없으면 본실행으로 넘어간다.
+
+### 손실과 결과 해석
+
+각 판단에서 실제 선택한 수의 보정 점수와 수집 당시 확률로 계산한 후보 평균의 차이를 기여도로 사용한다. [경기별 손실](reinforcement/dae/fit.py)은 좌석별 기여도 합과 승리 +1, 무승부 0, 패배 −1 사이 제곱 오차의 양쪽 평균이다. 게임 길이로 나누지 않는다. 수집 당시의 선택 확률은 학습 중에도 고정한다.
+
+- 기본값은 경기 단위 `--batch 32`, `--epochs 5`다. 매 에포크에 `epoch-N.json`을 남긴다. 초기 보정값이 0인 0에포크까지 포함해 내부 검증 오차가 가장 낮은 보정망을 `head.json`으로 저장한다. 동률이면 더 이른 모델을 고른다. `bestEpoch`가 0이면 기존 정책을 유지한 결과다.
+- `report.json`의 `history`에서 선후공별 오차, 예측과 결과의 곱의 평균(`alignment`), 예측 제곱의 평균(`energy`)을 확인한다. `audit`은 [내보낸 보정망](reinforcement/dae/diagnostics.py)을 모든 검증 후보에 다시 적용한 결과다. `changed`와 `typeChanges`는 기존 정책의 최고점 행동 및 행동 종류가 달라진 횟수다. `kl`은 수집 온도에서 원래 분포와 보정한 분포의 평균 KL 발산이다.
+- 실험용 추론은 [기존 정책 로더](reinforcement/preference/policy.ts)의 `preferencePolicy`에 원본 정책과 보정망 경로를 전달한다. 실제 승률은 학습과 분리한 대진에서 확인한다. 게임 설정이나 브라우저 번들은 자동으로 변경되지 않는다.
 
 ## 그룹 상대 보상
 
