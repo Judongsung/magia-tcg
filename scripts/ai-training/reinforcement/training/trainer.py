@@ -24,17 +24,21 @@ def export(model, params, path):
     path.write_text(json.dumps(model, separators=(",", ":"), allow_nan=False), encoding="utf-8")
 
 
-def run(folder, critic, output, epochs, previous, learning_rate=None, gae_lambda=None, refit=False, *, memory=None):
+def run(folder, critic, output, epochs, previous, learning_rate=None, gae_lambda=None, refit=False, *,
+        memory=None, reference_weight=None):
     manifest = json.loads((folder / "schedule.json").read_bytes())
     if manifest.get("strategy", PPO) == PPO and gae_lambda is None:
         gae_lambda = GAE_LAMBDA
     if refit and (not critic or manifest.get("strategy")):
         raise ValueError("Refitting requires a legacy PPO collection and a critic")
     rate = learning_rate
+    settings_before = json.loads((previous / optimizer.REPORT).read_bytes())["settings"] if previous else {}
     if rate is None:
-        rate = RATE
-        if previous and memory is not None:
-            rate = json.loads((previous / optimizer.REPORT).read_bytes())["settings"]["learningRate"]
+        rate = settings_before["learningRate"] if previous and memory is not None else RATE
+    if reference_weight is None:
+        reference_weight = settings_before.get("referenceWeight", REFERENCE_WEIGHT)
+    if not np.isfinite(reference_weight) or reference_weight < 0:
+        raise ValueError("Expected a finite nonnegative reference weight")
     if not np.isfinite(rate) or rate <= 0:
         raise ValueError("Expected a finite positive learning rate")
     if epochs < 1:
@@ -51,9 +55,9 @@ def run(folder, critic, output, epochs, previous, learning_rate=None, gae_lambda
     if transition:
         evidence["previousCritic"] = transition["previousCritic"]
     start = adam.step
-    result = update(params, rows, advantage, evidence["temperature"], device, adam, epochs)
+    result = update(params, rows, advantage, evidence["temperature"], device, adam, epochs, reference_weight)
     settings = dict(learningRate=adam.rate, seed=SEED, clip=CLIP, batch=BATCH, maxGradNorm=CLIP_NORM,
-                    stopKL=STOP_KL, referenceWeight=REFERENCE_WEIGHT, gaeLambda=gae_lambda, gamma=1, epochs=epochs)
+                    stopKL=STOP_KL, referenceWeight=reference_weight, gaeLambda=gae_lambda, gamma=1, epochs=epochs)
     path = output / "actor.json"
     export(model, params, path)
     state = dict(start=start, **optimizer.save(adam, output))

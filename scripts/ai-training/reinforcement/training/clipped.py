@@ -37,7 +37,7 @@ def pack(rows, ids, advantage, device):
     return tuple(torch.from_numpy(v).to(device) for v in arrays)
 
 
-def objective(logits, mask, reference, chosen, old, advantage, temperature):
+def objective(logits, mask, reference, chosen, old, advantage, temperature, reference_weight=REFERENCE_WEIGHT):
     logp = torch.log_softmax(logits / temperature + mask, dim=1)
     ref = torch.log_softmax(reference / temperature + mask, dim=1)
     diff = (logp * chosen).sum(dim=1) - old
@@ -46,10 +46,10 @@ def objective(logits, mask, reference, chosen, old, advantage, temperature):
     clipped = torch.clamp(ratio, 1 - CLIP, 1 + CLIP) * advantage
     kl = (ref.exp() * (ref - logp)).sum(dim=1)
 
-    return -torch.minimum(raw, clipped) + REFERENCE_WEIGHT * kl, ratio, kl
+    return -torch.minimum(raw, clipped) + reference_weight * kl, ratio, kl
 
 
-def batch(params, rows, ids, advantage, temperature, device, train):
+def batch(params, rows, ids, advantage, temperature, device, train, reference_weight=REFERENCE_WEIGHT):
     policy = [torch.from_numpy(p).to(device).requires_grad_(train) for p in params]
     order = sorted(ids, key=lambda i: len(rows[i].scores))
     ratios, divergences, penalties = [], [], []
@@ -57,7 +57,7 @@ def batch(params, rows, ids, advantage, temperature, device, train):
         chunk = order[start:start + gpu.MICRO_BATCH]
         x, offsets, mean, mask, behavior, reference, *args = pack(rows, chunk, advantage, device)
         logits, _, _ = gpu.action_scores(policy, x, mean, offsets)
-        losses, ratio, penalty = objective(logits, mask, reference, *args, temperature)
+        losses, ratio, penalty = objective(logits, mask, reference, *args, temperature, reference_weight)
         previous = torch.log_softmax(behavior / temperature + mask, dim=1)
         current = torch.log_softmax(logits.detach() / temperature + mask, dim=1)
         kl = (previous.exp() * (previous - current)).sum(dim=1)
@@ -90,9 +90,9 @@ def batches(ids, epochs, size=BATCH):
             yield epoch, order[start:start + size]
 
 
-def update(params, rows, advantage, temperature, device, adam, epochs):
+def update(params, rows, advantage, temperature, device, adam, epochs, reference_weight=REFERENCE_WEIGHT):
     def evaluate(ids, train):
-        return batch(params, rows, ids, advantage, temperature, device, train)
+        return batch(params, rows, ids, advantage, temperature, device, train, reference_weight)
 
     return train_batches(params, np.arange(len(rows)), evaluate, adam, epochs, BATCH)
 

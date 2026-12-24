@@ -120,9 +120,16 @@ class PolicyTest(unittest.TestCase):
         reference = -current
         chosen = torch.tensor([[0., 1.]]).to(device)
         old = torch.log_softmax(current / .5, dim=1)[:, 1]
-        _, ratio, kl = objective(current, current * 0, reference, chosen, old, old * 0, .5)
+        args = current, current * 0, reference, chosen, old, old * 0, .5
+        loss, ratio, kl = objective(*args)
         self.assertAlmostEqual(ratio.cpu().item(), 1.)
         self.assertGreater(kl.cpu().item(), 1.)
+        self.assertAlmostEqual(loss.cpu().item(), .02 * kl.cpu().item())
+        for weight in (0., .002):
+            custom, new_ratio, new_kl = objective(*args, reference_weight=weight)
+            self.assertAlmostEqual(custom.cpu().item(), weight * kl.cpu().item())
+            self.assertEqual(new_ratio.cpu().item(), ratio.cpu().item())
+            self.assertEqual(new_kl.cpu().item(), kl.cpu().item())
 
     def test_interleaved_seat_advantages(self):
         rows = [dict(owner=0, terminal=False, reward=0), dict(owner=1, terminal=True, reward=-1),

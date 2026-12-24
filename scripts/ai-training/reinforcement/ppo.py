@@ -17,4 +17,5 @@ if __name__ == "__main__":
     parser.add_argument("--refit", action="store_true", help="Accept a verified critic refit at this checkpoint only")
     parser.add_argument("--gae-lambda", type=float, default=GAE_LAMBDA, help="GAE trace decay in [0, 1]")
     parser.add_argument("--learning-rate", type=float, help="Explicitly set the rate, preserving any restored Adam moments")
+    parser.add_argument("--reference-weight", type=float, help="Weight of the KL penalty against the initial policy")
     run(**vars(parser.parse_args()))

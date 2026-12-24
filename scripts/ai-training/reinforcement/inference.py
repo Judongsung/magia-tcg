@@ -81,6 +81,7 @@ if __name__ == "__main__":
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--epochs", type=int, default=argparse.SUPPRESS)
     parser.add_argument("--learning-rate", type=float, default=argparse.SUPPRESS)
+    parser.add_argument("--reference-weight", type=float, default=argparse.SUPPRESS)
     parser.add_argument("--gae-lambda", type=float, default=argparse.SUPPRESS)
     parser.add_argument("--refit", action="store_true")
     parser.add_argument("--value-cache", type=Path)

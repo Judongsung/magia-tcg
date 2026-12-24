@@ -155,6 +155,7 @@ npm.cmd run ai:rl -- temp/rl-varied 1 --strategy group-relative --model $model -
 | `--batch` | GPU 추론 한 묶음의 판단 수. 1~64, 기본 16. 그룹 크기와 별개 |
 | `--replay` | 전투 재생 검증. `off`(학습 기본값), `full` 또는 1~100 정수 비율 |
 | `--learning-rate` | 처음에는 0.00003, 이어갈 때는 직전 값. 변경해도 Adam 상태 유지 |
+| `--reference-weight` | 초기 정책과의 KL 페널티 계수. 처음에는 0.02, 이어갈 때는 직전 값. 0으로 끄더라도 직전 정책 대비 KL 및 클리핑 안전 검사는 유지 |
 | `--epochs` | 수집한 판단의 반복 학습 횟수. 처음에는 1, 이후 직전 값 |
 
 ## 결과와 검증

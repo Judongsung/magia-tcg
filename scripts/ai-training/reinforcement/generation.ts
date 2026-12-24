@@ -22,17 +22,23 @@ const { positionals, values } = parseArgs({ allowPositionals: true, options: {
   reverse: { type: 'boolean' }, directml: { type: 'string' }, batch: { type: 'string' },
   replay: { type: 'string' }, train: { type: 'string' }, epochs: { type: 'string' },
   'learning-rate': { type: 'string' }, 'gae-lambda': { type: 'string' }, refit: { type: 'boolean' },
+  'reference-weight': { type: 'string' },
 } })
 const [root, number, evaluation] = positionals
 const generation = Number(number)
 const read = (dir: string, name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
 const { directory, base, plan, report, update, training, files, fixtures, roster } =
   await planGeneration(root, generation, evaluation, values)
-if (!training && (values.epochs || values['learning-rate'] || values['gae-lambda'] || values.refit)) {
+const UPDATE_OPTIONS = ['epochs', 'learning-rate', 'reference-weight', 'gae-lambda'] as const
+if (!training && (UPDATE_OPTIONS.some(key => values[key] !== undefined) || values.refit)) {
   throw new Error('PPO update options require --train')
 }
 if (values.epochs !== undefined && !/^[1-9]\d*$/.test(values.epochs)) throw new Error('Expected positive --epochs')
 const rate = Number(values['learning-rate'])
+const weight = values['reference-weight']
+if (weight !== undefined && (!weight.trim() || !Number.isFinite(Number(weight)) || Number(weight) < 0)) {
+  throw new Error('Expected a nonnegative --reference-weight')
+}
 const decay = Number(values['gae-lambda'])
 if (values['learning-rate'] !== undefined && !(Number.isFinite(rate) && rate > 0)) throw new Error('Invalid --learning-rate')
 if (values['gae-lambda'] !== undefined && (!values['gae-lambda'].trim() || !(decay >= 0 && decay <= 1))) {
@@ -115,7 +121,7 @@ if (isMainThread) {
   }))
   const args = values.train ? ['--train', values.train] : []
   if (training && update) args.push('--previous', update)
-  for (const key of ['epochs', 'learning-rate', 'gae-lambda'] as const) {
+  for (const key of UPDATE_OPTIONS) {
     if (values[key] !== undefined) args.push('--' + key, values[key])
   }
   if (values.refit) args.push('--refit')
