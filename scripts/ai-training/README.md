@@ -448,6 +448,45 @@ $dae = 'temp/dae-run'
 - `report.json`의 `history`에서 선후공별 오차, 예측과 결과의 곱의 평균(`alignment`), 예측 제곱의 평균(`energy`)을 확인한다. `audit`은 [내보낸 보정망](reinforcement/dae/diagnostics.py)을 모든 검증 후보에 다시 적용한 결과다. `changed`와 `typeChanges`는 기존 정책의 최고점 행동 및 행동 종류가 달라진 횟수다. `kl`은 수집 온도에서 원래 분포와 보정한 분포의 평균 KL 발산이다.
 - 실험용 추론은 [기존 정책 로더](reinforcement/preference/policy.ts)의 `preferencePolicy`에 원본 정책과 보정망 경로를 전달한다. 실제 승률은 학습과 분리한 대진에서 확인한다. 게임 설정이나 브라우저 번들은 자동으로 변경되지 않는다.
 
+### 같은 기준으로 DAE 자료 규모와 시작 유불리 보정 비교
+
+큰 수집본은 여러 묶음으로 [인코딩](reinforcement/prepare_dae.py)한 뒤 [통합](reinforcement/combine_dae.py)한다. 묶음별 `encoded` 폴더를 순서대로 지정한다. 통합 도구는 정책·카탈로그·온도·인코더와 개별 블록의 해시를 확인하고 중복 일정이나 시드를 거부한다. 같은 볼륨에서는 후보 파일을 하드 링크로 공유하므로 `block-*.npz`의 내용은 수정하지 않는다. 다른 볼륨에서는 복사한다. 각 묶음의 정규화 전 벡터에서 전체 훈련분의 통계를 다시 구해 새 `inputs`를 작성한다.
+
+```powershell
+$rl = 'scripts/ai-training/reinforcement'
+$reference = 'datasets/dae/e12-c-6144/encoded'
+$data = 'datasets/dae/e12-c-24064'
+$db = 'datasets/catalog.sqlite'
+$run = 'temp/dae-comparison'
+$folders = @(Get-ChildItem -Directory datasets/selfplay/e12-c/weekly-20261225 | Sort-Object Name)
+$parts = @()
+for ($i=0; $i -lt 5; $i++) {
+    $start = 7 * $i
+    $group = @($folders[$start..($start+6)].FullName)
+    $parts += "$run/shard-$i"
+    & $py -B "$rl/prepare_dae.py" "$run/shard-$i" @group
+    if ($LASTEXITCODE) { throw "Encoding failed for shard $i" }
+}
+& $py -B "$rl/combine_dae.py" $data $reference @parts
+& $py -B scripts/ai-training/catalog/link_dae.py $data --db $db
+```
+
+예시의 기존 6,144판과 신규 17,920판에 해당하는 원본은 먼저 [DB에 등록](#sqlite-대전-검색)하고 기존 DAE 입력도 연결해 둔다. 기존 묶음만 다시 학습하려면 `$data`를 `datasets/dae/e12-c-6144`로 바꾼다. 통합 결과가 있으면 준비 단계는 생략한다.
+
+```powershell
+& $py -B "$rl/fit_dae.py" "$data/encoded" "$data/inputs" "$run/raw" --catalog $db --reference $reference --seed 62031
+& $py -B "$rl/fit_dae.py" "$data/encoded" "$data/inputs" "$run/residual" --catalog $db --reference $reference --seed 62031 --residual
+```
+
+- `--reference`는 현재 입력에 전부 포함된 기준 자료의 `encoded` 경로다. `--catalog`와 함께 지정한다. 두 실험 모두 기준 자료의 검증 경기만 후보 선택에 사용한다. `--selection`으로 일부 시드만 선택하는 모드와는 분리된다.
+- [시작 조건 추정](reinforcement/dae/opening.py)은 선후공과 양쪽 덱 계열 차이로 최종 보상 기댓값을 추정하고 −1~1로 제한한다. `--residual`을 주면 훈련 시드 전체를 다섯 그룹으로 나누고 각 그룹의 보상에서 나머지 네 그룹으로 추정한 값을 뺀다. 짝을 이룬 두 판은 같은 그룹에 속한다. 덱 정보는 이 계산에만 쓰고 정책에 전달하지 않는다.
+- `validation.common.delta`는 기준 자료의 훈련분으로 추정한 시작 유불리에 행동 기여도를 더했을 때의 평균 제곱 오차 변화다. 가장 작은 에포크를 택하며 음수여야 0에포크를 이긴다. `validation.loss`는 원래 승패 보상 기준의 오차다. `step-*.json`은 기준 자료와 같은 업데이트 횟수에서 비교하는 진단용 저장본이다.
+- 비교할 모델과 에포크를 확정한 뒤 [최종 확인](reinforcement/score_dae.py)에 `--confirmation`을 지정한다. 확장분의 검증 경기만 평가하고 양쪽 카드 구성이 모두 훈련에 없었던 대진도 따로 집계한다. 같은 시드의 두 경기를 함께 복원 추출해 95% 구간을 계산한다. 옵션을 빼면 기준 검증분만 확인한다.
+
+```powershell
+& $py -B "$rl/score_dae.py" "$data/encoded" "$data/inputs" "$run/residual/head.json" "$run/confirmation.json" --catalog $db --reference $reference --confirmation
+```
+
 ## 그룹 상대 보상
 
 ```powershell

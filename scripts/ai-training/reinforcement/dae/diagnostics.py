@@ -1,5 +1,6 @@
 """Check a frozen exported correction on held-out games, before any new matches."""
 from collections import Counter, defaultdict
+from dataclasses import replace
 
 import numpy as np
 
@@ -23,18 +24,20 @@ def behavior(scores, corrected, temperature, kinds):
                 kl=float(np.exp(p) @ (p - q)))
 
 
-def diagnose(cache, path):
+def diagnose(cache, path, validation_seeds=None, observe_game=None):
     policy, temperature = cache.source["policy"], cache.source["temperature"]
     predict, _ = predictor(path, policy, runtime=True)
     by_band = defaultdict(Counter)
     totals = Counter()
     losses = []
+    if validation_seeds is not None:
+        cache = replace(cache, markers=[m for m in cache.markers if validation_seeds.intersection(m["seeds"])])
     for b in cache.blocks():
         starts, prob = probabilities(b["scores"], b["lengths"], temperature)
         offset = 0
         for i, size in enumerate(b["sizes"]):
             end = offset + size
-            if b["train"][i]:
+            if b["train"][i] or (validation_seeds is not None and b["seeds"][i] not in validation_seeds):
                 offset = end
                 continue
             sums = np.zeros(2)
@@ -53,7 +56,11 @@ def diagnose(cache, path):
             outcome = b["winners"][i]
             rewards = np.zeros(2) if outcome < 0 else np.where(np.arange(2) == outcome, 1., -1.)
             losses.append(float(np.square(rewards - sums).mean()))
+            if observe_game is not None:
+                observe_game(int(b["seeds"][i]), int(b["first"][i]), sums, rewards)
             offset = end
+    if validation_seeds is not None and len(losses) != 2 * len(validation_seeds):
+        raise ValueError("Missing paired validation games")
     if not losses or not np.isfinite(losses).all():
         raise ValueError("No finite held-out trajectory losses")
     for stats in (totals, *by_band.values()):
@@ -64,8 +71,8 @@ def diagnose(cache, path):
     return dict(total=totals, bands=bands, games=len(losses), loss=float(pairs.mean()))
 
 
-def verify_export(cache, model, reference_loss):
-    stats = diagnose(cache, model)
+def verify_export(cache, model, reference_loss, validation_seeds=None):
+    stats = diagnose(cache, model, validation_seeds)
     error = abs(stats["loss"] - reference_loss)
     if not error < TOLERANCE:
         raise ValueError(f"Exported game loss differs from selected checkpoint: {error}")

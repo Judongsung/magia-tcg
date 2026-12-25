@@ -28,6 +28,102 @@ def block():
 
 @unittest.skipIf(importlib.util.find_spec("torch") is None, "requires PyTorch")
 class DirectAdvantage(unittest.TestCase):
+    def test_merge_keeps_unnormalized_blocks_in_order_and_fails_closed(self):
+        from combine_dae import combine
+        from dae.encode import COMPLETE, SOURCE, VERSION, save_json
+        from optimizer import checksum
+
+        def write(folder, start, policy="same"):
+            folder.mkdir()
+            b = block()
+            b["seeds"] += start
+            target = folder/"block-0.npz"
+            np.savez(target, **b)
+            save_json(folder/SOURCE, dict(policy=policy, version=VERSION, count=4,
+                                          sources=[dict(schedule=folder.name, count=4)]))
+            source = checksum(folder/SOURCE)
+            marker = dict(offset=0, source=source, seeds=b["seeds"][::2].tolist(),
+                          digest=checksum(target), count=4, maxError=0.)
+            save_json(folder/COMPLETE, dict(source=source, count=4, markers=[marker]))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a, b, c = root/"a", root/"b", root/"c"
+            write(a, 0)
+            write(b, 1)
+            write(c, 2, "other")
+            joined = combine([a, b], root/"joined")
+            self.assertEqual([m["offset"] for m in joined.markers], [0, 4])
+            items = list(joined.blocks(verify=True))
+            np.testing.assert_array_equal(items[1]["seeds"], block()["seeds"]+1)
+            self.assertEqual(joined.source["count"], 8)
+            for other in (a, c):
+                with self.assertRaises(ValueError):
+                    combine([a, other], root/"invalid")
+
+    def test_opening_control_never_sees_its_own_fixture_or_validation_labels(self):
+        from dae.opening import controls, score
+        index = dict(first=np.tile([0, 1], 10), train=np.arange(20) < 16,
+                     seeds=np.repeat(np.arange(10), 2), winners=np.tile([0, 1], 10))
+        decks = np.tile(["a", "b"], (20, 1))
+        cards = np.arange(40).reshape(20, 2)
+        cards[16, 0] = cards[0, 0]
+        original = (index["seeds"] < 5) | (index["seeds"] == 8)
+
+        def control():
+            return controls(index, decks, cards, original, "ref")
+
+        fixed = control()
+        self.assertEqual(fixed.validation.sum(), 2)
+        self.assertEqual(fixed.confirmation.sum(), 2)
+        self.assertFalse(fixed.unseen_lists[16])
+        self.assertTrue(fixed.unseen_lists[18])
+        np.testing.assert_allclose(fixed.expected[:2], [[1, -1], [-1, 1]])
+        index["winners"][16:] = 1-index["winners"][16:]
+        np.testing.assert_array_equal(control().expected, fixed.expected)
+        index["winners"][10:16] = 1-index["winners"][10:16]
+        np.testing.assert_array_equal(control().common, fixed.common)
+        before_flip = control()
+        index["winners"][:2] = 1-index["winners"][:2]
+        np.testing.assert_array_equal(control().expected[:2], before_flip.expected[:2])
+        estimates = fixed.expected * .3
+        outcomes = 1 - 2 * index["winners"][:, None] * np.ones((1, 2))
+        outcomes[:, 1] *= -1
+        report = score(estimates, outcomes, fixed.common, index["first"])
+        self.assertAlmostEqual(report["delta"] + report["base"], np.square(outcomes-fixed.common-estimates).mean())
+        index["train"][1] = False
+        with self.assertRaises(ValueError):
+            control()
+
+    def test_export_diagnostics_skip_confirmation_and_require_complete_pairs(self):
+        from dae.dataset import Archive, center, scalers
+        from dae.fit import pack
+        from dae.diagnostics import diagnose
+        from optimizer import checksum
+        from preference import head
+        from score_dae import summarize
+        b = block()
+        b["train"][:] = False
+        scale = scalers([dict(b, train=~b["train"])], 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = folder/"block-0.npz"
+            np.savez(path, **b)
+            cache = Archive(folder, dict(policy="policy", temperature=.5),
+                            [dict(offset=0, seeds=[17, 32], digest=checksum(path))], "test")
+            params = head.initialize(scale, 2, np.random.default_rng(29))
+            head.export(folder/"model.json", params, scale, 2, "policy")
+            calls = []
+            report = diagnose(cache, folder/"model.json", {17}, lambda *v: calls.append(v))
+            self.assertEqual([(seed, first) for seed, first, *_ in calls], [(17, 0), (17, 1)])
+            self.assertEqual(report["total"]["decisions"], 5)
+            with self.assertRaises(ValueError):
+                diagnose(cache, folder/"model.json", {17, 99})
+            baseline = np.tile([.2, -.2], (4, 1))
+            y = pack(center(b, scale, .5), b, np.arange(4), scale, 2, baseline)[-1]
+            np.testing.assert_allclose(y[0], [-1.2, 1.2])
+            self.assertEqual(summarize(np.zeros_like(y), y, baseline, b["first"])["paired95"]["delta"], [0., 0.])
+
     def test_runtime_scoring_preserves_identical_candidates_and_first_tie(self):
         from preference import head
         from dae.dataset import scalers
