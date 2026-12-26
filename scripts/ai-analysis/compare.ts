@@ -5,6 +5,7 @@ import { replayMatch, type ActionRecord } from '../ai-simulation/matches/match.t
 import type { BattleAction, BattleState, PlayerIndex } from '../../src/game/battle/types.ts'
 import { observeWinningTurn, type TacticalCase } from '../ai-simulation/pattern/tactics.ts'
 import { points, type Game, type Pair } from './input.ts'
+import { actionKind, decisionContext } from './position.ts'
 
 export function divergence(a: Game, b: Game) {
   const owner = a.match.trial?.owner
@@ -54,6 +55,8 @@ export function inspect(pair: Pair) {
   const id = { opponent, tier, seed, startingPlayer, deckIds, owner }
   const a = behavior(before), b = behavior(after)
   let position: BattleState | undefined
+  let firstBoundary: BattleState | undefined
+  let rejoined: boolean | null = null
   let previousWin: TacticalCase | undefined
   const witness = observeWinningTurn(owner, example => { previousWin = example })
 
@@ -61,6 +64,12 @@ export function inspect(pair: Pair) {
     replayMatch(decks, game.match, game.actions, false, (state, entry: ActionRecord, next) => {
       if (original) witness(state, entry, next)
       if (original && entry.step === split?.step) position = { ...state, history: [] }
+      if (entry.turn === split?.turn && (next.turn !== entry.turn || next.result)) {
+        // Different action orders can reach the same state. Retain RNG, zones and pending effects.
+        const boundary = { ...next, history: [] }
+        if (original) firstBoundary = boundary
+        else if (firstBoundary) rejoined = isDeepStrictEqual(firstBoundary, boundary)
+      }
       if (entry.owner !== owner || entry.action.type !== ACTION.END_TURN) return
       stats.ends++
       stats.mana += state.players[owner].mana
@@ -71,6 +80,7 @@ export function inspect(pair: Pair) {
   replay(after, b, false)
   const branch = split && position ? {
     ...split, cardA: describe(position, owner, split.a), cardB: describe(position, owner, split.b),
+    context: decisionContext(position, owner), kindA: actionKind(split.a), kindB: actionKind(split.b), rejoined,
     health: position.players.map(p => p.health), mana: position.players[owner].mana,
   } : null
   assert.equal(!!branch, !!split)
