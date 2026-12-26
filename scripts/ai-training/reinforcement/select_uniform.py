@@ -25,7 +25,23 @@ def groups(rows, names):
     return buckets
 
 
-def select(rows, budget=DEFAULT_BUDGET, previous=()):
+def quota_limits(rows, budget, *, stratify_starts=False):
+    """Enumerate the same bounds when solving or checking a frozen allocation."""
+    dimensions = dict(arch=sorted({r["arch"] for r in rows}), phase=PHASES, start=STARTS, board=BOARDS)
+    margins = [("arch",), ("phase",), ("arch", "phase"), ("start",), ("start", "phase")]
+    if stratify_starts:
+        margins.extend([("arch", "start"), ("arch", "phase", "start")])
+    if "board" in rows[0]:
+        margins.extend([("start", "board"), ("start", "board", "phase")])
+    for names in margins:
+        buckets = groups(rows, names)
+        keys = list(product(*(dimensions[k] for k in names)))
+        base, extra = divmod(budget, len(keys))
+        for key in keys:
+            yield key, buckets[key], base, base + int(extra > 0)
+
+
+def select(rows, budget=DEFAULT_BUDGET, previous=(), *, stratify_starts=False):
     """Constrain both marginals and their cross product. Never repeat a source seed."""
     from scipy.optimize import Bounds, LinearConstraint, milp
     from scipy.sparse import coo_matrix
@@ -41,8 +57,6 @@ def select(rows, budget=DEFAULT_BUDGET, previous=()):
             raise ValueError(f"Invalid training position {r['id']}")
         if ("board" in r) != has_board or (has_board and r["board"] not in BOARDS):
             raise ValueError("Inconsistent board standings")
-    families = sorted(set(r["arch"] for r in rows))
-    dimensions = dict(arch=families, phase=PHASES, start=STARTS, board=BOARDS)
     entries, columns, lower, upper = [], [], [], []
 
     def constrain(indices, low, high):
@@ -58,27 +72,21 @@ def select(rows, budget=DEFAULT_BUDGET, previous=()):
 
     # Rounding each quota independently can change the total or favour one
     # stage. Solve them together, including both starts and board standings.
-    margins = [("arch",), ("phase",), ("arch", "phase"), ("start",), ("start", "phase")]
-    if has_board:
-        margins.extend([("start", "board"), ("start", "board", "phase")])
-    for names in margins:
-        buckets = groups(rows, names)
-        keys = list(product(*(dimensions[k] for k in names)))
-        base, extra = divmod(budget, len(keys))
-        for key in keys:
-            ids = buckets[key]
-            available = len({rows[i]["seed"] for i in ids})
-            if available < base:
-                raise ValueError(f"Need {base} distinct seeds for {key}, found {available}")
-            constrain(ids, base, base + int(extra > 0))
+    for key, ids, low, high in quota_limits(rows, budget, stratify_starts=stratify_starts):
+        available = len({rows[i]["seed"] for i in ids})
+        if available < low:
+            raise ValueError(f"Need {low} distinct seeds for {key}, found {available}")
+        constrain(ids, low, high)
 
     matrix = coo_matrix((np.ones(len(entries)), (entries, columns)), shape=(len(lower), len(rows)))
-    # Reuse blind positions across experiments. A stable ID order breaks ties.
+    # Prefer reusable positions, then lower ID ranks. Multiple allocations may have the same rank sum.
     old = set(previous)
     cost = np.array([int(r["id"] not in old) for r in rows], dtype=float)
     cost += np.arange(len(rows)) / (len(rows) * (budget + 1))
+    if stratify_starts and not old:
+        cost = np.arange(len(rows), dtype=float)
     solution = milp(cost, integrality=1, bounds=Bounds(0, 1),
-                    constraints=LinearConstraint(matrix, lower, upper), options={"mip_rel_gap": 0.001})
+                    constraints=LinearConstraint(matrix, lower, upper), options={"mip_rel_gap": 0.0 if stratify_starts else 0.001})
     if solution.x is None:
         raise ValueError(f"Insufficient joint coverage for {budget} positions. {solution.message}")
     chosen = np.rint(solution.x).astype(int)

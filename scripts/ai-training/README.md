@@ -504,6 +504,29 @@ $dae = 'temp/dae-run'
 - `report.json`의 `history`에서 선후공별 오차, 예측과 결과의 곱의 평균(`alignment`), 예측 제곱의 평균(`energy`)을 확인한다. `audit`은 [내보낸 보정망](reinforcement/dae/diagnostics.py)을 모든 검증 후보에 다시 적용한 결과다. `changed`와 `typeChanges`는 기존 정책의 최고점 행동 및 행동 종류가 달라진 횟수다. `kl`은 수집 온도에서 원래 분포와 보정한 분포의 평균 KL 발산이다.
 - 실험용 추론은 [기존 정책 로더](reinforcement/preference/policy.ts)의 `preferencePolicy`에 원본 정책과 보정망 경로를 전달한다. 실제 승률은 학습과 분리한 대진에서 확인한다. 게임 설정이나 브라우저 번들은 자동으로 변경되지 않는다.
 
+### DAE로 재대전할 행동 선별하기
+
+E16 균등 추출 표본에서 **어떤 판단을 재대전하면 기존 정책의 실수를 많이 찾을 수 있는지** 비교한다. 이미 끝난 재대전 기록을 사용한다. 새 대전, 추가 학습, 게임 정책 변경은 없다. Node.js 24와 [균등 추출용 Python 환경](requirements-selection.txt)이 필요하다.
+
+```powershell
+$rl = 'scripts/ai-training/reinforcement'
+$pool = 'datasets/reinforcement/positions/e16-uniform-faa3d43'
+$labels = 'datasets/reinforcement/labels/e16-uniform-faa3d43'
+$base = 'datasets/selfplay/e12-c/base/policy.json'
+$heads = 'temp/e14-24064-e4adb5a'
+$work = 'temp/dae-screen'
+New-Item -ItemType Directory -Path $work
+node "$rl/dae/screen.ts" $pool $base "$work/scores.json" 'temp/e14-dae/head' "$heads/B" "$heads/C" "$heads/D"
+python -B "$rl/screen_dae.py" select "$work/scores.json" "$work/plan.json" datasets/dae/e12-c-6144/inputs datasets/dae/e12-c-24064/inputs --budget 120
+python -B "$rl/screen_dae.py" audit "$work/scores.json" "$work/plan.json" $pool $labels "$work/report.json"
+```
+
+1. [후보 채점](reinforcement/dae/screen.ts)은 원본 수순으로 선택 직전의 모든 후보를 복원한다. E12-C가 두 후보 밖의 수를 고르면 제외한다. 비교 방향을 E12-C가 선택한 수에서 대안으로 맞춘다. 같은 국면에서는 기여도의 공통 평균이 상쇄되므로 대안의 보정 점수에서 기존 수의 보정 점수만 뺀다. A·B는 기본 DAE, C·D는 시작 유불리를 뺀 DAE다. A·C는 4,926판, B·D는 19,244판을 학습한 실험의 1에포크를 사용한다.
+2. [선별](reinforcement/dae/screening.py)은 DAE 훈련·검증 시드와의 중복을 검사한다. 덱 유형·초중후반·선후공 조합별 공통 정원을 `plan.json`에 고정한다. 같은 정원 안에서 무작위, E12-C의 두 후보 점수 차이가 작은 순, A의 기여도 차이가 큰 순, 네 모델 중 대안을 지지하는 수가 많은 순으로 각각 뽑는다. 지지 수가 같으면 네 모델의 평균 순위, 그다음 국면 ID로 결정한다. 결과 파일 없이 실행할 수 있다.
+3. [검증](reinforcement/screen_dae.py)은 선별 목록을 다시 확인한 뒤에만 저장된 결과를 읽는다. 처음 두 쌍과 추가 두 쌍에서 모두 대안이 앞선 국면을 `alternative`로 센다. 반대는 `current`, 우세 방향이 바뀌면 `reversed`, 동점이나 추가 검증 생략은 `inconclusive`다. `per100Pairs`는 실제 재대전 100쌍당 교정 후보 수다. `random.interval`은 같은 정원에서 무작위 비복원 추출을 반복할 때 예상되는 후보 수의 중앙 95% 범위다.
+
+모든 출력은 새 파일에 쓴다. 검증 시 정원을 다시 최적화하지 않는다. 국면 폴더의 `manifest.json`과 `methods.tar.gz` 안의 `paired.mjs`로 결과의 출처를 확인한다. 압축본의 코드는 실행하지 않는다. 이 표본은 기존 모방 학습 기록 중 여러 정책의 선택이 갈린 국면으로 한정된다. 교정 후보 수만으로 미학습 대진의 승률 개선이나 특정 행동의 인과 효과를 확정할 수 없다.
+
 ### 상대 응수와 다음 내 턴 상태 예측
 
 [E12 정책의 예측 학습](reinforcement/fit_future.py)은 자가 대전에서 실제로 선택한 수만 따라간다. [원본 수순 복원기](reinforcement/preference/extraction/source.ts)와 SQLite의 E13 비교 결과를 사용한다. 추출과 학습은 모두 오프라인에서 진행하며 새 대전을 만들지 않는다.
