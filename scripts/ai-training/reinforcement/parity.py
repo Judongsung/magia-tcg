@@ -71,8 +71,8 @@ class FrozenPolicy:
     def encode(self, records):
         return self.encode_actions(records)[:5]
 
-    @torch.no_grad()
-    def encode_actions(self, records):
+    def prepare(self, records):
+        """Pack observations only. Future outcomes and selection labels stay on the host."""
         items = list(ee.iter_rows((r["entities"] for r in records), self.columns, self.types,
                                  self.definitions, self.state_width))
         counts = np.array([item[2] for item in items])
@@ -88,8 +88,13 @@ class FrozenPolicy:
         values, keys = observation.pack(items, offsets.shape[1])
         offsets += (values @ self.state[keys]).reshape(offsets.shape)
         tensors = gpu.upload(batch, self.device)
-        projected, _, zones = gpu.encode_objects(tensors, self.encoder, self.heads, self.shared,
-                                                 torch.from_numpy(offsets).to(self.device))
+
+        return tensors, torch.from_numpy(offsets).to(self.device)
+
+    @torch.no_grad()
+    def encode_actions(self, records):
+        tensors, offsets = self.prepare(records)
+        projected, _, zones = gpu.encode_objects(tensors, self.encoder, self.heads, self.shared, offsets)
         logits, actions, hidden = gpu.action_scores(self.policy, tensors[4], tensors[5], projected)
         return logits, hidden, zones, tensors[4], projected, actions
 

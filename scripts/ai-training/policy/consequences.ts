@@ -35,7 +35,7 @@ interface Visible {
 }
 
 // Instance IDs only join the two snapshots. The file contains local token indices and numeric changes.
-function snapshot(state: BattleState, owner: PlayerIndex, zones?: Entities['zones']) {
+export function snapshot(state: BattleState, owner: PlayerIndex, zones?: Entities['zones']) {
   const { view } = planningPosition(state, owner)
   const cards = battleCards(view)
   const visible = new Map<number, Visible>()
@@ -78,7 +78,7 @@ function snapshot(state: BattleState, owner: PlayerIndex, zones?: Entities['zone
   return { visible, resources, view }
 }
 
-function objectChange(before: Visible, after?: Visible) {
+export function objectChange(before: Visible, after?: Visible) {
   const moved = before.zone !== after?.zone
   return [
     ...ZONES.map(zone => Number(moved && zone === after?.zone)), Number(!after),

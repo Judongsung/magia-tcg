@@ -448,6 +448,37 @@ $dae = 'temp/dae-run'
 - `report.json`의 `history`에서 선후공별 오차, 예측과 결과의 곱의 평균(`alignment`), 예측 제곱의 평균(`energy`)을 확인한다. `audit`은 [내보낸 보정망](reinforcement/dae/diagnostics.py)을 모든 검증 후보에 다시 적용한 결과다. `changed`와 `typeChanges`는 기존 정책의 최고점 행동 및 행동 종류가 달라진 횟수다. `kl`은 수집 온도에서 원래 분포와 보정한 분포의 평균 KL 발산이다.
 - 실험용 추론은 [기존 정책 로더](reinforcement/preference/policy.ts)의 `preferencePolicy`에 원본 정책과 보정망 경로를 전달한다. 실제 승률은 학습과 분리한 대진에서 확인한다. 게임 설정이나 브라우저 번들은 자동으로 변경되지 않는다.
 
+### 상대 응수와 다음 내 턴 상태 예측
+
+[E12 정책의 예측 학습](reinforcement/fit_future.py)은 자가 대전에서 실제로 선택한 수만 따라간다. [원본 수순 복원기](reinforcement/preference/extraction/source.ts)와 SQLite의 E13 비교 결과를 사용한다. 추출과 학습은 모두 오프라인에서 진행하며 새 대전을 만들지 않는다.
+
+원본을 [카탈로그에 등록](#sqlite-대전-검색)한 뒤 저장소 루트에서 실행한다. `$py`는 위의 DirectML 환경이다. 실행마다 새 출력 경로를 지정한다.
+
+```powershell
+$rl = 'scripts/ai-training/reinforcement'
+$source = 'datasets/selfplay/e12-c'
+$data = 'datasets/future/pilot'
+node "$rl/future/collect.ts" $data "$source/base" "$source/extra-2048" --pairs 16
+& $py -B "$rl/fit_future.py" $data 'temp/future-probe' --probe-epochs 1
+```
+
+- [추출기](reinforcement/future/collect.ts)의 `--pairs`는 폴더마다 가져올 대진 시드 수다. 두 폴더에서 16개씩 선후공을 모두 수집하면 64판이다. 기존 SQLite 분할과 최종 전장 해시를 대조한다. 기본 DB는 `datasets/catalog.sqlite`이며 `--db`로 바꿀 수 있다. 시드 중복, 다른 정책, 다른 수집 온도를 거부한다.
+- `--pairs`를 빼면 각 폴더의 전체 학습 풀을 읽는다. 전체 수집본을 사용할 때는 위 두 원본 뒤에 `weekly-20261225`의 개별 수집 디렉토리를 인자로 추가한다. 확장본에서 이미 등록된 앞부분은 다시 읽지 않는다. 입력과 정답은 선후공이 같은 블록에 있는 압축 파일로 저장한다. [로더](reinforcement/future/dataset.py)는 블록 단위로 무결성을 확인하고 학습과 검증을 분리한다.
+- [정답 생성기](reinforcement/future/targets.ts)는 실제 전투에서 나에게 공개된 시점별 정보로 변화를 계산한다. 상대의 첫 일반 행동과 그 턴의 영웅 공격·하수인 공격·주문 사용 여부를 기록한다. 소환 배치와 효과 선택 때문에 넘어간 선택권은 상대의 첫 일반 행동으로 세지 않는다.
+- 내 다음 턴에 시작 효과와 대기 중인 선택이 끝난 뒤, 첫 일반 행동 직전까지 양측 생명력·전장·패·덱·유폐·무덤·프로젝트·탈진 피해와 개별 하수인의 변화를 측정한다. 그 전에 대전이 끝나면 보조 정답에는 종료 결과만 남긴다. 상대의 비공개 패와 이후 결과는 행동 입력으로 쓰지 않는다.
+- 기본값은 E12-C를 고정하고 예측 출력만 1에포크 학습한다. `report.json`의 `probe` 검증 결과에서 `firstCorrect`는 턴별로 가중한 상대 첫 행동 적중률이다. `eventMSE`는 응수 사건의 확률 오차, `stateMSE`와 `unitMSE`는 부호를 보존한 로그 변환 후 수치 오차다. `changed`는 저장된 원점수와 1순위가 달라진 판단 수로, 동점 부근의 반올림도 포함한다. 이 지표들로 실전 승률을 추정하지 않는다.
+
+같은 초기 모델과 입력으로 행동 비교만 사용하는 대조군과 보조 학습을 켠 실험군을 비교한다.
+
+```powershell
+& $py -B "$rl/fit_future.py" $data 'temp/future-control' --epochs 1 --reply-weight 0 --state-weight 0
+& $py -B "$rl/fit_future.py" $data 'temp/future-both' --epochs 1
+```
+
+- [미세 조정](reinforcement/future/train.py)은 고정 정책 진단을 마친 뒤 `--epochs` 횟수만큼 두 번째 객체 어텐션, 영역 풀링, 행동 채점층을 갱신한다. 첫 어텐션과 카드·상태 사전은 유지한다. `--rate`는 정책 학습률, `--probe-rate`는 예측 출력 학습률이다. GPU 메모리가 부족하면 `--micro-batch`를 줄인다.
+- [손실](reinforcement/future/loss.py)은 기존 정책 분포와의 KL, E13 비교, 응수, 다음 상태로 나뉜다. 각각 `--kl-weight`, `--pair-weight`, `--reply-weight`, `--state-weight`로 조정한다. 한 턴의 여러 판단은 그 개수로 가중치를 나눈다. 후보 절단이 있는 판단은 저장된 후보 범위에서 처리해 `truncated`로 집계한다.
+- 훈련용 비교는 최초 결과를 뺀 재대전의 평균 승점 차를 쓴다. 검증의 비교는 별도 시드의 최초 비교만 사용한다. `pairs`가 0인 검증 묶음의 `pairLoss`는 비어 있다. `tune` 단계의 `epoch-N.json`은 다시 불러와 CPU 출력과 대조한 기존 형식의 정책 파일이다. 예측 출력은 포함하지 않고, 인게임 모델도 자동 교체하지 않는다.
+
 ### 같은 기준으로 DAE 자료 규모와 시작 유불리 보정 비교
 
 큰 수집본은 여러 묶음으로 [인코딩](reinforcement/prepare_dae.py)한 뒤 [통합](reinforcement/combine_dae.py)한다. 묶음별 `encoded` 폴더를 순서대로 지정한다. 통합 도구는 정책·카탈로그·온도·인코더와 개별 블록의 해시를 확인하고 중복 일정이나 시드를 거부한다. 같은 볼륨에서는 후보 파일을 하드 링크로 공유하므로 `block-*.npz`의 내용은 수정하지 않는다. 다른 볼륨에서는 복사한다. 각 묶음의 정규화 전 벡터에서 전체 훈련분의 통계를 다시 구해 새 `inputs`를 작성한다.

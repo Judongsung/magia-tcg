@@ -30,6 +30,13 @@ HUMAN = "human"
 SPATIAL_PREFIX = "relative."
 
 
+def export_e12(spec, params):
+    """Write the second attention block and zone pooling to an existing encoder spec."""
+    *block, relations, query, output = params
+    spec["secondBlock"] = dict(matrices=[p.T.ravel().tolist() for p in block], relationWeights=relations.ravel().tolist())
+    spec["zonePooling"] = dict(queries=query.ravel().tolist(), output=output.T.ravel().tolist())
+
+
 @lru_cache(maxsize=16)
 def lane_pairs(lanes, first):
     width = len(lanes) // 2
@@ -386,10 +393,7 @@ class Encoder:
         if self.types:
             spec["relations"] = dict(types=self.types, weights=self.params[matrix_count].ravel().tolist())
         if self.e12:
-            *block, relations = self.params[self.first_end:self.pool_start]
-            spec["secondBlock"] = dict(matrices=[p.T.ravel().tolist() for p in block], relationWeights=relations.ravel().tolist())
-            query, output = self.params[self.pool_start:self.base_count]
-            spec["zonePooling"] = dict(queries=query.ravel().tolist(), output=output.T.ravel().tolist())
+            export_e12(spec, self.params[self.first_end:self.base_count])
         if self.action_method:
             spec["actions"] = dict(method=self.action_method,
                                    matrices=[p.T.ravel().tolist() for p in self.params[self.base_count:self.action_end]])
