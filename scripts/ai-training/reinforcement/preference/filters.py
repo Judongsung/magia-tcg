@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 ARCHETYPES = Path(__file__).parent / "balance" / "archetypes.json"
+PHASES = ("early", "middle", "late")
 
 
 def archetypes():

@@ -13,6 +13,7 @@ from pathlib import Path
 from train import OUTPUT_ROOT, REPORT, export_model, save_json
 import auxiliary
 import immediate_loss
+import imitation_sampling
 import consequence_training
 import card_encoder
 import entity_encoder
@@ -223,7 +224,10 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
                  auxiliary_mode=None, card_method=None, human_folder=None, human_share=HUMAN_SHARE, save_head=False,
                  entity_folder=None, entity_method=None, checkpoints=(), rate=POLICY.rate, adamw=None, cosine=False,
                  batch_size=BATCH_DECISIONS, action_attention=None, entity_width=entity_encoder.WIDTH, directml=False,
-                 consequence_folder=None, consequence_mode=None, paired=False, micro_batch=None, e12=False, initial_policy=None):
+                 consequence_folder=None, consequence_mode=None, paired=False, micro_batch=None, e12=False, initial_policy=None,
+                 imitation_plan=None, imitation_mode=None):
+    if imitation_mode and not imitation_plan:
+        raise ValueError("--imitation-mode requires --imitation-plan")
     if initial_policy and (not e12 or paired or method != MEAN or action_attention):
         raise ValueError("E11-D transfer requires --e12 --pool mean without paired or action attention")
     if e12 and not entity_folder:
@@ -343,6 +347,11 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
             forecast = consequence_training.Forecast(consequence_folder, folder, entity_folder, consequence_mode,
                                                      changes, token_counts, spec.hidden[-1], cards.width, seed)
             report["consequences"] = forecast.info
+        # Freeze normalization and all auxiliary tables before changing the training measure.
+        remap = None
+        if imitation_plan is not None:
+            remap, training.weights, report["imitation"] = imitation_sampling.load_plan(
+                imitation_plan, report["dataHashes"][TRAIN], training.weights, imitation_mode or imitation_sampling.SAMPLED)
         primary = Trial(params, cards, head, forecast, make_optimizer, report, out)
         trials = [primary, primary.literal_variant(make_optimizer)] if paired else [primary]
         active = list(trials)
@@ -361,6 +370,8 @@ def train_policy(folder, parent=OUTPUT_ROOT, epochs=EPOCHS, width=POLICY.hidden[
 
         for epoch in range(1, epochs + 1):
             order = rng.permutation(len(training.counts))
+            if remap is not None:
+                order = remap[order]
             for pos in range(0, len(order), batch_size):
                 batch = order[pos:pos + batch_size]
                 extra = next(human) if human is not None else None
@@ -531,6 +542,8 @@ if __name__ == "__main__":
     parser.add_argument("--action-attention", choices=policy_attention.METHODS)
     parser.add_argument("--human", type=Path, help="Extracted human policy directory (training split only)")
     parser.add_argument("--human-share", type=float, default=HUMAN_SHARE, help="Share of the imitation loss")
+    parser.add_argument("--imitation-plan", type=Path, help="Verified archetype and turn-stage training plan")
+    parser.add_argument("--imitation-mode", choices=imitation_sampling.MODES, help="Use balanced sampling or weights only")
     args = parser.parse_args()
     if args.save_head and args.auxiliary is None:
         parser.error("--save-head requires --auxiliary")
@@ -543,4 +556,5 @@ if __name__ == "__main__":
                  rate=args.rate, adamw=args.adamw, cosine=args.cosine, batch_size=args.batch_size,
                  action_attention=args.action_attention, entity_width=args.entity_width, directml=args.directml, e12=args.e12,
                  consequence_folder=args.consequences, consequence_mode=args.consequence_mode,
-                 paired=args.paired, micro_batch=args.micro_batch, initial_policy=args.initial_policy)
+                 paired=args.paired, micro_batch=args.micro_batch, initial_policy=args.initial_policy,
+                 imitation_plan=args.imitation_plan, imitation_mode=args.imitation_mode)

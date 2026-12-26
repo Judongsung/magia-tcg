@@ -7,24 +7,14 @@ import numpy as np
 
 from optimizer import checksum
 from preference.examples import example, points
+from preference.positions import INDEX, MANIFEST, POSITION_FORMAT, POSITIONS, read
 from preference.reliability import LABEL_ROUNDS
 from value_data import TRAIN, VALIDATION
 
 FORMAT = "multi-preferences-v1"
-POSITION_FORMAT = "preference-positions-v1"
 IDENTITY = ("id", "seed", "matchId", "step", "turn", "owner", "original", "alternative")
 SOURCE = "source.json"
 COMPLETE = "complete.json"
-MANIFEST = "manifest.json"
-INDEX = "index.jsonl"
-
-
-def read(path, expected):
-    data = path.read_bytes()
-    if sha256(data).hexdigest() != expected:
-        raise ValueError(f"Checksum mismatch for {path}")
-
-    return data
 
 
 def difference(outcome, owner):
@@ -96,7 +86,7 @@ def merge(dataset, positions, labels, cache):
     if None in seen or len(seen) != len(examples) or len(training) != sum(r.split == TRAIN for r in examples):
         raise ValueError("Expected the original one-decision-per-game archive")
 
-    lines = read(positions / "positions.jsonl", archive["files"]["positions.jsonl"]).splitlines()
+    lines = read(positions / POSITIONS, archive["files"][POSITIONS]).splitlines()
     index = read(positions / INDEX, archive["files"][INDEX]).splitlines()
     pending = {}
     all_ids = set()

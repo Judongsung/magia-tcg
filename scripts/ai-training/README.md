@@ -5,6 +5,7 @@
 ## 준비
 
 - Node.js 24와 프로젝트 의존성(`npm ci`)을 사용한다.
+- 국면 균등 추출은 일반 Python 환경에서 `python -m pip install -r scripts/ai-training/requirements-selection.txt`로 준비한다. DirectML 학습 환경의 NumPy를 변경할 필요는 없다.
 - GPU 경로는 Windows, Python 3.12, NumPy 1.26.4, PyTorch 2.4.1, torch-directml 0.2.5.dev240914에서 검증했다. 이 환경은 CPU 실험용 [requirements.txt](requirements.txt)와 별도로 관리한다.
 - 객체 어텐션과 평균 풀링을 사용하는 사전학습 정책 JSON이 필요하다. 현재는 행동 간 어텐션이 없는 모델만 지원한다. E11-D의 검증 최적 체크포인트로 시작할 수 있다.
 - 학습 결과와 원본 대전 기록은 저장소에 포함되지 않을 수 있다. 아래 경로는 로컬 예시다. `$model`과 `$py`를 실제 경로에 맞추고 실험마다 새 출력 폴더를 지정한다.
@@ -194,6 +195,58 @@ $pairs = 'temp/e12-c-rl/offline-pairs'
 - 위 지표는 **기존 분포에서 한 판단만 바꿔 본 기대 승점 차이**다. 기록된 확률로 선택됐고 이후 같은 정책이 계속된다는 전제가 필요하다. 한 판 내내 보정을 적용한 승률이나 개별 행동 정답률로 해석할 수 없다.
 - `report.json`은 분할 통계, 오차, 에포크와 평가를 담는다. 검증과 시험 모두 차이를 0으로 둔 경우보다 손실이 낮고 시험 `gain`의 95% 구간 하한이 양수일 때만 `promising`이다. `pair-gap.npz`에는 보정망과 입력 정규화만 있다. 입력은 [고정 정책](reinforcement/parity.py)의 후보 문맥·영역 벡터와 해당 행동의 정규화 입력·출력 직전 벡터 순서다. 분할별 NPZ의 `keys`는 경기 번호, 행동 단계, 좌석, 1·2순위 인덱스다. `choice`는 1순위 0, 2순위 1, 그 외 −1이다.
 
+## 모방 학습 기록의 국면 분포
+
+[국면 분류기](reinforcement/preference/balance/inventory.ts)는 합쳐 둔 `policy/train.bin`과 `train.jsonl`을 원본 AI 대전 기록에 연결한다. 입력 폴더에는 `input-hashes.json`과 `policy`의 명세·검증·시험 기록이 있어야 한다. 출력은 새 폴더에 쓴다. 뒤에 붙인 대전 폴더의 순서가 결과의 `source` 번호가 된다.
+
+```powershell
+node scripts/ai-training/reinforcement/preference/balance/inventory.ts temp/e12-diverse/combined datasets/reinforcement/positions/example/inventory temp/e8-f717c3c/recordings temp/e10-df70141 temp/e12-diverse/recordings
+```
+
+- `decisions.jsonl`은 경기당 한 줄이다. `seats`에 덱과 [아키타입](reinforcement/preference/balance/archetypes.json)을, `decisions`에 각 판단자의 선후공·전장·영웅 생명력·시점·원본 행동 분류를 기록한다. 승패나 그 뒤의 수순은 분류에 쓰지 않는다.
+- [분류 기준](reinforcement/preference/balance/strata.ts)에서 전장은 하수인 수·공격력 합·생명력 합 중 두 항목 이상 앞서면 우위, 두 항목 이상 뒤지면 열세다. 나머지는 경합이다. 영웅 생명력은 양측 현재값의 차이로 따로 분류한다. 초반은 1~4턴, 중반은 5~10턴, 후반은 11턴부터다. 하수인을 전개하면서 카드를 뽑는 행동은 전개로 센다.
+- `manifest.json`의 `all`은 학습에 기록된 전체 판단, `pool`은 그중 재대전 후보로 쓸 수 있는 판단이다. 상대 턴의 응수, 후속 효과·소환 위치 선택, 한 출처의 후보 수가 상한에 닿은 판단을 순서대로 한 번씩 제외해 `excluded`에 센다. 상한에 정확히 맞는 경우도 제외하므로 실제 절단 수보다 많을 수 있다.
+- 완료 전에 원본 카탈로그와 대전별 행동, 시드별 두 선공 배치와 덱 순서, 입력 해시와 건수를 확인한다. 분포가 의도와 맞는지 먼저 보고 모델 간 선택 비교와 재대전을 별도로 진행한다.
+
+## 첫 모방 학습부터 덱 유형과 시점을 균등하게 맞추기
+
+위 목록에서 [에포크별 추출 계획](imitation_sampling.py)을 만든다. 원본 훈련 분할의 판단 수와 업데이트 수를 유지한다. 한 판단에 속한 합법 후보, 선택한 행동과 그 행동의 부가 라벨은 함께 이동한다. 검증·시험 분할과 별도의 사람 플레이 자료는 그대로 둔다.
+
+```powershell
+$inventory = 'datasets/reinforcement/positions/example/inventory'
+$sampling = 'datasets/reinforcement/positions/example/imitation'
+python -B scripts/ai-training/imitation_sampling.py $inventory $sampling
+# 기존 train_policy.py 학습 인자에 더할 옵션을 준비한다.
+$samplingArgs = @('--imitation-plan', $sampling)
+```
+
+| 비교 조건 | 정책 학습기 인자 | 한 에포크의 구성 |
+|---|---|---|
+| 원본 재현 | 두 인자 생략 | 기존 순서와 경기별 가중치를 사용한다. |
+| 가중치 균등 | `--imitation-plan $sampling --imitation-mode weighted` | 모든 판단을 한 번씩 유지하고 덱 유형과 시점 조합마다 손실 가중치 합을 같게 한다. |
+| 균등 추출 | `--imitation-plan $sampling` | 조합별 건수를 최대 1개 차이로 배정하고 실제로 사용한 판단의 가중치 합도 조합별로 같게 한다. 새 표본의 기본 방식이다. |
+
+- [모방 학습기](train_policy.py)의 기존 명령 끝에 `@samplingArgs`를 추가한다. 입력 경로는 위 목록을 만든 것과 같은 `policy` 폴더를 사용한다. 학습기의 기존 객체 입력, 보조 학습, DirectML 설정은 유지한다.
+- 학습을 시작할 때 세 조건 모두 같은 초기 가중치와 비어 있는 옵티마이저 상태를 사용한다. 고정 인코더와 새 출력층을 조합했다면 인코더만 재사용한다. 원래 배분으로 학습을 마친 모델을 이어서 교정하면 최초 학습에서 배분이 미친 영향을 분리할 수 없다.
+- 같은 조합 안에서는 원래 경기 가중치의 상대 비율을 유지한다. 적은 조합은 모든 판단을 한 번씩 소진한 뒤에만 반복하고, 많은 조합은 중복 없이 줄인다. 없는 조합은 보고하고 중단한다. `manifest.json`에서 고유 판단 수, 최대 반복 수, 각 시점·덱 유형 및 후공의 실제 손실 가중치 비율을 확인한다.
+- 원본과 같은 입력으로 정규화를 끝낸 뒤 훈련 배치에만 적용한다. `imitation.npz`의 `remap`은 학습 순열의 각 위치에서 사용할 원본 판단 인덱스다. `weighted`와 `sampled`는 모두 원본 인덱스에 대응하는 가중치다. 추출 계획을 고정하면 여러 에포크에서도 구성은 같고 처리 순서만 섞인다. 다른 표본을 쓰려면 새 폴더에서 추출기의 `--seed`를 바꾼다.
+- 별도의 캐시 학습기에서는 게임의 시드·선공·해시, 행동 순번·후보 수·정답 인덱스의 체크섬을 대조한다. 캐시가 다른 순서로 저장됐다면 가중치와 `remap`의 입력·출력 인덱스를 모두 변환한다. 원본을 재현할 때의 학습률 일정도 유지한다.
+
+## 반사실 재대전용 국면을 균등하게 선정하기
+
+새 학습용 국면은 대안을 고른 뒤 승패를 구하기 전에 [균등 추출기](reinforcement/select_uniform.py)로 선정한다. 검증·시험 대진과 원본 전체 기록은 그대로 둔다. 특정 전술의 부족분만 별도로 보충하는 조사와 구분한다.
+
+- 덱 유형, 시점, **덱 유형과 시점의 조합**에 각각 같은 수를 배정한다. 나머지가 생기면 각 분류 안에서 최대 1개씩만 차이가 난다. 16개 유형에서 600개를 뽑으면 초·중·후반 각각 200개, 덱 유형당 37~38개, 유형별 각 시점에 12~13개다.
+- 선후공과 선후공별 시점도 균등하게 맞춘다. 전장 분류가 있는 후보는 선후공별 전장 상황과 각 상황의 시점까지 함께 맞춘다. 같은 시드는 두 선공 배치를 합쳐 한 번만 뽑는다. 일부 조합에서 시드가 부족하면 오류를 확인하고 해당 조합의 후보를 더 확보한다.
+- 입력은 아래의 여러 판단 추출 보관본 또는 재대전 전의 JSONL 후보 목록이다. 학습 분할만 허용한다. 변형 덱은 원본 전략의 [유형](reinforcement/preference/balance/archetypes.json)을 따르고 목록에 없는 전략은 독립 유형으로 센다. 카드 목록이나 결과에 따라 유형을 바꾸지 않는다.
+
+```powershell
+# 모델들이 서로 다른 수를 제안한 목록에서 재대전할 국면 ID를 선정한다.
+python -B scripts/ai-training/reinforcement/select_uniform.py "$run/proposals.jsonl" "$run/plan.json" --budget 600
+```
+
+JSONL은 각 행 또는 행의 `proposal`에 `id`, `seed`, `split`, `strategy`, `phase`, `start`, `board`, `primary`, `atLimit`이 있어야 한다. 시점과 전장 등은 위의 국면 분류기에서 가져온다. `primary`가 참이고 `atLimit`이 거짓인 후보만 쓴다. 출력의 `ids`가 선정된 국면이며 `source`는 입력 파일의 SHA-256이다. 같은 후보 목록에서 다시 실행할 때는 새 출력 경로를 사용한다. 이전 배분과 비교하려면 승패 표시가 없는 기존 목록을 `--previous <index.jsonl>`로 지정한다. 균등 조건을 지키면서 비교 대상이 최대한 겹치게 한다.
+
 ## E13 반사실 행동 비교
 
 E12-C의 점수에 작은 보정값을 더한다. 학습에는 같은 국면에서 한 수만 다르게 선택한 두 경로의 최종 승점을 사용한다. 기존 정책 전체를 고정하며 승률 예측기는 사용하지 않는다. 이 도구의 산출물은 실험용이다.
@@ -344,17 +397,20 @@ $extra = 'datasets/selfplay/e12-c/extra-2048'
 $before = 'temp/e13-compare-7afe696/cases93/head/head.json'
 $after = 'temp/e13-compare-7afe696/cases164/head/head.json'
 $rank = 'temp/position-ranks'
+$pool = 'temp/position-pool'
 $positions = 'datasets/reinforcement/positions/new-run'
 node "$sel/rank.ts" $old "$rank/old" --before $before --after $after --directml $py
 node "$sel/rank.ts" $extra "$rank/extra" --before $before --after $after --directml $py
-node "$sel/build.ts" $positions $old "$rank/old" $extra "$rank/extra"
+node "$sel/build.ts" $pool $old "$rank/old" $extra "$rank/extra"
+python -B "$rl/select_uniform.py" $pool $positions --budget 600
 node "$sel/verify.ts" $positions
 & $py -B "$rl/list_preferences.py" $positions --tag board-loss --tag late --rows
 ```
 
 - [점수 비교](reinforcement/preference/extraction/rank.ts)는 후보를 모두 열거한 자기 턴 판단만 사용한다. 동결한 인코더를 한 번 실행하고 두 보정망이 고른 수를 비교한다. 두 수가 일치하면 기록된 행동과 그 외 기준 정책에서 가장 점수가 높은 구별 가능한 수를 짝짓는다. 기존 수집기의 최소 선택 확률 조건은 적용하지 않는다. 박빙은 CPU로 재확인한다. `--smoke`로 첫 64경기를 처리한 뒤 같은 명령에서 옵션을 빼면 검사가 끝난 묶음을 재사용한다.
 - [추출](reinforcement/preference/extraction/build.ts)에는 새 출력 경로 다음에 원본 폴더와 점수 캐시를 묶어서 생성 순서대로 지정한다. 원본이 하나면 한 쌍만 쓴다. 조건이나 수집 비율을 바꿀 때는 이 단계부터 새 출력 경로로 다시 실행할 수 있다.
-- [선정 규칙](reinforcement/preference/extraction/sample.ts)은 한 경기에서 무작위 1개, 두 모델의 선택 불일치 1개, 마지막 두 턴 1개, 사건 2개, 초반·중반·후반 각 1개까지 뽑는다. 첫 턴부터 양쪽 턴을 세며 4턴까지 초반, 5~10턴이 중반이다. 무작위 표본을 먼저 뽑고 나머지는 가급적 다른 턴에서 고른다. 같은 턴과 행동 주체의 동일 출처 쌍은 순서가 달라도 한 번만 쓴다. 조건을 만족하는 판단이 부족하면 빈 몫을 남긴다.
+- [후보 수집](reinforcement/preference/extraction/sample.ts)은 한 경기에서 무작위 1개, 두 모델의 선택 불일치 1개, 마지막 두 턴 1개, 사건 2개, 초반·중반·후반 각 1개까지 뽑는다. 첫 턴부터 양쪽 턴을 세며 4턴까지 초반, 5~10턴이 중반이다. 무작위 표본을 먼저 뽑고 나머지는 가급적 다른 턴에서 고른다. 같은 턴과 행동 주체의 동일 출처 쌍은 순서가 달라도 한 번만 쓴다. 조건을 만족하는 판단이 부족하면 빈 몫을 남긴다.
+- [균등 추출](reinforcement/select_uniform.py)은 `$pool`에서 전체 학습 표본을 정하고 새 `$positions`에 복원 가능한 보관본을 쓴다. 원본 경기가 자기 턴의 독립 행동만 담으므로 홀수 턴은 선공, 짝수 턴은 후공이다. 시점은 원본 태그를 사용하고 선별 이유나 이후 승패는 보지 않는다. 최종 시드마다 한 국면을 사용해 가중치는 1이다. `manifest.json`의 `selection.cells`에서 유형별 시점 분포를 확인한다.
 - [사건](reinforcement/preference/extraction/criteria.ts)은 손패 2장 이하, 덱 3장 이하, 공개 전장에서 예상한 상대의 다음 턴 직접 공격력이 내 남은 생명력 이상인 경우와 [전장 우위 역전](reinforcement/preference/extraction/board.ts)을 포함한다. 두 진영의 생존 하수인 수·총공격력·총생명력 차이 중 두 항목 이상이 반대로 바뀌어야 한다. 각 항목의 최소 변동 폭은 2·4·4다. 중립을 거칠 때는 두 턴 이내의 변화만 잇는다. 가능한 경우 역전 직전의 대응과 상대의 직전 전개를 함께 남긴다.
 - `positions.jsonl`에는 행동 직전까지의 수순, 후보와 비교할 두 수를 저장한다. `index.jsonl`의 `slot`은 선정 이유 하나, `reasons`는 겹치는 조건, `swings`는 관련 전장 변화다. `recorded`는 실제 행동, `before`와 `after`는 두 보정망의 최고점 행동 인덱스다. `weight`는 한 경기의 합을 1로 맞춘 표본 가중치다. 종료 시점과 이후의 전장 변화는 선별과 분석에만 쓴다.
 - [복원 검사](reinforcement/preference/extraction/verify.ts)는 저장한 수순으로 전장, 후보 순서, 행동 유형, 선후공, 분할과 중복을 확인한다. 결과물은 `preference-positions-v1` 형식이다. 다음 단계에서 비교 승패를 국면 `id`로 연결한다.
