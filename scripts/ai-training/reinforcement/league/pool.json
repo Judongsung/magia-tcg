@@ -1,0 +1,13 @@
+{
+  "teacher": "E12-C",
+  "temperature": 0.5,
+  "players": [
+    { "id": "E12-C", "weight": 25, "policy": "temp/e12-c-7600/models/policy-jixxwrkj/first.json" },
+    { "id": "E23", "weight": 20, "policy": "temp/e23-a-28eb6d8/final-656/policy.json", "head": "temp/e23-a-28eb6d8/final-656/head.json" },
+    { "id": "E24", "weight": 20, "policy": "temp/e24-a-28eb6d8/final-656/policy.json", "head": "temp/e24-a-28eb6d8/final-656/head.json" },
+    { "id": "beam", "weight": 20, "beam": {} },
+    { "id": "attack", "weight": 5, "beam": { "FACE_DAMAGE": 1.5 } },
+    { "id": "trade", "weight": 5, "beam": { "ENEMY_BOARD": 1.5 } },
+    { "id": "resource", "weight": 5, "beam": { "CARD_POTENTIAL": 2, "DISCOUNT": 1.5, "MANA_TOKEN_RESERVE": 1.5 } }
+  ]
+}

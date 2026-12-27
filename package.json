@@ -69,6 +69,7 @@
     "ai:policy:refine": "python -B scripts/ai-training/refine_policy.py",
     "ai:policy:evolve": "python -B scripts/ai-training/evolve_policy.py",
     "ai:selfplay": "node scripts/ai-training/selfplay/collect.ts",
+    "ai:league": "node scripts/ai-training/reinforcement/league/cli.ts",
     "ai:ppo:pilot": "node scripts/ai-training/reinforcement/pilot.ts",
     "ai:ppo:collect-value": "node scripts/ai-training/reinforcement/pilot.ts --value",
     "ai:ppo:collect": "node scripts/ai-training/reinforcement/pilot.ts --ppo",

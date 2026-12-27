@@ -3,7 +3,7 @@ import { officialCards, officialCardsById } from '../../../src/catalog/cards/ind
 import { decks } from '../../../src/catalog/decks/index.ts'
 import { TRAINING_SPLIT } from '../../../src/constants/ai/learning.ts'
 import { PLAYER_INDICES } from '../../../src/constants/battle/rules.ts'
-import { randomIndex, shuffle } from '../../../src/game/battle/random.ts'
+import { NONZERO_SEED, randomIndex, shuffle } from '../../../src/game/battle/random.ts'
 import type { DeckDefinition } from '../../../src/game/decks/definition.ts'
 import { canBuildWith, isCompleteDeck } from '../../../src/game/decks/rules.ts'
 import { splitForSeed } from '../extract.ts'
@@ -29,6 +29,11 @@ type Split = typeof TRAINING_SPLIT[keyof typeof TRAINING_SPLIT]
 type Budget = Record<Tier, number>
 type HeldOut = { validation: number; test: number }
 type Random = { randomState: number }
+type TrainingRules = {
+  rejectSeed: (seed: number) => boolean
+  rejectComposition: (signature: string) => boolean
+  opponents: typeof opponents
+}
 export type CoveragePair = { seed: number; split: Split; tier: Tier; deckIds: [string, string] }
 export type CoveragePlan = { pool: Member[]; schedule: CoveragePair[] }
 
@@ -79,7 +84,7 @@ export function coverageBudget(pairs: number): Budget {
 }
 
 export function coveragePlan(exclusions: number[], budget: Budget = COVERAGE_GAMES, holdout: HeldOut = HOLDOUT_GAMES,
-  blocked: string[] = [], planSeed = SEED) {
+  blocked: string[] = [], planSeed = SEED, rules?: TrainingRules) {
   const parents = coverageParents()
   const swappable = parents.filter(deck => heroChoices(deck, true).length)
   const seeds = new Set(exclusions)
@@ -92,14 +97,14 @@ export function coveragePlan(exclusions: number[], budget: Budget = COVERAGE_GAM
     let seed: number
     do {
       seed = deriveSeed(planSeed, nonce++)
-    } while (!seed || seeds.has(seed) || splitForSeed(seed) !== split)
+    } while (!seed || seeds.has(seed) || splitForSeed(seed) !== split || rules?.rejectSeed(seed))
     seeds.add(seed)
 
     return seed
   }
 
   function build(split: Split, tiers: Partial<Budget>): CoveragePlan {
-    const rng = { randomState: deriveSeed(planSeed, nonce) }
+    const rng = { randomState: deriveSeed(planSeed, nonce) || NONZERO_SEED }
     const pool = new Map<string, Member>()
     const schedule: CoveragePair[] = []
 
@@ -125,7 +130,7 @@ export function coveragePlan(exclusions: number[], budget: Budget = COVERAGE_GAM
           if (existing) return existing.deck.id
         } else {
           const signature = composition(deck)
-          if (used.has(signature)) continue
+          if (used.has(signature) || rules?.rejectComposition(signature)) continue
           used.add(signature)
         }
         pool.set(key, { deck, group: GROUP.VARIANT, parent: base.id })
@@ -135,8 +140,9 @@ export function coveragePlan(exclusions: number[], budget: Budget = COVERAGE_GAM
       throw new Error('Could not create a unique variant of ' + base.id)
     }
 
+    const select = split === TRAINING_SPLIT.TRAIN && rules ? rules.opponents : opponents
     for (const tier of Object.values(T)) {
-      const slots = opponents(rng, tier === T.HERO ? swappable : parents, tiers[tier] ?? 0)
+      const slots = select(rng, tier === T.HERO ? swappable : parents, tiers[tier] ?? 0)
       for (let i = 0; i < slots.length; i += PLAYER_INDICES.length) {
         const deckIds: [string, string] = [choose(slots[i], tier), choose(slots[i + 1], tier)]
         assert.notEqual(...deckIds)
