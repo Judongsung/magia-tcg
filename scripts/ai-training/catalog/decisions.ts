@@ -8,7 +8,9 @@ import type { Trajectory } from '../reinforcement/trajectory.ts'
 import { insert } from './database.ts'
 import { positionWriter } from './positions.ts'
 
-type Decision = Omit<Trajectory['decisions'][number], 'rows' | 'entities'>
+type Saved = Trajectory['decisions'][number]
+type Decision = Pick<Saved, 'owner' | 'step' | 'turn' | 'outOfTurn' | 'sampled' | 'selected' | 'groups'> &
+  Partial<Pick<Saved, 'scores' | 'greedy' | 'entropy'>>
 
 export function decisionWriter(db: DatabaseSync) {
   const addDecision = insert(db, 'INSERT INTO decisions VALUES (NULL,?,?,?,?,?,?,?,?,?,?)')
@@ -50,14 +52,17 @@ export function decisionWriter(db: DatabaseSync) {
       return id
     }
 
-    return (state: BattleState, row: Decision, candidates: Candidate[], probabilities: number[]) => {
-      assert.equal(probabilities.length, candidates.length)
-      assert.equal(row.scores.indexOf(Math.max(...row.scores)), row.greedy)
+    return (state: BattleState, row: Decision, candidates: Candidate[], probabilities?: number[]) => {
+      if (probabilities) assert.equal(probabilities.length, candidates.length)
+      if (row.scores) {
+        assert.equal(row.scores.length, candidates.length)
+        assert.equal(row.scores.indexOf(Math.max(...row.scores)), row.greedy)
+      }
       const id = addDecision(match, row.step, number++, row.turn, row.owner, Number(row.outOfTurn),
-        Number(row.sampled), row.selected, row.greedy, row.entropy)
+        Number(row.sampled), row.selected, row.greedy ?? null, row.entropy ?? null)
 
       for (const [i, candidate] of candidates.entries()) {
-        addCandidate.run(id, i, move(state, row, candidate), row.groups[i], row.scores[i], probabilities[i])
+        addCandidate.run(id, i, move(state, row, candidate), row.groups[i], row.scores?.[i] ?? null, probabilities?.[i] ?? null)
       }
       writePosition(id, state)
     }

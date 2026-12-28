@@ -106,9 +106,28 @@ node scripts/ai-training/reinforcement/collectValue.ts $extra $model "$value/res
 
 ## SQLite 대전 검색
 
-[DB 명세와 SQL 예제](catalog/SCHEMA.md) · [테이블과 뷰 정의](catalog/schema.sql)
+[DB 명세와 SQL 예제](catalog/SCHEMA.md) · [기본 테이블](catalog/schema.sql) · [정책](catalog/policies.sql) · [좌석과 판단](catalog/decisions.sql) · [조회 뷰](catalog/views.sql)
 
 기본 DB는 `datasets/catalog.sqlite`다. 원본 대전에서 판단 시점의 상태와 선택지를 검색하고, 비교 실험의 결과를 연결해 학습 대진을 고를 수 있다. 자료는 로컬에만 보관한다. 검색에는 Node.js 24의 `node:sqlite`를 사용한다. 별도 DB 서버나 GPU는 필요 없다. 아래 예시는 PowerShell에서 옵션을 그대로 넘기기 위해 `npm.cmd`로 실행한다. macOS와 Linux에서는 `npm`을 쓴다.
+
+### 기존 DB 이전과 AI별 조회
+
+버전 1 DB는 원본을 백업한 후 아래 명령으로 한 번만 이전한다. 좌석·판단·후보 테이블을 다시 쓰므로 다른 수집과 동시에 실행하지 않고 디스크에 여유를 둔다. `--restore-steps`는 기존 자가 대전 원본 블록을 해시로 확인하고 멀리건·강제 진행까지 보충한다. 원본이 없는 경우 이 옵션을 생략하면 기존 판단과 대진의 AI만 연결한다. 새 DB는 첫 등록 시 버전 2로 생성된다.
+
+```powershell
+npm.cmd run ai:catalog -- migrate --restore-steps
+npm.cmd run ai:catalog -- policies
+npm.cmd run ai:catalog -- search --actor E12-C --seat second --limit 3
+```
+
+혼합 정책은 수집 폴더 아래의 `archive`를 지정한다. 이미 수집한 원본만으로 등록할 수 있다. 같은 경로에 같은 자료를 다시 등록하면 이전 결과를 재사용한다. 수집 명령에서 직접 DB에 기록하는 방법은 [혼합 정책 수집 안내](reinforcement/league/README.md#sqlite-등록)를 따른다.
+
+```powershell
+npm.cmd run ai:catalog -- league temp/league-001/archive
+npm.cmd run ai:catalog -- stats --actor E24 --opponent-ai beam
+npm.cmd run ai:catalog -- search --proposer E23 --follow-actor E23 --follow-opponent E24 --limit 5
+npm.cmd run ai:catalog -- check
+```
 
 ### 이미 등록된 대전 조회
 
@@ -128,12 +147,17 @@ npm.cmd run ai:catalog -- stats --split train --seat second --timing active --fr
 | `--seat`, `--timing` | 선택자가 선공이면 `first`, 후공이면 `second`다. 자기 턴은 `active`, 상대 턴 중 응답은 `reaction`이다. |
 | `--from-turn`, `--to-turn` | 자기 턴 번호의 하한과 상한을 포함한다. `--min-turns`는 경기 전체의 마지막 턴 번호 하한이다. |
 | `--deck`, `--opponent` | 양쪽 덱 계열 ID. 변형 덱도 원본 계열에 포함한다. |
+| `--actor`, `--opponent-ai` | 실제 선택자와 상대 AI의 수집 당시 이름. 선공 여부와 독립이다. |
+| `--policy-id`, `--opponent-policy-id` | `policies`에 표시되는 DB 내부 정책 번호. 별칭이 같은 다른 버전도 구분한다. |
+| `--proposer` | 대안을 제안한 AI. 제안자가 기록되지 않은 비교는 제외한다. |
+| `--follow-actor`, `--follow-opponent` | 최초 비교를 제외한 재대전에서 원래 선택자 좌석과 상대 좌석을 맡은 AI. 두 조건은 같은 회차에서 충족해야 한다. |
+| `--proposer-policy-id`, `--follow-actor-policy-id`, `--follow-opponent-policy-id` | 대안 제안자와 재대전 양쪽 AI를 DB 내부 정책 번호로 검색한다. 별칭이 달라도 동일한 정책을 찾는다. |
 | `--hero`, `--faction`, `--tier` | 선택자의 영웅·세력 ID, 대진 변형 단계 `original`, `hero`, `small`, `medium`, `large` |
 | `--action`, `--card`, `--target-card` | 선택한 행동 종류, 출처 카드 ID, 공격 대상 하수인의 카드 ID |
 | `--hand`, `--board`, `--enemy-board`, `--graveyard`, `--exile` | 판단 직전에 해당 영역에 있는 카드 ID. `--enemy-board` 외에는 선택자 영역이다. |
 | `--max-health`, `--max-mana`, `--max-deck` | 선택자의 현재 생명력, 남은 마나, 덱에 남은 카드 수의 상한 |
 | `--result`, `--reason` | 선택자 기준 `win`, `loss`, `draw`와 경기 종료 사유 |
-| `--kind`, `--tag` | E13에 등록된 비교 유형과 태그. 두 조건을 지정하면 같은 비교가 모두 만족해야 한다. |
+| `--kind`, `--tag` | 비교 유형과 태그. 두 조건을 지정하면 같은 비교가 모두 만족해야 한다. |
 | `--limit`, `--db` | `search`의 출력 건수(기본 20, 최대 1,000)와 사용할 SQLite 파일 경로 |
 
 ### 새 DB 구축과 추가 등록
@@ -146,6 +170,14 @@ npm.cmd run ai:catalog -- import datasets/selfplay/e12-c/base datasets/selfplay/
 
 - 원본별로 트랜잭션을 사용한다. 한 원본에서 실패하면 그 원본의 등록을 취소하고 이미 성공한 원본은 유지한다. 같은 일정과 로그로 재실행하면 기존 등록을 재사용한다. 카드 정의나 수순이 달라져 복원이 실패하면 수집 당시의 버전과 원본 해시를 확인한다.
 - E12-C 예시에서 수집 당시 학습용으로 만든 6,144판을 등록한다. 그 안에서 DAE 훈련 4,926판과 내부 검증 1,218판을 구분한다. 별도로 예약한 검증·시험 대전은 가져오지 않는다.
+- 클라우드 B에서 수집한 단일 정책 묶음은 압축을 풀고 `original/`과 `comparisons/`가 있는 폴더를 사용한다. 원본을 먼저 등록하고, 비교는 묶음 루트를 인자 하나로 넘긴다. 큰 자료는 한 묶음씩 처리한다.
+
+```powershell
+$batch = 'datasets/selfplay/batch-126'
+npm.cmd run ai:catalog -- import "$batch/original"
+npm.cmd run ai:catalog -- comparisons $batch
+```
+
 - E13 비교 결과와 DAE 입력은 원본을 등록한 뒤 필요한 쪽만 연결한다. 아래 경로에는 각 실험의 기존 자료가 있어야 한다. `$py`는 준비 단계의 Python이다.
 
 ```powershell
@@ -159,7 +191,7 @@ $data = 'datasets/dae/e12-c-6144'
 npm.cmd run ai:catalog -- check
 ```
 
-`check`는 SQLite 자체의 무결성과 외래 키를 검사한다. 외부 파일을 검증하려면 원본 등록과 각 연결 명령을 다시 실행한다. 새로 만든 별도 DB를 쓰려면 각 명령에 같은 `--db 파일경로`를 지정한다.
+`check`는 SQLite 무결성, 외래 키, 교사·플레이어·제안자·재대전 좌석 연결을 검사한다. 외부 파일을 검증하려면 원본 등록과 각 연결 명령을 다시 실행한다. 새로 만든 별도 DB를 쓰려면 각 명령에 같은 `--db 파일경로`를 지정한다.
 
 ### 검색한 대진으로 DAE 학습
 

@@ -10,8 +10,10 @@ import { hash } from '../reinforcement/planGeneration.ts'
 import { COMPACT_FILE } from '../reinforcement/replay.ts'
 import { FILE } from '../reinforcement/preference/dataset/format.ts'
 import { openSource } from '../reinforcement/preference/extraction/source.ts'
-import { EXPERIMENT, insert, storePath, transaction } from './database.ts'
+import { checkScope, EXPERIMENT, insert, storePath, transaction } from './database.ts'
 import { decisionWriter } from './decisions.ts'
+import { policyRegistry } from './policies.ts'
+import { automaticWriter } from './automatic.ts'
 
 const REPORT_EVERY = 128
 type Source = Awaited<ReturnType<typeof openSource>>
@@ -38,6 +40,22 @@ function deckWriter(db: DatabaseSync) {
     const fields = [deck.id, deck.strategyId ?? deck.id, deck.heroId, deck.faction, list]
     const id = Number(byDeck.get(...fields)?.id ?? addDeck(...fields))
     keys.set(index, id)
+
+    return id
+  }
+}
+
+export function fixtureWriter(db: DatabaseSync, dataset: number, roster: DeckDefinition[]) {
+  const deck = deckWriter(db)
+  const addFixture = insert(db, 'INSERT INTO fixtures VALUES (NULL,?,?,?,?)')
+  const addSeat = db.prepare('INSERT INTO seats VALUES (?,?,?,?)')
+  const addSplit = db.prepare('INSERT INTO partitions VALUES (?,?,?)')
+
+  return (pair: number, { fixture, split }: Pick<Source['order'][number], 'fixture' | 'split'>, players: [number, number]) => {
+    const id = addFixture(dataset, pair, fixture.seed, fixture.tier)
+    addSplit.run(EXPERIMENT, id, split)
+    addSeat.run(id, PLAYER_INDICES[0], deck(roster, fixture.a), players[0])
+    addSeat.run(id, PLAYER_INDICES[1], deck(roster, fixture.b), players[1])
 
     return id
   }
@@ -75,27 +93,24 @@ export function indexSource(db: DatabaseSync, folder: string, source: Source, lo
   }
 
   return transaction(db, () => {
+    checkScope(db, false)
     const dataset = insert(db, 'INSERT INTO datasets(folder,schedule_hash,policy_hash,catalog_hash,temperature) VALUES (?,?,?,?,?)')(
       path, identity.schedule, plan.policy, plan.catalog, plan.temperature)
+    const player = policyRegistry(db).single(dataset, plan.policy)
     const addBatch = db.prepare('INSERT INTO batches VALUES (?,?,?,?,?)')
     for (const b of blocks) addBatch.run(dataset, b.first_match, b.games, b.file, b.digest)
 
-    const deck = deckWriter(db)
-    const addFixture = insert(db, 'INSERT INTO fixtures VALUES (NULL,?,?,?,?)')
-    const addSeat = db.prepare('INSERT INTO seats VALUES (?,?,?)')
-    const addSplit = db.prepare('INSERT INTO partitions VALUES (?,?,?)')
+    const fixtureAt = fixtureWriter(db, dataset, plan.roster)
     const addGame = insert(db, 'INSERT INTO matches(fixture_id,starter) VALUES (?,?)')
     const finish = db.prepare('UPDATE matches SET winner=?,reason=?,turns=?,state_hash=? WHERE id=?')
     const writeGame = decisionWriter(db)
+    const automatic = automaticWriter(db)
     let decisions = 0
     assert.ok(order.length > 0 && order.length % PLAYER_INDICES.length === 0)
 
     for (let i = 0; i < order.length; i += PLAYER_INDICES.length) {
       const { fixture, matchId, split } = order[i]
-      const id = addFixture(dataset, (matchId - 1) / PLAYER_INDICES.length, fixture.seed, fixture.tier)
-      addSplit.run(EXPERIMENT, id, split)
-      addSeat.run(id, PLAYER_INDICES[0], deck(plan.roster, fixture.a))
-      addSeat.run(id, PLAYER_INDICES[1], deck(plan.roster, fixture.b))
+      const id = fixtureAt((matchId - 1) / PLAYER_INDICES.length, order[i], [player, player])
 
       for (const start of PLAYER_INDICES) {
         const spec = order[i + start]
@@ -103,8 +118,11 @@ export function indexSource(db: DatabaseSync, folder: string, source: Source, lo
         const game = addGame(id, start)
         const write = writeGame(game)
         try {
-          const { match } = source.replay(spec, (state, _entry, _next, row, candidates, probabilities) => {
-            if (!row) return
+          const { match } = source.replay(spec, (state, entry, _next, row, candidates, probabilities) => {
+            if (!row) {
+              automatic(game, entry)
+              return
+            }
             assert.ok(candidates && probabilities)
             write(state, row, candidates, probabilities)
             decisions++

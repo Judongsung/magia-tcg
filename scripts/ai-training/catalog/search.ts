@@ -10,19 +10,25 @@ const SELECTION = 'dae-training-seeds-v1'
 const TEXT = {
   deck: 'deck', opponent: 'opponent', hero: 'hero', faction: 'faction', action: 'action',
   card: 'card_id', tier: 'tier', result: 'result', split: 'split', reason: 'reason',
-  'target-card': 'target_card', folder: 'folder',
+  'target-card': 'target_card', folder: 'folder', actor: 'actor', 'opponent-ai': 'opponent_ai',
 }
 const ZONES = { hand: 'hand', board: 'board', 'enemy-board': 'enemy_board', graveyard: 'graveyard', exile: 'exile' }
 const RANGE = {
   'from-turn': 'own_turn>=', 'to-turn': 'own_turn<=', 'max-health': 'health<=',
   'max-deck': 'deck_left<=', 'max-mana': 'mana<=', 'min-turns': 'turns>=',
+  'policy-id': 'policy_id=', 'opponent-policy-id': 'opponent_policy_id=',
+}
+const TRIAL = {
+  proposer: 'proposer', 'follow-actor': 'follow_actor', 'follow-opponent': 'follow_opponent',
+  'proposer-policy-id': 'proposer_policy_id', 'follow-actor-policy-id': 'follow_actor_policy_id',
+  'follow-opponent-policy-id': 'follow_opponent_policy_id',
 }
 const EXTRA = ['kind', 'tag', 'seat', 'timing'] as const
 type Filters = Partial<Record<keyof typeof TEXT | keyof typeof ZONES | keyof typeof RANGE |
-  typeof EXTRA[number], string>>
+  keyof typeof TRIAL | typeof EXTRA[number], string>>
 
 export const SEARCH_KEYS = [...Object.keys(TEXT), ...Object.keys(ZONES), ...Object.keys(RANGE),
-  ...EXTRA]
+  ...Object.keys(TRIAL), ...EXTRA]
 
 function integer(text: string) {
   const value = Number(text)
@@ -32,7 +38,7 @@ function integer(text: string) {
 }
 
 // Only fixed SQL fragments are interpolated. All user values are bound parameters.
-function query(filters: Filters) {
+function query(filters: Filters, limited = false) {
   const conditions = ['part.experiment=?']
   const params: SQLInputValue[] = [EXPERIMENT]
   const add = (condition: string, value: SQLInputValue) => {
@@ -61,8 +67,9 @@ function query(filters: Filters) {
     if (card !== undefined) add(`EXISTS (SELECT 1 FROM zone_cards z JOIN card_states c ON c.id=z.card_state_id
       WHERE z.zone_id=d.${zone} AND c.card_id=?)`, card)
   }
-  if (filters.kind !== undefined || filters.tag !== undefined) {
-    const terms = ['cmp.decision_id=d.id']
+  const trial = Object.entries(TRIAL).filter(([key]) => filters[key as keyof typeof TRIAL] !== undefined)
+  if (filters.kind !== undefined || filters.tag !== undefined || trial.length) {
+    const terms = []
     if (filters.kind !== undefined) {
       terms.push('cmp.kind=?')
       params.push(filters.kind)
@@ -71,20 +78,42 @@ function query(filters: Filters) {
       terms.push('EXISTS (SELECT 1 FROM comparison_tags ct WHERE ct.comparison_id=cmp.id AND ct.tag=?)')
       params.push(filters.tag)
     }
-    conditions.push('EXISTS (SELECT 1 FROM comparisons cmp WHERE ' + terms.join(' AND ') + ')')
+    if (trial.length) {
+      // Both follow-up filters must match a single repeat of this same comparison.
+      const parts = []
+      if (trial.some(([, field]) => field.startsWith('follow_'))) parts.push('t.round>0')
+      for (const [key, field] of trial) {
+        const value = filters[key as keyof typeof TRIAL]!
+        parts.push('t.' + field + '=?')
+        params.push(field.endsWith('_id') ? integer(value) : value)
+      }
+      terms.push('cmp.id IN (SELECT t.comparison_id FROM trial_search t WHERE ' + parts.join(' AND ') + ')')
+    }
+    conditions.push('d.id IN (SELECT cmp.decision_id FROM comparisons cmp WHERE ' + terms.join(' AND ') + ')')
   }
 
-  return { sql: 'FROM decision_search d JOIN partitions part USING(fixture_id) WHERE ' + conditions.join(' AND '), params }
+  // Let a limited lookup stop at the first matching decision IDs. Starting with
+  // partitions would sort the entire corpus before returning even a single row.
+  const join = limited ? 'CROSS JOIN' : 'JOIN'
+
+  return { sql: 'FROM decision_search d ' + join + ' partitions part USING(fixture_id) WHERE ' + conditions.join(' AND '), params }
 }
 
 export function search(db: DatabaseSync, filters: Filters, limit = String(DEFAULT_LIMIT)) {
   const n = integer(limit)
   if (n < 1 || n > MAX_LIMIT) throw new Error('Expected a limit between 1 and ' + MAX_LIMIT)
-  const { sql, params } = query(filters)
-  const fields = `d.id,folder,source_match,seed,split,step,turn,own_turn,off_turn,goes_first,deck,opponent,
-    health,enemy_health,mana,deck_left,action,card_id,slot,target,target_card,picked_top,probability,result`
+  const { sql, params } = query(filters, true)
+  const fields = `d.id,folder,d.dataset_id,d.match_id,source_match,seed,split,step,turn,own_turn,off_turn,goes_first,deck,opponent,
+    actor,policy_id,opponent_ai,opponent_policy_id,health,enemy_health,mana,deck_left,action,card_id,slot,target,target_card,
+    picked_top,probability,result`
 
   return db.prepare(`SELECT ${fields} ${sql} ORDER BY d.id LIMIT ?`).all(...params, n)
+}
+
+export function policies(db: DatabaseSync) {
+  return db.prepare(`SELECT p.id, a.alias, p.kind, p.fingerprint, p.model_hash, p.head_hash, p.search, p.previews,
+    count(*) AS datasets FROM policies p JOIN dataset_players a ON a.policy_id=p.id
+    GROUP BY p.id,a.alias ORDER BY p.id,a.alias`).all()
 }
 
 export function stats(db: DatabaseSync, filters: Filters) {

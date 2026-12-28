@@ -27,10 +27,6 @@ CREATE TABLE fixtures (
   UNIQUE(dataset_id, pair_no), UNIQUE(dataset_id, seed)
 ) STRICT;
 CREATE INDEX fixture_seed ON fixtures(seed);
-CREATE TABLE seats (
-  fixture_id INTEGER REFERENCES fixtures, seat INTEGER CHECK(seat IN (0,1)), deck_id INTEGER NOT NULL REFERENCES decks,
-  PRIMARY KEY(fixture_id, seat)
-) STRICT, WITHOUT ROWID;
 CREATE TABLE matches (
   id INTEGER PRIMARY KEY, fixture_id INTEGER NOT NULL REFERENCES fixtures,
   starter INTEGER NOT NULL CHECK(starter IN (0,1)), winner INTEGER CHECK(winner IN (0,1)),
@@ -52,20 +48,6 @@ CREATE TABLE move_choices (
   move_id INTEGER REFERENCES moves, path TEXT, kind TEXT, value ANY NOT NULL,
   PRIMARY KEY(move_id, path)
 ) STRICT, WITHOUT ROWID;
-CREATE TABLE decisions (
-  id INTEGER PRIMARY KEY, match_id INTEGER NOT NULL REFERENCES matches, step INTEGER NOT NULL, decision_no INTEGER NOT NULL,
-  turn INTEGER NOT NULL, owner INTEGER NOT NULL CHECK(owner IN (0,1)), off_turn INTEGER NOT NULL CHECK(off_turn IN (0,1)),
-  sampled INTEGER NOT NULL CHECK(sampled IN (0,1)), selected INTEGER NOT NULL, greedy INTEGER NOT NULL,
-  entropy REAL NOT NULL, UNIQUE(match_id, step), UNIQUE(match_id, decision_no),
-  FOREIGN KEY(id, selected) REFERENCES candidates(decision_id, ordinal) DEFERRABLE INITIALLY DEFERRED,
-  FOREIGN KEY(id, greedy) REFERENCES candidates(decision_id, ordinal) DEFERRABLE INITIALLY DEFERRED
-) STRICT;
-CREATE TABLE candidates (
-  decision_id INTEGER REFERENCES decisions, ordinal INTEGER CHECK(ordinal>=0), move_id INTEGER NOT NULL REFERENCES moves,
-  source_group INTEGER NOT NULL, score REAL NOT NULL, probability REAL NOT NULL CHECK(probability BETWEEN 0 AND 1),
-  PRIMARY KEY(decision_id, ordinal)
-) STRICT, WITHOUT ROWID;
-
 -- A zone reuses unchanged cards and keeps duplicate copies and empty board slots distinct.
 CREATE TABLE card_states (
   id INTEGER PRIMARY KEY, instance_id INTEGER NOT NULL, card_id TEXT NOT NULL, cost INTEGER,
@@ -125,29 +107,6 @@ CREATE TABLE trials (
   comparison_id TEXT REFERENCES comparisons, round INTEGER, original_points REAL NOT NULL,
   alternative_points REAL NOT NULL, PRIMARY KEY(comparison_id, round)
 ) STRICT, WITHOUT ROWID;
-
-CREATE VIEW decision_search AS
-SELECT d.id, ds.folder, m.id AS match_id, f.seed, f.tier, f.pair_no*2+1+m.starter AS source_match,
-       d.step, d.turn, (d.turn+1-d.off_turn)/2 AS own_turn, d.owner, d.off_turn, d.sampled,
-       d.owner=m.starter AS goes_first, m.reason, m.turns,
-       CASE WHEN m.winner IS NULL THEN 'draw' WHEN d.owner=m.winner THEN 'win' ELSE 'loss' END AS result,
-       p.archetype AS deck, p.hero, p.faction, q.archetype AS opponent, q.hero AS opponent_hero,
-       a.health, a.mana, a.max_mana, a.deck_left, a.fatigue, a.project, b.health AS enemy_health,
-       a.board, b.board AS enemy_board, a.hand, a.graveyard, a.exile,
-       mv.action, mv.card_id, mv.slot, mv.target, mv.target_card,
-       d.selected=d.greedy AS picked_top, c.probability, d.entropy, m.fixture_id
-FROM decisions d
-JOIN matches m ON m.id=d.match_id
-JOIN fixtures f ON f.id=m.fixture_id
-JOIN datasets ds ON ds.id=f.dataset_id
-JOIN seats s ON s.fixture_id=f.id AND s.seat=d.owner
-JOIN decks p ON p.id=s.deck_id
-JOIN seats t ON t.fixture_id=f.id AND t.seat=1-d.owner
-JOIN decks q ON q.id=t.deck_id
-JOIN positions a ON a.decision_id=d.id AND a.seat=d.owner
-JOIN positions b ON b.decision_id=d.id AND b.seat=1-d.owner
-JOIN candidates c ON c.decision_id=d.id AND c.ordinal=d.selected
-JOIN moves mv ON mv.id=c.move_id;
 
 CREATE VIEW zone_totals AS
 SELECT z.id, count(c.slot) AS cards, coalesce(sum(s.attack),0) AS attack, coalesce(sum(s.health),0) AS health

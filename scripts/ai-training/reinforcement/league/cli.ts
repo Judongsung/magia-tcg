@@ -3,6 +3,7 @@ import { existsSync, globSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { catalogHash } from '../../../../src/storage/battle/human.ts'
+import { CATALOG, storePath } from '../../catalog/database.ts'
 import { FILE, verified } from '../preference/dataset/format.ts'
 import { hash } from '../planGeneration.ts'
 import { LEAGUE, writeArchive } from './archive.ts'
@@ -15,12 +16,13 @@ const COMMAND = { PLAN: 'plan', COLLECT: 'collect', VERIFY: 'verify', RESERVE: '
 const DEFAULT = { GAMES: 1024, WORKERS: 1, RATE: 0.75, POOL: 'pool.json', SMOKE: 20, MAX_WORKERS: 8 }
 const CONTROL_REPLAYS = 8
 const USAGE = 'npm run ai:league -- <plan|collect|verify> <run-dir> --seed N [--exclude exclusions.json | --smoke] ' +
-  '[--pool pool.json] [--games 1024] [--workers 1] [--fixed] [--resume]\n' +
+  '[--pool pool.json] [--games 1024] [--workers 1] [--fixed] [--resume] [--db catalog.sqlite | --skip-catalog]\n' +
   'npm run ai:league -- reserve <new.json> --history <cloud-b-folder> [--smoke]'
 const { positionals: [command, dir, ...other], values: args } = parseArgs({ allowPositionals: true, options: {
   pool: { type: 'string' }, exclude: { type: 'string' }, seed: { type: 'string' }, games: { type: 'string' },
   workers: { type: 'string' }, fixed: { type: 'boolean' }, resume: { type: 'boolean' }, smoke: { type: 'boolean' },
   help: { type: 'boolean' }, history: { type: 'string' },
+  db: { type: 'string' }, 'skip-catalog': { type: 'boolean' },
 } })
 if (args.help) {
   console.log(USAGE)
@@ -41,7 +43,12 @@ const count = Number(args.workers ?? DEFAULT.WORKERS)
 if (!Object.values<string>(COMMAND).includes(command) || !dir || args.history || other.length || (!args.exclude && !smoke) ||
   !args.seed || !Number.isSafeInteger(count) || count < 1 || count > DEFAULT.MAX_WORKERS ||
   !Number.isSafeInteger(games) || games < 2 || games % 2 || games > DEFAULT.GAMES ||
-  (args.resume && command !== COMMAND.COLLECT)) throw new Error(USAGE)
+  (args.db === '' || (args.db && args['skip-catalog'])) ||
+  ((args.resume || args.db || args['skip-catalog']) && command !== COMMAND.COLLECT)) throw new Error(USAGE)
+
+const autoCatalog = !smoke && !args['skip-catalog'] && storePath(dir).startsWith('datasets/league/')
+const database = args.db ?? (autoCatalog ? CATALOG : undefined)
+if (smoke && database && storePath(database) === CATALOG) throw new Error('Use a separate smoke-test database')
 
 const config = readPool(args.pool ?? join(import.meta.dirname, DEFAULT.POOL))
 const excluded = reservations(args.exclude)
@@ -89,4 +96,14 @@ if (command !== COMMAND.PLAN) {
     const { cells, unknown, ...summary } = stats
     console.log({ ...summary, cells: Object.values(cells).filter(v => v.selected).length, unknown: unknown.length, verify })
   })
+  if (database && !verify) {
+    const { openCatalog } = await import('../../catalog/database.ts')
+    const { importLeague } = await import('../../catalog/league.ts')
+    const db = openCatalog(database)
+    try {
+      console.log(await importLeague(db, join(dir, LEAGUE.ARCHIVE), smoke))
+    } finally {
+      db.close()
+    }
+  }
 }

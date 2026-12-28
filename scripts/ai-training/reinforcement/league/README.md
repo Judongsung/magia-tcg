@@ -54,6 +54,26 @@ npm run ai:league -- collect temp/league-002 --seed 62042 --exclude temp/league-
 4. 최초 비교는 원래 경기의 실제 수순과 같은 국면에서 대안으로 시작한 수순을 비교한다. 두 경우 모두 원래 모델 조합이 이어서 둔다. 첫 8개 국면은 원래 행동부터 정책을 재실행해 이후 수순·결과·턴 수가 같은지도 검사한다. 승점이 갈린 경우에만 독립 난수 두 쌍으로 다시 비교한다. 매 쌍은 두 경로에 동일한 모델 배치와 전투·행동 선택 난수 시작값을 적용한다. 쌍마다 모델 조합을 다시 뽑고 가능한 한 이전 조합을 피한다.
 5. 최초 승점 차는 재대전 여부를 정할 때만 쓴다. 두 재대전에서 대안의 승점이 높으면 +1, 낮으면 −1, 같으면 0으로 세고 평균을 낸다. 부호가 선호 방향이고 절댓값이 학습 가중치다. 결과가 엇갈리거나 두 번 다 동점이면 0이다. 원본 정책의 확률과 학습 기준 정책의 점수는 구분한다.
 
+## SQLite 등록
+
+본수집 경로가 `datasets/league/` 아래면 수집 완료 후 자동으로 `datasets/catalog.sqlite`에 등록한다. `--skip-catalog`로 건너뛰거나 `--db`로 다른 DB를 지정할 수 있다. `temp/` 등 다른 위치에서는 `--db`가 있을 때만 등록한다. DB 등록은 파일 수집이 모두 끝난 뒤에 실행한다. DB 쓰기만 실패했다면 보관본을 다시 등록하면 된다.
+
+```sh
+npm run ai:catalog -- league temp/league-001/archive
+npm run ai:catalog -- policies
+npm run ai:catalog -- search --actor E23 --opponent-ai beam
+npm run ai:catalog -- stats --proposer E24
+```
+
+시험용 자료는 별도 DB에 격리한다. 기본 DB로의 시험 등록과 시험·본수집 혼용은 거부한다. 아래 두 명령은 앞에서 생성한 시험 보관본으로 실행한다.
+
+```sh
+npm run ai:catalog -- league temp/league-smoke/archive --smoke --db temp/league-test.sqlite
+npm run ai:catalog -- check --db temp/league-test.sqlite
+```
+
+실제 행동의 담당자는 대진 양쪽의 `seats`와 행동의 `owner`를 연결해 찾는다. 대안 제안자와 쌍별 재대전 담당자는 별도 기록한다. `policy.json`은 학습 기준 정책이다. [DB 명세](../../catalog/SCHEMA.md)와 [검색 조건](../../README.md#sqlite-대전-검색)을 참고한다.
+
 ## 보관과 학습 입력 확인
 
 `source.json`에는 모델·카탈로그 해시와 대진·시드·좌석을, `work/`에는 재개용 작업을 저장한다. `archive/manifest.json`이 마지막에 기록된다. 장기 보관 시 `archive/` 전체와 실행 설정 및 모델 파일을 별도로 보존한다. 가중치와 인증 정보를 공개 저장소에 넣지 않는다.

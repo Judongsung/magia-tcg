@@ -17,7 +17,7 @@ function lines(bytes: Buffer) {
   return bytes.length ? bytes.toString().trim().split('\n') : []
 }
 
-function comparisonWriter(db: DatabaseSync, sources: Map<number, number>, catalog: string) {
+export function comparisonWriter(db: DatabaseSync, sources: Map<number, number>, catalog: string) {
   const decision = db.prepare(`
     SELECT d.id,d.selected FROM decisions d JOIN matches m ON m.id=d.match_id
     JOIN fixtures f ON f.id=m.fixture_id JOIN partitions p ON p.fixture_id=f.id
@@ -29,9 +29,9 @@ function comparisonWriter(db: DatabaseSync, sources: Map<number, number>, catalo
   const trial = db.prepare('INSERT INTO trials VALUES (?,?,?,?) ON CONFLICT(comparison_id,round) DO NOTHING')
   const get = db.prepare('SELECT original_points,alternative_points FROM trials WHERE comparison_id=? AND round=?')
 
-  function record(position: Position, info: IndexRow, played: number) {
-    const { id, seed, owner, turn, step, matchId, startingPlayer, original, alternative, split } = position
-    assert.equal(id, caseId(catalog, position))
+  function record(position: Position, info: IndexRow, played: number, id = position.id) {
+    const { seed, owner, turn, step, matchId, startingPlayer, original, alternative, split } = position
+    assert.equal(position.id, caseId(catalog, position))
     for (const k of ['id', 'seed', 'matchId', 'step', 'turn', 'owner', 'split'] as const) assert.equal(info[k], position[k])
     const fixture = sources.get(seed)
     assert.ok(fixture)
@@ -44,7 +44,7 @@ function comparisonWriter(db: DatabaseSync, sources: Map<number, number>, catalo
     for (const value of info.tags) tag.run(id, value)
   }
 
-  function outcome(info: IndexRow, round: number, pair: Pair) {
+  function outcome(info: Pick<IndexRow, 'owner' | 'id'>, round: number, pair: Pair) {
     const [a, b] = pair.paths.map(path => (reward(path.result.winner, info.owner) + 1) / 2)
     assert.equal(b - a, pair.points)
     if (!trial.run(info.id, round, a, b).changes) {
@@ -56,6 +56,25 @@ function comparisonWriter(db: DatabaseSync, sources: Map<number, number>, catalo
   return { record, outcome, tag }
 }
 
+export function comparisonFixtures(db: DatabaseSync, source: { policy: string; catalog: string },
+  generations: { schedule: string; blocks: string[] }[]) {
+  const sources = new Map<number, number>()
+  for (const generation of generations) {
+    const dataset = db.prepare(`SELECT id FROM datasets WHERE schedule_hash=? AND policy_hash=? AND catalog_hash=?
+      AND NOT EXISTS (SELECT 1 FROM league_runs WHERE dataset_id=datasets.id)`)
+      .get(generation.schedule, source.policy, source.catalog)
+    assert.ok(dataset, 'Index the source self-play collections before importing comparisons')
+    const blocks = db.prepare('SELECT digest FROM batches WHERE dataset_id=? ORDER BY first_match').all(dataset.id)
+    assert.deepEqual(blocks.map(b => b.digest), generation.blocks)
+    for (const f of db.prepare('SELECT id,seed FROM fixtures WHERE dataset_id=?').all(dataset.id)) {
+      assert.ok(!sources.has(Number(f.seed)))
+      sources.set(Number(f.seed), Number(f.id))
+    }
+  }
+
+  return sources
+}
+
 export async function importComparisons(db: DatabaseSync, previous: string, positions: string, labels: string) {
   const prior = readArchive(previous)
   const runs = await inventory(positions, previous)
@@ -64,18 +83,7 @@ export async function importComparisons(db: DatabaseSync, previous: string, posi
   assert.ok(source.format === LABEL_FORMAT && source.schedule === runs.schedule && source.prior === runs.prior
     && source.positions === runs.positions && source.policy === runs.plan.policy && source.catalog === runs.plan.catalog
     && source.count === runs.count && source.reused === runs.reused)
-  const sources = new Map<number, number>()
-  for (const generation of runs.generations) {
-    const dataset = db.prepare('SELECT id FROM datasets WHERE schedule_hash=? AND policy_hash=? AND catalog_hash=?')
-      .get(generation.schedule, source.policy, source.catalog)
-    assert.ok(dataset, 'Index both self-play collections before importing comparisons')
-    const blocks = db.prepare('SELECT digest FROM batches WHERE dataset_id=? ORDER BY first_match').all(dataset.id)
-    assert.deepEqual(blocks.map(b => b.digest), generation.blocks)
-    for (const f of db.prepare('SELECT id,seed FROM fixtures WHERE dataset_id=?').all(dataset.id)) {
-      assert.ok(!sources.has(Number(f.seed)))
-      sources.set(Number(f.seed), Number(f.id))
-    }
-  }
+  const sources = comparisonFixtures(db, source, runs.generations)
 
   return transaction(db, () => {
     const { record, outcome, tag } = comparisonWriter(db, sources, source.catalog)
