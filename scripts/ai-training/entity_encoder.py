@@ -223,7 +223,9 @@ class Encoder:
         if self.definitions and self.definitions.digest != meta.get("definitionHash"):
             raise ValueError("Definition catalog changed since collection")
         self.tables = {}
-        self.load(TRAIN, training, stream=stream)
+        # Streaming trainers decode one block at a time with iter_rows.
+        if training is not None:
+            self.load(TRAIN, training, stream=stream)
         if human is not None:
             self.load(HUMAN, human, stream=stream)
         rng = np.random.default_rng(seed + 2)

@@ -66,8 +66,7 @@ export function decisionBatch(stats: ReturnType<typeof decisionStats>, version =
   }
 
   // Candidates are contiguous in the byte stream. Labels index into this decision only.
-  function write(directory: string, seed: number, hash: string | null) {
-    const split = splitForSeed(seed)
+  function write(directory: string, seed: number, hash: string | null, split = splitForSeed(seed)) {
     appendFileSync(join(directory, split + '.bin'), Buffer.concat(rows.map(row => Buffer.from(row))))
     const record = { seed, hash, labels, ...(retainRecorded && { restoredSteps }) }
     appendFileSync(join(directory, split + '.jsonl'), JSON.stringify(record) + '\n')
