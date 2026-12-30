@@ -1,0 +1,20 @@
+--- a/code/tactics.mjs
++++ b/code/tactics.mjs
+@@ -22,9 +22,14 @@
+-import {models,old,root,hash,read} from './base.mjs'
++import {models,old,root,hash,read} from '../../e33-full-a-552b816/code/base.mjs'
++import {frozen} from '../../../scripts/ai-training/reinforcement/forecastPolicy/frozen.mjs'
++import {load,VARIANTS} from '../../../scripts/ai-training/reinforcement/forecastPolicy/policy.mjs'
++const run=resolve(import.meta.dirname,'..')
++const policy=load(run,await frozen(run))
++const extra=Object.fromEntries(VARIANTS.map(k=>[k,policy.agent(k)]))
+ const GAMES=old+'/tactics-input/recordings'
+ const TEST=old+'/tactics-input/test.jsonl'
+-const values={output:root+'/results/tactics.json'}
++const values={output:run+'/tactics.json'}
+ assert.equal(hash(root+'/../e23-a-28eb6d8/results/tactics.json'),'21a479dc418b5dd0996d35c0f4ccc812d427a9fcd50644e174cc236bf4e35247')
+ const prior=read(root+'/../e23-a-28eb6d8/results/tactics.json')
+-const agents=models()
++const agents={...models(),...extra}
+ const previous=read(root+"/../e27-a-552b816/phase2/results/tactics.json")
+ const FATIGUE_SHA = '4e31b7546eeb1e5fcf029cf160c3cee18d718ef68d8c55f4280a8b647fde2e42'

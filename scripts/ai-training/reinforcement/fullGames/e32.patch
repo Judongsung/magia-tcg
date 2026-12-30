@@ -1,0 +1,21 @@
+--- a/code/train.py
++++ b/code/train.py
+@@ -213,3 +213,3 @@
+
+-def fit(name, auxiliary=None, check_only=False):
++def fit(name, auxiliary=None, check_only=False, episodes=None, replay_e32=False):
+     start=time.monotonic()
+@@ -222,3 +222,3 @@
+     full=limit=True
+-    columns=read(O/'parameters.json')['arrays']
++    columns=read(O/('episodes-parameters.json' if episodes is not None else 'parameters.json'))['arrays']
+     trace=[];changes=[]
+@@ -265,3 +265,3 @@
+             row['total']=float(total.detach())
+-        if check_only and step==1:
++        if (check_only or replay_e32) and step==1:
+             return trace+[row]
+@@ -270,2 +270,3 @@
+             if auxiliary is not None and not check_only:auxiliary.update(step)
++            if episodes is not None:episodes.step(p,step)
+             headgrad=project(arr(g.grad),V)

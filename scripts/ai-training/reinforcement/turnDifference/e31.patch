@@ -1,0 +1,101 @@
+--- a/code/engine.py
++++ b/code/engine.py
+@@ -202,3 +202,3 @@
+ FIXED=parameters('B')[6:]
+-def forward(b,p,mode='runtime',lookup=None):
++def forward(b,p,mode='runtime',lookup=None,representations=None):
+     full=len(p)>6
+@@ -219,2 +219,4 @@
+     u=scale(t.cat((b['x'][:,:,-168:],a),2),0)@p[24]
++    if representations is not None:
++        representations.append(a[b['legal']])
+     return z,u[b['legal']],base[b['legal']].double()
+@@ -227,5 +229,7 @@
+     return tensor(np.argsort(ids)),tensor(np.argsort(ix)),off,tensor(np.repeat(np.arange(len(ids)),np.diff(off)))
+-def features(batches,p,seq,mode='runtime'):
++def features(batches,p,seq,mode='runtime',representations=None):
+     lookup=defs(p[16] if len(p)>6 else FIXED[10],mode=='runtime')
+-    z,u,base=zip(*(forward(b,p,mode,lookup) for b in batches))
++    z,u,base=zip(*(forward(b,p,mode,lookup,representations) for b in batches))
++    if representations is not None:
++        representations[:]=[t.cat(representations)[seq[1]]]
+     return t.cat(z)[seq[0]],t.cat(u)[seq[1]],t.cat(base)[seq[1]]
+--- a/code/train.py
++++ b/code/train.py
+@@ -213,3 +213,3 @@
+
+-def fit(name):
++def fit(name, auxiliary=None, check_only=False):
+     start=time.monotonic()
+@@ -232,3 +232,4 @@
+         p=[tensor(x.astype('f').astype(float)).requires_grad_(step<STEPS) for x in weights]
+-        f=features(batches,p,seq)
++        hidden=[] if auxiliary is not None else None
++        f=features(batches,p,seq,representations=hidden)
+         A,r,V,center,S=system(f)
+@@ -243,3 +244,4 @@
+         g=t.tensor(G+delta,requires_grad=step<STEPS)
+-        vals,terms=loss(scores(f,g,seq),name)
++        # E32 uses the same margin as the frozen E31-A control.
++        vals,terms=loss(scores(f,g,seq),'A' if auxiliary is not None else name)
+         assert t.isfinite(vals).all()
+@@ -258,4 +260,12 @@
+         grad=[];actual=[]
++        total=vals.sum()
++        if auxiliary is not None:
++            aux=auxiliary.compute(hidden[0],step,row,{} if check_only else {LABELS[i]:p[i] for i in (0,5,19)})
++            total=total+aux*(0. if check_only else 1.)
++            row['total']=float(total.detach())
++        if check_only and step==1:
++            return trace+[row]
+         if step<STEPS:
+-            vals.sum().backward()
++            total.backward()
++            if auxiliary is not None and not check_only:auxiliary.update(step)
+             headgrad=project(arr(g.grad),V)
+@@ -288,3 +298,5 @@
+                   'Adam',[row.get(k+'Adam') for k in ('gate','block','new')],flush=True)
+-        if step<STEPS:del f,vals,p,g
++        if step<STEPS:
++            del f,vals,p,g,hidden,total
++            if auxiliary is not None:del aux
+     assert gateopt.step==blockopt.step==80 and trace[-2]['gateRate']==trace[-2]['blockRate']==0
+--- a/code/extra.py
++++ b/code/extra.py
+@@ -28,3 +28,3 @@
+         mix=(loss[2]+loss[3])/2
+-        objective={'R30':loss[2],'A':loss[3],'B':mix}.get(k)
++        objective={'R30':loss[2],'A':loss[3],'B':loss[3]}.get(k)
+         if k in NEW:
+@@ -36,3 +36,3 @@
+             totalOld=loss[0]+loss[1]+loss[2],totalMargin=loss[0]+loss[1]+loss[3],totalMixed=loss[0]+loss[1]+mix,
+-            trainedTotal=(loss[0]+loss[1]+objective if objective is not None else None),below=below))
++            trainedTotal=(loss[0]+loss[1]+objective+(fits[k]['last']['aux'] if k=='B' else 0) if objective is not None else None),below=below))
+     csvfile('losses',details)
+--- a/code/evaluate.py
++++ b/code/evaluate.py
+@@ -137,3 +137,3 @@
+         print(k,better,direct,passed,critical,val['changed'],val['tv'],result.get('checks'))
+-    qualified=[k for k in NEW if decision[k]['passed']]
++    qualified=['B'] if decision['B']['passed'] else []
+     decision.update(qualified=qualified,newGames=576*(len(qualified)+1) if qualified else 0)
+--- a/code/judge.mjs
++++ b/code/judge.mjs
+@@ -12,3 +12,4 @@
+ const actors=models()
+-const keys=['E23',...read(root+'/results/decision.json').qualified],plans={fresh:read(freshFile)}
++assert.deepEqual(read(root+'/results/decision.json').qualified,['B'])
++const keys=['A','B'],plans={fresh:read(freshFile)}
+ assert.ok(keys.length>1)
+--- a/code/wins.py
++++ b/code/wins.py
+@@ -3,3 +3,3 @@
+ assert qualified
+-keys=['E23',*qualified];plan=read(O/'fresh.json')
++keys=['A',*qualified];plan=read(O/'fresh.json')
+ games=[]
+@@ -23,3 +23,3 @@
+     tot+=w[sample[:,i]].sum(1)
+-save(O/'wins.json',dict(primary=qualified[-1]+'-E23',wins=dict(zip(keys,win.sum(0).tolist())),
++save(O/'wins.json',dict(primary=qualified[-1]+'-A',wins=dict(zip(keys,win.sum(0).tolist())),
+     effects={a+'-'+b:dict(diff=(win[:,i]-win[:,j]).mean()/2,ci=np.quantile((tot[:,i]-tot[:,j])/576,[.025,.975]).tolist()) for i,a in enumerate(keys) for j,b in enumerate(keys[:i])}))

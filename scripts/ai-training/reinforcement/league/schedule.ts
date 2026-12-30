@@ -85,7 +85,7 @@ function groupsOf<T>(values: T[], key: (value: T) => string) {
 }
 
 // Rotate parents within each family, reshuffling the family order for each pass.
-function balancedOpponents() {
+export function balancedOpponents() {
   const visits = new Map<string, number>()
   let groups: Map<string, DeckDefinition[]> | undefined
   const ring: string[] = []

@@ -86,3 +86,35 @@ npm run ai:catalog -- check --db temp/league-test.sqlite
 node scripts/ai-training/reinforcement/preference/dataset/encode.ts temp/league-smoke/archive temp/league-smoke/encoded
 python -B -c "from pathlib import Path; import sys; sys.path[:0]=['scripts/ai-training/reinforcement','scripts/ai-training']; from preference.examples import load; p=Path('temp/league-smoke'); rows,meta,_=load(p/'encoded',p/'archive/repeat'); print(len(rows), meta['pairLabels'])"
 ```
+
+## 재대전 결과의 신뢰도 비교
+
+[가중치 모듈](../preference/league_weights.py)은 검증된 훈련용 `labels.jsonl`에서 순위 학습의 방향과 가중치를 계산한다. 수집기와 DB의 원본 라벨은 그대로 둔다. 여러 묶음을 합칠 때는 검증·시험 시드와 중복 국면을 제외한 뒤 훈련분 전체를 한 번에 전달한다. 각 국면을 한 번씩 사용하는 경우에 적용한다.
+
+| 최초 비교와 두 차례 재대전 결과 | A · 기존 | B · 한 번만 뒤집힌 결과 제외 |
+|---|---:|---:|
+| 두 재대전에서 같은 행동이 우세 | 1 | 1 |
+| 한 번 동률이고 다른 한 번은 최초 우세 행동이 승리 | 0.5 | 0.5 |
+| 한 번 동률이고 다른 한 번은 최초 열세 행동이 승리 | 0.5 | 0 |
+| 그 밖의 경우 | 0 | 0 |
+
+아래 예제는 저장소 루트에서 실행한다. 한 묶음에 우열이 정해진 국면이 전혀 없으면 훈련분 전체를 확인한다.
+
+```python
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, 'scripts/ai-training/reinforcement')
+from preference.league_weights import Rule, weights
+
+archive = Path("temp/league-001/archive")
+with (archive / "labels.jsonl").open(encoding="utf-8") as source:
+    labels = [json.loads(line) for line in source]
+
+for rule in Rule:
+    targets, density = weights(labels, rule)
+    print(rule.value, sum(t.weight > 0 for t in targets), density)
+```
+
+`direction`은 대안이 우세하면 +1, 원래 수가 우세하면 −1이다. B에서 제외한 국면도 방향은 남기므로 반드시 `weight`를 곱한다. 두 조건 모두 배치의 가중 순위 손실 평균을 같은 `density`(A의 가중치 합 ÷ 전체 훈련 국면 수)로 나눈다. 기존 정책을 보존하는 KL 항은 가중치가 0인 국면을 포함해 모든 국면의 전체 후보에 적용한다.
